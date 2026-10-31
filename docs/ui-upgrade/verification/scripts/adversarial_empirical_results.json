@@ -1,0 +1,4591 @@
+{
+  "timestamp": "2026-10-31T07:40:39.210Z",
+  "routes": {
+    "Login": {
+      "name": "Login",
+      "path": "/account/login",
+      "keyboard": {
+        "focusableCount": 31,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 31,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 197,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "brand",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 117,
+              "height": 34
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Home",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 52,
+              "height": 28
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "About",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 51,
+              "height": 28
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Data Security",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 92,
+              "height": 28
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Services",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 66,
+              "height": 28
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Plans",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 50,
+              "height": 28
+            }
+          },
+          {
+            "tag": "INPUT",
+            "id": "UserName",
+            "className": "form-control",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 330,
+              "height": 34
+            }
+          },
+          {
+            "tag": "INPUT",
+            "id": "Password",
+            "className": "form-control",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 330,
+              "height": 34
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Forgot Password?",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 103,
+              "height": 14
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "className": "btn-login",
+            "text": "Sign In",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 330,
+              "height": 41
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Home",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 72,
+              "height": 19
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "About",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 72,
+              "height": 19
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Data Security",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 72,
+              "height": 19
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Services",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 72,
+              "height": 19
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "auto",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 19,
+        "violationsCount": 14,
+        "violationPercent": 74,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "brand",
+            "text": "",
+            "width": 117,
+            "height": 34
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Forgot Password?",
+            "width": 103,
+            "height": 14
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Home",
+            "width": 339,
+            "height": 19
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "About",
+            "width": 339,
+            "height": 19
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Data Security",
+            "width": 339,
+            "height": 19
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Services",
+            "width": 339,
+            "height": 19
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Terms of Service",
+            "width": 339,
+            "height": 19
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Privacy Policy",
+            "width": 339,
+            "height": 19
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 24,
+        "newHeight": 96,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": true
+      },
+      "branding": {
+        "leaks": [],
+        "hasLeaks": false,
+        "title": "Log in - DentalCare Clinical Management"
+      }
+    },
+    "Dashboard": {
+      "name": "Dashboard",
+      "path": "/home/index",
+      "keyboard": {
+        "focusableCount": 208,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Dashboard",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Appointment List",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Search",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Calendar",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Videos",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Laboratory",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Bulk Message",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Reports",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Social",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Settings",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Sign Out",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 0
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 118,
+        "violationsCount": 52,
+        "violationPercent": 44,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          },
+          {
+            "tag": "INPUT",
+            "id": "male",
+            "class": "form-check-input",
+            "text": "1",
+            "width": 13,
+            "height": 13
+          },
+          {
+            "tag": "INPUT",
+            "id": "female",
+            "class": "form-check-input",
+            "text": "2",
+            "width": 13,
+            "height": 13
+          },
+          {
+            "tag": "INPUT",
+            "id": "btnSave",
+            "class": "btn btn-primary CustomButton p",
+            "text": "Save",
+            "width": 88,
+            "height": 40
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "recentPatientName",
+            "text": "Ms.  Yalini",
+            "width": 196,
+            "height": 25
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "dashboardCheckin  text-center ",
+            "text": "",
+            "width": 38,
+            "height": 28
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "dashboardConsultation text-cen",
+            "text": "",
+            "width": 38,
+            "height": 28
+          },
+          {
+            "tag": "A",
+            "id": "CalenderIcon",
+            "class": "dashboardAppointment text-cent",
+            "text": "",
+            "width": 38,
+            "height": 28
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Home Page"
+      }
+    },
+    "Calendar": {
+      "name": "Calendar",
+      "path": "/calendar/index",
+      "keyboard": {
+        "focusableCount": 127,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 44
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 0
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00974119px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 25,
+        "violationsCount": 2,
+        "violationPercent": 8,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          },
+          {
+            "tag": "SELECT",
+            "id": "LnameC",
+            "class": "form-control",
+            "text": "All\n                     ",
+            "width": 79,
+            "height": 40
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 39,
+        "newHeight": 99,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": true
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Calendar"
+      },
+      "modals": {
+        "count": 8,
+        "modalIds": [
+          "dialogDoctor",
+          "dialogAppointmentLayout",
+          "paymentFormLayout",
+          "dialogAppointmentLayout1",
+          "popupEventForm",
+          "",
+          "appointmentblock",
+          "modalGotodate"
+        ],
+        "hasAriaModal": true,
+        "hasRoleDialog": true
+      }
+    },
+    "Videos": {
+      "name": "Videos",
+      "path": "/home/videos",
+      "keyboard": {
+        "focusableCount": 862,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00947097px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 57,
+        "violationsCount": 4,
+        "violationPercent": 7,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Videos"
+      }
+    },
+    "Laboratory": {
+      "name": "Laboratory",
+      "path": "/lab/laboratory",
+      "keyboard": {
+        "focusableCount": 118,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00920438px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 15,
+        "offscreenSample": [
+          {
+            "tag": "TH",
+            "id": "",
+            "class": "sorting_disabled",
+            "text": "Order Title",
+            "right": 673,
+            "overflow": 33
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "class": "sorting_disabled",
+            "text": "Order Status",
+            "right": 764,
+            "overflow": 124
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "class": "sorting_disabled",
+            "text": "Actions",
+            "right": 821,
+            "overflow": 181
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "class": "",
+            "text": "Zirconia Crown - Upper Right #",
+            "right": 673,
+            "overflow": 33
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "class": "badge",
+            "text": "Pending",
+            "right": 735,
+            "overflow": 95
+          }
+        ],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 33,
+        "violationsCount": 14,
+        "violationPercent": 42,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Dental Laboratory Orders",
+            "width": 32,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 28,
+            "height": 28
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 28,
+            "height": 28
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 28,
+            "height": 28
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Laboratory"
+      }
+    },
+    "Patient Connect": {
+      "name": "Patient Connect",
+      "path": "/patientconnect/index",
+      "keyboard": {
+        "focusableCount": 1512,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "sendMessage",
+            "className": "btn btn-sm btn-primary",
+            "text": "Send Now",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00920438px",
+            "rect": {
+              "width": 91,
+              "height": 27
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 36,
+        "violationsCount": 12,
+        "violationPercent": 33,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          },
+          {
+            "tag": "INPUT",
+            "id": "patient_0",
+            "class": "form-check-input desktopradiov",
+            "text": "0",
+            "width": 13,
+            "height": 13
+          },
+          {
+            "tag": "INPUT",
+            "id": "patient_1",
+            "class": "form-check-input desktopradiov",
+            "text": "1",
+            "width": 13,
+            "height": 13
+          },
+          {
+            "tag": "INPUT",
+            "id": "patient_2",
+            "class": "form-check-input desktopradiov",
+            "text": "2",
+            "width": 13,
+            "height": 13
+          },
+          {
+            "tag": "INPUT",
+            "id": "patient_3",
+            "class": "form-check-input desktopradiov",
+            "text": "3",
+            "width": 13,
+            "height": 13
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Patient Connect"
+      }
+    },
+    "Reports": {
+      "name": "Reports",
+      "path": "/report/reports",
+      "keyboard": {
+        "focusableCount": 77,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 77,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00947097px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 2,
+        "offscreenSample": [
+          {
+            "tag": "TH",
+            "id": "",
+            "class": "",
+            "text": "Patient Added Date",
+            "right": 743,
+            "overflow": 103
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "class": "",
+            "text": "Active",
+            "right": 792,
+            "overflow": 152
+          }
+        ],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 30,
+        "violationsCount": 4,
+        "violationPercent": 13,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Reports"
+      }
+    },
+    "Social": {
+      "name": "Social",
+      "path": "/social/index",
+      "keyboard": {
+        "focusableCount": 158,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 0
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 18,
+        "offscreenSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Dental",
+            "right": 684,
+            "overflow": 44
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Dentist's Day",
+            "right": 850,
+            "overflow": 210
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Holi",
+            "right": 953,
+            "overflow": 313
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Shivratri",
+            "right": 1086,
+            "overflow": 446
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "World Environment Day",
+            "right": 1324,
+            "overflow": 684
+          }
+        ],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 110,
+        "violationsCount": 23,
+        "violationPercent": 21,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "pillsActive",
+            "text": "All",
+            "width": 120,
+            "height": 36
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Diwali",
+            "width": 120,
+            "height": 36
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Christmas",
+            "width": 120,
+            "height": 36
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Republic Day",
+            "width": 120,
+            "height": 36
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Dental",
+            "width": 120,
+            "height": 36
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Dentist's Day",
+            "width": 120,
+            "height": 36
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "Holi",
+            "width": 120,
+            "height": 36
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Index"
+      }
+    },
+    "Settings": {
+      "name": "Settings",
+      "path": "/home/settings",
+      "keyboard": {
+        "focusableCount": 77,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 77,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 30,
+        "violationsCount": 4,
+        "violationPercent": 13,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Settings"
+      }
+    },
+    "Search": {
+      "name": "Search",
+      "path": "/home/search",
+      "keyboard": {
+        "focusableCount": 93,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 93,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00974119px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 43,
+        "violationsCount": 20,
+        "violationPercent": 47,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "AlPatientName",
+            "text": "Ms.  Yalini",
+            "width": 63,
+            "height": 19
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "AlPatientName",
+            "text": "Mr.  Abrahamthomas",
+            "width": 133,
+            "height": 19
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "AlPatientName",
+            "text": "Mr.  Ramkumar",
+            "width": 97,
+            "height": 19
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "AlPatientName",
+            "text": "Mr.  Rithikyogesh",
+            "width": 110,
+            "height": 19
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Search"
+      }
+    },
+    "Profile View": {
+      "name": "Profile View",
+      "path": "/home/profileview",
+      "keyboard": {
+        "focusableCount": 69,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 69,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 22,
+        "violationsCount": 4,
+        "violationPercent": 18,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Profileview"
+      }
+    },
+    "Support": {
+      "name": "Support",
+      "path": "/home/support",
+      "keyboard": {
+        "focusableCount": 68,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 68,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00947097px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 21,
+        "violationsCount": 4,
+        "violationPercent": 19,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Support"
+      }
+    },
+    "FAQ": {
+      "name": "FAQ",
+      "path": "/home/faq",
+      "keyboard": {
+        "focusableCount": 76,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 76,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 29,
+        "violationsCount": 4,
+        "violationPercent": 14,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Visible \"Pulse\" text",
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - KB"
+      }
+    },
+    "Patient Detail": {
+      "name": "Patient Detail",
+      "path": "/patient/detail?patientid=2223997",
+      "keyboard": {
+        "focusableCount": 220,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00947097px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 4,
+        "offscreenSample": [
+          {
+            "tag": "IMG",
+            "id": " AddLabReportsIcon",
+            "class": "",
+            "text": "",
+            "right": 647,
+            "overflow": 7
+          },
+          {
+            "tag": "IMG",
+            "id": "DeactivateIcon",
+            "class": "",
+            "text": "",
+            "right": 713,
+            "overflow": 73
+          },
+          {
+            "tag": "IMG",
+            "id": "PatientCommunicationIcon",
+            "class": "",
+            "text": "",
+            "right": 779,
+            "overflow": 139
+          },
+          {
+            "tag": "IMG",
+            "id": "EstimateIcon",
+            "class": "",
+            "text": "",
+            "right": 845,
+            "overflow": 205
+          }
+        ],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 43,
+        "violationsCount": 3,
+        "violationPercent": 7,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 30,
+        "newHeight": 66,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Detail"
+      }
+    },
+    "Dental Consultation": {
+      "name": "Dental Consultation",
+      "path": "/dental/consultation?patientid=2223997",
+      "keyboard": {
+        "focusableCount": 239,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 60
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 57
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 70,
+              "height": 56
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 20
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00947097px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 45,
+        "violationsCount": 4,
+        "violationPercent": 9,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 76,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "",
+            "text": "",
+            "width": 6,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "dekstopappointmentimg",
+            "class": "",
+            "text": "",
+            "width": 22,
+            "height": 20
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "recentPatientName",
+            "text": "Ms.  Yalini - 2223997",
+            "width": 179,
+            "height": 24
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 34,
+        "newHeight": 58,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - Consultation"
+      },
+      "odontogram": {
+        "totalTeethElements": 104,
+        "interactiveTeethCount": 0,
+        "teethWithTabIndexCount": 104,
+        "teethButtonsCount": 0,
+        "isKeyboardNavigable": true,
+        "sampleTeethSizes": []
+      }
+    },
+    "Appointment List": {
+      "name": "Appointment List",
+      "path": "/home/appointmentlist",
+      "keyboard": {
+        "focusableCount": 118,
+        "tabIndexElements": 0,
+        "suppressedFocusOutlines": 100,
+        "activeElementsSample": [],
+        "hasSkipLink": true,
+        "mainHasFocusTarget": false,
+        "tabProgression": [
+          {
+            "tag": "A",
+            "id": "",
+            "className": "ui-skip-link",
+            "text": "Skip to main content",
+            "outline": "rgb(255, 255, 255) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 198,
+              "height": 48
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Dashboard",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Appointment List",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Search",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Calendar",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Videos",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Laboratory",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Bulk Message",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Reports",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Social",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Settings",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "Sign Out",
+            "outline": "rgb(56, 189, 248) solid 3px",
+            "boxShadow": "rgba(56, 189, 248, 0.3) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 71,
+              "height": 50
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "",
+            "text": "",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0.25) 0px 0px 0px 4px",
+            "rect": {
+              "width": 6,
+              "height": 0
+            }
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "className": "btn btn-link pull-right btnAdvace-search",
+            "text": "Advanced Search",
+            "outline": "rgb(11, 100, 102) solid 3px",
+            "boxShadow": "rgba(11, 100, 102, 0) 0px 0px 0px 0.00947097px",
+            "rect": {
+              "width": 106,
+              "height": 24
+            }
+          }
+        ]
+      },
+      "zoom200": {
+        "winWidth": 640,
+        "docWidth": 640,
+        "bodyWidth": 640,
+        "hasHorizontalScroll": false,
+        "overflowX": "hidden",
+        "offscreenCount": 0,
+        "offscreenSample": [],
+        "headerHeights": []
+      },
+      "zoom400": {
+        "winWidth": 320,
+        "docWidth": 320,
+        "hasHorizontalScroll": false,
+        "overflowPx": 0
+      },
+      "tabletDensity": {
+        "totalInteractive": 35,
+        "violationsCount": 13,
+        "violationPercent": 37,
+        "violationsSample": [
+          {
+            "tag": "A",
+            "id": "main-content",
+            "class": "sr-only",
+            "text": "",
+            "width": 1,
+            "height": 1
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "heading_today AlPatientName w-",
+            "text": "Ms.  Yalini",
+            "width": 380,
+            "height": 24
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "btncheckin",
+            "text": "",
+            "width": 38,
+            "height": 64
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "btnConsultation",
+            "text": "",
+            "width": 38,
+            "height": 64
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "apptPay",
+            "text": "",
+            "width": 38,
+            "height": 64
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "heading_today AlPatientName w-",
+            "text": "Mr.  Abrahamthomas",
+            "width": 380,
+            "height": 24
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "btncheckin",
+            "text": "",
+            "width": 38,
+            "height": 64
+          },
+          {
+            "tag": "A",
+            "id": "",
+            "class": "btnConsultation",
+            "text": "",
+            "width": 38,
+            "height": 64
+          }
+        ]
+      },
+      "extremeData": {
+        "tested": true,
+        "targetSelector": "H1",
+        "origHeight": 1,
+        "newHeight": 1,
+        "overflowsWindow": false,
+        "causesLineWrapExplosion": false
+      },
+      "branding": {
+        "leaks": [
+          "Raw \"mydigitalclinic.net\" markup"
+        ],
+        "hasLeaks": true,
+        "title": "DentalCare Clinical Management - AppointmentList"
+      },
+      "modals": {
+        "count": 6,
+        "modalIds": [
+          "dialogDoctor",
+          "dialogAppointmentLayout",
+          "paymentFormLayout",
+          "dialogAppointmentLayout1",
+          "popupsendmessage",
+          ""
+        ],
+        "hasAriaModal": false,
+        "hasRoleDialog": true
+      }
+    }
+  },
+  "summary": {
+    "keyboardFailures": 16,
+    "zoomOverflowFailures": 4,
+    "touchTargetViolations": 16,
+    "extremeDataFailures": 2,
+    "brandingLeaks": 15
+  }
+}

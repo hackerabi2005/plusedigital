@@ -1,0 +1,18 @@
+{
+  "loopNumber": 1,
+  "status": "PASSED",
+  "durationMs": 27581,
+  "durationSeconds": "27.58",
+  "coreVerifyPassed": 42,
+  "coreVerifyFailed": 0,
+  "interactionAssertions": 67,
+  "consoleErrorsCount": 0,
+  "consoleErrors": [],
+  "networkLeaksCount": 0,
+  "networkLeaks": [],
+  "loopTrapsCount": 0,
+  "loopTraps": [],
+  "requestFailuresCount": 0,
+  "requestFailures": [],
+  "screenshotsTaken": []
+}
