@@ -341,9 +341,15 @@ function isRouteMigrated(reqUrl) {
 }
 
 function sendHtml(res, html, statusCode = 200) {
-  // GLOBAL_LAYOUT_FIX injection cleanly removed in final loop: all 16 pages are migrated to the modern UI shell
+  let output = html;
+  // Per-route rollback allowlist: inject legacy layout fix only when a route is unmigrated or rolled back
+  if (!isRouteMigrated(res && res._reqUrl)) {
+    if (typeof output === 'string' && !output.includes('id="layout-fix"') && output.includes('</head>')) {
+      output = output.replace('</head>', `${GLOBAL_LAYOUT_FIX}\n</head>`);
+    }
+  }
   res.writeHead(statusCode, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-  res.end(html);
+  res.end(output);
 }
 
 

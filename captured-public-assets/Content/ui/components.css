@@ -624,3 +624,17 @@
     padding: var(--ui-space-4);
   }
 }
+
+/* ==========================================================================
+   10. DROPDOWNJS CONTROLS OVERRIDE (Fix Missing Glyph Box)
+   ========================================================================== */
+
+.dropdownjs::after,
+.dropdownjsInline:after,
+.dropdownjsInline::after {
+  content: "\25BE" !important;
+  font-family: var(--ui-font-sans) !important;
+  font-size: 1.125rem !important;
+  line-height: 1 !important;
+}
+

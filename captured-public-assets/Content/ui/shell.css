@@ -101,6 +101,13 @@ nav.navbar.fixed-top {
   fill: currentColor;
 }
 
+#desktopLogo,
+#mobileLogo {
+  max-height: 38px !important;
+  width: auto !important;
+  object-fit: contain !important;
+}
+
 /* Header Toggle Button for Mobile Navigation */
 .ui-header-toggle-btn,
 .sidebar-toggle {
