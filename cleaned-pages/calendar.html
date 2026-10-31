@@ -1,9 +1,10 @@
 <!DOCTYPE html><html lang="en" style="" class=" js flexbox flexboxlegacy canvas canvastext webgl no-touch geolocation postmessage no-websqldatabase indexeddb hashchange history draganddrop websockets rgba hsla multiplebgs backgroundsize borderimage borderradius boxshadow textshadow opacity cssanimations csscolumns cssgradients cssreflections csstransforms csstransforms3d csstransitions fontface generatedcontent video audio localstorage sessionstorage webworkers no-applicationcache svg inlinesvg smil svgclippaths js flexbox canvas canvastext webgl no-touch geolocation postmessage no-websqldatabase indexeddb hashchange history draganddrop websockets rgba hsla multiplebgs backgroundsize borderimage borderradius boxshadow textshadow opacity cssanimations csscolumns cssgradients cssreflections csstransforms csstransforms3d csstransitions fontface generatedcontent video audio localstorage sessionstorage webworkers no-applicationcache svg inlinesvg smil svgclippaths"><head>
     <meta charset="utf-8">
-    <title>Pulse - Calendar</title>
+    <title>DentalCare Clinical Management - Calendar</title>
     <meta charset="utf-8">
     <link href="/favicon.ico" rel="shortcut icon" type="image/x-icon">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- ponytail: enable user zoom for WCAG 2.2 AA compliance -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="PMS System">
     <meta name="author" content="Ashish Durve">
     
@@ -704,11 +705,23 @@
       }
     }
   </style>
+  <!-- Modern design system tokens and calendar styling -->
+  <link rel="stylesheet" href="/Content/ui/tokens.css">
+  <link rel="stylesheet" href="/Content/ui/components.css">
+  <link rel="stylesheet" href="/Content/ui/shell.css">
+  <link rel="stylesheet" href="/Content/ui/page-calendar.css">
 
+    <!-- Modern UI Design System, Typography, Accessibility & Print Styles -->
+    <link rel="stylesheet" href="/Content/ui/tokens.css">
+    <link rel="stylesheet" href="/Content/ui/typography.css">
+    <link rel="stylesheet" href="/Content/ui/a11y.css">
+    <link rel="stylesheet" href="/Content/ui/print.css">
 </head>
 
 
 <body class="skin-black sidebar-mini sidebar-collapse">
+    <!-- ponytail: skip link for keyboard navigation WCAG 2.2 AA -->
+    <a href="#main-content" class="ui-skip-link">Skip to main content</a>
     <aside class="main-sidebar MiniSideMenu affix" data-spy="affix" id="dekstopmenu">
         <section class="sidebar">
             <ul class="sidebar-menu">
@@ -717,13 +730,13 @@
                         <i class="fas fa-tachometer-alt sidebarIcons"></i>
                     </a>
                 </li>
-                <li class="" id="menuAppointmentList" style="display:none" title="Appointment List">
+                <li class="" id="menuAppointmentList" title="Appointment List">
                     <a href="/home/appointmentlist">
                         <svg xmlns="http://www.w3.org/2000/svg" id="AppointmentList" enable-background="new 50 140 512 512" viewBox="50 140 512 512" x="0px" y="0px" width="20px" height="20px" xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:space="preserve" version="1.1">
                         <path fill="#6a6c6f" d="M 110.037 199.098 V 140 h 58.938 v 59.098 H 110.037 L 110.037 199.098 Z M 345.869 199.098 V 140 h 58.938 v 59.098 H 345.869 L 345.869 199.098 Z M 50 238.524 v -59.098 h 40.419 v 59.098 H 50 L 50 238.524 Z M 424.424 238.524 v -59.098 h 39.319 v 59.098 H 424.424 L 424.424 238.524 Z M 188.676 238.524 v -59.098 h 137.575 v 59.098 H 188.676 L 188.676 238.524 Z M 50 238.524 v -19.671 h 413.743 v 19.671 H 50 L 50 238.524 Z M 110.037 356.72 v -39.427 h 39.319 v 39.427 H 110.037 L 110.037 356.72 Z M 188.676 356.72 v -39.427 h 39.236 v 39.427 H 188.676 L 188.676 356.72 Z M 267.231 356.72 v -39.427 h 39.319 v 39.427 H 267.231 L 267.231 356.72 Z M 345.869 356.72 v -39.427 h 39.319 v 39.427 H 345.869 L 345.869 356.72 Z M 110.037 415.817 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 415.817 Z M 208.294 396.146 v 19.671 h -19.618 v -39.426 h 39.236 v 19.085 L 208.294 396.146 L 208.294 396.146 Z M 267.231 396.146 v -19.671 h 39.319 v 19.671 H 267.231 L 267.231 396.146 Z M 345.869 396.146 v -19.671 h 39.319 v 19.671 H 345.869 L 345.869 396.146 Z M 110.037 474.999 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 474.999 Z M 188.676 474.999 v -39.426 h 19.618 v 39.426 H 188.676 L 188.676 474.999 Z M 50 297.622 v -39.426 h 413.743 v 39.426 H 50 L 50 297.622 Z M 424.424 396.146 V 277.95 h 39.319 v 118.196 H 424.424 L 424.424 396.146 Z M 50 553.769 V 277.95 h 40.419 v 275.818 H 50 L 50 553.769 Z M 70.718 553.769 v -39.427 h 137.576 v 39.427 H 70.718 L 70.718 553.769 Z M 247.613 474.999 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 474.999 Z M 326.168 474.999 v -39.426 H 562 v 39.426 H 326.168 L 326.168 474.999 Z M 247.613 534.097 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 534.097 Z M 326.168 534.097 v -39.426 H 562 v 39.426 H 326.168 L 326.168 534.097 Z M 247.613 593.195 v -39.427 h 39.319 v 39.427 H 247.613 L 247.613 593.195 Z M 326.168 593.195 v -39.427 H 562 v 39.427 H 326.168 L 326.168 593.195 Z M 247.613 652 v -39.133 h 39.319 V 652 H 247.613 L 247.613 652 Z M 326.168 652 v -39.133 H 562 V 652 H 326.168 L 326.168 652 Z"></path></svg>
                     </a>
                 </li>
-                <li class="" id="menuSearch" style="display:none" title="Search">
+                <li class="" id="menuSearch" title="Search">
                     <a href="/home/search">
                         <i class="fas fa-search sidebarIcons"></i>
                     </a>
@@ -743,7 +756,7 @@
                         </a>
                     </li>
 
-                                    <li class="d-none" id="bulkMessage" style="" title="Bulk Message">
+                                    <li class="" id="bulkMessage" style="" title="Bulk Message">
                         <a href="/patientconnect/index">
                             <svg version="1.1" id="bulkSMSIcon" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="20px" height="20px" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve"><g><path fill="#F9A01B" d="M492.915,0H206.491c-10.223,0-18.612,9.097-18.612,20.179v142.383h117.63 c22.756,0,41.266,20.07,41.266,44.74v34.323h23.278l74.256,80.506c5.883,6.379,15.913,1.879,15.913-7.108v-73.398h32.693 c10.319,0,18.612-9.098,18.612-20.179V20.179C511.527,8.993,503.137,0,492.915,0z M262.716,140.938 c-12.345,0-22.277-10.767-22.277-24.15c0-13.383,9.932-24.152,22.277-24.152c12.344,0,22.276,10.874,22.276,24.152 C284.992,130.169,274.963,140.938,262.716,140.938z M349.703,140.938c-12.248,0-22.278-10.767-22.278-24.15 c0-13.383,9.934-24.152,22.278-24.152c12.343,0,22.276,10.874,22.276,24.152C371.979,130.169,361.95,140.938,349.703,140.938z M436.789,140.938c-12.347,0-22.28-10.767-22.28-24.15c0-13.383,9.934-24.152,22.28-24.152c12.342,0,22.275,10.874,22.275,24.152 C459.064,130.169,449.035,140.938,436.789,140.938z"></path><path fill="#F9A01B" d="M305.509,187.121H19.086c-10.223,0-18.613,8.992-18.613,20.179v201.264c0,11.083,8.294,20.18,18.613,20.18 h32.692v73.397c0,8.988,10.03,13.487,15.914,7.108l74.257-80.506H305.51c10.224,0,18.612-8.993,18.612-20.18V207.301 C324.121,196.219,315.732,187.121,305.509,187.121z M75.212,328.06c-12.249,0-22.277-10.769-22.277-24.151 c0-13.279,9.933-24.151,22.277-24.151c12.345,0,22.278,10.767,22.278,24.151C97.49,317.291,87.557,328.06,75.212,328.06z M162.296,328.06c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151 c12.345,0,22.277,10.767,22.277,24.151C184.574,317.291,174.545,328.06,162.296,328.06z M249.285,328.06 c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151s22.276,10.767,22.276,24.151 C271.561,317.291,261.629,328.06,249.285,328.06z"></path></g></svg>
                         </a>
@@ -779,7 +792,7 @@
         <div class="NotifStrpCls d-none" id="SmalStrip">
             <div class="container-fluid">
                 <div class="d-flex justify-content-between">
-                    <div class="StrpTxt">It's time to pay Annual Maintenance for the Pulse Services. If you had not paid already <a href="https://rzp.io/i/2mrxUj7kf" target="_blank" style="color: #fff; font-weight: 800;">Click Here</a> to pay.</div>
+                    <div class="StrpTxt">It's time to pay Annual Maintenance for the DentalCare Clinical Management Services. If you had not paid already <a href="https://rzp.io/i/2mrxUj7kf" target="_blank" style="color: #fff; font-weight: 800;">Click Here</a> to pay.</div>
                     <div>
                         <a href="https://rzp.io/i/2mrxUj7kf" target="_blank">
                             
@@ -857,7 +870,7 @@
                                                     <div id="UserdropdownMenuCard" class="card accountSettingMenuCard" aria-labelledby="UserdropdownMenuButton" style="display:none;">
                                                         <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" style="font-size:14px;color:#333333;"><i class="fas fa-user p-1"></i>Account Settings</a>
                                                         <a class="TabStyleButtonSplitDropdownListItem" href="/home/Support" style="font-size:14px;color:#333333;"><i class="fas fa-phone p-1"></i>Contact Us</a>
-                                                        <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Pulse Guide</a>
+                                                        <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Clinical User Guide</a>
                                                     </div>
                                                 </li>
                                             </ul>
@@ -896,7 +909,7 @@
                                                 <div id="UserdropdownMenuCard" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButton" style="display:none;">
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" style="font-size:14px;color:#333333;"><i class="fas fa-user p-1"></i>Account Settings</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/Support" style="font-size:14px;color:#333333;"><i class="fas fa-phone p-1"></i>Contact Us</a>
-                                                    <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Pulse Guide</a>
+                                                    <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Clinical User Guide</a>
                                                 </div>
                                             </li>
                                         </ul>
@@ -938,14 +951,14 @@
         </span>
     </div>
     <!--ipad search bar end-->
-    <div id="dialogDoctor" style="display: none;" class="modal fade">
+    <div id="dialogDoctor" style="display: none;" class="modal fade" role="dialog" aria-modal="true" aria-labelledby="dialogDoctorTitle">
         <div class="modal-dialog modal-sm">
             <span class="bmd-form-group"><input class="form-control" name="PatientID1" id="PatientID1" placeholder="PatientID1" type="text" style="display: none; height: 0px;" value=""></span>
             <div class="modal-content">
                 <div class="modal-header">
-                    <h3 class="modal-title">Select Doctor</h3>
+                    <h3 class="modal-title" id="dialogDoctorTitle">Select Doctor</h3>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">×</span>
+                        <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body">
@@ -958,7 +971,7 @@
             </div>
         </div>
     </div>
-    <div id="dialogAppointmentLayout" style="display: none;" class="modal fade" tabindex="-1">
+    <div id="dialogAppointmentLayout" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="patientNameLayout">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -988,15 +1001,15 @@
         <input type="hidden" id="PasswordNop" name="Password" value="">
 
     </form>
-    <div id="paymentFormLayout" class="modal fade ">
+    <div id="paymentFormLayout" class="modal fade" role="dialog" aria-modal="true" aria-labelledby="paymentFormModalTitle">
         <div class="modal-dialog " role="document">
             <div class="modal-content ">
                 <div class="modal-header ">
-                    <h5 class="modal-title">
+                    <h5 class="modal-title" id="paymentFormModalTitle">
                         Payment Request
                     </h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">×</span>
+                        <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body content_modal">
@@ -1074,13 +1087,13 @@
         </div>
     </div>
 
-    <div id="dialogAppointmentLayout1" style="display: none;" class="modal fade" tabindex="-1">
+    <div id="dialogAppointmentLayout1" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="patientNameLayout1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 id="patientNameLayout1" class=" modal-title">Book An Appointment</h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">×</span>
+                        <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body content_modal">
@@ -2587,11 +2600,13 @@
 
 
 
-<div class="content-wrapper" style="min-height: 670px;" id="contentPadding">
+<main class="content-wrapper ui-main-content" style="min-height: 670px;" id="contentPadding">
+    <a id="main-content" class="sr-only"></a>
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="padding:10px;">
-                <h2 class="pagetitle">Appointment Scheduling</h2>
+                <!-- ponytail: single visible h1 heading with --ui-* styling -->
+                <h1 class="pagetitle ui-page-title">Appointment Scheduling</h1>
             </div>
         </div>
         <div class="row" id="content">
@@ -2672,13 +2687,13 @@
             <!--Calender Section end-->
 
 
-            <div id="popupEventForm" class="modal fade modal2">
+            <div id="popupEventForm" class="modal fade modal2" role="dialog" aria-modal="true" aria-labelledby="AppointmentHeading">
                 <div id="popupEventFormModal-Dialog " class="modal-dialog" role="document">
                     <div class="modal-content ">
                         <div class="modal-header calendar-modal-header" style="margin-bottom: 0;border-top-left-radius:0 !important;border-top-right-radius:0 !important;">
 
                             <h5 id="AppointmentHeading" class="modal-title heading_modal " style="display: inline;">Appointment </h5>
-                            <button type="button" style="display: inline;color:#ffffff;font-size:1.25rem !important;line-height:1;" id="btnPopupCancel1" data-dismiss="modal" class="btn btn-sm pull-right"><span>×</span></button>
+                            <button type="button" style="display: inline;color:#ffffff;font-size:1.25rem !important;line-height:1;" id="btnPopupCancel1" data-dismiss="modal" class="btn btn-sm pull-right" aria-label="Close"><span>&times;</span></button>
 
                         </div>
                         <div class="modal-body content_modal" style="padding: 0 !important;">
@@ -3180,15 +3195,15 @@
 
         </div>
     </div>
-    <div id="appointmentblock" style="display: none;" class="modal fade">
+    <div id="appointmentblock" style="display: none;" class="modal fade" role="dialog" aria-modal="true" aria-labelledby="appointmentBlockTitle">
         <div class="modal-dialog modal-sm">
 
             <div class="modal-content">
                 <div class="modal-header">
 
-                    <h5 class="modal-title">Block Appointment</h5>
+                    <h5 class="modal-title" id="appointmentBlockTitle">Block Appointment</h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">×</span>
+                        <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body">
@@ -3241,15 +3256,15 @@
 
 
     <!--go to date modal start-->
-    <div id="modalGotodate" style="display: none;" class="modal fade in">
+    <div id="modalGotodate" style="display: none;" class="modal fade in" role="dialog" aria-modal="true" aria-labelledby="modalGotodateTitle">
         <div class="modal-dialog modal-sm">
 
             <div class="modal-content">
                 <div class="modal-header">
                     
-                    <h5 class="modal-title">Go to date</h5>
+                    <h5 class="modal-title" id="modalGotodateTitle">Go to date</h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">×</span>
+                        <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body">
@@ -3272,7 +3287,7 @@
         </div>
     </div>
     <!--go to date modal end-->
-</div>
+</main>
     
 
 <script type="text/javascript">

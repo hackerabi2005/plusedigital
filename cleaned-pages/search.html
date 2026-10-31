@@ -1,9 +1,9 @@
 <!DOCTYPE html><html lang="en" style="" class=" js flexbox flexboxlegacy canvas canvastext webgl no-touch geolocation postmessage no-websqldatabase indexeddb hashchange history draganddrop websockets rgba hsla multiplebgs backgroundsize borderimage borderradius boxshadow textshadow opacity cssanimations csscolumns cssgradients cssreflections csstransforms csstransforms3d csstransitions fontface generatedcontent video audio localstorage sessionstorage webworkers no-applicationcache svg inlinesvg smil svgclippaths js flexbox canvas canvastext webgl no-touch geolocation postmessage no-websqldatabase indexeddb hashchange history draganddrop websockets rgba hsla multiplebgs backgroundsize borderimage borderradius boxshadow textshadow opacity cssanimations csscolumns cssgradients cssreflections csstransforms csstransforms3d csstransitions fontface generatedcontent video audio localstorage sessionstorage webworkers no-applicationcache svg inlinesvg smil svgclippaths"><head>
     <meta charset="utf-8">
-    <title>Pulse - Search</title>
+    <title>DentalCare Clinical Management - Search</title>
     <meta charset="utf-8">
     <link href="/favicon.ico" rel="shortcut icon" type="image/x-icon">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="PMS System">
     <meta name="author" content="Ashish Durve">
     
@@ -705,10 +705,17 @@
     }
   </style>
 
+    <!-- Modern UI Design System, Typography, Accessibility & Print Styles -->
+    <link rel="stylesheet" href="/Content/ui/tokens.css">
+    <link rel="stylesheet" href="/Content/ui/typography.css">
+    <link rel="stylesheet" href="/Content/ui/a11y.css">
+    <link rel="stylesheet" href="/Content/ui/print.css">
 </head>
 
 
 <body class="skin-black sidebar-mini sidebar-collapse">
+    <!-- Skip to main content bypass link (WCAG 2.2 AA SC 2.4.1) -->
+    <a href="#main-content" class="ui-skip-link">Skip to main content</a>
     <aside class="main-sidebar MiniSideMenu" data-spy="affix" id="dekstopmenu">
         <section class="sidebar">
             <ul class="sidebar-menu">
@@ -717,13 +724,13 @@
                         <i class="fas fa-tachometer-alt sidebarIcons"></i>
                     </a>
                 </li>
-                <li class="" id="menuAppointmentList" style="display:none" title="Appointment List">
+                <li class="" id="menuAppointmentList" title="Appointment List">
                     <a href="/home/appointmentlist">
                         <svg xmlns="http://www.w3.org/2000/svg" id="AppointmentList" enable-background="new 50 140 512 512" viewBox="50 140 512 512" x="0px" y="0px" width="20px" height="20px" xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:space="preserve" version="1.1">
                         <path fill="#6a6c6f" d="M 110.037 199.098 V 140 h 58.938 v 59.098 H 110.037 L 110.037 199.098 Z M 345.869 199.098 V 140 h 58.938 v 59.098 H 345.869 L 345.869 199.098 Z M 50 238.524 v -59.098 h 40.419 v 59.098 H 50 L 50 238.524 Z M 424.424 238.524 v -59.098 h 39.319 v 59.098 H 424.424 L 424.424 238.524 Z M 188.676 238.524 v -59.098 h 137.575 v 59.098 H 188.676 L 188.676 238.524 Z M 50 238.524 v -19.671 h 413.743 v 19.671 H 50 L 50 238.524 Z M 110.037 356.72 v -39.427 h 39.319 v 39.427 H 110.037 L 110.037 356.72 Z M 188.676 356.72 v -39.427 h 39.236 v 39.427 H 188.676 L 188.676 356.72 Z M 267.231 356.72 v -39.427 h 39.319 v 39.427 H 267.231 L 267.231 356.72 Z M 345.869 356.72 v -39.427 h 39.319 v 39.427 H 345.869 L 345.869 356.72 Z M 110.037 415.817 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 415.817 Z M 208.294 396.146 v 19.671 h -19.618 v -39.426 h 39.236 v 19.085 L 208.294 396.146 L 208.294 396.146 Z M 267.231 396.146 v -19.671 h 39.319 v 19.671 H 267.231 L 267.231 396.146 Z M 345.869 396.146 v -19.671 h 39.319 v 19.671 H 345.869 L 345.869 396.146 Z M 110.037 474.999 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 474.999 Z M 188.676 474.999 v -39.426 h 19.618 v 39.426 H 188.676 L 188.676 474.999 Z M 50 297.622 v -39.426 h 413.743 v 39.426 H 50 L 50 297.622 Z M 424.424 396.146 V 277.95 h 39.319 v 118.196 H 424.424 L 424.424 396.146 Z M 50 553.769 V 277.95 h 40.419 v 275.818 H 50 L 50 553.769 Z M 70.718 553.769 v -39.427 h 137.576 v 39.427 H 70.718 L 70.718 553.769 Z M 247.613 474.999 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 474.999 Z M 326.168 474.999 v -39.426 H 562 v 39.426 H 326.168 L 326.168 474.999 Z M 247.613 534.097 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 534.097 Z M 326.168 534.097 v -39.426 H 562 v 39.426 H 326.168 L 326.168 534.097 Z M 247.613 593.195 v -39.427 h 39.319 v 39.427 H 247.613 L 247.613 593.195 Z M 326.168 593.195 v -39.427 H 562 v 39.427 H 326.168 L 326.168 593.195 Z M 247.613 652 v -39.133 h 39.319 V 652 H 247.613 L 247.613 652 Z M 326.168 652 v -39.133 H 562 V 652 H 326.168 L 326.168 652 Z"></path></svg>
                     </a>
                 </li>
-                <li class="active" id="menuSearch" style="display:none" title="Search">
+                <li class="active" id="menuSearch" title="Search">
                     <a href="/home/search">
                         <i class="fas fa-search sidebarIcons"></i>
                     </a>
@@ -743,7 +750,7 @@
                         </a>
                     </li>
 
-                                    <li class="d-none" id="bulkMessage" style="" title="Bulk Message">
+                                    <li class="" id="bulkMessage" style="" title="Bulk Message">
                         <a href="/patientconnect/index">
                             <svg version="1.1" id="bulkSMSIcon" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="20px" height="20px" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve"><g><path fill="#F9A01B" d="M492.915,0H206.491c-10.223,0-18.612,9.097-18.612,20.179v142.383h117.63 c22.756,0,41.266,20.07,41.266,44.74v34.323h23.278l74.256,80.506c5.883,6.379,15.913,1.879,15.913-7.108v-73.398h32.693 c10.319,0,18.612-9.098,18.612-20.179V20.179C511.527,8.993,503.137,0,492.915,0z M262.716,140.938 c-12.345,0-22.277-10.767-22.277-24.15c0-13.383,9.932-24.152,22.277-24.152c12.344,0,22.276,10.874,22.276,24.152 C284.992,130.169,274.963,140.938,262.716,140.938z M349.703,140.938c-12.248,0-22.278-10.767-22.278-24.15 c0-13.383,9.934-24.152,22.278-24.152c12.343,0,22.276,10.874,22.276,24.152C371.979,130.169,361.95,140.938,349.703,140.938z M436.789,140.938c-12.347,0-22.28-10.767-22.28-24.15c0-13.383,9.934-24.152,22.28-24.152c12.342,0,22.275,10.874,22.275,24.152 C459.064,130.169,449.035,140.938,436.789,140.938z"></path><path fill="#F9A01B" d="M305.509,187.121H19.086c-10.223,0-18.613,8.992-18.613,20.179v201.264c0,11.083,8.294,20.18,18.613,20.18 h32.692v73.397c0,8.988,10.03,13.487,15.914,7.108l74.257-80.506H305.51c10.224,0,18.612-8.993,18.612-20.18V207.301 C324.121,196.219,315.732,187.121,305.509,187.121z M75.212,328.06c-12.249,0-22.277-10.769-22.277-24.151 c0-13.279,9.933-24.151,22.277-24.151c12.345,0,22.278,10.767,22.278,24.151C97.49,317.291,87.557,328.06,75.212,328.06z M162.296,328.06c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151 c12.345,0,22.277,10.767,22.277,24.151C184.574,317.291,174.545,328.06,162.296,328.06z M249.285,328.06 c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151s22.276,10.767,22.276,24.151 C271.561,317.291,261.629,328.06,249.285,328.06z"></path></g></svg>
                         </a>
@@ -779,7 +786,7 @@
         <div class="NotifStrpCls d-none" id="SmalStrip">
             <div class="container-fluid">
                 <div class="d-flex justify-content-between">
-                    <div class="StrpTxt">It's time to pay Annual Maintenance for the Pulse Services. If you had not paid already <a href="https://rzp.io/i/2mrxUj7kf" target="_blank" style="color: #fff; font-weight: 800;">Click Here</a> to pay.</div>
+                    <div class="StrpTxt">It's time to pay Annual Maintenance for the DentalCare Clinical Management Services. If you had not paid already <a href="https://rzp.io/i/2mrxUj7kf" target="_blank" style="color: #fff; font-weight: 800;">Click Here</a> to pay.</div>
                     <div>
                         <a href="https://rzp.io/i/2mrxUj7kf" target="_blank">
                             
@@ -798,17 +805,11 @@
                             <!-- Brand and toggle get grouped for better mobile display -->
                             <div id="PulseNavLogo" class="pull-left pT5">
                                 <a href="/home/index">
-                                    <img src="/Content/images/Pulse-logo-resize-1.png" id="desktopLogo" style=" display: inline-block !important;  ">
-
-                                    
-                                    
+                                    <img src="/Content/images/Pulse-logo-resize-1.png" id="desktopLogo" alt="DentalCare Clinical Management" style=" display: inline-block !important;  ">
                                 </a>
 
-                                
-
                                 <a href="/home/index">
-                                    <img src="/Content/images/logo.png" id="mobileLogo" style="margin-left: -10px; height: 55px; display: none;">
-                                    
+                                    <img src="/Content/images/logo.png" id="mobileLogo" alt="DentalCare Clinical Management" style="margin-left: -10px; height: 55px; display: none;">
                                 </a>
                             </div>
                             <!--Pulse 3.0 Navbar design start-->
@@ -820,7 +821,7 @@
                                             <div class="search_input-group" style="" id="desktopSearch">
                                                 <i class="fas fa-search btnAdvace-searchIcon pull-left"></i>
                                                 <a href="/home/search" class="btn btn-link pull-right btnAdvace-search"><span class="btnAdvace-searchLinkText">Advanced Search</span></a>
-                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " placeholder="Search Name, Mobile Number, File Number" name="dental" type="text" autocomplete="off"></span>
+                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " placeholder="Search Name, Mobile Number, File Number" aria-label="Search Patients by Name, Mobile Number, File Number" name="dental" type="text" autocomplete="off"></span>
                                             </div>
                                         </div>
 
@@ -857,7 +858,7 @@
                                                     <div id="UserdropdownMenuCard" class="card accountSettingMenuCard" aria-labelledby="UserdropdownMenuButton" style="display:none;">
                                                         <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" style="font-size:14px;color:#333333;"><i class="fas fa-user p-1"></i>Account Settings</a>
                                                         <a class="TabStyleButtonSplitDropdownListItem" href="/home/Support" style="font-size:14px;color:#333333;"><i class="fas fa-phone p-1"></i>Contact Us</a>
-                                                        <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Pulse Guide</a>
+                                                        <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Clinical User Guide</a>
                                                     </div>
                                                 </li>
                                             </ul>
@@ -896,7 +897,7 @@
                                                 <div id="UserdropdownMenuCard" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButton" style="display:none;">
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" style="font-size:14px;color:#333333;"><i class="fas fa-user p-1"></i>Account Settings</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/Support" style="font-size:14px;color:#333333;"><i class="fas fa-phone p-1"></i>Contact Us</a>
-                                                    <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Pulse Guide</a>
+                                                    <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Clinical User Guide</a>
                                                 </div>
                                             </li>
                                         </ul>
@@ -1180,7 +1181,9 @@
         }
     }
 </style>
-<div class="content-wrapper" style="padding-top: 70px; height: 100%; min-height: 670px;" id="contentPadding">
+<main class="content-wrapper" style="padding-top: 70px; height: 100%; min-height: 670px;" id="contentPadding">
+    <a id="main-content" class="sr-only"></a>
+    <h1 class="ui-page-title sr-only">Patient Search Directory</h1>
     <div class="container-fluid">
         <div class="row pt-3">
             <div class="col-md-12 col-sm-12 col-xs-12 pr-2">
@@ -1245,7 +1248,7 @@
 
 
                                         <div class="form-group label-static is-empty">
-                                            <label for="Email" class="control-label">Email</label>
+                                            <label for="email" class="control-label">Email</label>
                                             <input class="form-control" name="email" id="email" type="text" value="">
                                         </div>
                                 </div>
@@ -2343,7 +2346,7 @@
 
     </div>
 
-</div>
+</main>
 
 <div id="dialogAppointment" class="modal fade">
     <div class="modal-dialog">

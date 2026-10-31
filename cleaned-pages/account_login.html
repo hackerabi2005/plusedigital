@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <title>Log in - PULSE</title>
+    <title>Log in - DentalCare Clinical Management</title>
     <link href="/favicon.ico" rel="shortcut icon" type="image/x-icon" />
 
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="PMS System">
     <meta name="author" content="Ashish Durve">
+
+    <!-- Modern UI Design System Tokens & Components (ponytail: reusable tokens without external pipeline) -->
+    <link rel="stylesheet" href="/Content/ui/tokens.css">
+    <link rel="stylesheet" href="/Content/ui/shell.css">
+    <link rel="stylesheet" href="/Content/ui/components.css">
 
 
 <!-- Global site tag (gtag.js) - Google Analytics -->
@@ -16,7 +21,7 @@
     <!-- Add to home screen for Safari on iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black">
-        <meta name="apple-mobile-web-app-title" content="Pulse">
+        <meta name="apple-mobile-web-app-title" content="DentalCare">
         <link rel="apple-touch-icon" href="images/icons/icon-152x152.png">
 
 
@@ -141,8 +146,14 @@
         }*/
     </style>
 
+    <!-- Modern UI Design System, Typography, Accessibility & Print Styles -->
+    <link rel="stylesheet" href="/Content/ui/tokens.css">
+    <link rel="stylesheet" href="/Content/ui/typography.css">
+    <link rel="stylesheet" href="/Content/ui/a11y.css">
+    <link rel="stylesheet" href="/Content/ui/print.css">
 </head>
 <body class="pattern">
+    <a href="#main-content" class="ui-skip-link">Skip to main content</a>
 
     <div class="container-fluid">
         <div class="row-fluid">
@@ -352,7 +363,9 @@
     }
 
         .form-control:focus {
-            background: #e0e0f0;
+            background: #fff;
+            outline: 2px solid var(--ui-color-teal-600);
+            box-shadow: var(--ui-shadow-focus);
         }
 
     .forgot-link {
@@ -362,19 +375,20 @@
 
         .forgot-link a {
             font-size: 12px;
-            color: #512da8;
+            color: var(--ui-color-teal-600);
             text-decoration: none;
             font-weight: 500;
         }
 
             .forgot-link a:hover {
+                color: var(--ui-color-teal-700);
                 text-decoration: underline;
             }
 
     .btn-login {
         width: 100%;
         padding: 10px;
-        background: #512da8;
+        background: var(--ui-color-teal-600);
         border: none;
         border-radius: 8px;
         color: #fff;
@@ -386,7 +400,12 @@
     }
 
         .btn-login:hover {
-            background: #3f2b96;
+            background: var(--ui-color-teal-700);
+        }
+
+        .btn-login:focus-visible {
+            outline: 2px solid #fff;
+            box-shadow: var(--ui-shadow-focus);
         }
 
     /* Validation */
@@ -521,7 +540,7 @@
 <!-- Navbar -->
 <nav class="top-nav">
     <a class="brand" href="https://pulsedigitalclinic.com/home" target="_blank">
-        <img src="/Content/images/Pulse-logo.png" alt="Pulse Digital">
+        <img src="/Content/images/Pulse-logo.png" alt="DentalCare Clinical Management">
     </a>
     <button class="nav-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">&#9776;</button>
     <div class="nav-links" id="mainNav">
@@ -534,11 +553,12 @@
 </nav>
 
 <!-- Login -->
+<main id="main-content" role="main">
 <div class="login-section">
     <div class="login-box">
 
         <div class="login-left">
-            <img src="/Content/images/Pulse-logo.png" class="logo" alt="Pulse Digital" />
+            <img src="/Content/images/Pulse-logo.png" class="logo" alt="DentalCare Clinical Management" />
             <h2>Welcome Back</h2>
             <p>Please <strong>Sign In</strong> to continue</p>
         </div>
@@ -563,6 +583,7 @@
 
     </div>
 </div>
+</main>
 
 <!-- Footer -->
 <footer class="site-footer">
@@ -572,7 +593,7 @@
             <h5>Get in Touch</h5>
             <p>TF 306 Sakar Complex, Makarapura Rd,<br />Manjalpur, Vadodara, Gujarat 390011</p>
             <p>+91 9408008792</p>
-            <p>support@pulsedigital.in</p>
+            <p>support@dentalcare.clinic</p>
         </div>
 
         <div class="footer-col">
@@ -612,7 +633,7 @@
     </div>
 
     <div class="footer-bottom">
-        &copy; 2025 Pulse Digital. All Rights Reserved.
+        &copy; 2026 DentalCare Clinical Management. All Rights Reserved.
     </div>
 </footer>
 
@@ -629,7 +650,7 @@
             </div>
             <div class="modal-body" style="height: 80vh; overflow-y: auto;">
                 <p><strong>Subscriber Terms</strong></p>
-                <p>Terms of Use for Practitioners, Practices and Healthcare Providers for the use of Pulse and the other Services provided by Pulse Digital.</p>
+                <p>Terms of Use for Practitioners, Practices and Healthcare Providers for the use of DentalCare Clinical Management and the other Services provided by DentalCare Clinical Management.</p>
                 <p>Please refer to <a href="https://pulsedigitalclinic.com/termsofservice" target="_blank">https://pulsedigitalclinic.com/termsofservice</a> for the full Terms of Service.</p>
             </div>
             <div class="modal-footer">
