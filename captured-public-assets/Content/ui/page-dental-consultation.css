@@ -1,0 +1,253 @@
+/**
+ * Pulse Dental Clinic - Dental Consultation & Odontogram Stylesheet
+ * File: Content/ui/page-dental-consultation.css
+ * Meets WCAG 2.2 AA standards: Visible focus, 4.5:1 text contrast, touch targets >= 24px/44px.
+ * Uses --ui-* design tokens from tokens.css
+ */
+
+/* ==========================================================================
+   1. ACCESSIBILITY: SKIP NAVIGATION LINK
+   ========================================================================== */
+.skip-link {
+  position: absolute;
+  top: -999px;
+  left: 1rem;
+  z-index: 10000;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--ui-color-brand-primary, #0B6466);
+  color: var(--ui-color-neutral-0, #FFFFFF) !important;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  border-radius: 0 0 0.375rem 0.375rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: top 0.15s ease-in-out;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 0;
+  outline: 3px solid var(--ui-color-teal-200, #9CD4CF);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   2. MAIN CONTAINER & CONSULTATION HEADER
+   ========================================================================== */
+main[role="main"] {
+  display: block;
+}
+
+.recentPatientHeading {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ui-color-brand-primary, #0B6466) !important;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.recentPatientHeading a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.recentPatientHeading a:hover,
+.recentPatientHeading a:focus-visible {
+  color: var(--ui-color-brand-primary-hover, #095254);
+  text-decoration: underline;
+  outline: 2px solid var(--ui-color-brand-primary, #0B6466);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+   3. ODONTOGRAM TOOTH CHART: KEYBOARD & FOCUS STYLES
+   ========================================================================== */
+.teethchartContainer {
+  background: var(--ui-color-bg-surface, #FFFFFF);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.tooth {
+  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 48px;
+  padding: 4px 2px;
+  margin: 2px 1px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* Enhanced touch targets on mobile / tablet */
+@media screen and (max-width: 991px) {
+  .tooth {
+    min-width: 34px;
+    min-height: 52px;
+    padding: 6px 3px;
+  }
+}
+
+.tooth:hover {
+  background-color: var(--ui-color-teal-50, #E6F4F1);
+  border-color: var(--ui-color-teal-200, #9CD4CF);
+}
+
+/* High contrast keyboard focus ring (WCAG 2.2 AA) */
+.tooth:focus,
+.tooth:focus-visible {
+  outline: 3px solid var(--ui-color-teal-600, #0B6466) !important;
+  outline-offset: 2px !important;
+  background-color: var(--ui-color-teal-50, #E6F4F1) !important;
+  box-shadow: 0 0 0 4px rgba(11, 100, 102, 0.25) !important;
+  z-index: 10;
+}
+
+/* Selected tooth styling */
+.tooth.selected {
+  background-color: #d1fae5 !important;
+  border: 2px solid var(--ui-color-teal-600, #0B6466) !important;
+  box-shadow: 0 0 6px rgba(11, 100, 102, 0.4) !important;
+}
+
+.tooth img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* Tooth tooltip / badge overlay */
+.infoIconUpper,
+.infoIconLower {
+  position: absolute;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--ui-color-error-600, #DC2626);
+}
+
+.infoIconUpper {
+  top: 2px;
+}
+
+.infoIconLower {
+  bottom: 2px;
+}
+
+/* ==========================================================================
+   4. CLINICAL CONDITIONS SIDEBAR
+   ========================================================================== */
+.ConditionListContainer {
+  background: var(--ui-color-bg-surface, #FFFFFF);
+  border-left: 1px solid var(--ui-color-neutral-200, #E2E8F0);
+}
+
+.ConditionList .list-group-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--ui-color-neutral-200, #E2E8F0);
+  background-color: var(--ui-color-neutral-0, #FFFFFF);
+  color: var(--ui-color-neutral-800, #1E293B);
+  font-weight: 500;
+  font-size: 0.875rem;
+  min-height: 40px; /* Touch target compliance */
+  transition: all 0.15s ease;
+  text-decoration: none;
+}
+
+.ConditionList .list-group-item:hover {
+  background-color: var(--ui-color-teal-50, #E6F4F1);
+  border-color: var(--ui-color-teal-300, #68BBB5);
+  color: var(--ui-color-teal-900, #052F30);
+}
+
+.ConditionList .list-group-item:focus-visible {
+  outline: 3px solid var(--ui-color-teal-600, #0B6466);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(11, 100, 102, 0.2);
+}
+
+.ConditionList .list-group-item img {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   5. CONSULTATION TABS & CONTROLS
+   ========================================================================== */
+.dental-consultation #tabs1 {
+  background-color: var(--ui-color-neutral-50, #F8FAFC);
+  border-radius: 8px 8px 0 0;
+  border: 1px solid var(--ui-color-neutral-200, #E2E8F0) !important;
+}
+
+.dental-consultation .tsTabs {
+  font-weight: 600;
+  color: var(--ui-color-neutral-600, #475569) !important;
+  padding: 10px 16px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.dental-consultation .tsTabs:hover {
+  color: var(--ui-color-teal-700, #095254) !important;
+  background-color: var(--ui-color-teal-50, #E6F4F1);
+}
+
+.dental-consultation .tsTabs.active {
+  color: var(--ui-color-neutral-0, #FFFFFF) !important;
+  background-color: var(--ui-color-teal-600, #0B6466) !important;
+  border-color: var(--ui-color-teal-600, #0B6466) !important;
+}
+
+.dental-consultation .tsTabs:focus-visible {
+  outline: 3px solid var(--ui-color-teal-400, #3BA19B);
+  outline-offset: 2px;
+}
+
+/* Action buttons */
+.conditionMenuButton {
+  min-height: 36px;
+  font-weight: 500;
+  font-size: 0.8125rem;
+  border-radius: 6px;
+}
+
+/* Form groups and labels */
+.form-group label.control-label {
+  font-weight: 600;
+  color: var(--ui-color-neutral-700, #334155);
+  font-size: 0.875rem;
+}
+
+.form-control:focus {
+  border-color: var(--ui-color-teal-600, #0B6466);
+  box-shadow: 0 0 0 3px rgba(11, 100, 102, 0.2);
+}
+
+/* Screen reader only utility class */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

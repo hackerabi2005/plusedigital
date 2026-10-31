@@ -1,0 +1,245 @@
+/**
+ * Pulse Dental PMS — Modern Appointment List Stylesheet
+ * File: captured-public-assets/Content/ui/page-appointment-list.css
+ * Mapped to --ui-* tokens in tokens.css
+ * Fully hermetic, WCAG 2.2 AA compliant, responsive across 390px, 768px, 1440px
+ *
+ * ponytail: Clean surgical styling for appointment list register and expand drawers.
+ * Upgrade path: Modularize appointment drawer component in loop 8.
+ */
+
+/* ==========================================================================
+   1. APPOINTMENT REGISTER LAYOUT & CANVAS
+   ========================================================================== */
+
+body.skin-black {
+  background-color: var(--ui-color-bg-app, #f8fafc) !important;
+  color: var(--ui-color-text-primary, #1e293b);
+  font-family: var(--ui-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+}
+
+.content-wrapper,
+.right-side,
+#contentPadding {
+  background-color: var(--ui-color-bg-app, #f8fafc) !important;
+  min-height: calc(100vh - 75px);
+}
+
+/* Skip link */
+.ui-skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--ui-color-brand-primary, #0B6466);
+  color: #ffffff !important;
+  font-weight: 600;
+  border-radius: 6px;
+  z-index: 99999;
+  text-decoration: none;
+  transition: top 0.2s ease-in-out;
+}
+
+.ui-skip-link:focus {
+  top: 1rem;
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.ui-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ==========================================================================
+   2. APPOINTMENT REGISTER CARD & CONTAINER
+   ========================================================================== */
+
+.card {
+  background: var(--ui-color-bg-surface, #ffffff) !important;
+  border: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
+  border-radius: var(--ui-radius-lg, 10px) !important;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05) !important;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+
+.card-header {
+  background: var(--ui-color-bg-surface, #ffffff) !important;
+  border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
+  padding: 1rem 1.25rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cardHeadingText {
+  font-size: 1.125rem !important;
+  font-weight: 600 !important;
+  color: var(--ui-color-neutral-800, #1e293b) !important;
+  margin: 0 !important;
+}
+
+/* ==========================================================================
+   3. APPOINTMENT TABLE & ROWS
+   ========================================================================== */
+
+#AppointmentListTable {
+  margin-bottom: 0 !important;
+  width: 100%;
+}
+
+#AppointmentListTable tbody tr {
+  border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
+  transition: background-color 0.15s ease;
+}
+
+#AppointmentListTable tbody tr:hover {
+  background-color: var(--ui-color-neutral-50, #f8fafc) !important;
+}
+
+.btnAppointment {
+  background-color: transparent !important;
+  padding: 1rem 0.5rem !important;
+}
+
+.AppointmentListContainer {
+  padding: 0.75rem 0.5rem !important;
+}
+
+.heading_today.AlPatientName {
+  color: var(--ui-color-teal-700, #095254) !important;
+  font-weight: 600 !important;
+  font-size: 1rem !important;
+  text-decoration: none !important;
+}
+
+.heading_today.AlPatientName:hover {
+  color: var(--ui-color-teal-900, #052f30) !important;
+  text-decoration: underline !important;
+}
+
+.AlTime {
+  color: var(--ui-color-neutral-600, #475569) !important;
+  font-size: 0.875rem !important;
+  font-weight: 500;
+}
+
+.AlIcons {
+  color: var(--ui-color-teal-600, #0B6466) !important;
+  margin-right: 0.35rem;
+}
+
+.AlPatientMobile {
+  color: var(--ui-color-neutral-600, #475569) !important;
+  font-size: 0.875rem !important;
+}
+
+/* Action button icons in row expander */
+.IconButtons {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 5px;
+  border-radius: 6px;
+  background-color: var(--ui-color-neutral-100, #f1f5f9);
+  border: 1px solid var(--ui-color-border-subtle, #e2e8f0);
+  transition: all 0.15s ease;
+}
+
+.IconButtons:hover {
+  background-color: var(--ui-color-teal-50, #e6f4f1);
+  border-color: var(--ui-color-teal-300, #68bbb5);
+  transform: translateY(-1px);
+}
+
+.CollapseIcon {
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+  transition: opacity 0.15s ease;
+}
+
+.CollapseIcon:hover {
+  opacity: 0.8;
+}
+
+/* ==========================================================================
+   4. MODAL DIALOGS & FORMS
+   ========================================================================== */
+
+.modal-content {
+  border-radius: var(--ui-radius-lg, 10px) !important;
+  border: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
+  background-color: var(--ui-color-bg-surface, #ffffff) !important;
+  padding: 1rem 1.25rem !important;
+}
+
+.modal-title {
+  color: var(--ui-color-neutral-800, #1e293b) !important;
+  font-weight: 600 !important;
+  font-size: 1.125rem !important;
+}
+
+.modal-footer {
+  border-top: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
+  background-color: var(--ui-color-neutral-50, #f8fafc) !important;
+  padding: 0.75rem 1.25rem !important;
+}
+
+/* ==========================================================================
+   5. ACCESSIBILITY & CONTRAST REMEDIATION
+   ========================================================================== */
+
+/* Fix Defect 1.1: Brand Aqua contrast */
+.bg-aqua {
+  background-color: var(--ui-color-teal-600, #0B6466) !important;
+  color: #ffffff !important;
+}
+
+/* Fix Defect 1.3: Sidebar icons contrast */
+.sidebarIcons,
+.sidebar-menu li a svg path {
+  fill: #d9d9d9 !important;
+  color: #d9d9d9 !important;
+}
+
+.sidebar-menu li.active a svg path,
+.sidebar-menu li:hover a svg path {
+  fill: #ffffff !important;
+}
+
+#menuAppointmentList,
+#menuSearch,
+#bulkMessage {
+  display: list-item !important;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ui-color-teal-600, #0B6466) !important;
+  outline-offset: 2px !important;
+}
+
+/* Responsive viewports */
+@media (max-width: 768px) {
+  #contentPadding {
+    padding-top: 80px !important;
+  }
+}

@@ -1,0 +1,222 @@
+/**
+ * Pulse Dental PMS — Print & PDF Layout Stylesheet
+ * Location: captured-public-assets/Content/ui/print.css
+ * Standard: Clean High-Resolution Clinical Documents (Receipts, Clinical Notes, Treatment Charts)
+ *
+ * ponytail: Pure CSS print media styles optimizing invoices, treatment sheets,
+ * and clinical summaries for thermal/A4 printers and PDF export.
+ */
+
+@media print {
+  /* ==========================================================================
+     1. GLOBAL PRINT HYGIENE & CHROMIUM RESETS
+     ========================================================================== */
+  *,
+  *::before,
+  *::after {
+    background: transparent !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  @page {
+    margin: 1.2cm;
+    size: auto;
+  }
+
+  body {
+    font-size: 11pt !important;
+    line-height: 1.4 !important;
+    color: #111111 !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* ==========================================================================
+     2. HIDE NON-PRINT APPLICATION CHROME
+     ========================================================================== */
+  .header,
+  .navbar,
+  .navbar-fixed-top,
+  .navbar-static-top,
+  .left-side,
+  .sidebar,
+  .sidebar-menu,
+  .ui-skip-link,
+  .btn,
+  button,
+  .modal-backdrop,
+  .modal,
+  .footer,
+  .no-print,
+  #menuAppointmentList,
+  #menuSearch,
+  #bulkMessage,
+  .dataTables_filter,
+  .dataTables_length,
+  .dataTables_paginate,
+  .dataTables_info,
+  .nav-tabs,
+  .breadcrumb,
+  .fixed-action-btn,
+  .CustomButton {
+    display: none !important;
+  }
+
+  /* Reset layout wrappers to normal document flow */
+  .content-wrapper,
+  .right-side,
+  .mainContentRow,
+  .main-content-area,
+  main,
+  .container,
+  .container-fluid {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
+    position: static !important;
+  }
+
+  /* Avoid page breaks inside table rows, cards, and clinical notes */
+  tr,
+  img,
+  svg,
+  .card,
+  .panel,
+  .clinical-note-card,
+  .treatment-item,
+  .prescription-box,
+  .receipt-section {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    color: #000000 !important;
+  }
+
+  /* ==========================================================================
+     3. DENTAL BILLING & PATIENT RECEIPT LAYOUT
+     ========================================================================== */
+  .print-receipt-header,
+  .receipt-clinic-header {
+    display: block !important;
+    border-bottom: 2px solid #000000;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+
+  .receipt-clinic-title {
+    font-size: 16pt !important;
+    font-weight: bold !important;
+    text-transform: uppercase;
+  }
+
+  .receipt-patient-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    border-bottom: 1px dashed #666666;
+    padding-bottom: 8px;
+  }
+
+  .table-receipt,
+  .table-billing,
+  table.table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin-bottom: 16px !important;
+  }
+
+  .table-receipt th,
+  .table-receipt td,
+  table.table th,
+  table.table td {
+    border: 1px solid #333333 !important;
+    padding: 6px 8px !important;
+    font-size: 10pt !important;
+  }
+
+  .table-receipt th,
+  table.table th {
+    background-color: #f0f0f0 !important;
+    font-weight: bold !important;
+    text-align: left;
+  }
+
+  .receipt-total-row {
+    font-weight: bold !important;
+    font-size: 12pt !important;
+  }
+
+  .receipt-signature-area {
+    margin-top: 40px;
+    display: flex;
+    justify-content: space-between;
+    page-break-inside: avoid;
+  }
+
+  .receipt-signature-line {
+    border-top: 1px solid #000000;
+    width: 200px;
+    text-align: center;
+    padding-top: 4px;
+    font-size: 9pt;
+  }
+
+  /* ==========================================================================
+     4. CLINICAL NOTES & PRESCRIPTIONS LAYOUT
+     ========================================================================== */
+  .clinical-notes-container {
+    margin-top: 12px;
+  }
+
+  .clinical-note-item {
+    border-left: 3px solid #333333 !important;
+    padding-left: 10px;
+    margin-bottom: 12px;
+  }
+
+  .clinical-rx-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin-top: 8px;
+  }
+
+  .clinical-rx-table th,
+  .clinical-rx-table td {
+    border: 1px solid #444444 !important;
+    padding: 6px !important;
+  }
+
+  /* ==========================================================================
+     5. DENTAL ODONTOGRAM TOOTH CHART PRINTING
+     ========================================================================== */
+  .odontogram-print-view,
+  #divTeeth,
+  .teeth-chart-container {
+    display: block !important;
+    page-break-inside: avoid !important;
+    margin: 16px 0 !important;
+    text-align: center;
+  }
+
+  .odontogram-print-view svg,
+  .tooth img,
+  .tooth svg {
+    filter: grayscale(100%) contrast(150%) !important;
+    max-width: 100% !important;
+  }
+
+  /* Links should not show ugly URL destinations when printing clinical sheets */
+  a[href]::after {
+    content: "" !important;
+  }
+}
