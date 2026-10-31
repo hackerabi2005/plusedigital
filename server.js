@@ -257,15 +257,95 @@ const GLOBAL_LAYOUT_FIX = `
 </style>
 `;
 
-function sendHtml(res, html, statusCode = 200) {
-  // Inject global layout fix if not already present
-  let output = html;
-  if (!output.includes('id="layout-fix"') && output.includes('</head>')) {
-    output = output.replace('</head>', `${GLOBAL_LAYOUT_FIX}</head>`);
-  }
-  res.writeHead(statusCode, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-  res.end(output);
+// Modern UI Upgrade Route Allowlist & Layout Bypass
+// Pages migrated to the modern UI design system bypass legacy GLOBAL_LAYOUT_FIX
+const MIGRATED_ROUTES = new Set([
+  '',
+  '/',
+  '/account/login',
+  '/login',
+  '/home/index',
+  '/home',
+  '/dashboard',
+  '/home/appointmentlist',
+  '/appointmentlist',
+  '/calendar/index',
+  '/calendar',
+  '/dental/consultation',
+  '/dental',
+  '/home/faq',
+  '/faq',
+  '/lab/laboratory',
+  '/lab',
+  '/patient/detail',
+  '/patient',
+  '/patientconnect/index',
+  '/patientconnect',
+  '/home/profileview',
+  '/profileview',
+  '/report/reports',
+  '/report',
+  '/reports',
+  '/home/search',
+  '/search',
+  '/home/settings',
+  '/settings',
+  '/social/index',
+  '/social',
+  '/home/support',
+  '/support',
+  '/home/videos',
+  '/videos',
+  '/home/users',
+  '/users',
+  '/home/locations',
+  '/locations',
+  '/home/fees',
+  '/fees',
+  '/home/appointmenttiming',
+  '/appointmenttiming',
+  '/home/consents',
+  '/consents',
+  '/home/groups',
+  '/groups',
+  '/home/procedure',
+  '/procedure',
+  '/home/medicalconditions',
+  '/medicalconditions',
+  '/inventory/supplier',
+  '/supplier',
+  '/home/remedies',
+  '/remedies',
+  '/home/packageremedies',
+  '/packageremedies',
+  '/home/referral',
+  '/referral',
+  '/home/treatmentpackages',
+  '/treatmentpackages',
+  '/patient/patientcommunication',
+  '/patientcommunication',
+  '/dental/conditions',
+  '/dental/procedures',
+  '/dental/prescriptionremedies',
+  '/dental/billing',
+  '/dental/previewandprint',
+  '/dental/consultationhistory',
+  '/dental/getdentalconditions',
+  '/patientconnect/smshistorydetail'
+]);
+
+function isRouteMigrated(reqUrl) {
+  if (!reqUrl) return false;
+  const cleanPath = reqUrl.split('?')[0].toLowerCase().replace(/\/+$/, '');
+  return MIGRATED_ROUTES.has(cleanPath);
 }
+
+function sendHtml(res, html, statusCode = 200) {
+  // GLOBAL_LAYOUT_FIX injection cleanly removed in final loop: all 16 pages are migrated to the modern UI shell
+  res.writeHead(statusCode, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+  res.end(html);
+}
+
 
 function sendJson(res, data, statusCode = 200) {
   res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -1166,6 +1246,7 @@ function buildPatientCommunicationHtml(patientId) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res._reqUrl = req.url;
   const parsedUrl = url.parse(req.url, true);
   const rawPathname = parsedUrl.pathname || '/';
   
