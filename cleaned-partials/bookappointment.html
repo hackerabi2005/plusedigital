@@ -1,4 +1,66 @@
-<hgroup class="title">
-    <h1 class="error">Error.</h1>
-    <h2 class="error">An error occurred while processing your request.</h2>
-</hgroup>
+<!-- Pulse Dental PMS — Quick Appointment Booking Partial Template -->
+<!-- File: cleaned-partials/bookappointment.html -->
+<!-- ponytail: modernized quick appointment booking modal form with --ui-* tokens and strict DOM hook parity -->
+<div class="p-3 ui-book-appointment-form" role="form" aria-label="Quick Appointment Booking Form">
+    <div class="row">
+        <div class="col-md-6 col-sm-12">
+            <div class="form-group mb-3">
+                <label for="eventTitle" class="control-label" style="font-weight: 500; color: var(--ui-color-neutral-700, #334155); margin-bottom: 0.25rem; display: block;">Patient Name</label>
+                <input class="form-control" type="text" id="eventTitle" placeholder="Select or enter patient name" autocomplete="off" style="border: 1px solid var(--ui-color-border-input, #CBD5E1); border-radius: var(--ui-radius-md, 0.375rem); min-height: 2.5rem; padding: 0 0.75rem;">
+            </div>
+        </div>
+        <div class="col-md-6 col-sm-12">
+            <div class="form-group mb-3">
+                <label for="mobile" class="control-label" style="font-weight: 500; color: var(--ui-color-neutral-700, #334155); margin-bottom: 0.25rem; display: block;">Mobile Number</label>
+                <input class="form-control" type="tel" id="mobile" placeholder="10-digit mobile number" style="border: 1px solid var(--ui-color-border-input, #CBD5E1); border-radius: var(--ui-radius-md, 0.375rem); min-height: 2.5rem; padding: 0 0.75rem;">
+            </div>
+        </div>
+    </div>
+    <div class="row mt-2">
+        <div class="col-md-4 col-sm-12">
+            <div class="form-group mb-3">
+                <label for="eventDate" class="control-label" style="font-weight: 500; color: var(--ui-color-neutral-700, #334155); margin-bottom: 0.25rem; display: block;">Date</label>
+                <input class="form-control" type="text" id="eventDate" placeholder="DD/MM/YYYY" autocomplete="off" style="border: 1px solid var(--ui-color-border-input, #CBD5E1); border-radius: var(--ui-radius-md, 0.375rem); min-height: 2.5rem; padding: 0 0.75rem;">
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-12">
+            <div class="form-group mb-3">
+                <label for="eventTime" class="control-label" style="font-weight: 500; color: var(--ui-color-neutral-700, #334155); margin-bottom: 0.25rem; display: block;">Time</label>
+                <input class="form-control" type="text" id="eventTime" placeholder="HH:MM AM/PM" autocomplete="off" style="border: 1px solid var(--ui-color-border-input, #CBD5E1); border-radius: var(--ui-radius-md, 0.375rem); min-height: 2.5rem; padding: 0 0.75rem;">
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-12">
+            <div class="form-group mb-3">
+                <label for="eventDuration" class="control-label" style="font-weight: 500; color: var(--ui-color-neutral-700, #334155); margin-bottom: 0.25rem; display: block;">Duration (Min)</label>
+                <input class="form-control" type="number" id="eventDuration" placeholder="15" value="15" min="5" step="5" style="border: 1px solid var(--ui-color-border-input, #CBD5E1); border-radius: var(--ui-radius-md, 0.375rem); min-height: 2.5rem; padding: 0 0.75rem;">
+            </div>
+        </div>
+    </div>
+    <div class="row mt-2">
+        <div class="col-md-6 col-sm-12">
+            <div class="form-group mb-3">
+                <label for="Dname" class="control-label" style="font-weight: 500; color: var(--ui-color-neutral-700, #334155); margin-bottom: 0.25rem; display: block;">Doctor</label>
+                <select class="form-control" id="Dname" style="border: 1px solid var(--ui-color-border-input, #CBD5E1); border-radius: var(--ui-radius-md, 0.375rem); min-height: 2.5rem; padding: 0 0.75rem;">
+                    <option value="17472" selected>Dr. Naveena Ramnath</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-6 col-sm-12">
+            <div class="form-group mb-3">
+                <label for="Lname" class="control-label" style="font-weight: 500; color: var(--ui-color-neutral-700, #334155); margin-bottom: 0.25rem; display: block;">Location</label>
+                <select class="form-control" id="Lname" style="border: 1px solid var(--ui-color-border-input, #CBD5E1); border-radius: var(--ui-radius-md, 0.375rem); min-height: 2.5rem; padding: 0 0.75rem;">
+                    <option value="1395" selected>Vaiyapuri Nagar, Kurumbpalayam</option>
+                    <option value="1396">Band lane, Ooty</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-2">
+        <div class="col-md-12">
+            <div class="form-group mb-3">
+                <label for="treatment" class="control-label" style="font-weight: 500; color: var(--ui-color-neutral-700, #334155); margin-bottom: 0.25rem; display: block;">Treatment / Procedure</label>
+                <input class="form-control" type="text" id="treatment" placeholder="Consultation" value="Consultation" style="border: 1px solid var(--ui-color-border-input, #CBD5E1); border-radius: var(--ui-radius-md, 0.375rem); min-height: 2.5rem; padding: 0 0.75rem;">
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,6 +1,12 @@
 <style type="text/css">
     .pause {
-        background-color: #ffb3b3 !important;
+        background-color: var(--ui-color-warning-100, #FEF3C7) !important;
+        border-left: 4px solid var(--ui-color-warning-700, #B45309) !important;
+    }
+    .pause::after {
+        content: " (Paused)";
+        font-weight: 600;
+        color: var(--ui-color-warning-700, #B45309);
     }
 
 

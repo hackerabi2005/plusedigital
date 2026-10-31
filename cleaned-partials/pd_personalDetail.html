@@ -1,76 +1,75 @@
+<!-- ponytail: Accessible X-Editable personal details with keyboard navigation (WCAG SC 2.1.1) and UI tokens -->
+<div class="row">
+    <div class="col-lg-12 col-md-12 col-xs-12 pr-3 pl-3">
+        <div class="row py-1 border-bottom" style="border-color: var(--ui-color-border-subtle, #e2e8f0) !important;">
+            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
+                <span class="font-color-detail PatientDetailsLabel" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569);">Title:</span>
+            </div>
+            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
+                <span id="title" role="button" tabindex="0" aria-label="Edit Title" class="font-detail-color PatientDetailText editable editable-click editable-empty" style="color: var(--ui-color-text-primary, #1e293b);">--</span>
+            </div>
+        </div>
+        <div class="row py-1 border-bottom" style="border-color: var(--ui-color-border-subtle, #e2e8f0) !important;">
+            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
+                <span class="font-color-detail PatientDetailsLabel" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569);">First Name:</span>
+            </div>
+            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
+                <span id="firstname" role="button" tabindex="0" aria-label="Edit First Name" class="font-detail-color PatientDetailText editable editable-click" style="color: var(--ui-color-text-primary, #1e293b);">Ms. </span>
+            </div>
+        </div>
+        <div class="row py-1 border-bottom" style="border-color: var(--ui-color-border-subtle, #e2e8f0) !important;">
+            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
+                <span class="font-color-detail PatientDetailsLabel" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569);">Last Name:</span>
+            </div>
+            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
+                <span id="lastname" role="button" tabindex="0" aria-label="Edit Last Name" class="font-detail-color PatientDetailText editable editable-click" style="color: var(--ui-color-text-primary, #1e293b);">Yalini</span>
+            </div>
+        </div>
+        <div class="row py-1 border-bottom" style="border-color: var(--ui-color-border-subtle, #e2e8f0) !important;">
+            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
+                <span class="font-color-detail PatientDetailsLabel" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569);">Gender:</span>
+            </div>
+            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
+                <span id="gender" role="button" tabindex="0" aria-label="Edit Gender" class="font-detail-color PatientDetailText editable editable-click" style="color: var(--ui-color-text-primary, #1e293b);">Female</span>
+            </div>
+        </div>
+        <div class="row py-1 border-bottom" style="border-color: var(--ui-color-border-subtle, #e2e8f0) !important;">
+            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
+                <span class="font-color-detail PatientDetailsLabel" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569);">Date Of Birth:</span>
+            </div>
+            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
+                <span id="dob1" role="button" tabindex="0" aria-label="Edit Date of Birth" data-type="combodate" class="font-detail-color patientdetailtext editable editable-click" style="color: var(--ui-color-text-primary, #1e293b);">--</span>
+            </div>
+        </div>
 
-                <div class="row">
-                    <div class="col-lg-12 col-md-12 col-xs-12 pr-3 pl-3">
-                        <div class="row ">
-                            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
-                                <span class="font-color-detail PatientDetailsLabel">Title:</span>
-                            </div>
-                            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="title" class="font-detail-color PatientDetailText  editable editable-click editable-empty">--</span>
-                            </div>
-                        </div>
-                        <div class="row ">
-                            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
-                                <span class="font-color-detail PatientDetailsLabel">First Name:</span>
-                            </div>
-                            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="firstname" class="font-detail-color PatientDetailText  editable editable-click">Ms. </span>
-                            </div>
-                        </div>
-                        <div class="row ">
-                            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
-                                <span class="font-color-detail PatientDetailsLabel">Last Name:</span>
-                            </div>
-                            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="lastname" class="font-detail-color PatientDetailText  editable editable-click">Yalini</span>
-                            </div>
-                        </div>
-                        <div class="row ">
-                            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
-                                <span class="font-color-detail PatientDetailsLabel">Gender:</span>
-                            </div>
-                            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="gender" class="font-detail-color PatientDetailText  editable editable-click">Female</span>
-                            </div>
-                        </div>
-                        <div class="row ">
-                            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
-                                <span class="font-color-detail PatientDetailsLabel">Date Of Birth:</span>
-                            </div>
-                            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                    <span id="dob1" data-type="combodate" class="font-detail-color patientdetailtext  editable editable-click">--</span>
-                            </div>
-                        </div>
-
-                        <div class="row ">
-                            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
-                                <span class="font-color-detail PatientDetailsLabel">Marital Status:</span>
-                            </div>
-                            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="maritalStatus" class="font-detail-color PatientDetailText  editable editable-click editable-empty">--</span>
-                            </div>
-                        </div>
-                        <div class="row ">
-                            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
-                                <span class="font-color-detail PatientDetailsLabel">No. Of Children:</span>
-                            </div>
-                            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="nochildren" data-type="number" class="font-detail-color PatientDetailText  editable editable-click">0</span>
-                            </div>
-                        </div>
-                        <div class="row ">
-                            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
-                                <span class="font-color-detail PatientDetailsLabel">Patient Added:</span>
-                            </div>
-                            <div class="col-lg-4 col-md-4 col-xs-4 col-4 pr-0 SetPad1024">
-                                <span id="patientAdded" data-type="combodate" class="font-detail-color PatientDetailText  editable editable-click"> 22-10-2026</span>
-                            </div>
-                            <div class="col-lg-3 col-md-3 col-xs-3 p-0 m-auto" id="personalInformationImage">
-                                <div class="thumbnail thumbnailPosition" style="">
-                                    <input type="text" id="patientID" name="patientID" style="display:none" value="0">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        <div class="row py-1 border-bottom" style="border-color: var(--ui-color-border-subtle, #e2e8f0) !important;">
+            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
+                <span class="font-color-detail PatientDetailsLabel" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569);">Marital Status:</span>
+            </div>
+            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
+                <span id="maritalStatus" role="button" tabindex="0" aria-label="Edit Marital Status" class="font-detail-color PatientDetailText editable editable-click editable-empty" style="color: var(--ui-color-text-primary, #1e293b);">--</span>
+            </div>
+        </div>
+        <div class="row py-1 border-bottom" style="border-color: var(--ui-color-border-subtle, #e2e8f0) !important;">
+            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
+                <span class="font-color-detail PatientDetailsLabel" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569);">No. Of Children:</span>
+            </div>
+            <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
+                <span id="nochildren" role="button" tabindex="0" aria-label="Edit Number of Children" data-type="number" class="font-detail-color PatientDetailText editable editable-click" style="color: var(--ui-color-text-primary, #1e293b);">0</span>
+            </div>
+        </div>
+        <div class="row py-1">
+            <div class="col-lg-5 col-md-5 col-xs-5 col-5 border-right ThemeBorderColor SetPad1024">
+                <span class="font-color-detail PatientDetailsLabel" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569);">Patient Added:</span>
+            </div>
+            <div class="col-lg-4 col-md-4 col-xs-4 col-4 pr-0 SetPad1024">
+                <span id="patientAdded" role="button" tabindex="0" aria-label="Edit Date Added" data-type="combodate" class="font-detail-color PatientDetailText editable editable-click" style="color: var(--ui-color-text-primary, #1e293b);"> 22-10-2026</span>
+            </div>
+            <div class="col-lg-3 col-md-3 col-xs-3 p-0 m-auto" id="personalInformationImage">
+                <div class="thumbnail thumbnailPosition" style="">
+                    <input type="text" id="patientID" name="patientID" style="display:none" value="0">
                 </div>
-            
+            </div>
+        </div>
+    </div>
+</div>

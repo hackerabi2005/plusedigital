@@ -655,21 +655,21 @@
 
         <div class="row hideinmobiledevice">
             <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 p-0">
-                <div class="btn-group pr-3 pl-3 mb-0 conditionBtnGroup">
+                <div class="btn-group pr-3 pl-3 mb-0 conditionBtnGroup" role="toolbar" aria-label="Odontogram Selection Controls">
                     <div class="btnMobileHide">
-                        <a href="javascript:void(0)" id="selectAll" class="btn conditionMenuButton btn-primary mr-1 ml-1">Select All</a>
+                        <a href="javascript:void(0)" id="selectAll" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Select All Teeth">Select All</a>
                         
-                        <a href="javascript:void(0)" id="clearSelection" class="btn conditionMenuButton btn-primary mr-1 ml-1">Clear Selection</a>
+                        <a href="javascript:void(0)" id="clearSelection" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Clear Teeth Selection">Clear Selection</a>
                         
                     </div>
-                    <a href="javascript:void(0)" id="removeConditions" class="btn conditionMenuButton btn-primary action mr-1 ml-1 hideinmobiledevice" style="">Remove All Conditions</a>
+                    <a href="javascript:void(0)" id="removeConditions" class="btn conditionMenuButton btn-primary action mr-1 ml-1 hideinmobiledevice" role="button" tabindex="0" aria-label="Remove All Conditions" style="">Remove All Conditions</a>
                     <div class="btnMobileHide btnTabHide">
-                        <a href="javascript:void(0)" id="teethNotesUpper" class="btn conditionMenuButton btn-primary mr-1 ml-1" style="">Notes - Upper</a>
-                        <a href="javascript:void(0)" id="teethNotesLower" class="btn conditionMenuButton btn-primary mr-1 ml-1" style="">Notes - Lower</a>
-                        <a href="javascript:void(0)" id="pediatricTeethNotesUpper" class="btn conditionMenuButton btn-primary mr-1 ml-1" style="display:none;"> Notes - Upper </a>
-                        <a href="javascript:void(0)" id="pediatricTeethNotesLower" class="btn conditionMenuButton btn-primary mr-1 ml-1" style="display:none;"> Notes - Lower </a>
-                        <a href="javascript:void(0)" id="BothTeethNotesUpper" class="btn conditionMenuButton btn-primary mr-1 ml-1" style="display:none;"> Notes - Upper </a>
-                        <a href="javascript:void(0)" id="BothTeethNotesLower" class="btn conditionMenuButton btn-primary mr-1 ml-1" style="display:none;"> Notes - Lower </a>
+                        <a href="javascript:void(0)" id="teethNotesUpper" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes for Upper Teeth" style="">Notes - Upper</a>
+                        <a href="javascript:void(0)" id="teethNotesLower" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes for Lower Teeth" style="">Notes - Lower</a>
+                        <a href="javascript:void(0)" id="pediatricTeethNotesUpper" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes for Pediatric Upper Teeth" style="display:none;"> Notes - Upper </a>
+                        <a href="javascript:void(0)" id="pediatricTeethNotesLower" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes for Pediatric Lower Teeth" style="display:none;"> Notes - Lower </a>
+                        <a href="javascript:void(0)" id="BothTeethNotesUpper" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes for Upper Mixed Dentition" style="display:none;"> Notes - Upper </a>
+                        <a href="javascript:void(0)" id="BothTeethNotesLower" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes for Lower Mixed Dentition" style="display:none;"> Notes - Lower </a>
                     </div>
                     <input type="text" style="display:none" id="mobileView" name="mobileView" value="0">
                 </div>
@@ -680,41 +680,41 @@
     <div class="col-lg-2 col-md-12 col-sm-4 col-xs-12 ConditionListContainer">
 
         <div class="desktopConditionbutton" style="padding:10px" id="diseasebutton">
-            <div class="list-group ConditionList">
-                <a href="javascript:void(0)" id="caries" class="list-group-item list-group-item-action action" style="">
-                    <img id="cariesIcon" style="" class="" src="/Content/images/svg/Conditionicons/caries.svg" title="Caries">
+            <div class="list-group ConditionList" role="group" aria-label="Clinical Conditions Palette">
+                <a href="javascript:void(0)" id="caries" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Caries condition" style="">
+                    <img id="cariesIcon" style="" class="" src="/Content/images/svg/Conditionicons/caries.svg" title="Caries" alt="Caries">
                     <div class="title">Caries</div>
                 </a>
-                <a href="javascript:void(0)" id="fracture" class="list-group-item list-group-item-action action" style="">
-                    <img id="fractureIcon" style="" class="" src="/Content/images/svg/Conditionicons/fracture.svg" title="Fracture">
+                <a href="javascript:void(0)" id="fracture" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Fracture condition" style="">
+                    <img id="fractureIcon" style="" class="" src="/Content/images/svg/Conditionicons/fracture.svg" title="Fracture" alt="Fracture">
 
                     <div class="title">Fracture</div>
                 </a>
-                <a href="javascript:void(0)" id="mobility" class="list-group-item list-group-item-action action" style="">
-                    <img id="mobilityIcon" style="" class="" src="/Content/images/svg/Conditionicons/mobility.svg" title="Mobility">
+                <a href="javascript:void(0)" id="mobility" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Mobility condition" style="">
+                    <img id="mobilityIcon" style="" class="" src="/Content/images/svg/Conditionicons/mobility.svg" title="Mobility" alt="Mobility">
                     <div class="title">Mobility</div>
                 </a>
-                <a href="javascript:void(0)" id="rootStump" class="list-group-item list-group-item-action action" style="">
-                    <img id="rootStumpIcon" style="" class="" src="/Content/images/svg/Conditionicons/rootstump.svg" title="Root Stump">
+                <a href="javascript:void(0)" id="rootStump" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Root Stump condition" style="">
+                    <img id="rootStumpIcon" style="" class="" src="/Content/images/svg/Conditionicons/rootstump.svg" title="Root Stump" alt="Root Stump">
                     <div class="title">Root Stump</div>
                 </a>
-                <a href="javascript:void(0)" id="missingTooth" class="list-group-item list-group-item-action action" style="">
-                    <img id="missingToothIcon" style="" class="" src="/Content/images/svg/Conditionicons/missing.svg" title="Missing Tooth">
+                <a href="javascript:void(0)" id="missingTooth" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Missing Tooth condition" style="">
+                    <img id="missingToothIcon" style="" class="" src="/Content/images/svg/Conditionicons/missing.svg" title="Missing Tooth" alt="Missing Tooth">
                     <div class="title">Missing Tooth</div>
                 </a>
-                <a href="javascript:void(0)" style="display: none" id="abrasion" class=" list-group-item-action action">Abrasion</a>
-                <a href="javascript:void(0)" style="display: none" id="attrition" class=" list-group-item-action action">Attrition</a>
-                <a href="javascript:void(0)" id="impacted" class="list-group-item list-group-item-action action" style="">
-                    <img id="impactedIcon" style="" class="" src="/Content/images/svg/Conditionicons/impacted.svg" title="Impacted">
+                <a href="javascript:void(0)" style="display: none" id="abrasion" class=" list-group-item-action action" aria-hidden="true">Abrasion</a>
+                <a href="javascript:void(0)" style="display: none" id="attrition" class=" list-group-item-action action" aria-hidden="true">Attrition</a>
+                <a href="javascript:void(0)" id="impacted" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Impacted condition" style="">
+                    <img id="impactedIcon" style="" class="" src="/Content/images/svg/Conditionicons/impacted.svg" title="Impacted" alt="Impacted">
                     <div class="title">Impacted</div>
                 </a>
-                <a href="javascript:void(0)" id="supraErupted" class="list-group-item list-group-item-action action" style="">
-                    <img id="supraEruptedIcon" style="" class="" src="/Content/images/svg/Conditionicons/supraerupted.svg" title="Supra Erupted">
+                <a href="javascript:void(0)" id="supraErupted" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Supra Erupted condition" style="">
+                    <img id="supraEruptedIcon" style="" class="" src="/Content/images/svg/Conditionicons/supraerupted.svg" title="Supra Erupted" alt="Supra Erupted">
                     <div class="title">Supra Erupted</div>
                 </a>
-                <a href="javascript:void(0)" id="periapicalAbscess" class="list-group-item list-group-item-action action" style="">
+                <a href="javascript:void(0)" id="periapicalAbscess" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Periapical Abscess condition" style="">
 
-                    <img id="periapicalAbscessIcon" style="" class="" src="/Content/images/svg/Conditionicons/periapicalabscess.svg" title="Periapical Abscess">
+                    <img id="periapicalAbscessIcon" style="" class="" src="/Content/images/svg/Conditionicons/periapicalabscess.svg" title="Periapical Abscess" alt="Periapical Abscess">
                     <div class="title">Periapical Abscess</div>
                 </a>
             </div>
@@ -889,21 +889,112 @@
         });
     }
 
-    $('.tooth').on("click", function () {
+    // FDI Tooth Anatomy Names dictionary (Permanent 11-48, Primary 51-85)
+    var FDI_TOOTH_NAMES = {
+        '18': 'Upper Right Third Molar (Wisdom)', '17': 'Upper Right Second Molar', '16': 'Upper Right First Molar',
+        '15': 'Upper Right Second Premolar', '14': 'Upper Right First Premolar', '13': 'Upper Right Canine',
+        '12': 'Upper Right Lateral Incisor', '11': 'Upper Right Central Incisor',
+        '21': 'Upper Left Central Incisor', '22': 'Upper Left Lateral Incisor', '23': 'Upper Left Canine',
+        '24': 'Upper Left First Premolar', '25': 'Upper Left Second Premolar', '26': 'Upper Left First Molar',
+        '27': 'Upper Left Second Molar', '28': 'Upper Left Third Molar (Wisdom)',
+        '31': 'Lower Left Central Incisor', '32': 'Lower Left Lateral Incisor', '33': 'Lower Left Canine',
+        '34': 'Lower Left First Premolar', '35': 'Lower Left Second Premolar', '36': 'Lower Left First Molar',
+        '37': 'Lower Left Second Molar', '38': 'Lower Left Third Molar (Wisdom)',
+        '41': 'Lower Right Central Incisor', '42': 'Lower Right Lateral Incisor', '43': 'Lower Right Canine',
+        '44': 'Lower Right First Premolar', '45': 'Lower Right Second Premolar', '46': 'Lower Right First Molar',
+        '47': 'Lower Right Second Molar', '48': 'Lower Right Third Molar (Wisdom)',
+        '55': 'Upper Right Second Primary Molar', '54': 'Upper Right First Primary Molar', '53': 'Upper Right Primary Canine',
+        '52': 'Upper Right Primary Lateral Incisor', '51': 'Upper Right Primary Central Incisor',
+        '61': 'Upper Left Primary Central Incisor', '62': 'Upper Left Primary Lateral Incisor', '63': 'Upper Left Primary Canine',
+        '64': 'Upper Left Primary First Molar', '65': 'Upper Left Primary Second Molar',
+        '71': 'Lower Left Primary Central Incisor', '72': 'Lower Left Primary Lateral Incisor', '73': 'Lower Left Primary Canine',
+        '74': 'Lower Left Primary First Molar', '75': 'Lower Left Primary Second Molar',
+        '81': 'Lower Right Primary Central Incisor', '82': 'Lower Right Primary Lateral Incisor', '83': 'Lower Right Primary Canine',
+        '84': 'Lower Right Primary First Molar', '85': 'Lower Right Primary Second Primary Molar'
+    };
+
+    function initToothAccessibility() {
+        $('.tooth').each(function () {
+            var $t = $(this);
+            var id = $t.attr('id');
+            var name = FDI_TOOTH_NAMES[id] || ('Tooth ' + id);
+            $t.attr({
+                'tabindex': '0',
+                'role': 'checkbox',
+                'aria-checked': $t.hasClass('selected') ? 'true' : 'false',
+                'aria-label': 'Tooth ' + id + ' - ' + name
+            });
+            $t.find('img').attr('alt', '').attr('aria-hidden', 'true');
+        });
+    }
+
+    $(document).ready(function () {
+        initToothAccessibility();
+    });
+
+    // ponytail: full keyboard navigation for odontogram (Tab, Space, Enter, Arrow keys)
+    $(document).off('keydown.tooth').on('keydown.tooth', '.tooth', function (e) {
+        if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+            e.preventDefault();
+            $(this).trigger('click');
+            return;
+        }
+
+        var $currentChart = $(this).closest('.chart');
+        var $visibleTeeth = $currentChart.find('.tooth:visible');
+        var index = $visibleTeeth.index(this);
+        if (index === -1) return;
+
+        if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            if (index + 1 < $visibleTeeth.length) {
+                $visibleTeeth.eq(index + 1).focus();
+            }
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            if (index - 1 >= 0) {
+                $visibleTeeth.eq(index - 1).focus();
+            }
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            var step = Math.floor($visibleTeeth.length / 2);
+            if (index + step < $visibleTeeth.length) {
+                $visibleTeeth.eq(index + step).focus();
+            }
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            var step = Math.floor($visibleTeeth.length / 2);
+            if (index - step >= 0) {
+                $visibleTeeth.eq(index - step).focus();
+            }
+        }
+    });
+
+    // Keyboard support for condition action buttons
+    $(document).off('keydown.action').on('keydown.action', '.action, .conditionMenuButton', function (e) {
+        if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+            e.preventDefault();
+            $(this).trigger('click');
+        }
+    });
+
+    $(document).off('click.tooth').on('click.tooth', '.tooth', function () {
         if ($(this).hasClass('selected')) {
             $(this).removeClass('selected');
+            $(this).attr('aria-checked', 'false');
         }
         else {
             $(this).addClass('selected');
+            $(this).attr('aria-checked', 'true');
         }
     });
 
-    $('#selectAll').on("click", function () {
-        $('.tooth').addClass('selected');
+    $(document).off('click.selectAll').on('click.selectAll', '#selectAll', function () {
+        $('.tooth').addClass('selected').attr('aria-checked', 'true');
     });
 
-    $('#clearSelection').on("click", function () {
-        $('.tooth').removeClass('selected');
+    $(document).off('click.clearSelection').on('click.clearSelection', '#clearSelection', function () {
+        $('.tooth').removeClass('selected').attr('aria-checked', 'false');
     });
 
     $('#teethNotesUpper').on("click", function () {
@@ -1016,7 +1107,7 @@
                     GetTeethImage($(this).attr('id'), dentalCondition);
                 });
                 $('#loadingConsultation').hide();
-                $('.tooth').removeClass('selected');
+                $('.tooth').removeClass('selected').attr('aria-checked', 'false');
                 DetailConditions();
             },
             error: function (jqXHR, textStatus, errorThrown) {

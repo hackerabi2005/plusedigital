@@ -66,18 +66,18 @@
 
 
 <div class="laborderdesktopview">
-    <div class="card mr-0 mb-0 ml-0 mt-3">
+    <div class="card mr-0 mb-0 ml-0 mt-3" style="border-radius: var(--ui-radius-lg, 8px); box-shadow: var(--ui-shadow-sm, 0 1px 3px rgba(0,0,0,0.05)); border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
 
-        <div class="card-header pt-2 pb-2 pr-3 pl-3">
-            <h5 class="cardHeadingText mb-0">Lab Order List </h5>
+        <div class="card-header pt-2 pb-2 pr-3 pl-3" style="background: var(--ui-color-bg-subtle, #f1f5f9); border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
+            <h5 class="cardHeadingText mb-0" style="font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">Lab Order List </h5>
         </div>
 
         <div class="p-3">
             <div class="table-responsive ">
-                <table id="ordertable" class="display table gridtable table-condensed" cellspacing="0" width="100%" style="border: 1px solid rgb(215, 224, 241); margin-bottom: 10px !important; width: 100%;" role="grid" aria-describedby="ordertable_info">
+                <table id="ordertable" class="display table gridtable table-condensed table-hover" cellspacing="0" width="100%" style="border: 1px solid var(--ui-color-border-subtle, #e2e8f0); margin-bottom: 10px !important; width: 100%;" role="grid" aria-describedby="ordertable_info">
 
                     <thead>
-                        <tr role="row"><th style="display: none; width: 0px;" class="sorting_disabled" rowspan="1" colspan="1">Lab ID</th><th style="display: none; width: 0px;" class="sorting_disabled" rowspan="1" colspan="1">LabOrderID</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 251.6px;">Date Of Order</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 250.6px;">Patient Name</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 189.6px;">Lab Name</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 195.6px;">Order Title</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 231.6px;">Order Status</th><th style="display: none; width: 0px;" class="sorting_disabled" rowspan="1" colspan="1">Message</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 11.6px;"></th></tr>
+                        <tr role="row" style="background: var(--ui-color-bg-subtle, #f8fafc); color: var(--ui-color-text-secondary, #475569);"><th style="display: none; width: 0px;" class="sorting_disabled" rowspan="1" colspan="1">Lab ID</th><th style="display: none; width: 0px;" class="sorting_disabled" rowspan="1" colspan="1">LabOrderID</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 251.6px;">Date Of Order</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 250.6px;">Patient Name</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 189.6px;">Lab Name</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 195.6px;">Order Title</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 231.6px;">Order Status</th><th style="display: none; width: 0px;" class="sorting_disabled" rowspan="1" colspan="1">Message</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 40px; text-align: center;">Actions</th></tr>
                     </thead>
 
                     <tbody>
@@ -85,45 +85,45 @@
                             <td style="display: none;">3422</td>
                             <td style="display: none;">101</td>
                             <td>24/10/2026</td>
-                            <td>Ms.  Yalini</td>
+                            <td><strong>Ms.  Yalini</strong></td>
                             <td>Dentcare</td>
                             <td>Zirconia Crown - Upper Right #16</td>
-                            <td><span class="badge badge-warning" style="background:#ff9800;color:#fff;padding:4px 8px;border-radius:3px;font-size:12px;">Pending</span></td>
+                            <td><span class="badge" style="background:#d97706;color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:500;">Pending</span></td>
                             <td style="display: none;">Shade A2, standard margin fit</td>
-                            <td style="text-align: center;"><a href="javascript:void(0)" onclick="EditOrder('Ms.  Yalini', 'Dentcare', '3422', 'Zirconia Crown - Upper Right #16', 'Pending', 'Shade A2, standard margin fit', '24/10/2026', '101')" data-toggle="modal" data-target="#popuporderedit" title="Edit Order"><i class="fas fa-pencil-alt" style="color:#009688;"></i></a></td>
+                            <td style="text-align: center;"><a href="javascript:void(0)" onclick="EditOrder('Ms.  Yalini', 'Dentcare', '3422', 'Zirconia Crown - Upper Right #16', 'Pending', 'Shade A2, standard margin fit', '24/10/2026', '101')" data-toggle="modal" data-target="#popuporderedit" title="Edit Order" aria-label="Edit Order" style="min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center;"><i class="fas fa-pencil-alt" style="color: var(--ui-color-teal-600, #0B6466);"></i></a></td>
                         </tr>
                         <tr role="row">
                             <td style="display: none;">3422</td>
                             <td style="display: none;">102</td>
                             <td>22/10/2026</td>
-                            <td>Mr.  Abrahamthomas</td>
+                            <td><strong>Mr.  Abrahamthomas</strong></td>
                             <td>Dentcare</td>
                             <td>Complete Acrylic Denture (Upper &amp; Lower)</td>
-                            <td><span class="badge badge-success" style="background:#4caf50;color:#fff;padding:4px 8px;border-radius:3px;font-size:12px;">Received</span></td>
+                            <td><span class="badge" style="background:#16a34a;color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:500;">Received</span></td>
                             <td style="display: none;">Gingival shade 2, medium tooth mold</td>
-                            <td style="text-align: center;"><a href="javascript:void(0)" onclick="EditOrder('Mr.  Abrahamthomas', 'Dentcare', '3422', 'Complete Acrylic Denture (Upper &amp; Lower)', 'Received', 'Gingival shade 2, medium tooth mold', '22/10/2026', '102')" data-toggle="modal" data-target="#popuporderedit" title="Edit Order"><i class="fas fa-pencil-alt" style="color:#009688;"></i></a></td>
+                            <td style="text-align: center;"><a href="javascript:void(0)" onclick="EditOrder('Mr.  Abrahamthomas', 'Dentcare', '3422', 'Complete Acrylic Denture (Upper &amp; Lower)', 'Received', 'Gingival shade 2, medium tooth mold', '22/10/2026', '102')" data-toggle="modal" data-target="#popuporderedit" title="Edit Order" aria-label="Edit Order" style="min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center;"><i class="fas fa-pencil-alt" style="color: var(--ui-color-teal-600, #0B6466);"></i></a></td>
                         </tr>
                         <tr role="row">
                             <td style="display: none;">3422</td>
                             <td style="display: none;">103</td>
                             <td>23/10/2026</td>
-                            <td>Mr.  Ramkumar S</td>
+                            <td><strong>Mr.  Ramkumar S</strong></td>
                             <td>Dentcare</td>
                             <td>PFM Bridge (3-unit #24-#26)</td>
-                            <td><span class="badge badge-warning" style="background:#ff9800;color:#fff;padding:4px 8px;border-radius:3px;font-size:12px;">Pending</span></td>
+                            <td><span class="badge" style="background:#d97706;color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:500;">Pending</span></td>
                             <td style="display: none;">Porcelain fused to metal, shade B1</td>
-                            <td style="text-align: center;"><a href="javascript:void(0)" onclick="EditOrder('Mr.  Ramkumar S', 'Dentcare', '3422', 'PFM Bridge (3-unit #24-#26)', 'Pending', 'Porcelain fused to metal, shade B1', '23/10/2026', '103')" data-toggle="modal" data-target="#popuporderedit" title="Edit Order"><i class="fas fa-pencil-alt" style="color:#009688;"></i></a></td>
+                            <td style="text-align: center;"><a href="javascript:void(0)" onclick="EditOrder('Mr.  Ramkumar S', 'Dentcare', '3422', 'PFM Bridge (3-unit #24-#26)', 'Pending', 'Porcelain fused to metal, shade B1', '23/10/2026', '103')" data-toggle="modal" data-target="#popuporderedit" title="Edit Order" aria-label="Edit Order" style="min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center;"><i class="fas fa-pencil-alt" style="color: var(--ui-color-teal-600, #0B6466);"></i></a></td>
                         </tr>
                         <tr role="row">
                             <td style="display: none;">3422</td>
                             <td style="display: none;">104</td>
                             <td>24/10/2026</td>
-                            <td>Ms.  Yalini</td>
+                            <td><strong>Ms.  Yalini</strong></td>
                             <td>Dentcare</td>
                             <td>Night Guard / Occlusal Splint</td>
-                            <td><span class="badge badge-info" style="background:#00bcd4;color:#fff;padding:4px 8px;border-radius:3px;font-size:12px;">New</span></td>
+                            <td><span class="badge" style="background:#0891b2;color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:500;">New</span></td>
                             <td style="display: none;">Hard/soft 3mm clear acrylic</td>
-                            <td style="text-align: center;"><a href="javascript:void(0)" onclick="EditOrder('Ms.  Yalini', 'Dentcare', '3422', 'Night Guard / Occlusal Splint', 'New', 'Hard/soft 3mm clear acrylic', '24/10/2026', '104')" data-toggle="modal" data-target="#popuporderedit" title="Edit Order"><i class="fas fa-pencil-alt" style="color:#009688;"></i></a></td>
+                            <td style="text-align: center;"><a href="javascript:void(0)" onclick="EditOrder('Ms.  Yalini', 'Dentcare', '3422', 'Night Guard / Occlusal Splint', 'New', 'Hard/soft 3mm clear acrylic', '24/10/2026', '104')" data-toggle="modal" data-target="#popuporderedit" title="Edit Order" aria-label="Edit Order" style="min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center;"><i class="fas fa-pencil-alt" style="color: var(--ui-color-teal-600, #0B6466);"></i></a></td>
                         </tr>
                     </tbody>
 

@@ -42,7 +42,21 @@
         content: '';
     }
     .edit-btn {
-        cursor: pointer !important
+        cursor: pointer !important;
+    }
+    /* ponytail: Design system tokens for clinical accordions & focus rings */
+    .cardHeadingText {
+        font-weight: 600 !important;
+        color: var(--ui-color-text-primary, #1e293b) !important;
+    }
+    .card-header {
+        background-color: var(--ui-color-bg-subtle, #f1f5f9) !important;
+        border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
+    }
+    .editable[tabindex="0"]:focus-visible {
+        outline: 2px solid var(--ui-color-teal-600, #0B6466) !important;
+        outline-offset: 2px !important;
+        border-radius: var(--ui-radius-sm, 3px) !important;
     }
 </style>
 
@@ -95,7 +109,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">Title:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="title" class="font-detail-color PatientDetailText  editable editable-click editable-empty">--</span>
+                                <span id="title" role="button" tabindex="0" aria-label="Edit Title" class="font-detail-color PatientDetailText  editable editable-click editable-empty">--</span>
                             </div>
                         </div>
                         <div class="row ">
@@ -103,7 +117,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">First Name:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="firstname" class="font-detail-color PatientDetailText  editable editable-click">Ms. </span>
+                                <span id="firstname" role="button" tabindex="0" aria-label="Edit First Name" class="font-detail-color PatientDetailText  editable editable-click">Ms. </span>
                             </div>
                         </div>
                         <div class="row ">
@@ -111,7 +125,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">Last Name:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="lastname" class="font-detail-color PatientDetailText  editable editable-click">Yalini</span>
+                                <span id="lastname" role="button" tabindex="0" aria-label="Edit Last Name" class="font-detail-color PatientDetailText  editable editable-click">Yalini</span>
                             </div>
                         </div>
                         <div class="row ">
@@ -119,7 +133,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">Gender:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="gender" class="font-detail-color PatientDetailText  editable editable-click">Female</span>
+                                <span id="gender" role="button" tabindex="0" aria-label="Edit Gender" class="font-detail-color PatientDetailText  editable editable-click">Female</span>
                             </div>
                         </div>
                         <div class="row ">
@@ -127,7 +141,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">Date Of Birth:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                    <span id="dob1" data-type="combodate" class="font-detail-color patientdetailtext  editable editable-click">--</span>
+                                    <span id="dob1" role="button" tabindex="0" aria-label="Edit Date of Birth" data-type="combodate" class="font-detail-color patientdetailtext  editable editable-click">--</span>
                             </div>
                         </div>
 
@@ -136,7 +150,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">Marital Status:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="maritalStatus" class="font-detail-color PatientDetailText  editable editable-click editable-empty">--</span>
+                                <span id="maritalStatus" role="button" tabindex="0" aria-label="Edit Marital Status" class="font-detail-color PatientDetailText  editable editable-click editable-empty">--</span>
                             </div>
                         </div>
                         <div class="row ">
@@ -144,7 +158,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">No. Of Children:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="nochildren" data-type="number" class="font-detail-color PatientDetailText  editable editable-click">0</span>
+                                <span id="nochildren" role="button" tabindex="0" aria-label="Edit Number of Children" data-type="number" class="font-detail-color PatientDetailText  editable editable-click">0</span>
                             </div>
                         </div>
                         <div class="row ">
@@ -152,7 +166,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">Patient Added:</span>
                             </div>
                             <div class="col-lg-4 col-md-4 col-xs-4 col-4 pr-0 SetPad1024">
-                                <span id="patientAdded" data-type="combodate" class="font-detail-color PatientDetailText  editable editable-click"> 22-10-2026</span>
+                                <span id="patientAdded" role="button" tabindex="0" aria-label="Edit Date Added" data-type="combodate" class="font-detail-color PatientDetailText  editable editable-click"> 22-10-2026</span>
                             </div>
                             <div class="col-lg-3 col-md-3 col-xs-3 p-0 m-auto" id="personalInformationImage">
                                 <div class="thumbnail thumbnailPosition" style="">
@@ -181,10 +195,10 @@
                             <span class="font-color-detail PatientDetailsLabel">Mobile:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="CellPhone" class="font-detail-color PatientDetailText desktopMobileLink editable editable-click">7548801024</span>
+                            <span id="CellPhone" role="button" tabindex="0" aria-label="Edit Mobile Phone" class="font-detail-color PatientDetailText desktopMobileLink editable editable-click">7548801024</span>
                             <div class="mobileCallLink">
                                 <a id="calling" class="mobilecall PatientDetailText editable" href="tel:7548801024" tabindex="-1">7548801024</a>
-                                <button type="button" id="editcalling" class="btn IconButtons editcall" title="Edit" style=""><i class="fas fa-edit " style=""></i></button>
+                                <button type="button" id="editcalling" class="btn IconButtons editcall" title="Edit" aria-label="Edit Mobile" style=""><i class="fas fa-edit " style=""></i></button>
                             </div>
                         </div>
                     </div>
@@ -194,7 +208,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Email:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="email" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
+                            <span id="email" role="button" tabindex="0" aria-label="Edit Email" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
                         </div>
                     </div>
                     <div class="row">
@@ -202,7 +216,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Phone:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="ph1" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
+                            <span id="ph1" role="button" tabindex="0" aria-label="Edit Phone" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
                         </div>
                     </div>
 
@@ -211,7 +225,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Fax:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="fx1" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
+                            <span id="fx1" role="button" tabindex="0" aria-label="Edit Fax" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
                         </div>
                     </div>
 
@@ -220,7 +234,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Address1:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="address1" class="font-detail-color PatientDetailText emptyXeditableField editable editable-pre-wrapped editable-click editable-empty"></span>
+                            <span id="address1" role="button" tabindex="0" aria-label="Edit Address Line 1" class="font-detail-color PatientDetailText emptyXeditableField editable editable-pre-wrapped editable-click editable-empty"></span>
                         </div>
                     </div>
 
@@ -229,7 +243,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Address2:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="address2" class="font-detail-color PatientDetailText emptyXeditableField editable editable-pre-wrapped editable-click editable-empty"></span>
+                            <span id="address2" role="button" tabindex="0" aria-label="Edit Address Line 2" class="font-detail-color PatientDetailText emptyXeditableField editable editable-pre-wrapped editable-click editable-empty"></span>
                         </div>
                     </div>
 
@@ -238,7 +252,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Country:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="country" class="font-detail-color PatientDetailText editable editable-click">
+                            <span id="country" role="button" tabindex="0" aria-label="Edit Country" class="font-detail-color PatientDetailText editable editable-click">
                                 India
                             </span>
                         </div>
@@ -249,7 +263,7 @@
                             <span class="font-color-detail PatientDetailsLabel">State:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="state" class="font-detail-color PatientDetailText editable editable-click editable-empty">--</span>
+                            <span id="state" role="button" tabindex="0" aria-label="Edit State" class="font-detail-color PatientDetailText editable editable-click editable-empty">--</span>
                         </div>
                     </div>
 
@@ -258,7 +272,7 @@
                             <span class="font-color-detail PatientDetailsLabel">City:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="city" class="font-detail-color PatientDetailText editable editable-click editable-empty">--</span>
+                            <span id="city" role="button" tabindex="0" aria-label="Edit City" class="font-detail-color PatientDetailText editable editable-click editable-empty">--</span>
                         </div>
                     </div>
 
@@ -267,7 +281,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Region:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="region" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
+                            <span id="region" role="button" tabindex="0" aria-label="Edit Region" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
                         </div>
                     </div>
 
@@ -276,7 +290,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Zip:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                            <span id="zip" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
+                            <span id="zip" role="button" tabindex="0" aria-label="Edit Zip Code" class="font-detail-color PatientDetailText emptyXeditableField editable editable-click editable-empty"></span>
                         </div>
                     </div>
 
@@ -300,7 +314,7 @@
                             <span class="font-color-detail PatientDetailsLabel">File Number:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7">
-                            <span id="fname" class="font-detail-color PatientDetailText editable editable-click">223997</span>
+                            <span id="fname" role="button" tabindex="0" aria-label="Edit File Number" class="font-detail-color PatientDetailText editable editable-click">223997</span>
                         </div>
                     </div>
                     <div class="row">
@@ -308,7 +322,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Clinic Location:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7">
-                            <span id="location" class="font-detail-color PatientDetailText editable editable-click"> Vaiyapuri Nagar,Kurumbpalayam</span>
+                            <span id="location" role="button" tabindex="0" aria-label="Edit Clinic Location" class="font-detail-color PatientDetailText editable editable-click"> Vaiyapuri Nagar,Kurumbpalayam</span>
                         </div>
                     </div>
                     <div class="row">
@@ -316,7 +330,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Group:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7">
-                            <span id="group" class="font-detail-color PatientDetailText editable editable-click">undefined</span>
+                            <span id="group" role="button" tabindex="0" aria-label="Edit Patient Group" class="font-detail-color PatientDetailText editable editable-click">undefined</span>
                         </div>
                     </div>
                     <div class="row">
@@ -324,7 +338,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Note:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7">
-                            <span id="Patientnote" class="font-detail-color PatientDetailText emptyXeditableField editable editable-pre-wrapped editable-click editable-empty"></span>
+                            <span id="Patientnote" role="button" tabindex="0" aria-label="Edit Patient Note" class="font-detail-color PatientDetailText emptyXeditableField editable editable-pre-wrapped editable-click editable-empty"></span>
                         </div>
                     </div>
                     <div class="row">
@@ -332,7 +346,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Referred By:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7">
-                            <span id="referredBy" class="font-detail-color PatientDetailText editable editable-click editable-empty">--</span>
+                            <span id="referredBy" role="button" tabindex="0" aria-label="Edit Referred By" class="font-detail-color PatientDetailText editable editable-click editable-empty">--</span>
                         </div>
                     </div>
                 </div>
@@ -1449,4 +1463,11 @@
         $("#PatientconsentDetailAccordion .card-header").find($("#PatientconsentDetailAccordion .card-header>i")).addClass("fa-angle-down");
     });
 
+    // ponytail: Keyboard activation for X-Editable spans (Enter / Space) to satisfy WCAG 2.1.1
+    $(document).on('keydown', '.editable[tabindex="0"]', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            $(this).trigger('click');
+        }
+    });
 </script>

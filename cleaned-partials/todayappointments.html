@@ -29,7 +29,8 @@
             <div class="modal-body">
                 <div class="col-md-12 col-xs-12 col-sm-12">
                     <div class="form-group is-filled">
-                        <select class="form-control" id="selectreason">
+                        <label for="selectreason" class="sr-only">Cancellation Reason</label>
+                        <select class="form-control" id="selectreason" name="selectreason" aria-label="Cancellation Reason">
                             <option value=" Patient No-show"> Patient No-Show</option>
                             <option value="Cancelled by Doctor">Cancelled By Doctor</option>
                             <option value="Cancelled by Patient">Cancelled By Patient</option>
@@ -38,7 +39,8 @@
                     </div>
                     <div class="col-md-12 col-xs-12 col-sm-12 p-0" id="divreason" style="display:none">
                         <div class="form-group">
-                            <input class="form-control" type="text" id="reason">
+                            <label for="reason" class="sr-only">Other Reason Details</label>
+                            <input class="form-control" type="text" id="reason" name="reason" placeholder="Please specify cancellation reason" aria-label="Other Reason Details">
                             <span id="errorreason" class="text-danger" style="display: none;">Please Enter Reason</span>
                         </div>
                     </div>

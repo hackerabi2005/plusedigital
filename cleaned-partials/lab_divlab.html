@@ -94,23 +94,21 @@
 
 <div class="desktopviewgetlab">
 
-    <div class="card m-0">
-        <div class="card-header pt-2 pb-2 pr-3 pl-3">
-            <h5 class="cardHeadingText mb-0">Lab </h5>
+    <div class="card m-0" style="border-radius: var(--ui-radius-lg, 8px); box-shadow: var(--ui-shadow-sm, 0 1px 3px rgba(0,0,0,0.05)); border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
+        <div class="card-header pt-2 pb-2 pr-3 pl-3" style="background: var(--ui-color-bg-subtle, #f1f5f9); border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
+            <h5 class="cardHeadingText mb-0" style="font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">Dental Lab Partners &amp; Suppliers</h5>
         </div>
         <div class="table-responsive">
-            <table id="example" class="display table gridtable table-condensed">
+            <table id="example" class="display table gridtable table-condensed table-hover" style="border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
 
                 <thead>
 
-                    <tr>
+                    <tr style="background: var(--ui-color-bg-subtle, #f8fafc); color: var(--ui-color-text-secondary, #475569);">
                         <th style="display: none">Lab ID</th>
                         <th style="padding-left:1.000rem !important;">Lab Name</th>
                         <th>Lab Email</th>
                         <th>Lab Contact</th>
-                        <th></th>
-
-
+                        <th style="text-align: right;"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
 
@@ -118,11 +116,11 @@
                 <tbody>
                     <tr role="row">
                         <td style="display: none">3422</td>
-                        <td style="padding-left:1.000rem !important; font-weight: 500;">Dentcare</td>
+                        <td style="padding-left:1.000rem !important; font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">Dentcare</td>
                         <td>support@dentcare.com</td>
                         <td>8965231245</td>
                         <td style="text-align: right;">
-                            <a href="javascript:void(0)" onclick="EditLab('3422', 'Dentcare', 'support@dentcare.com', '8965231245')" data-toggle="modal" data-target="#popupedit" title="Edit Lab" style="margin-right:12px; cursor:pointer;">
+                            <a href="javascript:void(0)" onclick="EditLab('3422', 'Dentcare', 'support@dentcare.com', '8965231245')" data-toggle="modal" data-target="#popupedit" title="Edit Lab" aria-label="Edit Lab" style="margin-right:12px; cursor:pointer; min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center;">
                                 <i class="fas fa-pencil-alt text-primary"></i>
                             </a>
                             <button type="button" class="btn btn-sm btn-primary CustomButton" data-toggle="modal" data-target="#popupOrderadd" onclick="$('#LabName').val('Dentcare');$('#LabId').val('3422');" style="font-size:11px; padding:3px 8px;">Add Order</button>
@@ -130,11 +128,11 @@
                     </tr>
                     <tr role="row">
                         <td style="display: none">3423</td>
-                        <td style="padding-left:1.000rem !important; font-weight: 500;">Apex Dental Ceramics</td>
+                        <td style="padding-left:1.000rem !important; font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">Apex Dental Ceramics</td>
                         <td>orders@apexdental.com</td>
                         <td>9841238910</td>
                         <td style="text-align: right;">
-                            <a href="javascript:void(0)" onclick="EditLab('3423', 'Apex Dental Ceramics', 'orders@apexdental.com', '9841238910')" data-toggle="modal" data-target="#popupedit" title="Edit Lab" style="margin-right:12px; cursor:pointer;">
+                            <a href="javascript:void(0)" onclick="EditLab('3423', 'Apex Dental Ceramics', 'orders@apexdental.com', '9841238910')" data-toggle="modal" data-target="#popupedit" title="Edit Lab" aria-label="Edit Lab" style="margin-right:12px; cursor:pointer; min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center;">
                                 <i class="fas fa-pencil-alt text-primary"></i>
                             </a>
                             <button type="button" class="btn btn-sm btn-primary CustomButton" data-toggle="modal" data-target="#popupOrderadd" onclick="$('#LabName').val('Apex Dental Ceramics');$('#LabId').val('3423');" style="font-size:11px; padding:3px 8px;">Add Order</button>
