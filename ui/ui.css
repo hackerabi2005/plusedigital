@@ -299,6 +299,106 @@ html body aside#dekstopmenu .sidebar-menu > li > a .ui-sr-only {
 
 
 /* ===== Tier A: toast, alerts, status chips ===== */
+html body .badge,
+html body .label,
+html body .status-chip,
+html body .ui-chip {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 600 !important;
+  border-radius: var(--ui-r-pill) !important;
+  padding: 3px 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: var(--ui-leading-tight) !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Header count badges (quiet mint instead of alarming red) */
+html body span.badge,
+html body .card-header .badge,
+html body .card-title .badge,
+html body .badge-danger,
+html body .badge-pill {
+  background-color: var(--ui-mint) !important;
+  color: var(--ui-teal-dark) !important;
+  border: 1px solid rgba(11, 100, 102, 0.2) !important;
+}
+
+/* Success / Completed chips */
+html body .label-success,
+html body .badge-success,
+html body .ui-chip-ok {
+  background-color: var(--ui-ok-soft) !important;
+  color: var(--ui-ok) !important;
+  border: 1px solid rgba(11, 122, 67, 0.2) !important;
+}
+
+/* Warning / Pending / Attention chips (Saffron) */
+html body .label-warning,
+html body .badge-warning,
+html body .ui-chip-saffron {
+  background-color: var(--ui-saffron-soft) !important;
+  color: var(--ui-saffron-ink) !important;
+  border: 1px solid rgba(242, 177, 52, 0.35) !important;
+}
+
+/* Danger chips (actual destructive errors only) */
+html body .label-danger,
+html body .ui-chip-danger {
+  background-color: var(--ui-danger-soft) !important;
+  color: var(--ui-danger) !important;
+  border: 1px solid rgba(180, 35, 24, 0.25) !important;
+}
+
+/* Info / Neutral / Active chips */
+html body .label-info,
+html body .label-primary,
+html body .badge-info,
+html body .badge-primary,
+html body .ui-chip-info {
+  background-color: var(--ui-mint-soft) !important;
+  color: var(--ui-teal) !important;
+  border: 1px solid rgba(11, 100, 102, 0.2) !important;
+}
+
+/* Alerts */
+html body .alert {
+  border-radius: var(--ui-r-card) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  border: 1px solid transparent !important;
+  line-height: var(--ui-leading) !important;
+}
+
+html body .alert-success {
+  background-color: var(--ui-ok-soft) !important;
+  color: var(--ui-ok) !important;
+  border-color: rgba(11, 122, 67, 0.25) !important;
+}
+
+html body .alert-danger {
+  background-color: var(--ui-danger-soft) !important;
+  color: var(--ui-danger) !important;
+  border-color: rgba(180, 35, 24, 0.25) !important;
+}
+
+html body .alert-warning {
+  background-color: var(--ui-saffron-soft) !important;
+  color: var(--ui-saffron-ink) !important;
+  border-color: rgba(242, 177, 52, 0.35) !important;
+}
+
+html body .alert-info {
+  background-color: var(--ui-info-soft) !important;
+  color: var(--ui-info) !important;
+  border-color: rgba(29, 95, 196, 0.25) !important;
+}
+
 
 /* ===== Tier A: tables and lists ===== */
 

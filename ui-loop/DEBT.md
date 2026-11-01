@@ -18,5 +18,8 @@
 | `html body aside#dekstopmenu .sidebar-menu > li > a .ui-sr-only` | `position: static !important`, `display: block !important` | Makes icon-only sidebar accessible and labeled for busy clinic desk staff |
 | `html body input.form-control, html body select.form-control, html body textarea.form-control` | `border: 1px solid var(--ui-line-strong) !important`, `border-radius: var(--ui-r-control) !important` | Overrides underline-only material design and faint inputs with high-clarity 3:1 bordered controls |
 | `html body label, html body .control-label` | `color: var(--ui-ink) !important`, `font-size: var(--ui-text-sm) !important` | Replaces pale 11px grey labels with clear 14px readable ink labels |
+| `html body .badge, html body .label, html body .status-chip` | `border-radius: var(--ui-r-pill) !important`, `font-family: var(--ui-font) !important` | Enforces semantic pill shape and calibrated status colors |
+| `html body .alert` | `border-radius: var(--ui-r-card) !important`, `font-family: var(--ui-font) !important` | Standardizes alert banners on 12px card radius and soft status fills |
+
 
 

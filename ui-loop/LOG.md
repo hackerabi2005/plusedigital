@@ -30,3 +30,11 @@
 - After: `ui-loop/out/it4-after/desktop/Search.png`
 - Observations: Replaced inconsistent underline-only and faint inputs with high-clarity boxed inputs with 6px radius and 14px ink labels. Accessibility violations dropped sharply across forms (Reports: 24->14, Patient Connect: 26->20, Search: 37->32).
 - Checks: axe serious+critical improved significantly across 5 pages, 0 console errors, 0 failed requests, no overflow.
+
+## Iteration 5
+- Section: A5 (Toast, alerts and status chips: semantic soft status fills, pill radius, quiet mint count badges)
+- Score: 1.5 -> 4.0
+- Before: `ui-loop/out/it5-before/desktop/Laboratory.png`
+- After: `ui-loop/out/it5-after/desktop/Laboratory.png`
+- Observations: Replaced harsh saturated square badges with semantic pill chips using soft accessible fills (saffron for pending, ok-soft for received, mint for counts and new orders). Laboratory axe serious+critical violations dropped from 40 to 36, and tinyText violations in Patient Detail and Dental Consultation dropped to 0.
+- Checks: axe improved (Lab 40->36), 0 console errors, 0 failed requests, no overflow.
