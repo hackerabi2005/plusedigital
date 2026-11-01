@@ -20,6 +20,10 @@
 | `html body label, html body .control-label` | `color: var(--ui-ink) !important`, `font-size: var(--ui-text-sm) !important` | Replaces pale 11px grey labels with clear 14px readable ink labels |
 | `html body .badge, html body .label, html body .status-chip` | `border-radius: var(--ui-r-pill) !important`, `font-family: var(--ui-font) !important` | Enforces semantic pill shape and calibrated status colors |
 | `html body .alert` | `border-radius: var(--ui-r-card) !important`, `font-family: var(--ui-font) !important` | Standardizes alert banners on 12px card radius and soft status fills |
+| `html body table.table th, html body table.dataTable th` | `background-color: var(--ui-enamel) !important`, `border-bottom: 2px solid var(--ui-line) !important` | Gives tables calm enamel headers with 3:1 accessible divider lines |
+| `html body table.table td, html body table.dataTable td` | `padding: var(--ui-s3) var(--ui-s4) !important`, `border-top: 1px solid var(--ui-line) !important` | Establishes comfortable 4px-grid cell rhythm and hairline dividers |
+| `html body table.table tr:hover td` | `background-color: var(--ui-mint-soft) !important` | Provides subtle interactive row tracking across dense patient and order records |
+
 
 
 

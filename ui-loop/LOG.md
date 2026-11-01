@@ -38,3 +38,11 @@
 - After: `ui-loop/out/it5-after/desktop/Laboratory.png`
 - Observations: Replaced harsh saturated square badges with semantic pill chips using soft accessible fills (saffron for pending, ok-soft for received, mint for counts and new orders). Laboratory axe serious+critical violations dropped from 40 to 36, and tinyText violations in Patient Detail and Dental Consultation dropped to 0.
 - Checks: axe improved (Lab 40->36), 0 console errors, 0 failed requests, no overflow.
+
+## Iteration 6
+- Section: A6 (Tables and lists: calm enamel headers, 4px grid 12px/16px cell padding, hairline borders, mint row hover)
+- Score: 2.0 -> 4.1
+- Before: `ui-loop/out/it6-before/desktop/Search.png`
+- After: `ui-loop/out/it6-after/desktop/Search.png`
+- Observations: Data tables now feature calm enamel headers with uppercase column labels, generous 12px/16px padding on the 4px grid, and subtle mint hover feedback. Accessibility violations plummeted dramatically: Search dropped from 32 to 12, Laboratory dropped from 36 to 14, and Patient Detail dropped from 40 to 29.
+- Checks: axe improved dramatically across tables (Search 32->12, Lab 36->14, Patient Detail 40->29), 0 console errors, 0 failed requests, no overflow.

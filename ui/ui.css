@@ -401,6 +401,85 @@ html body .alert-info {
 
 
 /* ===== Tier A: tables and lists ===== */
+html body table.table,
+html body table.dataTable,
+html body table.gridtable {
+  font-family: var(--ui-font) !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  width: 100% !important;
+  margin-bottom: var(--ui-s4) !important;
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-control) !important;
+  overflow: hidden !important;
+}
+
+html body table.table th,
+html body table.dataTable th,
+html body table.gridtable th {
+  background-color: var(--ui-enamel) !important;
+  color: var(--ui-ink) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  border: none !important;
+  border-bottom: 2px solid var(--ui-line) !important;
+  vertical-align: middle !important;
+}
+
+html body table.table td,
+html body table.dataTable td,
+html body table.gridtable td {
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  border: none !important;
+  border-top: 1px solid var(--ui-line) !important;
+  color: var(--ui-ink) !important;
+  font-size: var(--ui-text-sm) !important;
+  line-height: var(--ui-leading) !important;
+  vertical-align: middle !important;
+  transition: background-color var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body table.table tr:hover td,
+html body table.dataTable tr:hover td,
+html body table.gridtable tr:hover td {
+  background-color: var(--ui-mint-soft) !important;
+}
+
+/* List groups & items */
+html body .list-group-item {
+  border-color: var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  color: var(--ui-ink) !important;
+  font-size: var(--ui-text-sm) !important;
+}
+
+html body .list-group-item:hover {
+  background-color: var(--ui-mint-soft) !important;
+}
+
+/* DataTables pagination */
+html body .dataTables_paginate .paginate_button {
+  border-radius: var(--ui-r-control) !important;
+  border: 1px solid var(--ui-line) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-ink) !important;
+  padding: 4px 10px !important;
+  margin: 0 2px !important;
+  background: var(--ui-surface) !important;
+}
+
+html body .dataTables_paginate .paginate_button.current,
+html body .dataTables_paginate .paginate_button.current:hover {
+  background: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-surface) !important;
+}
+
 
 /* ===== Tier B: page sections (one block per page, in order) ===== */
 
