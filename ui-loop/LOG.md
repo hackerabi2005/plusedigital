@@ -22,3 +22,11 @@
 - After: `ui-loop/out/it3-after/desktop/Dashboard.png`
 - Observations: The old logo has been replaced by the original cross emblem and 'Your Clinic' wordmark. The sidebar now clearly exposes 12px Atkinson text labels under every icon, and the active view is marked with a mint fill and teal accent bar.
 - Checks: axe serious+critical steady, 0 console errors, 0 failed requests, no overflow, interactive click audit passed 103/103 buttons (0 failed, 0 errors).
+
+## Iteration 4
+- Section: A3 (Inputs and labels: 14px ink labels, 1px strong bordered fields, 6px radius, teal focus ring)
+- Score: 1.5 -> 3.9
+- Before: `ui-loop/out/it4-before/desktop/Search.png`
+- After: `ui-loop/out/it4-after/desktop/Search.png`
+- Observations: Replaced inconsistent underline-only and faint inputs with high-clarity boxed inputs with 6px radius and 14px ink labels. Accessibility violations dropped sharply across forms (Reports: 24->14, Patient Connect: 26->20, Search: 37->32).
+- Checks: axe serious+critical improved significantly across 5 pages, 0 console errors, 0 failed requests, no overflow.

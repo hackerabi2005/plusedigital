@@ -189,6 +189,57 @@ html body .ui-btn-info {
 
 
 /* ===== Tier A: inputs and labels ===== */
+html body label,
+html body .control-label {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 600 !important;
+  color: var(--ui-ink) !important;
+  margin-bottom: var(--ui-s1) !important;
+  display: inline-block !important;
+}
+
+html body input.form-control,
+html body select.form-control,
+html body textarea.form-control,
+html body input[type="text"],
+html body input[type="search"],
+html body input[type="password"],
+html body input[type="email"],
+html body input[type="number"],
+html body input[type="tel"],
+html body select {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-ink) !important;
+  background-color: var(--ui-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-r-control) !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  min-height: 38px !important;
+  line-height: var(--ui-leading) !important;
+  box-shadow: none !important;
+  transition: border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body input.form-control:focus,
+html body select.form-control:focus,
+html body textarea.form-control:focus,
+html body input:focus,
+html body select:focus,
+html body textarea:focus {
+  border-color: var(--ui-teal) !important;
+  box-shadow: var(--ui-focus) !important;
+  outline: none !important;
+}
+
+html body input::placeholder,
+html body textarea::placeholder {
+  color: var(--ui-muted) !important;
+  opacity: 0.8 !important;
+}
+
 
 /* ===== Tier A: header and sidebar ===== */
 html body header.main-header,
