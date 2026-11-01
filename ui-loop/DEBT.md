@@ -25,6 +25,9 @@
 | `html body table.table tr:hover td` | `background-color: var(--ui-mint-soft) !important` | Provides subtle interactive row tracking across dense patient and order records |
 | `html body #todayPatients.card` | `border-radius: var(--ui-r-card) !important`, `box-shadow: var(--ui-shadow-1) !important` | Shapes Today's Schedule card with 12px radius and clinical surface depth |
 | `html body #todayPatients .define-Appointment-circle` | `background-color: var(--ui-teal) !important`, `border-radius: var(--ui-r-pill) !important` | Replaces misaligned purple squares with clean clinical indicator dots |
+| `html body #quickAdd.card, html body #recentActivityPanel.card` | `border-radius: var(--ui-r-card) !important`, `box-shadow: var(--ui-shadow-1) !important` | Standardizes Dashboard quick-entry and recent patient cards on 12px radius |
+| `html body #quickAdd input[type="radio"]` | `accent-color: var(--ui-teal) !important` | Applies brand teal accent to gender radio inputs |
+
 
 
 

@@ -54,3 +54,11 @@
 - After: `ui-loop/out/it7-after/desktop/Dashboard__block-5.png`
 - Observations: Restyled Today's Schedule with 12px card radius and soft elevation. Replaced misaligned purple squares with clinical teal status indicators and converted the tab switcher into a clean segmented control. Small target violations dropped across desktop (16->13), tablet (14->12), and phone (15->12).
 - Checks: axe steady (10), small targets reduced across all 3 viewports, 0 console errors, 0 failed requests, no horizontal overflow on phone.
+
+## Iteration 8
+- Section: B_dash_addpatient (Dashboard: Add Patient quick entry card, 12px radius, teal radio accent, 16px padding)
+- Score: 2.0 -> 4.1 (and B_dash_recent: 2.0 -> 4.1)
+- Before: `ui-loop/out/it8-before/desktop/Dashboard__block-6.png`
+- After: `ui-loop/out/it8-after/desktop/Dashboard__block-6.png`
+- Observations: Add Patient card and Recently Added Patients panel now follow the 12px card radius and soft elevation standards. Gender radios use the brand teal accent, input rows have consistent 16px padding, and tablet tinyText violations dropped from 19 to 17.
+- Checks: axe steady (10), tablet tinyText reduced (19->17), 0 console errors, 0 failed requests, no overflow.

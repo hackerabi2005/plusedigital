@@ -9,8 +9,8 @@
 | A5 | Global | A | 4.0 | 1 | completed | Badges, chips & alerts: semantic status colors (teal, saffron, mint, danger, ok) |
 | A6 | Global | A | 4.1 | 1 | completed | Tables & lists: calm enamel headers, 4px grid padding, clean borders |
 | B_dash_schedule | Dashboard | B | 4.1 | 1 | completed | Today's schedule card, doctors filter, appointment slots |
-| B_dash_addpatient | Dashboard | B | 2.0 | 0 | pending | Add Patient quick-entry form and controls |
-| B_dash_recent | Dashboard | B | 2.0 | 0 | pending | Recently Added Patients list with action icon buttons |
+| B_dash_addpatient | Dashboard | B | 4.1 | 1 | completed | Add Patient quick-entry form and controls |
+| B_dash_recent | Dashboard | B | 4.1 | 1 | completed | Recently Added Patients list with action icon buttons |
 | B_dash_chart | Dashboard | B | 2.0 | 0 | pending | Patient count 15-day tracker chart container |
 | B_cal_controls | Calendar | B | 2.0 | 0 | pending | Calendar sidebar controls, block appointment, doctor filter |
 | B_appt_list | Appointment_List | B | 2.0 | 0 | pending | Scheduled appointment items, action icons, status ribbons |

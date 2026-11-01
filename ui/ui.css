@@ -570,5 +570,73 @@ html body #todayPatients .AppointmentListTable a {
   border-radius: var(--ui-r-control) !important;
 }
 
+/* Dashboard: Add Patient Card & Recently Added Patients */
+html body #quickAdd.card,
+html body #recentActivityPanel.card {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  background-color: var(--ui-surface) !important;
+  overflow: hidden !important;
+}
+
+html body #quickAdd .card-header,
+html body #recentActivityPanel .card-header {
+  background-color: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+}
+
+html body #quickAdd .card-header h4,
+html body #quickAdd .cardHeadingText,
+html body #recentActivityPanel .cardHeadingText {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-md) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+html body #quickAdd .card-body,
+html body #quickAdd form {
+  padding: var(--ui-s4) !important;
+}
+
+html body #quickAdd input[type="radio"] {
+  accent-color: var(--ui-teal) !important;
+  width: 18px !important;
+  height: 18px !important;
+  vertical-align: middle !important;
+  cursor: pointer !important;
+}
+
+html body #quickAdd label.radio-inline,
+html body #quickAdd .form-check-label {
+  cursor: pointer !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 500 !important;
+  color: var(--ui-ink) !important;
+}
+
+html body #recentActivityPanel table {
+  margin-bottom: 0 !important;
+}
+
+html body #recentActivityPanel table td {
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  border-top: 1px solid var(--ui-line) !important;
+  vertical-align: middle !important;
+}
+
+html body #recentActivityPanel .btn {
+  border-radius: var(--ui-r-control) !important;
+  min-height: 34px !important;
+}
+
+
 
 /* ===== Tier C: chart, calendar, tooth chart (CSS only) ===== */
