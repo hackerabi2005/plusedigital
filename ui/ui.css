@@ -69,6 +69,124 @@ html body a:hover {
 
 
 /* ===== Tier A: buttons ===== */
+html body .btn,
+html body button.btn,
+html body a.btn,
+html body input[type="button"].btn,
+html body input[type="submit"].btn {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 600 !important;
+  line-height: var(--ui-leading-tight) !important;
+  border-radius: var(--ui-r-control) !important;
+  padding: var(--ui-s2) var(--ui-s4) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: var(--ui-s2) !important;
+  border: 1px solid transparent !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body .btn:focus-visible,
+html body button:focus-visible {
+  outline: none !important;
+  box-shadow: var(--ui-focus) !important;
+}
+
+/* Primary buttons: action teal */
+html body .btn-primary,
+html body .btn-teal,
+html body button.btn-primary,
+html body .ui-btn-primary {
+  background-color: var(--ui-teal) !important;
+  background-image: none !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-surface) !important;
+}
+
+html body .btn-primary:hover,
+html body .btn-teal:hover,
+html body button.btn-primary:hover,
+html body .ui-btn-primary:hover {
+  background-color: var(--ui-teal-dark) !important;
+  border-color: var(--ui-teal-dark) !important;
+  color: var(--ui-surface) !important;
+}
+
+/* Secondary / Default buttons: quiet surface with clear border */
+html body .btn-default,
+html body .btn-secondary,
+html body .btn-light,
+html body .ui-btn-secondary {
+  background-color: var(--ui-surface) !important;
+  background-image: none !important;
+  border-color: var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
+}
+
+html body .btn-default:hover,
+html body .btn-secondary:hover,
+html body .btn-light:hover,
+html body .ui-btn-secondary:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal) !important;
+}
+
+/* Destructive / Danger buttons: crisp danger soft/solid */
+html body .btn-danger,
+html body .ui-btn-danger {
+  background-color: var(--ui-danger) !important;
+  background-image: none !important;
+  border-color: var(--ui-danger) !important;
+  color: var(--ui-surface) !important;
+}
+
+html body .btn-danger:hover,
+html body .ui-btn-danger:hover {
+  background-color: #981b12 !important;
+  border-color: #981b12 !important;
+  color: var(--ui-surface) !important;
+}
+
+/* Success buttons */
+html body .btn-success,
+html body .ui-btn-success {
+  background-color: var(--ui-ok) !important;
+  background-image: none !important;
+  border-color: var(--ui-ok) !important;
+  color: var(--ui-surface) !important;
+}
+
+html body .btn-success:hover,
+html body .ui-btn-success:hover {
+  background-color: #086134 !important;
+  border-color: #086134 !important;
+  color: var(--ui-surface) !important;
+}
+
+/* Warning buttons */
+html body .btn-warning,
+html body .ui-btn-warning {
+  background-color: var(--ui-saffron) !important;
+  background-image: none !important;
+  border-color: var(--ui-saffron) !important;
+  color: var(--ui-saffron-ink) !important;
+}
+
+/* Info buttons */
+html body .btn-info,
+html body .ui-btn-info {
+  background-color: var(--ui-info) !important;
+  background-image: none !important;
+  border-color: var(--ui-info) !important;
+  color: var(--ui-surface) !important;
+}
+
 
 /* ===== Tier A: inputs and labels ===== */
 

@@ -7,3 +7,10 @@
 | `html body .content-wrapper, html body .wrapper` | `background-color: var(--ui-enamel) !important` | Overrides legacy wrapper background `#f4f6f9` / `#ffffff` !important declarations |
 | `html body :focus-visible` | `outline: 2px solid var(--ui-teal) !important` | Replaces browser default outlines with unified 2px teal focus ring |
 | `html body h1, html body h2, html body h3, html body h4, html body h5, html body h6` | `font-family: var(--ui-font) !important`, `color: var(--ui-ink) !important` | Overrides legacy heading color and font overrides |
+| `html body .btn, html body button.btn, html body a.btn` | `border-radius: var(--ui-r-control) !important`, `font-family: var(--ui-font) !important` | Overrides legacy bootstrap 0px/square button radius and font |
+| `html body .btn-primary, html body .btn-teal, html body button.btn-primary` | `background: var(--ui-teal) !important`, `border-color: var(--ui-teal) !important`, `color: #fff !important` | Overrides styles.min.css forced uniform button background |
+| `html body .btn-default, html body .btn-secondary, html body .btn-light` | `background: var(--ui-surface) !important`, `border-color: var(--ui-line-strong) !important`, `color: var(--ui-ink) !important` | Overrides styles.min.css forced dark background on secondary actions |
+| `html body .btn-danger` | `background: var(--ui-danger) !important`, `border-color: var(--ui-danger) !important`, `color: #fff !important` | Overrides styles.min.css forced teal on danger buttons so destructive actions stand out |
+| `html body .btn-success` | `background: var(--ui-ok) !important`, `border-color: var(--ui-ok) !important`, `color: #fff !important` | Overrides styles.min.css forced teal on success actions |
+| `html body .btn-warning` | `background: var(--ui-saffron) !important`, `border-color: var(--ui-saffron) !important`, `color: var(--ui-saffron-ink) !important` | Overrides styles.min.css forced teal on warning actions |
+

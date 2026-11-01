@@ -3,7 +3,7 @@
 | id | page | tier | score(0-5) | tries | status | note |
 | --- | --- | --- | --- | --- | --- | --- |
 | A1 | Global | A | 2.7 | 1 | completed | Global base: Atkinson Hyperlegible Next font, enamel background, 2px focus ring, layout container |
-| A2 | Global | A | 1.0 | 0 | pending | Buttons: beat styles.min.css !important, primary teal, secondary quiet, danger distinct |
+| A2 | Global | A | 3.5 | 1 | completed | Buttons: beat styles.min.css !important, primary teal, secondary quiet, danger distinct |
 | A3 | Global | A | 1.5 | 0 | pending | Inputs & labels: readable ink labels, clear bordered controls, 44px touch targets |
 | A4 | Global | A | 1.0 | 0 | pending | Header & sidebar: replace old logo with 'Your Clinic' + original SVG mark, calm header, labelled accessible sidebar |
 | A5 | Global | A | 1.5 | 0 | pending | Badges, chips & alerts: semantic status colors (teal, saffron, mint, danger, ok) |
