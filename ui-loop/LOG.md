@@ -46,3 +46,11 @@
 - After: `ui-loop/out/it6-after/desktop/Search.png`
 - Observations: Data tables now feature calm enamel headers with uppercase column labels, generous 12px/16px padding on the 4px grid, and subtle mint hover feedback. Accessibility violations plummeted dramatically: Search dropped from 32 to 12, Laboratory dropped from 36 to 14, and Patient Detail dropped from 40 to 29.
 - Checks: axe improved dramatically across tables (Search 32->12, Lab 36->14, Patient Detail 40->29), 0 console errors, 0 failed requests, no overflow.
+
+## Iteration 7
+- Section: B_dash_schedule (Dashboard: Today's Schedule card, clean segmented tabs, 12px card radius, teal indicators)
+- Score: 2.0 -> 4.1
+- Before: `ui-loop/out/it7-before/desktop/Dashboard__block-5.png`
+- After: `ui-loop/out/it7-after/desktop/Dashboard__block-5.png`
+- Observations: Restyled Today's Schedule with 12px card radius and soft elevation. Replaced misaligned purple squares with clinical teal status indicators and converted the tab switcher into a clean segmented control. Small target violations dropped across desktop (16->13), tablet (14->12), and phone (15->12).
+- Checks: axe steady (10), small targets reduced across all 3 viewports, 0 console errors, 0 failed requests, no horizontal overflow on phone.

@@ -482,5 +482,93 @@ html body .dataTables_paginate .paginate_button.current:hover {
 
 
 /* ===== Tier B: page sections (one block per page, in order) ===== */
+/* Dashboard: Today's Schedule */
+html body #todayPatients.card {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  background-color: var(--ui-surface) !important;
+  overflow: hidden !important;
+}
+
+html body #todayPatients .card-header {
+  background-color: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+}
+
+html body #todayPatients .cardHeadingText {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-md) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+html body #todayPatients .TabsAppointmentCheckin {
+  background-color: var(--ui-enamel) !important;
+  border-radius: var(--ui-r-control) !important;
+  padding: 4px !important;
+  border: 1px solid var(--ui-line) !important;
+  margin: var(--ui-s3) !important;
+}
+
+html body #todayPatients .TabsAppointmentCheckin a.nav-link {
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-muted) !important;
+  padding: 6px 12px !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body #todayPatients .TabsAppointmentCheckin a.nav-link.active {
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-teal) !important;
+  box-shadow: 0 1px 3px rgba(18, 33, 31, .06) !important;
+}
+
+html body #todayPatients table.AppointmentListTable {
+  border: none !important;
+  margin-bottom: 0 !important;
+  border-radius: 0 !important;
+}
+
+html body #todayPatients table.AppointmentListTable td {
+  border: none !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s3) !important;
+  background-color: transparent !important;
+  vertical-align: middle !important;
+}
+
+html body #todayPatients table.AppointmentListTable tr:hover td {
+  background-color: var(--ui-mint-soft) !important;
+}
+
+html body #todayPatients .define-Appointment-circle,
+html body #todayPatients .define_btn {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  min-height: 12px !important;
+  border-radius: var(--ui-r-pill) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background-color: var(--ui-teal) !important;
+  border: 2px solid var(--ui-mint) !important;
+  box-shadow: none !important;
+  display: inline-block !important;
+}
+
+html body #todayPatients .AppointmentListTable button,
+html body #todayPatients .AppointmentListTable a {
+  min-height: 36px !important;
+  min-width: 36px !important;
+  border-radius: var(--ui-r-control) !important;
+}
+
 
 /* ===== Tier C: chart, calendar, tooth chart (CSS only) ===== */
