@@ -1,0 +1,1047 @@
+{
+  "totalAudits": 48,
+  "cleanCount": 47,
+  "overflows": [],
+  "headerOverlaps": [
+    {
+      "pageName": "Patient Connect Campaigns",
+      "path": "/patientconnect/index",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "div.row",
+          "right": 385,
+          "width": 340
+        },
+        {
+          "selector": "div.col-lg-12.col-md-12",
+          "right": 385,
+          "width": 340
+        },
+        {
+          "selector": "div.col-lg-12.col-md-12",
+          "right": 385,
+          "width": 340
+        }
+      ],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": -712,
+      "hasHeaderOverlap": true
+    }
+  ],
+  "results": [
+    {
+      "pageName": "Login Gateway",
+      "path": "/account/login",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 0,
+      "headerBottom": 0,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Main Clinic Dashboard",
+      "path": "/home/index",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Calendar / Diary",
+      "path": "/calendar/index",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Dental Consultation",
+      "path": "/dental/consultation?patientid=2223997",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Detail EMR",
+      "path": "/patient/detail?patientid=2223997",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "a.list-group-item.list-group-item-action",
+          "right": 394,
+          "width": 50
+        },
+        {
+          "selector": "img#AddBillIcon",
+          "right": 383,
+          "width": 28
+        },
+        {
+          "selector": "a.list-group-item.list-group-item-action",
+          "right": 460,
+          "width": 50
+        },
+        {
+          "selector": "img#ScheduleAppointmentIcon",
+          "right": 449,
+          "width": 28
+        },
+        {
+          "selector": "a#checkins.list-group-item.list-group-item-action",
+          "right": 526,
+          "width": 50
+        }
+      ],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Appointment List Register",
+      "path": "/home/appointmentlist",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Dental Laboratory",
+      "path": "/lab/laboratory",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Connect Campaigns",
+      "path": "/patientconnect/index",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "div.row",
+          "right": 385,
+          "width": 340
+        },
+        {
+          "selector": "div.col-lg-12.col-md-12",
+          "right": 385,
+          "width": 340
+        },
+        {
+          "selector": "div.col-lg-12.col-md-12",
+          "right": 385,
+          "width": 340
+        }
+      ],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": -712,
+      "hasHeaderOverlap": true
+    },
+    {
+      "pageName": "Clinical & Financial Reports",
+      "path": "/report/reports",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "table#example.table.gridtable",
+          "right": 789,
+          "width": 707
+        },
+        {
+          "selector": "thead",
+          "right": 789,
+          "width": 706
+        },
+        {
+          "selector": "tr",
+          "right": 789,
+          "width": 706
+        },
+        {
+          "selector": "th",
+          "right": 445,
+          "width": 94
+        },
+        {
+          "selector": "th",
+          "right": 509,
+          "width": 64
+        }
+      ],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Social Media Hub",
+      "path": "/social/index",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "div#topbar.col-lg-12.col-md-12",
+          "right": 430,
+          "width": 375
+        },
+        {
+          "selector": "ul#myimage.nav.nav-pills",
+          "right": 395,
+          "width": 340
+        },
+        {
+          "selector": "li#2-Christmas",
+          "right": 402,
+          "width": 131
+        },
+        {
+          "selector": "a#2-Christmas",
+          "right": 385,
+          "width": 97
+        },
+        {
+          "selector": "li#3-Republic Day",
+          "right": 569,
+          "width": 154
+        }
+      ],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Education Videos",
+      "path": "/home/videos",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Practice Master Settings",
+      "path": "/home/settings",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Global Search",
+      "path": "/home/search",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "table#searchTable.table.gridtable",
+          "right": 485,
+          "width": 395
+        },
+        {
+          "selector": "thead",
+          "right": 484,
+          "width": 394
+        },
+        {
+          "selector": "tr",
+          "right": 484,
+          "width": 394
+        },
+        {
+          "selector": "th.sorting_disabled",
+          "right": 484,
+          "width": 125
+        },
+        {
+          "selector": "tbody",
+          "right": 484,
+          "width": 394
+        }
+      ],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Doctor Profile View",
+      "path": "/home/profileview",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Support & Ticketing",
+      "path": "/home/support",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Knowledge Base & FAQ",
+      "path": "/home/faq",
+      "breakpoint": "Mobile",
+      "viewportWidth": 375,
+      "viewportHeight": 667,
+      "scrollWidth": 375,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 80,
+      "headerBottom": 80,
+      "contentTop": 85,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Login Gateway",
+      "path": "/account/login",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 0,
+      "headerBottom": 0,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Main Clinic Dashboard",
+      "path": "/home/index",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Calendar / Diary",
+      "path": "/calendar/index",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Dental Consultation",
+      "path": "/dental/consultation?patientid=2223997",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Detail EMR",
+      "path": "/patient/detail?patientid=2223997",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "div.list-group.innerListviewLinkGroup",
+          "right": 872,
+          "width": 792
+        },
+        {
+          "selector": "a.list-group-item.list-group-item-action",
+          "right": 800,
+          "width": 50
+        },
+        {
+          "selector": "img#PatientCommunicationIcon",
+          "right": 789,
+          "width": 28
+        },
+        {
+          "selector": "a.list-group-item.list-group-item-action",
+          "right": 866,
+          "width": 50
+        },
+        {
+          "selector": "img#EstimateIcon",
+          "right": 855,
+          "width": 28
+        }
+      ],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Appointment List Register",
+      "path": "/home/appointmentlist",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Dental Laboratory",
+      "path": "/lab/laboratory",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "table#ordertable.display.table",
+          "right": 795,
+          "width": 708
+        },
+        {
+          "selector": "thead",
+          "right": 794,
+          "width": 707
+        },
+        {
+          "selector": "tr",
+          "right": 794,
+          "width": 707
+        },
+        {
+          "selector": "th.sorting_disabled",
+          "right": 794,
+          "width": 30
+        },
+        {
+          "selector": "tbody",
+          "right": 794,
+          "width": 707
+        }
+      ],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Connect Campaigns",
+      "path": "/patientconnect/index",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "div.row",
+          "right": 778,
+          "width": 499
+        },
+        {
+          "selector": "div.col-lg-12.col-md-12",
+          "right": 778,
+          "width": 499
+        },
+        {
+          "selector": "div.col-lg-12.col-md-12",
+          "right": 778,
+          "width": 499
+        }
+      ],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Clinical & Financial Reports",
+      "path": "/report/reports",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "table#example.table.gridtable",
+          "right": 789,
+          "width": 707
+        },
+        {
+          "selector": "thead",
+          "right": 789,
+          "width": 706
+        },
+        {
+          "selector": "tr",
+          "right": 789,
+          "width": 706
+        },
+        {
+          "selector": "th",
+          "right": 789,
+          "width": 48
+        }
+      ],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Social Media Hub",
+      "path": "/social/index",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "div#topbar.col-lg-12.col-md-12",
+          "right": 823,
+          "width": 768
+        },
+        {
+          "selector": "ul#myimage.nav.nav-pills",
+          "right": 778,
+          "width": 713
+        },
+        {
+          "selector": "li#5-Dental",
+          "right": 892,
+          "width": 154
+        },
+        {
+          "selector": "a#5-Dental",
+          "right": 875,
+          "width": 120
+        },
+        {
+          "selector": "li#6-Dentist's Day",
+          "right": 1059,
+          "width": 154
+        }
+      ],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Education Videos",
+      "path": "/home/videos",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Practice Master Settings",
+      "path": "/home/settings",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Global Search",
+      "path": "/home/search",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Doctor Profile View",
+      "path": "/home/profileview",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Support & Ticketing",
+      "path": "/home/support",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Knowledge Base & FAQ",
+      "path": "/home/faq",
+      "breakpoint": "Tablet",
+      "viewportWidth": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 70,
+      "headerBottom": 70,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Login Gateway",
+      "path": "/account/login",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 0,
+      "headerBottom": 0,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Main Clinic Dashboard",
+      "path": "/home/index",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Calendar / Diary",
+      "path": "/calendar/index",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Dental Consultation",
+      "path": "/dental/consultation?patientid=2223997",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Detail EMR",
+      "path": "/patient/detail?patientid=2223997",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "div#HideShowMenu.row.PatientDetailtitlerow",
+          "right": 1305,
+          "width": 1011
+        },
+        {
+          "selector": "div.col-lg-12.col-md-12",
+          "right": 1305,
+          "width": 1011
+        },
+        {
+          "selector": "div.container-fluid",
+          "right": 1305,
+          "width": 1011
+        },
+        {
+          "selector": "div.row",
+          "right": 1305,
+          "width": 1011
+        },
+        {
+          "selector": "div.col-lg-3.col-md-3",
+          "right": 1305,
+          "width": 253
+        }
+      ],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Appointment List Register",
+      "path": "/home/appointmentlist",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Dental Laboratory",
+      "path": "/lab/laboratory",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Connect Campaigns",
+      "path": "/patientconnect/index",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Clinical & Financial Reports",
+      "path": "/report/reports",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Social Media Hub",
+      "path": "/social/index",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [
+        {
+          "selector": "li#9-World Environment Day",
+          "right": 1361,
+          "width": 230
+        },
+        {
+          "selector": "a#9-World Environment Day",
+          "right": 1344,
+          "width": 196
+        },
+        {
+          "selector": "li#11-Dussehra",
+          "right": 1501,
+          "width": 127
+        },
+        {
+          "selector": "a#11-Dussehra",
+          "right": 1484,
+          "width": 93
+        },
+        {
+          "selector": "li#12-Happy New Year",
+          "right": 1692,
+          "width": 178
+        }
+      ],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Patient Education Videos",
+      "path": "/home/videos",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Practice Master Settings",
+      "path": "/home/settings",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Global Search",
+      "path": "/home/search",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Doctor Profile View",
+      "path": "/home/profileview",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Support & Ticketing",
+      "path": "/home/support",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    },
+    {
+      "pageName": "Knowledge Base & FAQ",
+      "path": "/home/faq",
+      "breakpoint": "Desktop",
+      "viewportWidth": 1280,
+      "viewportHeight": 800,
+      "scrollWidth": 1280,
+      "hasOverflow": false,
+      "overflowPixels": 0,
+      "overflowingElements": [],
+      "headerHeight": 50,
+      "headerBottom": 50,
+      "contentTop": 0,
+      "hasHeaderOverlap": false
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "permissions": {
+    "allowedTools": [
+      "Bash",
+      "FileRead",
+      "FileWrite",
+      "DirectoryList",
+      "FileSearch",
+      "GrepSearch"
+    ],
+    "commandAllowlist": [
+      "node *",
+      "npm *",
+      "npx *",
+      "git status*",
+      "git diff*",
+      "git log*",
+      "git add*",
+      "git commit*",
+      "git checkout*",
+      "git branch*"
+    ],
+    "commandDenylist": [
+      "rm -rf /*",
+      "del /f /s /q *",
+      "format *",
+      "git push*",
+      "git branch -D main*",
+      "git checkout main*",
+      "git reset --hard*",
+      "curl *http://*",
+      "curl *https://*",
+      "wget *"
+    ]
+  },
+  "environment": {
+    "OFFLINE_HERMETIC": "true",
+    "NODE_ENV": "development",
+    "TELEMETRY_DISABLED": "1"
+  }
+}

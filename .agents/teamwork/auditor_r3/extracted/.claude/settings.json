@@ -1,0 +1,56 @@
+{
+  "version": "1.0.0",
+  "permissions": {
+    "allowedTools": [
+      "Bash",
+      "FileRead",
+      "FileWrite",
+      "DirectoryList",
+      "FileSearch",
+      "GrepSearch"
+    ],
+    "commandAllowlist": [
+      "node loop.mjs*",
+      "node gate.mjs*",
+      "node revert.mjs*",
+      "node score.mjs*",
+      "node capture.mjs*",
+      "node diff.mjs*",
+      "node test_all_apis.js*",
+      "node check_all_page_navs.js*",
+      "node scan_all_collisions.js*",
+      "node verify.js*",
+      "node server.js*",
+      "npm test*",
+      "npm start*",
+      "git status*",
+      "git diff*",
+      "git log*",
+      "git add*",
+      "git commit*",
+      "git checkout ui-upgrade/*"
+    ],
+    "commandDenylist": [
+      "rm -rf /*",
+      "del /f /s /q *",
+      "format *",
+      "git push*--force*",
+      "git branch -D main*",
+      "git checkout main*",
+      "curl *http://*",
+      "curl *https://*",
+      "wget *"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": "node .claude/hooks/guard.mjs"
+  },
+  "agents": {
+    "ui-critic": ".claude/agents/ui-critic.md"
+  },
+  "environment": {
+    "OFFLINE_HERMETIC": "true",
+    "NODE_ENV": "development",
+    "TELEMETRY_DISABLED": "1"
+  }
+}

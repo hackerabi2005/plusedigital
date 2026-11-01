@@ -1,0 +1,26 @@
+{
+  "routesChecked": 16,
+  "totalNavElapsed": 2931,
+  "clickMetrics": [
+    {
+      "target": "DayScrollRight",
+      "count": 25,
+      "elapsedMs": 1443
+    },
+    {
+      "target": "DentalConsultationTabs",
+      "count": 30,
+      "elapsedMs": 1384
+    },
+    {
+      "target": "SidebarToggle",
+      "count": 20,
+      "elapsedMs": 60
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrorsCount": 0,
+  "consoleErrorsSample": [],
+  "requestFailuresCount": 0,
+  "requestFailuresSample": []
+}

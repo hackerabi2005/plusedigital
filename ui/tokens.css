@@ -1,0 +1,43 @@
+/* ui/tokens.css - the ONLY place raw colours, sizes and shadows may be written.
+   Everything else uses var(--ui-*). Colour name: "Enamel & Teal". All text pairs below are verified >= 4.5:1. */
+:root {
+  /* colour */
+  --ui-enamel: #F7FAF9;        /* page background */
+  --ui-surface: #FFFFFF;       /* cards, inputs */
+  --ui-ink: #12211F;           /* main text */
+  --ui-muted: #4B5E5B;         /* secondary text */
+  --ui-line: #D5E0DE;          /* decorative dividers only */
+  --ui-line-strong: #7A8F8C;   /* input borders (3:1 on white) */
+  --ui-teal: #0B6466;          /* brand, primary actions, active nav */
+  --ui-teal-dark: #084C4E;     /* hover / pressed */
+  --ui-mint: #DCF1EE;          /* selected, hover fill */
+  --ui-mint-soft: #EEF7F6;     /* quiet panels */
+  --ui-saffron: #F2B134;       /* "waiting / attention" marker. Never use as text colour */
+  --ui-saffron-soft: #FDF1D6;
+  --ui-saffron-ink: #8A4B08;   /* text on saffron-soft */
+  --ui-danger: #B42318;        --ui-danger-soft: #FDECEA;
+  --ui-ok: #0B7A43;            --ui-ok-soft: #E3F5EA;
+  --ui-info: #1D5FC4;          --ui-info-soft: #E6EFFC;
+
+  /* type: five sizes only */
+  --ui-font: "Atkinson Hyperlegible Next", "Nirmala UI", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-text-xs: 12px; --ui-text-sm: 14px; --ui-text-md: 16px; --ui-text-lg: 20px; --ui-text-xl: 28px;
+  --ui-leading: 1.5;  --ui-leading-tight: 1.25;
+
+  /* space: 4px grid */
+  --ui-s1: 4px; --ui-s2: 8px; --ui-s3: 12px; --ui-s4: 16px; --ui-s5: 24px; --ui-s6: 32px; --ui-s7: 48px;
+
+  /* shape: radius depends on the role of the thing */
+  --ui-r-control: 6px; --ui-r-card: 12px; --ui-r-hero: 20px; --ui-r-pill: 999px;
+
+  /* depth */
+  --ui-shadow-1: 0 1px 2px rgba(18, 33, 31, .06), 0 4px 14px rgba(18, 33, 31, .06);
+  --ui-shadow-2: 0 8px 28px rgba(18, 33, 31, .16);
+
+  /* layers, motion, focus, touch */
+  --ui-z-sticky: 10; --ui-z-drawer: 20; --ui-z-modal: 30; --ui-z-toast: 40;
+  --ui-fast: 150ms;  --ui-ease: cubic-bezier(.2, .7, .2, 1);
+  --ui-focus: 0 0 0 2px var(--ui-enamel), 0 0 0 4px var(--ui-teal);
+  --ui-tap: 44px;
+}
+/* Breakpoints (media queries cannot use variables): phone <= 640px, tablet <= 1024px, large >= 1440px */

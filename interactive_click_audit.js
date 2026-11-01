@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const path = 'C:\\Users\\Abish\\AppData\\Local\\ms-playwright\\chromium-1228\\chrome-win64\\chrome.exe';
+const path = process.env.CHROMIUM_PATH || 'C:\\Users\\Abish\\AppData\\Local\\ms-playwright\\chromium-1228\\chrome-win64\\chrome.exe';
 
 const pagesToTest = [
   { name: 'Dashboard', url: '/home/index' },

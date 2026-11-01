@@ -1,0 +1,29 @@
+/* ui/ui.css - loaded LAST on every page by server.js. Write new styles here using only var(--ui-*) values.
+   No @layer (the old CSS is unlayered and would always win). To beat an old rule: prefix "html body " and,
+   only if the old declaration is !important, add !important too and log it in ui-loop/DEBT.md. */
+@import url("/ui/tokens.css");
+
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-style: normal; font-display: swap;
+  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-style: normal; font-display: swap;
+  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-style: normal; font-display: swap;
+  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2"); }
+
+.ui-icon { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.2em; }
+
+/* ===== Tier A: global base ===== */
+
+/* ===== Tier A: buttons ===== */
+
+/* ===== Tier A: inputs and labels ===== */
+
+/* ===== Tier A: header and sidebar ===== */
+
+/* ===== Tier A: toast, alerts, status chips ===== */
+
+/* ===== Tier A: tables and lists ===== */
+
+/* ===== Tier B: page sections (one block per page, in order) ===== */
+
+/* ===== Tier C: chart, calendar, tooth chart (CSS only) ===== */

@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-10-31T19:00:00.000Z",
+  "iteration": 1,
+  "unit": "TEST",
+  "allStagesPassed": false,
+  "stages": {
+    "stage1_syntax": { "passed": false, "errors": [{ "file": "server.js", "error": "syntax err" }] },
+    "stage2_security": { "passed": false, "errors": [{ "type": "EXTERNAL_URL" }] },
+    "stage3_parity": { "passed": false, "apiPassed": 0, "apiTotal": 69, "errors": [] },
+    "stage4_browser": { "passed": false, "criticalViolations": 10, "seriousViolations": 10, "overflows": 5, "errors": [] },
+    "stage5_diff": { "passed": false, "errors": [{ "type": "VISUAL_REGRESSION" }] }
+  }
+}

@@ -22,6 +22,8 @@ const ASSETS_DIR = findDir('captured-public-assets');
 const PAGES_DIR = findDir('cleaned-pages');
 const PARTIALS_DIR = findDir('cleaned-partials');
 const CAPTURED_PAGES_DIR = findDir('captured-pages');
+const UI_DIR = path.join(__dirname, 'ui'); // new design system files (served at /ui/...)
+
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -340,6 +342,8 @@ function isRouteMigrated(reqUrl) {
   return MIGRATED_ROUTES.has(cleanPath);
 }
 
+const UI_HEAD = '<link rel="stylesheet" href="/ui/ui.css?v=' + Date.now() + '">';
+
 function sendHtml(res, html, statusCode = 200) {
   let output = html;
   // Per-route rollback allowlist: inject legacy layout fix only when a route is unmigrated or rolled back
@@ -347,6 +351,9 @@ function sendHtml(res, html, statusCode = 200) {
     if (typeof output === 'string' && !output.includes('id="layout-fix"') && output.includes('</head>')) {
       output = output.replace('</head>', `${GLOBAL_LAYOUT_FIX}\n</head>`);
     }
+  }
+  if (typeof output === 'string' && output.includes('</head>') && !output.includes('/ui/ui.css')) {
+    output = output.replace('</head>', `${UI_HEAD}\n</head>`);
   }
   res.writeHead(statusCode, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
   res.end(output);
@@ -623,6 +630,10 @@ function buildAppointmentListPage(isPartial = false) {
 
 function resolveStaticFile(pathname) {
   const cleanRel = decodeURIComponent(pathname).replace(/^(\.\.\/)+/, '').replace(/^\/+/, '');
+  if (/^ui\//i.test(cleanRel)) {
+    const uiFile = path.join(UI_DIR, cleanRel.slice(3));
+    if (uiFile.startsWith(UI_DIR) && fs.existsSync(uiFile) && fs.statSync(uiFile).isFile()) return uiFile;
+  }
   const exactPath = path.join(ASSETS_DIR, cleanRel);
   if (fs.existsSync(exactPath) && fs.statSync(exactPath).isFile()) {
     return exactPath;

@@ -1,0 +1,1 @@
+styles.min.css forces ONE background with !important on .btn-primary, .btn-danger, .btn-success and .btn-warning, which is why every button looks alike. To restyle a button you need html body + id/class specificity AND !important (log it in DEBT.md).

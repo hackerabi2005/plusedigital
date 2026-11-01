@@ -1,0 +1,52 @@
+[
+  {
+    "id": "STRESS-01",
+    "severity": "CRITICAL",
+    "title": "Unhandled RangeError in Date.toISOString() with 3-segment non-numeric date causes Calendar API hang",
+    "category": "Malformed Form Inputs / Date Parsing",
+    "endpoint": "/calendar/saveevent & /calendar/getdiaryevents",
+    "reproductionPayload": {
+      "method": "POST",
+      "path": "/calendar/saveevent",
+      "body": {
+        "Title": "Adversarial Date Patient",
+        "NewEventDate": "not/a/date",
+        "NewEventTime": "11:00 AM"
+      }
+    },
+    "failureSymptom": "Request to /calendar/getdiaryevents hangs until socket timeout (408 Request Timeout); FullCalendar UI freezes on client.",
+    "rootCause": "server.js parseDDMMYYYY assumes parts[0], parts[1], parts[2] are numeric when parts.length===3. parseInt produces NaN, yielding Invalid Date. toISOString() throws RangeError, which is unhandled in async route handler.",
+    "reproduced": true
+  },
+  {
+    "id": "STRESS-02",
+    "severity": "HIGH",
+    "title": "Stored XSS / Unescaped HTML Injection in Patient Search & Autocomplete",
+    "category": "Edge-case Form Inputs / XSS",
+    "endpoint": "/home/quickaddpatient & /home/patientsearch",
+    "reproductionPayload": {
+      "path": "/home/quickaddpatient",
+      "body": {
+        "FirstName": "<script>alert(\"XSS\")</script>",
+        "LastName": "<img src=x onerror=alert(1)>"
+      }
+    },
+    "failureSymptom": "Raw <script> tags returned unescaped in JSON autocomplete results array, risking script execution in DOM when rendered without text escaping.",
+    "rootCause": "server.js lines 1575-1582 concatenates p.fullName directly into search results array without HTML sanitization or entity encoding.",
+    "reproduced": true
+  },
+  {
+    "id": "STRESS-03",
+    "severity": "MEDIUM",
+    "title": "Falsy Zero Coercion Bug in Billing Calculation (buildBillingHtml)",
+    "category": "Billing Boundary Values",
+    "endpoint": "/dental/billing",
+    "reproductionPayload": {
+      "path": "/dental/billing",
+      "logic": "const total = state.dentalProcedures.reduce((sum, p) => sum + (p.total || 0), 0) || 4500;"
+    },
+    "failureSymptom": "When procedures sum to ₹0 (e.g. 100% discount, free checkup, or follow-up), the logical OR (|| 4500) overrides ₹0 with ₹4500, incorrectly charging the patient full rate.",
+    "rootCause": "server.js line 675 uses `|| 4500` fallback which treats legitimate numeric 0 as falsy, replacing it with the default 4500.",
+    "reproduced": true
+  }
+]

@@ -5,3 +5,7 @@ node_modules/
 Thumbs.db
 live_storage_state.json
 .vercel
+ui-loop/shots/
+ui-loop/trash/
+ui-loop/scratch/
+ui-loop/out/
