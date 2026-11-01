@@ -2,7 +2,7 @@
 
 | id | page | tier | score(0-5) | tries | status | note |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Global | A | 1.5 | 0 | pending | Global base: Atkinson Hyperlegible Next font, enamel background, 2px focus ring, layout container |
+| A1 | Global | A | 2.7 | 1 | completed | Global base: Atkinson Hyperlegible Next font, enamel background, 2px focus ring, layout container |
 | A2 | Global | A | 1.0 | 0 | pending | Buttons: beat styles.min.css !important, primary teal, secondary quiet, danger distinct |
 | A3 | Global | A | 1.5 | 0 | pending | Inputs & labels: readable ink labels, clear bordered controls, 44px touch targets |
 | A4 | Global | A | 1.0 | 0 | pending | Header & sidebar: replace old logo with 'Your Clinic' + original SVG mark, calm header, labelled accessible sidebar |

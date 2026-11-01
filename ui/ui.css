@@ -13,6 +13,60 @@
 .ui-icon { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.2em; }
 
 /* ===== Tier A: global base ===== */
+html body,
+html body.skin-black {
+  font-family: var(--ui-font) !important;
+  background-color: var(--ui-enamel) !important;
+  color: var(--ui-ink);
+  line-height: var(--ui-leading);
+  -webkit-font-smoothing: antialiased;
+}
+
+html body .content-wrapper,
+html body .wrapper,
+html body .content,
+html body .hold-transition {
+  background-color: var(--ui-enamel) !important;
+  font-family: var(--ui-font);
+}
+
+html body :focus-visible {
+  outline: 2px solid var(--ui-teal) !important;
+  outline-offset: 2px !important;
+}
+
+html body h1,
+html body h2,
+html body h3,
+html body h4,
+html body h5,
+html body h6 {
+  font-family: var(--ui-font) !important;
+  color: var(--ui-ink) !important;
+  line-height: var(--ui-leading-tight);
+}
+
+html body p,
+html body span,
+html body label,
+html body td,
+html body th,
+html body input,
+html body button,
+html body select,
+html body textarea {
+  font-family: var(--ui-font);
+}
+
+html body a {
+  color: var(--ui-teal);
+  text-decoration: none;
+}
+
+html body a:hover {
+  color: var(--ui-teal-dark);
+}
+
 
 /* ===== Tier A: buttons ===== */
 
