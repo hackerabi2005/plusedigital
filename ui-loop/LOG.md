@@ -14,3 +14,11 @@
 - After: `ui-loop/out/it2-after/desktop/Dashboard__block-6.png`
 - Observations: Buttons now follow a crisp, role-based hierarchy with 6px control radius. Primary buttons use the clinical teal tone with subtle depth, while secondary actions use clean quiet surfaces; small clickable targets on Patient Detail dropped from 11 to 7.
 - Checks: axe serious+critical steady, 0 console errors, 0 failed requests, no overflow.
+
+## Iteration 3
+- Section: A4 (Header and sidebar: 'Your Clinic' original emblem, labelled navigation rail)
+- Score: 1.0 -> 3.9
+- Before: `ui-loop/out/it2-after/desktop/Dashboard.png`
+- After: `ui-loop/out/it3-after/desktop/Dashboard.png`
+- Observations: The old logo has been replaced by the original cross emblem and 'Your Clinic' wordmark. The sidebar now clearly exposes 12px Atkinson text labels under every icon, and the active view is marked with a mint fill and teal accent bar.
+- Checks: axe serious+critical steady, 0 console errors, 0 failed requests, no overflow, interactive click audit passed 103/103 buttons (0 failed, 0 errors).

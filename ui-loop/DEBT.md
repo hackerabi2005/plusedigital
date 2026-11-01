@@ -13,4 +13,7 @@
 | `html body .btn-danger` | `background: var(--ui-danger) !important`, `border-color: var(--ui-danger) !important`, `color: #fff !important` | Overrides styles.min.css forced teal on danger buttons so destructive actions stand out |
 | `html body .btn-success` | `background: var(--ui-ok) !important`, `border-color: var(--ui-ok) !important`, `color: #fff !important` | Overrides styles.min.css forced teal on success actions |
 | `html body .btn-warning` | `background: var(--ui-saffron) !important`, `border-color: var(--ui-saffron) !important`, `color: var(--ui-saffron-ink) !important` | Overrides styles.min.css forced teal on warning actions |
+| `html body header.main-header, html body nav.navbar.fixed-top` | `background: var(--ui-teal) !important`, `border: none !important` | Overrides legacy header styles with clinical teal brand header |
+| `html body aside#dekstopmenu, html body .main-sidebar` | `background: var(--ui-surface) !important`, `border-right: 1px solid var(--ui-line) !important` | Sets clean surface background and hairline border on sidebar |
+| `html body aside#dekstopmenu .sidebar-menu > li > a .ui-sr-only` | `position: static !important`, `display: block !important` | Makes icon-only sidebar accessible and labeled for busy clinic desk staff |
 

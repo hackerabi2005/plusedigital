@@ -191,6 +191,61 @@ html body .ui-btn-info {
 /* ===== Tier A: inputs and labels ===== */
 
 /* ===== Tier A: header and sidebar ===== */
+html body header.main-header,
+html body nav.navbar.fixed-top,
+html body .ui-header {
+  background-color: var(--ui-teal) !important;
+  border-bottom: 1px solid var(--ui-teal-dark) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  color: var(--ui-surface) !important;
+}
+
+html body aside#dekstopmenu,
+html body .main-sidebar {
+  background-color: var(--ui-surface) !important;
+  border-right: 1px solid var(--ui-line) !important;
+  box-shadow: 1px 0 3px rgba(18, 33, 31, .03) !important;
+}
+
+html body aside#dekstopmenu .sidebar-menu > li > a {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 4px !important;
+  text-align: center !important;
+  color: var(--ui-muted) !important;
+  border-left: 3px solid transparent !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body aside#dekstopmenu .sidebar-menu > li > a:hover {
+  background-color: var(--ui-mint-soft) !important;
+  color: var(--ui-teal) !important;
+}
+
+html body aside#dekstopmenu .sidebar-menu > li.active > a {
+  background-color: var(--ui-mint) !important;
+  color: var(--ui-teal-dark) !important;
+  border-left-color: var(--ui-teal) !important;
+  font-weight: 700 !important;
+}
+
+html body aside#dekstopmenu .sidebar-menu > li > a .ui-sr-only {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  clip: auto !important;
+  white-space: normal !important;
+  display: block !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  margin-top: 4px !important;
+  color: inherit !important;
+}
+
 
 /* ===== Tier A: toast, alerts, status chips ===== */
 
