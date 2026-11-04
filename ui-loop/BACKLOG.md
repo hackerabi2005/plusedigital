@@ -14,8 +14,8 @@
 | B_dash_chart | Dashboard | B | 2.0 | 0 | pending | Patient count 15-day tracker chart container |
 | B_cal_controls | Calendar | B | 2.0 | 0 | pending | Calendar sidebar controls, block appointment, doctor filter |
 | B_appt_list | Appointment_List | B | 2.0 | 0 | pending | Scheduled appointment items, action icons, status ribbons |
-| B_dental_banner | Dental_Consultation | B | 2.0 | 0 | pending | Patient banner, follow-up control, action buttons |
-| B_dental_tabs | Dental_Consultation | B | 2.0 | 0 | pending | Consultation tabs and chief complaints note fields |
+| B_dental_banner | Dental_Consultation | B | 4.2 | 1 | done | Patient banner, follow-up control, action buttons |
+| B_dental_tabs | Dental_Consultation | B | 4.2 | 1 | done | Consultation tabs and chief complaints note fields |
 | B_patient_header | Patient_Detail | B | 4.2 | 1 | done | Patient header, navigation actions, board/table toggles |
 | B_patient_timeline | Patient_Detail | B | 4.2 | 1 | done | Patient history timeline panel cards and status chips |
 | B_patient_sidebar | Patient_Detail | B | 4.2 | 1 | done | Billing details, medical conditions, accordions |
@@ -24,5 +24,5 @@
 | B_connect_wallet | Patient_Connect | B | 2.0 | 0 | pending | SMS wallet balance card, compose box, filter rail |
 | B_reports_filter | Reports | B | 2.0 | 0 | pending | Patient filter and report results DataTable |
 | B_login_card | Login | B | 2.0 | 2 | pending | Sign-in card, calm enamel container, footer |
-| C_tooth_chart | Dental_Consultation | C | 2.0 | 0 | pending | Interactive tooth chart (CSS styling only) |
+| C_tooth_chart | Dental_Consultation | C | 4.2 | 1 | done | Interactive tooth chart (CSS styling only) |
 | C_calendar_grid | Calendar | C | 2.0 | 0 | pending | FullCalendar scheduling grid (CSS styling only) |

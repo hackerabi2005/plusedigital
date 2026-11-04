@@ -34,6 +34,10 @@
 | `html body #HideShowMenu.PatientDetailtitlerow (@media max-width 1200px)` | `position: static !important`, `width: 100% !important` | Eliminates tablet fixed-width collision and resolves 1030px horizontal overflow |
 | `html body .TabStyleButtonsContainer, html body .TabStyleButton` | `background-color`, `border`, `border-radius` | Keeps timeline filter buttons wrapped within column bounds without colliding into accordions |
 | `html body #AccordianContainer #accordion .card, html body #AccordianContainer .card-header` | `background-color`, `border-radius`, `box-shadow` | Standardizes patient detail accordion cards on 12px radius, calm enamel headers, and tool-grade states |
+| `html body #followDate` | `width: 125px !important`, `min-width: 120px !important` | Prevents consultation follow-up date string from clipping inside cramped input |
+| `html body #topbuttonGroup .btn` | `background-color`, `border`, `border-radius` | Styles Medical Conditions and Schedule Appointment as quiet secondary controls |
+| `html body .borderCard.dental-consultation, html body #tabs1.nav-tabs` | `border-radius`, `background-color`, `border` | Refines dental consultation container with 12px card radius and calm enamel tabs |
+| `html body .conditionMenuButton.btn, html body .ConditionList .list-group-item` | `border-radius`, `border`, `background-color` | Restyles tooth chart condition palette and action buttons on 6px control radius |
 
 
 

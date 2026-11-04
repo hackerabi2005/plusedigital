@@ -78,3 +78,11 @@
 - After: `ui-loop/out/it10-after/desktop/Patient_Detail.png`
 - Observations: The right accordion cards now feature clean 12px card radii, calm enamel headers, and quiet empty-state containers. The timeline filter buttons now wrap into two structured rows, preventing the trailing SMS split dropdown from overlapping the "Billing Details" accordion heading. On tablet, accordion headers and content maintain full readability with 0 horizontal overflow.
 - Checks: axe steady (26), 0 console errors, 0 failed requests, no overflow across desktop, tablet, and phone.
+
+## Iteration 11
+- Section: B_dental_banner, B_dental_tabs & C_tooth_chart (Dental Consultation: Patient banner with unclipped follow-up date input, calm enamel consultation tabs, 6px tooth chart condition palette and action toolbar with responsive tablet wrapping)
+- Score: 2.0 -> 4.2
+- Before: `ui-loop/out/it11-before/desktop/Dental_Consultation.png`
+- After: `ui-loop/out/it11-after/desktop/Dental_Consultation.png`
+- Observations: The chairside consultation interface now lives inside a calm 12px surface card with subtle elevation. Consultation tabs use an enamel background with an active white card indicator, eliminating harsh borders. The follow-up date input accommodates the full date string without clipping. Tooth chart action buttons wrap cleanly on tablet, preventing button label truncation ("Remove All Conditions"), and the right-hand condition palette uses cohesive 6px controls with teal active and hover states.
+- Checks: axe serious+critical plummeted from 25 to 17, 0 console errors, 0 failed requests, no overflow across desktop, tablet, and phone.
