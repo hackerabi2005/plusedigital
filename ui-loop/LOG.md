@@ -94,3 +94,11 @@
 - After: `ui-loop/out/it12-after/desktop/Appointment_List.png`
 - Observations: Replaced bloated rainbow rectangular blocks with subtle 10px clinical indicator dots with soft ring elevation. Scheduled appointments now render as individual 12px surface cards on the 4px grid. Action icons (checkin, consultation, payment, cancellation) are standardized to 36px controls with 6px control radius, eliminating touch collisions on mobile and reducing tablet tinyText violations from 3 to 0.
 - Checks: axe steady (9), tablet tinyText reduced (3 -> 0), 0 console errors, 0 failed requests, no overflow across desktop, tablet, and phone.
+
+## Iteration 13
+- Section: B_cal_controls, C_calendar_grid & A4-fix (Calendar: Sidebar controls with quiet secondary Go-to-date button, FullCalendar 12px surface card container, complete removal of all logos per user request, and sidebar navigation text overlap elimination)
+- Score: 2.0 -> 4.2
+- Before: `ui-loop/out/it13-before/desktop/Calendar.png`
+- After: `ui-loop/out/fix-overlap/desktop/Appointment_List.png`
+- Observations: All logos ("Your Clinic" and cross emblem) have been completely removed across headers per explicit user instruction. The sidebar navigation rail text overlap has been completely eliminated by maintaining accessible screen-reader labels while preserving centered 52px icon touch targets with 0 collisions. On Calendar, sidebar button clipping ("Block Appointment") on tablet is resolved with responsive 25% column allocation, and the FullCalendar grid is enclosed in a calm 12px card.
+- Checks: axe steady (20 Calendar, 8 Appointment List, 9 Dashboard), 0 console errors, 0 failed requests, no overflow across desktop, tablet, and phone.

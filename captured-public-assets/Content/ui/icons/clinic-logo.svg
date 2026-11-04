@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 38" width="160" height="38" fill="none">
-  <!-- Original Clinic Emblem -->
-  <g transform="translate(4, 5)">
-    <rect width="28" height="28" rx="6" fill="#DCF1EE"/>
-    <!-- Medical Care Cross -->
-    <rect x="7" y="11" width="14" height="6" rx="3" fill="#0B6466"/>
-    <rect x="11" y="7" width="6" height="14" rx="3" fill="#0B6466"/>
-  </g>
-  <!-- Text Wordmark: 'Your Clinic' -->
-  <text x="40" y="24" font-family="'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" letter-spacing="-0.2">Your Clinic</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" width="0" height="0"></svg>

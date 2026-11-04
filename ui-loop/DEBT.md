@@ -41,6 +41,9 @@
 | `html body #AppointmentListTable tr` | `border-radius`, `box-shadow`, `background-color` | Formats appointment list rows as individual 12px clinical cards |
 | `html body #AppointmentListTable .define-Appointment-circle` | `width: 10px !important`, `height: 10px !important`, `border-radius` | Replaces bloated purple button with clean 10px status dot |
 | `html body #AppointmentListTable .btn-group a` | `width: 36px !important`, `height: 36px !important`, `border-radius` | Standardizes checkin, consultation, payment, and cancel icon targets to 36px |
+| `html body #btnBlockApp, html body #btnGotoDate` | `background-color`, `border`, `border-radius` | Gives calendar sidebar clear primary action and quiet secondary control |
+| `html body #doctorLi.doctorlist` | `background-color`, `border`, `padding` | Restyles calendar doctor collapsible header with calm enamel background |
+| `html body #calendarPanel.card, html body .fc-button` | `border-radius`, `box-shadow`, `border` | Encloses calendar scheduling grid in 12px surface card with 6px navigation buttons |
 
 
 

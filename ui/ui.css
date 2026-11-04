@@ -251,6 +251,21 @@ html body .ui-header {
   color: var(--ui-surface) !important;
 }
 
+/* Logo removal: no logo per explicit design direction */
+html body #desktopLogo,
+html body #mobileLogo,
+html body .logocontainer,
+html body .logo img,
+html body a.logo img,
+html body .logocontainer img,
+html body #PulseNavLogo {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+}
+
 html body aside#dekstopmenu,
 html body .main-sidebar {
   background-color: var(--ui-surface) !important;
@@ -258,16 +273,35 @@ html body .main-sidebar {
   box-shadow: 1px 0 3px rgba(18, 33, 31, .03) !important;
 }
 
-html body aside#dekstopmenu .sidebar-menu > li > a {
+html body aside#dekstopmenu .sidebar-menu > li {
+  height: 52px !important;
+  min-height: 52px !important;
   display: flex !important;
-  flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 10px 4px !important;
+  margin-bottom: 2px !important;
+}
+
+html body aside#dekstopmenu .sidebar-menu > li > a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
   text-align: center !important;
   color: var(--ui-muted) !important;
   border-left: 3px solid transparent !important;
   transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body aside#dekstopmenu .sidebar-menu > li > a .sidebarIcons,
+html body aside#dekstopmenu .sidebar-menu > li > a i,
+html body aside#dekstopmenu .sidebar-menu > li > a img {
+  font-size: 20px !important;
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 !important;
 }
 
 html body aside#dekstopmenu .sidebar-menu > li > a:hover {
@@ -283,18 +317,16 @@ html body aside#dekstopmenu .sidebar-menu > li.active > a {
 }
 
 html body aside#dekstopmenu .sidebar-menu > li > a .ui-sr-only {
-  position: static !important;
-  width: auto !important;
-  height: auto !important;
-  overflow: visible !important;
-  clip: auto !important;
-  white-space: normal !important;
-  display: block !important;
-  font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
-  line-height: 1.2 !important;
-  margin-top: 4px !important;
-  color: inherit !important;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  display: inline !important;
 }
 
 
@@ -1255,6 +1287,153 @@ html body #AppointmentListTable .btn-group a.btnAppointment:hover {
 html body #AppointmentListTable .IconButtons {
   width: 18px !important;
   height: 18px !important;
+}
+
+/* ===== Calendar: Sidebar Controls & Scheduling Grid ===== */
+
+/* Tablet & Mobile responsive width fixes */
+@media (min-width: 768px) and (max-width: 1100px) {
+  html body #content > .col-md-2 {
+    flex: 0 0 25% !important;
+    max-width: 25% !important;
+  }
+  html body #content > .col-md-10 {
+    flex: 0 0 75% !important;
+    max-width: 75% !important;
+  }
+}
+
+/* Sidebar Card */
+html body #content > div > .card.mt-0 {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  background-color: var(--ui-surface) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  overflow: hidden !important;
+}
+
+html body #btnBlockApp {
+  background-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
+  color: #ffffff !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 600 !important;
+  border-radius: var(--ui-r-control) !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+}
+
+html body #btnBlockApp:hover {
+  background-color: var(--ui-teal-dark) !important;
+}
+
+html body #btnGotoDate {
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 600 !important;
+  border-radius: var(--ui-r-control) !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body #btnGotoDate:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+/* Doctor List in Sidebar */
+html body #doctorLi.doctorlist {
+  background-color: var(--ui-enamel) !important;
+  border-top: 1px solid var(--ui-line) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+}
+
+html body #doctorLi h4 {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+  margin: 0 !important;
+  text-align: left !important;
+}
+
+html body .doctorlist .define-circle {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: var(--ui-r-pill) !important;
+  background-color: var(--ui-teal) !important;
+  margin-right: var(--ui-s2) !important;
+  flex: none !important;
+}
+
+/* Calendar Card & Grid */
+html body #calendarPanel.card {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  background-color: var(--ui-surface) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  padding: var(--ui-s4) !important;
+}
+
+html body .fc-toolbar h2 {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-lg) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+}
+
+html body .fc-button {
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 600 !important;
+  border-radius: var(--ui-r-control) !important;
+  padding: var(--ui-s1) var(--ui-s3) !important;
+  box-shadow: none !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body .fc-button:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+html body .fc-button.fc-state-active {
+  background-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
+  color: #ffffff !important;
+}
+
+html body .fc-widget-header {
+  background-color: var(--ui-enamel) !important;
+  border-color: var(--ui-line) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink-muted) !important;
+  padding: var(--ui-s2) 0 !important;
+}
+
+html body .fc-axis {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-xs) !important;
+  color: var(--ui-ink-muted) !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
+}
+
+html body .fc td,
+html body .fc th {
+  border-color: var(--ui-line) !important;
 }
 
 
