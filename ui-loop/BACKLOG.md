@@ -11,7 +11,7 @@
 | B_dash_schedule | Dashboard | B | 4.1 | 1 | completed | Today's schedule card, doctors filter, appointment slots |
 | B_dash_addpatient | Dashboard | B | 4.1 | 1 | completed | Add Patient quick-entry form and controls |
 | B_dash_recent | Dashboard | B | 4.1 | 1 | completed | Recently Added Patients list with action icon buttons |
-| B_dash_chart | Dashboard | B | 2.0 | 0 | pending | Patient count 15-day tracker chart container |
+| B_dash_chart | Dashboard | B | 4.2 | 1 | done | Patient count 15-day tracker chart container |
 | B_cal_controls | Calendar | B | 4.2 | 1 | done | Calendar sidebar controls, block appointment, doctor filter |
 | B_appt_list | Appointment_List | B | 4.2 | 1 | done | Scheduled appointment items, action icons, status ribbons |
 | B_dental_banner | Dental_Consultation | B | 4.2 | 1 | done | Patient banner, follow-up control, action buttons |
@@ -23,6 +23,6 @@
 | B_lab_orders | Laboratory | B | 2.0 | 0 | pending | Lab order list DataTable |
 | B_connect_wallet | Patient_Connect | B | 2.0 | 0 | pending | SMS wallet balance card, compose box, filter rail |
 | B_reports_filter | Reports | B | 2.0 | 0 | pending | Patient filter and report results DataTable |
-| B_login_card | Login | B | 2.0 | 2 | pending | Sign-in card, calm enamel container, footer |
+| B_login_card | Login | B | 4.3 | 3 | done | Sign-in card, calm enamel container, footer, zero logo |
 | C_tooth_chart | Dental_Consultation | C | 4.2 | 1 | done | Interactive tooth chart (CSS styling only) |
 | C_calendar_grid | Calendar | C | 4.2 | 1 | done | FullCalendar scheduling grid (CSS styling only) |

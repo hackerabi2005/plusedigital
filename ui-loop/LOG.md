@@ -102,3 +102,11 @@
 - After: `ui-loop/out/fix-overlap/desktop/Appointment_List.png`
 - Observations: All logos ("Your Clinic" and cross emblem) have been completely removed across headers per explicit user instruction. The sidebar navigation rail text overlap has been completely eliminated by maintaining accessible screen-reader labels while preserving centered 52px icon touch targets with 0 collisions. On Calendar, sidebar button clipping ("Block Appointment") on tablet is resolved with responsive 25% column allocation, and the FullCalendar grid is enclosed in a calm 12px card.
 - Checks: axe steady (20 Calendar, 8 Appointment List, 9 Dashboard), 0 console errors, 0 failed requests, no overflow across desktop, tablet, and phone.
+
+## Iteration 14
+- Section: B_dash_chart & B_login_card (Dashboard 15-day tracker chart card, and Login page enamel background, clinical card, and accessible footer)
+- Score: 2.0 -> 4.3
+- Before: `ui-loop/out/it14-before/desktop/Login.png`
+- After: `ui-loop/out/it14-after/desktop/Login.png`
+- Observations: The Dashboard 15-day analytics chart is now housed in a cohesive 12px surface card with a calm enamel header that matches adjacent dashboard modules. The Login page was completely modernized: outdated chemical background replaced with the soothing enamel canvas, sign-in card redesigned with deep clinical teal and 44px accessible form fields, and the footer upgraded to 13px Atkinson typography with zero logos throughout.
+- Checks: axe serious+critical on Login plunged from 11 to 0; tiny text violations dropped from 20 to 0; 0 console errors, 0 failed requests, no overflow across desktop and phone.
