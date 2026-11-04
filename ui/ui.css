@@ -1764,4 +1764,164 @@ html body #popuporderedit .modal-content {
   font-family: var(--ui-font) !important;
 }
 
+/* ===== Patient Connect: SMS Wallet, Composer & Filter Rail ===== */
+html body .walletSupportCard {
+  display: none !important;
+}
+
+html body #PatientConnect .card,
+html body #connectWrapper .card,
+html body .patientconnectview .card,
+html body .desktopViewPatientConnect .card {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  background-color: var(--ui-surface) !important;
+  overflow: hidden !important;
+  margin-bottom: var(--ui-s3) !important;
+}
+
+html body #PatientConnect .card-header,
+html body #connectWrapper .card-header,
+html body .desktopViewPatientConnect .card-header {
+  background-color: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+}
+
+html body #PatientConnect .cardHeadingText,
+html body #connectWrapper .cardHeadingText,
+html body .desktopViewPatientConnect .cardHeadingText {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-md) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+  margin: 0 !important;
+}
+
+html body #addCredit,
+html body #sendMessage {
+  background-color: var(--ui-teal) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--ui-teal-dark) !important;
+  border-radius: var(--ui-r-control) !important;
+  font-family: var(--ui-font) !important;
+  font-weight: 600 !important;
+  font-size: var(--ui-text-sm) !important;
+  min-height: 38px !important;
+  padding: 8px 18px !important;
+  box-shadow: 0 1px 3px rgba(18, 33, 31, .12) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html body #addCredit:hover,
+html body #sendMessage:hover {
+  background-color: var(--ui-teal-dark) !important;
+}
+
+html body #EnglishMessage,
+html body #UnicodeMessage {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-ink) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-control) !important;
+  padding: var(--ui-s3) !important;
+  background-color: var(--ui-surface) !important;
+}
+
+html body #EnglishMessage:focus,
+html body #UnicodeMessage:focus {
+  border-color: var(--ui-teal) !important;
+  outline: 2px solid var(--ui-teal) !important;
+  box-shadow: var(--ui-shadow-focus) !important;
+}
+
+/* ===== Reports: Module Selector, Patient Filter & Results DataTable ===== */
+html body .selectModuleCard {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  background-color: var(--ui-surface) !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  margin-bottom: var(--ui-s3) !important;
+}
+
+html body #PatientReport .card {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  background-color: var(--ui-surface) !important;
+  overflow: hidden !important;
+  margin-bottom: var(--ui-s4) !important;
+}
+
+html body #PatientReport .card-header {
+  background-color: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+}
+
+html body #PatientReport .cardHeadingText {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-md) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+  margin: 0 !important;
+}
+
+html body #GenerateReport {
+  background-color: var(--ui-teal) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--ui-teal-dark) !important;
+  border-radius: var(--ui-r-control) !important;
+  font-family: var(--ui-font) !important;
+  font-weight: 600 !important;
+  font-size: var(--ui-text-sm) !important;
+  min-height: 38px !important;
+  padding: 8px 20px !important;
+  box-shadow: 0 1px 3px rgba(18, 33, 31, .12) !important;
+}
+
+html body #GenerateReport:hover {
+  background-color: var(--ui-teal-dark) !important;
+}
+
+html body #PatientReport table#example {
+  border: none !important;
+  font-family: var(--ui-font) !important;
+}
+
+html body #PatientReport table#example thead tr {
+  background-color: var(--ui-enamel) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+}
+
+html body #PatientReport table#example th {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink-muted) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  border: none !important;
+}
+
+html body #PatientReport table#example td {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-ink) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  border-top: none !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  vertical-align: middle !important;
+}
+
+html body #PatientReport table#example tr:hover td {
+  background-color: var(--ui-mint-soft) !important;
+}
+
 /* ===== Tier C: chart, calendar, tooth chart (CSS only) ===== */

@@ -118,3 +118,11 @@
 - After: `ui-loop/out/it15-after/desktop/Laboratory.png`
 - Observations: Restyled the Dental Lab Partners and Lab Order List modules into 12px surface cards with calm enamel headers and subtle elevation. Action buttons ("Add Lab", "Add Order") standardized to primary clinical teal with 6px control radii, and pencil edit actions upgraded to 36px interactive targets with hover feedback. Interactive click audit passed 103/103 buttons with 100% green status and 0 errors; Retro 3 recorded in LESSONS.md.
 - Checks: axe steady (13), small target violations decreased (10 -> 4), 0 console errors, 0 failed requests, no overflow across desktop and phone. Full click audit passed 103/103 buttons.
+
+## Iteration 16
+- Section: B_connect_wallet & B_reports_filter (Patient Connect SMS wallet & composer cards, and Reports filter module & results DataTable)
+- Score: 2.0 -> 4.2
+- Before: `ui-loop/out/it16-before/desktop/Patient_Connect.png`
+- After: `ui-loop/out/it16-after/desktop/Patient_Connect.png`
+- Observations: Restyled the SMS wallet card and message composer with 12px surface cards, teal focus rings, and standardized 6px primary action buttons ("Add Money To Wallet", "Send Now"). The legacy promotional customer support banner with external contact info was completely removed. On Reports, the module selector and patient filter were structured with calm surface cards, 14px bold labels, and the Report Results DataTable now features calm enamel headers and mint row hover styling.
+- Checks: axe steady (21 Patient Connect, 15 Reports), 0 console errors, 0 failed requests, no overflow across desktop and phone. All backlog rows now completed with scores >= 4.1.
