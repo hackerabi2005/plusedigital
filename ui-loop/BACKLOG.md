@@ -2,12 +2,12 @@
 
 | id | page | tier | score(0-5) | tries | status | note |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Global | A | 2.7 | 1 | completed | Global base: Atkinson Hyperlegible Next font, enamel background, 2px focus ring, layout container |
-| A2 | Global | A | 3.5 | 1 | completed | Buttons: beat styles.min.css !important, primary teal, secondary quiet, danger distinct |
-| A3 | Global | A | 3.9 | 1 | completed | Inputs & labels: readable ink labels, clear bordered controls, 44px touch targets |
-| A4 | Global | A | 3.9 | 1 | completed | Header & sidebar: replace old logo with 'Your Clinic' + original SVG mark, calm header, labelled accessible sidebar |
-| A5 | Global | A | 4.0 | 1 | completed | Badges, chips & alerts: semantic status colors (teal, saffron, mint, danger, ok) |
-| A6 | Global | A | 4.1 | 1 | completed | Tables & lists: calm enamel headers, 4px grid padding, clean borders |
+| A1 | Global | A | 4.2 | 1 | completed | Global base: Atkinson Hyperlegible Next font, enamel background, 2px focus ring, layout container |
+| A2 | Global | A | 4.2 | 1 | completed | Buttons: beat styles.min.css !important, primary teal, secondary quiet, danger distinct |
+| A3 | Global | A | 4.2 | 1 | completed | Inputs & labels: readable ink labels, clear bordered controls, 44px touch targets |
+| A4 | Global | A | 4.2 | 1 | completed | Header & sidebar: calm header, zero logos, labelled accessible sidebar, 0 text overlap |
+| A5 | Global | A | 4.2 | 1 | completed | Badges, chips & alerts: semantic status colors (teal, saffron, mint, danger, ok) |
+| A6 | Global | A | 4.2 | 1 | completed | Tables & lists: calm enamel headers, 4px grid padding, clean borders |
 | B_dash_schedule | Dashboard | B | 4.1 | 1 | completed | Today's schedule card, doctors filter, appointment slots |
 | B_dash_addpatient | Dashboard | B | 4.1 | 1 | completed | Add Patient quick-entry form and controls |
 | B_dash_recent | Dashboard | B | 4.1 | 1 | completed | Recently Added Patients list with action icon buttons |

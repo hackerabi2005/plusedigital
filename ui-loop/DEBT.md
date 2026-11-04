@@ -44,6 +44,11 @@
 | `html body #btnBlockApp, html body #btnGotoDate` | `background-color`, `border`, `border-radius` | Gives calendar sidebar clear primary action and quiet secondary control |
 | `html body #doctorLi.doctorlist` | `background-color`, `border`, `padding` | Restyles calendar doctor collapsible header with calm enamel background |
 | `html body #calendarPanel.card, html body .fc-button` | `border-radius`, `box-shadow`, `border` | Encloses calendar scheduling grid in 12px surface card with 6px navigation buttons |
+| `html body #dailyCount.card` | `border-radius`, `box-shadow` | Standardizes Dashboard 15-day analytics chart on 12px surface card |
+| `html body .login-box, html body .login-left` | `background`, `border-radius`, `box-shadow` | Modernizes login view with deep clinical teal and 12px card radius |
+| `html body .desktoplaboratory .card, html body .desktopviewgetlab .card` | `border-radius`, `box-shadow` | Standardizes Laboratory partner and order tables on 12px surface cards |
+| `html body .walletSupportCard` | `display: none !important` | Completely hides legacy promotional support banner with external contact info |
+| `html body #PatientReport .card, html body .selectModuleCard` | `border-radius`, `box-shadow` | Formats Reports filter modules and results DataTable on 12px surface cards |
 
 
 
