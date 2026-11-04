@@ -637,6 +637,220 @@ html body #recentActivityPanel .btn {
   min-height: 34px !important;
 }
 
+/* ===== Patient Detail: Header, Sub-navigation & Longitudinal Timeline ===== */
+
+/* Header Card & Print Case Paper */
+html body #HideShowMenu.PatientDetailtitlerow {
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-card) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  margin-bottom: var(--ui-s4) !important;
+  box-sizing: border-box !important;
+}
+
+html body #PatientCasePaper {
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-r-control) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 600 !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  text-decoration: none !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body #PatientCasePaper:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+/* Board / Table View Segmented Toggle */
+html body #BtnBoardView,
+html body #BtnTableView {
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink-muted) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 600 !important;
+  padding: var(--ui-s1) var(--ui-s4) !important;
+  cursor: pointer !important;
+}
+
+html body #BtnBoardView.active,
+html body #BtnTableView.active {
+  background-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
+  color: #ffffff !important;
+}
+
+html body #BtnBoardView {
+  border-top-left-radius: var(--ui-r-control) !important;
+  border-bottom-left-radius: var(--ui-r-control) !important;
+  border-right: none !important;
+}
+
+html body #BtnTableView {
+  border-top-right-radius: var(--ui-r-control) !important;
+  border-bottom-right-radius: var(--ui-r-control) !important;
+}
+
+/* Sub-action navigation list */
+html body .innerListviewLinkGroup .sidebar-list-item {
+  border-radius: var(--ui-r-control) !important;
+  border: 1px solid var(--ui-line) !important;
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  margin-bottom: var(--ui-s2) !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body .innerListviewLinkGroup .sidebar-list-item:hover,
+html body .innerListviewLinkGroup .sidebar-list-item.active {
+  border-color: var(--ui-teal) !important;
+  background-color: var(--ui-mint-soft) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+/* Longitudinal Timeline */
+html body ul.timeline {
+  list-style: none !important;
+  padding-left: var(--ui-s6) !important;
+  position: relative !important;
+}
+
+html body ul.timeline:before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 28px !important;
+  width: 2px !important;
+  background-color: var(--ui-line-strong) !important;
+}
+
+html body ul.timeline > li.PDCard {
+  position: relative !important;
+  margin-bottom: var(--ui-s5) !important;
+}
+
+html body .timeline-date {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 600 !important;
+  color: var(--ui-ink-muted) !important;
+  font-variant-numeric: tabular-nums !important;
+  margin-bottom: var(--ui-s2) !important;
+  display: block !important;
+}
+
+html body .timeline-badge {
+  background-color: var(--ui-surface) !important;
+  border: 2px solid var(--ui-teal) !important;
+  border-radius: 50% !important;
+  width: 32px !important;
+  height: 32px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: absolute !important;
+  left: -24px !important;
+  top: 24px !important;
+  z-index: 1 !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  color: var(--ui-teal) !important;
+}
+
+html body .timeline-panel.card {
+  margin-left: var(--ui-s5) !important;
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  background-color: var(--ui-surface) !important;
+  overflow: hidden !important;
+}
+
+html body .timeline-panel.card .card-header {
+  background-color: var(--ui-enamel) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+html body .timeline-panel.card .card-header .timeline-title {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+}
+
+html body .timeline-panel.card .card-body {
+  padding: var(--ui-s4) !important;
+  font-size: var(--ui-text-sm) !important;
+  line-height: var(--ui-leading) !important;
+  color: var(--ui-ink) !important;
+}
+
+/* Tablet & Mobile Layout and Overflow Fixes */
+@media (max-width: 1200px) {
+  html body #HideShowMenu.PatientDetailtitlerow {
+    width: 100% !important;
+    max-width: 100% !important;
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  html body #patienDetailContentMainContainer {
+    max-width: 100% !important;
+    padding: 0 var(--ui-s3) !important;
+    overflow-x: hidden !important;
+  }
+  html body .mainContentRow {
+    margin-top: var(--ui-s3) !important;
+    padding: 0 !important;
+  }
+  html body .fixedColumnSize-24 {
+    position: static !important;
+    width: 100% !important;
+    right: auto !important;
+    margin-top: var(--ui-s4) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  html body .fixedColumnSize-15 {
+    position: static !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    margin-bottom: var(--ui-s3) !important;
+  }
+  html body .innerListviewLinkGroup {
+    margin-left: 0 !important;
+    padding: var(--ui-s2) !important;
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    gap: var(--ui-s2) !important;
+  }
+  html body .innerListviewLinkGroup .sidebar-list-item {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+}
+
 
 
 /* ===== Tier C: chart, calendar, tooth chart (CSS only) ===== */

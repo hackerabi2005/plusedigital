@@ -62,3 +62,11 @@
 - After: `ui-loop/out/it8-after/desktop/Dashboard__block-6.png`
 - Observations: Add Patient card and Recently Added Patients panel now follow the 12px card radius and soft elevation standards. Gender radios use the brand teal accent, input rows have consistent 16px padding, and tablet tinyText violations dropped from 19 to 17.
 - Checks: axe steady (10), tablet tinyText reduced (19->17), 0 console errors, 0 failed requests, no overflow.
+
+## Iteration 9
+- Section: B_patient_timeline & B_patient_header (Patient Detail: Patient header card, Board/Table segmented switch, quiet secondary Print Case Paper button, longitudinal clinical timeline cards with 12px radius, and tablet/phone overflow elimination)
+- Score: 2.0 -> 4.2
+- Before: `ui-loop/out/it9-before/desktop/Patient_Detail.png`
+- After: `ui-loop/out/it9-after/desktop/Patient_Detail.png`
+- Observations: Patient header card now features clean enamel surface with 12px radius and soft depth. "Print Case Paper" is styled as a quiet secondary action, and the Board/Table toggle functions as a unified teal segmented control. The longitudinal timeline uses 12px card radii, calm enamel headers, high-contrast Atkinson metadata, and semantic status chips (mint, ok, saffron). On tablet, horizontal overflow (previously docWidth 1030px) is completely resolved by converting fixed-position rows to fluid container bounds. On phone, the header overlap with top action icons is resolved.
+- Checks: axe serious+critical improved (29 -> 26), 0 console errors, 0 failed requests, overflowX false across desktop, tablet, and phone.

@@ -1,88 +1,88 @@
-<!-- ponytail: Longitudinal Patient Timeline with UI tokens and verified filter targets (appointments, procedures, billing, communications, SMS) -->
-<ul class="timeline" style="list-style: none; padding-left: 20px; position: relative;">
-    <li class="appointmentlist1 PDCard" style="position: relative; margin-bottom: 25px;">
-        <div class="timeline-date" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569); font-size: 13px;">24/10/2026</div>
-        <div class="timeline-badge" style="background:#fff; border: 2px solid var(--ui-color-teal-600, #0B6466); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; position: absolute; left: -18px; top: 22px;">
-            <i class="far fa-calendar-check" style="color: var(--ui-color-teal-600, #0B6466); font-size: 16px;"></i>
+<!-- Longitudinal Patient Timeline with UI tokens and verified filter targets (appointments, procedures, billing, communications, SMS) -->
+<ul class="timeline" style="list-style: none; padding-left: var(--ui-s6); position: relative;">
+    <li class="appointmentlist1 PDCard" style="position: relative; margin-bottom: var(--ui-s5);">
+        <div class="timeline-date">24/10/2026</div>
+        <div class="timeline-badge" style="border-color: var(--ui-teal); color: var(--ui-teal);">
+            <i class="far fa-calendar-check" style="font-size: 16px;"></i>
         </div>
-        <div class="timeline-panel card" style="margin-left: 25px; border-radius: var(--ui-radius-md, 6px); box-shadow: var(--ui-shadow-sm, 0 1px 3px rgba(0,0,0,0.1)); border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
-            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center" style="background: var(--ui-color-bg-subtle, #f1f5f9);">
-                <span class="timeline-title" style="font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">Scheduled Appointment</span>
-                <span class="badge" style="background: var(--ui-color-teal-600, #0B6466); color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 4px;">11:30 AM</span>
+        <div class="timeline-panel card">
+            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center">
+                <span class="timeline-title">Scheduled Appointment</span>
+                <span class="badge ui-chip ui-chip-mint">11:30 AM</span>
             </div>
             <div class="card-body p-3">
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569);"><i class="fas fa-user-md mr-1 text-primary"></i> <strong>Doctor:</strong> Dr. Naveena Ramnath</div>
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569); margin-top: 4px;"><i class="fas fa-map-marker-alt mr-1 text-danger"></i> <strong>Location:</strong> Vaiyapuri Nagar, Kurumbpalayam</div>
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569); margin-top: 4px;"><i class="fas fa-tooth mr-1 text-info"></i> <strong>Purpose:</strong> Consultation &amp; Tooth Pain</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted);"><i class="fas fa-user-md mr-1" style="color: var(--ui-teal);"></i> <strong>Doctor:</strong> Dr. Naveena Ramnath</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted); margin-top: 4px;"><i class="fas fa-map-marker-alt mr-1" style="color: var(--ui-danger);"></i> <strong>Location:</strong> Vaiyapuri Nagar, Kurumbpalayam</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted); margin-top: 4px;"><i class="fas fa-tooth mr-1" style="color: var(--ui-teal);"></i> <strong>Purpose:</strong> Consultation &amp; Tooth Pain</div>
             </div>
         </div>
     </li>
-    <li class="procedurelist1 PDCard" style="position: relative; margin-bottom: 25px;">
-        <div class="timeline-date" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569); font-size: 13px;">20/10/2026</div>
-        <div class="timeline-badge" style="background:#fff; border: 2px solid #7c3aed; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; position: absolute; left: -18px; top: 22px;">
-            <i class="fas fa-stethoscope" style="color: #7c3aed; font-size: 16px;"></i>
+    <li class="procedurelist1 PDCard" style="position: relative; margin-bottom: var(--ui-s5);">
+        <div class="timeline-date">20/10/2026</div>
+        <div class="timeline-badge" style="border-color: var(--ui-mint-dark); color: var(--ui-mint-dark);">
+            <i class="fas fa-stethoscope" style="font-size: 16px;"></i>
         </div>
-        <div class="timeline-panel card" style="margin-left: 25px; border-radius: var(--ui-radius-md, 6px); box-shadow: var(--ui-shadow-sm, 0 1px 3px rgba(0,0,0,0.1)); border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
-            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center" style="background: var(--ui-color-bg-subtle, #f1f5f9);">
-                <span class="timeline-title" style="font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">Clinical Consultation &amp; Cleaning</span>
-                <span class="badge" style="background: #16a34a; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 4px;">Completed</span>
+        <div class="timeline-panel card">
+            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center">
+                <span class="timeline-title">Clinical Consultation &amp; Cleaning</span>
+                <span class="badge ui-chip ui-chip-ok">Completed</span>
             </div>
             <div class="card-body p-3">
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569);"><i class="fas fa-notes-medical mr-1 text-primary"></i> <strong>Diagnosis:</strong> Generalized mild gingivitis; caries on #16</div>
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569); margin-top: 4px;"><i class="fas fa-syringe mr-1 text-warning"></i> <strong>Procedure:</strong> Ultrasonic Scaling &amp; Polishing</div>
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569); margin-top: 4px;"><i class="fas fa-user-md mr-1 text-primary"></i> <strong>Doctor:</strong> Dr. Naveena Ramnath</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted);"><i class="fas fa-notes-medical mr-1" style="color: var(--ui-teal);"></i> <strong>Diagnosis:</strong> Generalized mild gingivitis; caries on #16</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted); margin-top: 4px;"><i class="fas fa-syringe mr-1" style="color: var(--ui-saffron-dark);"></i> <strong>Procedure:</strong> Ultrasonic Scaling &amp; Polishing</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted); margin-top: 4px;"><i class="fas fa-user-md mr-1" style="color: var(--ui-teal);"></i> <strong>Doctor:</strong> Dr. Naveena Ramnath</div>
             </div>
         </div>
     </li>
-    <li class="billingList1 PDCard" style="position: relative; margin-bottom: 25px;">
-        <div class="timeline-date" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569); font-size: 13px;">15/10/2026</div>
-        <div class="timeline-badge" style="background:#fff; border: 2px solid #d97706; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; position: absolute; left: -18px; top: 22px;">
-            <i class="fas fa-file-invoice-dollar" style="color: #d97706; font-size: 16px;"></i>
+    <li class="billingList1 PDCard" style="position: relative; margin-bottom: var(--ui-s5);">
+        <div class="timeline-date">15/10/2026</div>
+        <div class="timeline-badge" style="border-color: var(--ui-saffron-dark); color: var(--ui-saffron-dark);">
+            <i class="fas fa-file-invoice-dollar" style="font-size: 16px;"></i>
         </div>
-        <div class="timeline-panel card" style="margin-left: 25px; border-radius: var(--ui-radius-md, 6px); box-shadow: var(--ui-shadow-sm, 0 1px 3px rgba(0,0,0,0.1)); border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
-            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center" style="background: var(--ui-color-bg-subtle, #f1f5f9);">
-                <span class="timeline-title" style="font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">Invoice #INV-2026-089</span>
-                <span class="badge" style="background: #0891b2; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 4px;">Paid: ₹1,500</span>
+        <div class="timeline-panel card">
+            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center">
+                <span class="timeline-title">Invoice #INV-2026-089</span>
+                <span class="badge ui-chip ui-chip-saffron">Paid: ₹1,500</span>
             </div>
             <div class="card-body p-3">
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569);"><i class="fas fa-receipt mr-1 text-primary"></i> <strong>Bill Item:</strong> Dental Consultation &amp; Full Mouth Radiograph</div>
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569); margin-top: 4px;"><i class="fas fa-money-bill-wave mr-1 text-success"></i> <strong>Mode of Payment:</strong> UPI (PhonePe)</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted);"><i class="fas fa-receipt mr-1" style="color: var(--ui-teal);"></i> <strong>Bill Item:</strong> Dental Consultation &amp; Full Mouth Radiograph</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted); margin-top: 4px;"><i class="fas fa-money-bill-wave mr-1" style="color: var(--ui-ok);"></i> <strong>Mode of Payment:</strong> UPI (PhonePe)</div>
             </div>
         </div>
     </li>
-    <li class="PatientComm1 PDCard" style="position: relative; margin-bottom: 25px;">
-        <div class="timeline-date" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569); font-size: 13px;">24/10/2026</div>
-        <div class="timeline-badge" style="background:#fff; border: 2px solid var(--ui-color-teal-500, #1F8284); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; position: absolute; left: -18px; top: 22px;">
-            <i class="fas fa-comments" style="color: var(--ui-color-teal-500, #1F8284); font-size: 16px;"></i>
+    <li class="PatientComm1 PDCard" style="position: relative; margin-bottom: var(--ui-s5);">
+        <div class="timeline-date">24/10/2026</div>
+        <div class="timeline-badge" style="border-color: var(--ui-teal); color: var(--ui-teal);">
+            <i class="fas fa-comments" style="font-size: 16px;"></i>
         </div>
-        <div class="timeline-panel card" style="margin-left: 25px; border-radius: var(--ui-radius-md, 6px); box-shadow: var(--ui-shadow-sm, 0 1px 3px rgba(0,0,0,0.1)); border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
-            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center" style="background: var(--ui-color-bg-subtle, #f1f5f9);">
-                <span class="timeline-title" style="font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">Patient Communication: Appointment Confirmation</span>
-                <span class="badge" style="background: var(--ui-color-teal-600, #0B6466); color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 4px;">Delivered</span>
+        <div class="timeline-panel card">
+            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center">
+                <span class="timeline-title">Patient Communication: Appointment Confirmation</span>
+                <span class="badge ui-chip ui-chip-mint">Delivered</span>
             </div>
             <div class="card-body p-3">
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569);"><i class="fas fa-envelope-open-text mr-1 text-primary"></i> <strong>Message:</strong> Dear Ms. Yalini, your dental appointment is scheduled for 24/10/2026 at 11:30 AM with Dr. Naveena Ramnath.</div>
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569); margin-top: 4px;"><i class="fas fa-mobile-alt mr-1 text-info"></i> <strong>Channel:</strong> WhatsApp &amp; SMS to 7548801024</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted);"><i class="fas fa-envelope-open-text mr-1" style="color: var(--ui-teal);"></i> <strong>Message:</strong> Dear Ms. Yalini, your dental appointment is scheduled for 24/10/2026 at 11:30 AM with Dr. Naveena Ramnath.</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted); margin-top: 4px;"><i class="fas fa-mobile-alt mr-1" style="color: var(--ui-teal);"></i> <strong>Channel:</strong> WhatsApp &amp; SMS to 7548801024</div>
             </div>
         </div>
     </li>
-    <li class="SMSDetail1 PDCard" style="position: relative; margin-bottom: 25px;">
-        <div class="timeline-date" style="font-weight: 500; color: var(--ui-color-text-secondary, #475569); font-size: 13px;">22/10/2026</div>
-        <div class="timeline-badge" style="background:#fff; border: 2px solid #2563eb; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; position: absolute; left: -18px; top: 22px;">
-            <i class="fas fa-sms" style="color: #2563eb; font-size: 16px;"></i>
+    <li class="SMSDetail1 PDCard" style="position: relative; margin-bottom: var(--ui-s5);">
+        <div class="timeline-date">22/10/2026</div>
+        <div class="timeline-badge" style="border-color: var(--ui-ink-muted); color: var(--ui-ink-muted);">
+            <i class="fas fa-sms" style="font-size: 16px;"></i>
         </div>
-        <div class="timeline-panel card" style="margin-left: 25px; border-radius: var(--ui-radius-md, 6px); box-shadow: var(--ui-shadow-sm, 0 1px 3px rgba(0,0,0,0.1)); border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
-            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center" style="background: var(--ui-color-bg-subtle, #f1f5f9);">
-                <span class="timeline-title" style="font-weight: 600; color: var(--ui-color-text-primary, #1e293b);">SMS Alert: Post-Op Care Instructions</span>
-                <span class="badge" style="background: #2563eb; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 4px;">Sent</span>
+        <div class="timeline-panel card">
+            <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex justify-content-between align-items-center">
+                <span class="timeline-title">SMS Alert: Post-Op Care Instructions</span>
+                <span class="badge ui-chip ui-chip-mint">Sent</span>
             </div>
             <div class="card-body p-3">
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569);"><i class="fas fa-comment-dots mr-1 text-primary"></i> <strong>SMS Text:</strong> Please avoid hot beverages for 2 hours post-scaling. Take prescribed medications as directed.</div>
-                <div style="font-size: 13px; color: var(--ui-color-text-secondary, #475569); margin-top: 4px;"><i class="fas fa-check-circle mr-1 text-success"></i> <strong>Gateway Status:</strong> Delivered via FastSMS (ACK-8831)</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted);"><i class="fas fa-comment-dots mr-1" style="color: var(--ui-teal);"></i> <strong>SMS Text:</strong> Please avoid hot beverages for 2 hours post-scaling. Take prescribed medications as directed.</div>
+                <div style="font-size: var(--ui-text-sm); color: var(--ui-ink-muted); margin-top: 4px;"><i class="fas fa-check-circle mr-1" style="color: var(--ui-ok);"></i> <strong>Gateway Status:</strong> Delivered via FastSMS (ACK-8831)</div>
             </div>
         </div>
     </li>
 </ul>
-<div class="container" style="height: 50px; background-color: var(--ui-color-bg-subtle, #f1f5f9); margin-top: 10px; padding-top: 5px; border-radius: var(--ui-radius-md, 6px); border: 1px solid var(--ui-color-border-subtle, #e2e8f0);">
-    <div style="text-align: center; padding: 12px; color: var(--ui-color-text-muted, #64748b); font-size: 13px;">No more data available</div>
+<div class="container" style="height: 50px; background-color: var(--ui-surface); margin-top: 10px; padding-top: 5px; border-radius: var(--ui-r-control); border: 1px solid var(--ui-line);">
+    <div style="text-align: center; padding: 12px; color: var(--ui-ink-muted); font-size: var(--ui-text-sm); font-weight: 500;">No more data available</div>
 </div>

@@ -27,6 +27,11 @@
 | `html body #todayPatients .define-Appointment-circle` | `background-color: var(--ui-teal) !important`, `border-radius: var(--ui-r-pill) !important` | Replaces misaligned purple squares with clean clinical indicator dots |
 | `html body #quickAdd.card, html body #recentActivityPanel.card` | `border-radius: var(--ui-r-card) !important`, `box-shadow: var(--ui-shadow-1) !important` | Standardizes Dashboard quick-entry and recent patient cards on 12px radius |
 | `html body #quickAdd input[type="radio"]` | `accent-color: var(--ui-teal) !important` | Applies brand teal accent to gender radio inputs |
+| `html body #HideShowMenu.PatientDetailtitlerow` | `background-color`, `border-radius`, `box-shadow` | Overrides legacy harsh grey title row with 12px enamel card and soft depth |
+| `html body #PatientCasePaper` | `background-color`, `border`, `border-radius`, `color` | Overrides dark blue raw button with quiet secondary action styling |
+| `html body #BtnBoardView, html body #BtnTableView` | `background-color`, `border`, `border-radius` | Converts sharp light-blue tab group into clean segmented control |
+| `html body ul.timeline, html body .timeline-panel.card` | `border-radius`, `box-shadow`, `background-color` | Restyles longitudinal patient timeline with 12px cards and calm enamel headers |
+| `html body #HideShowMenu.PatientDetailtitlerow (@media max-width 1200px)` | `position: static !important`, `width: 100% !important` | Eliminates tablet fixed-width collision and resolves 1030px horizontal overflow |
 
 
 
