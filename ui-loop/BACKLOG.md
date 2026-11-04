@@ -13,7 +13,7 @@
 | B_dash_recent | Dashboard | B | 4.1 | 1 | completed | Recently Added Patients list with action icon buttons |
 | B_dash_chart | Dashboard | B | 2.0 | 0 | pending | Patient count 15-day tracker chart container |
 | B_cal_controls | Calendar | B | 2.0 | 0 | pending | Calendar sidebar controls, block appointment, doctor filter |
-| B_appt_list | Appointment_List | B | 2.0 | 0 | pending | Scheduled appointment items, action icons, status ribbons |
+| B_appt_list | Appointment_List | B | 4.2 | 1 | done | Scheduled appointment items, action icons, status ribbons |
 | B_dental_banner | Dental_Consultation | B | 4.2 | 1 | done | Patient banner, follow-up control, action buttons |
 | B_dental_tabs | Dental_Consultation | B | 4.2 | 1 | done | Consultation tabs and chief complaints note fields |
 | B_patient_header | Patient_Detail | B | 4.2 | 1 | done | Patient header, navigation actions, board/table toggles |

@@ -86,3 +86,11 @@
 - After: `ui-loop/out/it11-after/desktop/Dental_Consultation.png`
 - Observations: The chairside consultation interface now lives inside a calm 12px surface card with subtle elevation. Consultation tabs use an enamel background with an active white card indicator, eliminating harsh borders. The follow-up date input accommodates the full date string without clipping. Tooth chart action buttons wrap cleanly on tablet, preventing button label truncation ("Remove All Conditions"), and the right-hand condition palette uses cohesive 6px controls with teal active and hover states.
 - Checks: axe serious+critical plummeted from 25 to 17, 0 console errors, 0 failed requests, no overflow across desktop, tablet, and phone.
+
+## Iteration 12
+- Section: B_appt_list (Appointment List: Scheduled appointment items with 12px card rows, 10px clinical status indicator dots, mint time chips, and standardized 36px action icons)
+- Score: 2.0 -> 4.2
+- Before: `ui-loop/out/it12-before/desktop/Appointment_List.png`
+- After: `ui-loop/out/it12-after/desktop/Appointment_List.png`
+- Observations: Replaced bloated rainbow rectangular blocks with subtle 10px clinical indicator dots with soft ring elevation. Scheduled appointments now render as individual 12px surface cards on the 4px grid. Action icons (checkin, consultation, payment, cancellation) are standardized to 36px controls with 6px control radius, eliminating touch collisions on mobile and reducing tablet tinyText violations from 3 to 0.
+- Checks: axe steady (9), tablet tinyText reduced (3 -> 0), 0 console errors, 0 failed requests, no overflow across desktop, tablet, and phone.

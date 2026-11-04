@@ -38,6 +38,9 @@
 | `html body #topbuttonGroup .btn` | `background-color`, `border`, `border-radius` | Styles Medical Conditions and Schedule Appointment as quiet secondary controls |
 | `html body .borderCard.dental-consultation, html body #tabs1.nav-tabs` | `border-radius`, `background-color`, `border` | Refines dental consultation container with 12px card radius and calm enamel tabs |
 | `html body .conditionMenuButton.btn, html body .ConditionList .list-group-item` | `border-radius`, `border`, `background-color` | Restyles tooth chart condition palette and action buttons on 6px control radius |
+| `html body #AppointmentListTable tr` | `border-radius`, `box-shadow`, `background-color` | Formats appointment list rows as individual 12px clinical cards |
+| `html body #AppointmentListTable .define-Appointment-circle` | `width: 10px !important`, `height: 10px !important`, `border-radius` | Replaces bloated purple button with clean 10px status dot |
+| `html body #AppointmentListTable .btn-group a` | `width: 36px !important`, `height: 36px !important`, `border-radius` | Standardizes checkin, consultation, payment, and cancel icon targets to 36px |
 
 
 

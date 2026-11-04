@@ -1146,6 +1146,117 @@ html body #consultationonexamination:focus {
   outline: none !important;
 }
 
+/* ===== Appointment List: Scheduled Patient Rows & Actions ===== */
+
+html body #AppointmentListTable {
+  border-collapse: separate !important;
+  border-spacing: 0 var(--ui-s2) !important;
+  background: transparent !important;
+}
+
+html body #AppointmentListTable tr {
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-card) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body #AppointmentListTable tr:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+}
+
+html body #AppointmentListTable td {
+  border-top: none !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  vertical-align: middle !important;
+}
+
+/* Appointment status indicator dot */
+html body #AppointmentListTable .define-Appointment-circle {
+  width: 10px !important;
+  height: 10px !important;
+  min-width: 10px !important;
+  min-height: 10px !important;
+  padding: 0 !important;
+  border-radius: var(--ui-r-pill) !important;
+  border: none !important;
+  box-shadow: 0 0 0 2px var(--ui-surface), 0 0 0 3px var(--ui-line-strong) !important;
+}
+
+html body #AppointmentListTable .color1 { background-color: var(--ui-teal) !important; }
+html body #AppointmentListTable .color2 { background-color: var(--ui-mint-dark, #0B6466) !important; }
+html body #AppointmentListTable .color3 { background-color: var(--ui-saffron-dark, #d97706) !important; }
+
+/* Patient Name & Time */
+html body .AlPatientName {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-md) !important;
+  font-weight: 700 !important;
+  color: var(--ui-teal) !important;
+  text-decoration: none !important;
+}
+
+html body .AlPatientName:hover {
+  color: var(--ui-teal-dark) !important;
+  text-decoration: underline !important;
+}
+
+html body .AlTime {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 600 !important;
+  color: var(--ui-teal) !important;
+  background-color: var(--ui-mint-soft) !important;
+  border: 1px solid var(--ui-mint) !important;
+  border-radius: var(--ui-r-pill) !important;
+  padding: var(--ui-s1) var(--ui-s3) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html body .AlPatientMobile {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-ink-muted) !important;
+}
+
+/* Action Icon Buttons */
+html body #AppointmentListTable .btn-group a {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  border-radius: var(--ui-r-control) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  background-color: var(--ui-surface) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-right: var(--ui-s2) !important;
+  padding: 0 !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body #AppointmentListTable .btn-group a:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+}
+
+html body #AppointmentListTable .btn-group a.btnAppointment:hover {
+  background-color: var(--ui-danger-soft) !important;
+  border-color: var(--ui-danger) !important;
+}
+
+html body #AppointmentListTable .IconButtons {
+  width: 18px !important;
+  height: 18px !important;
+}
+
 
 
 /* ===== Tier C: chart, calendar, tooth chart (CSS only) ===== */
