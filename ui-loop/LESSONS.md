@@ -9,3 +9,9 @@ styles.min.css forces ONE background with !important on .btn-primary, .btn-dange
 1. In multi-column and split layouts, never use unconstrained fixed positioning or rigid percentages (like 78% or 79%) without bounding containers; use fluid layouts (`width: 100%; max-width: 100%`) on tablet and mobile viewports to prevent document-width blowouts (`overflowX: true`).
 2. Flex button groups (`.btn-group`) holding multiple action tabs and dropdowns must allow wrapping (`flex-wrap: wrap; gap: var(--ui-s1)`) so trailing dropdown toggles don't overflow horizontally and overlap adjacent accordion content.
 3. Collapsible accordions feel tool-grade when styled with 12px card radii, calm enamel headers, subtle chevron feedback, and soft empty-state containers rather than harsh raw alert blocks.
+
+## Retro 3 (Iterations 11-15 Lessons)
+1. Dynamic input controls (date pickers, time stamps, quantity selectors) must have sufficient min-widths (`min-width: 120px !important`) so full date strings never clip on small screens.
+2. In narrow navigation rails, keeping screen-reader helper labels strictly out of visual flow (`clip: rect(0,0,0,0); position: absolute;`) prevents multi-line text wrapping from colliding with adjacent icon click targets.
+3. Completely suppressing legacy logos across all headers, cards, and authentication flows produces a calm, distraction-free environment that prioritizes clinical workflow.
+4. Unifying modular components (FullCalendar grids, ZingChart analytics, DataTables) inside standardized 12px surface cards with calm enamel headers creates an unmistakable, trustworthy workstation feel.

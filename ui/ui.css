@@ -1630,4 +1630,138 @@ html body .footer-bottom {
   margin-top: var(--ui-s4) !important;
 }
 
+/* ===== Laboratory: Lab Partners & Lab Order List ===== */
+html body .desktoplaboratory .card,
+html body .desktopviewgetlab .card {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  background-color: var(--ui-surface) !important;
+  overflow: hidden !important;
+  margin-bottom: var(--ui-s4) !important;
+}
+
+html body .desktoplaboratory .card-header,
+html body .desktopviewgetlab .card-header {
+  background-color: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+}
+
+html body .desktoplaboratory .cardHeadingText,
+html body .desktopviewgetlab .cardHeadingText {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-md) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+  margin: 0 !important;
+}
+
+html body table#example,
+html body table#ordertable {
+  border: none !important;
+  font-family: var(--ui-font) !important;
+  margin-bottom: 0 !important;
+}
+
+html body table#example thead tr,
+html body table#ordertable thead tr {
+  background-color: var(--ui-enamel) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+}
+
+html body table#example th,
+html body table#ordertable th {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink-muted) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  border: none !important;
+}
+
+html body table#example td,
+html body table#ordertable td {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-ink) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  border-top: none !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  vertical-align: middle !important;
+}
+
+html body table#example tr:hover td,
+html body table#ordertable tr:hover td {
+  background-color: var(--ui-mint-soft) !important;
+}
+
+/* Action controls and buttons */
+html body #addlab,
+html body #addlabOrder {
+  background-color: var(--ui-teal) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--ui-teal-dark) !important;
+  border-radius: var(--ui-r-control) !important;
+  font-family: var(--ui-font) !important;
+  font-weight: 600 !important;
+  font-size: var(--ui-text-sm) !important;
+  min-height: 38px !important;
+  padding: 8px 18px !important;
+  box-shadow: 0 1px 3px rgba(18, 33, 31, .12) !important;
+}
+
+html body #addlab:hover,
+html body #addlabOrder:hover {
+  background-color: var(--ui-teal-dark) !important;
+}
+
+html body .desktopviewgetlab .CustomButton {
+  background-color: var(--ui-teal) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--ui-teal-dark) !important;
+  border-radius: var(--ui-r-control) !important;
+  font-family: var(--ui-font) !important;
+  font-weight: 600 !important;
+  font-size: var(--ui-text-xs) !important;
+  min-height: 32px !important;
+  padding: 4px 12px !important;
+  box-shadow: none !important;
+}
+
+html body .desktopviewgetlab .CustomButton:hover {
+  background-color: var(--ui-teal-dark) !important;
+}
+
+html body .desktopviewgetlab a[data-target="#popupedit"],
+html body table#ordertable a[data-target="#popuporderedit"] {
+  min-width: 36px !important;
+  min-height: 36px !important;
+  border-radius: var(--ui-r-control) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--ui-teal) !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body .desktopviewgetlab a[data-target="#popupedit"]:hover,
+html body table#ordertable a[data-target="#popuporderedit"]:hover {
+  background-color: var(--ui-mint-soft) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+/* Modals */
+html body #popuplabadd .modal-content,
+html body #popupedit .modal-content,
+html body #popupOrderadd .modal-content,
+html body #popuporderedit .modal-content {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: 0 16px 40px rgba(18, 33, 31, .15) !important;
+  font-family: var(--ui-font) !important;
+}
+
 /* ===== Tier C: chart, calendar, tooth chart (CSS only) ===== */
