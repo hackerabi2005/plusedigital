@@ -18,7 +18,7 @@
 | B_dental_tabs | Dental_Consultation | B | 2.0 | 0 | pending | Consultation tabs and chief complaints note fields |
 | B_patient_header | Patient_Detail | B | 4.2 | 1 | done | Patient header, navigation actions, board/table toggles |
 | B_patient_timeline | Patient_Detail | B | 4.2 | 1 | done | Patient history timeline panel cards and status chips |
-| B_patient_sidebar | Patient_Detail | B | 2.0 | 0 | pending | Billing details, medical conditions, accordions |
+| B_patient_sidebar | Patient_Detail | B | 4.2 | 1 | done | Billing details, medical conditions, accordions |
 | B_lab_partners | Laboratory | B | 2.0 | 0 | pending | Dental lab partners & suppliers table/card |
 | B_lab_orders | Laboratory | B | 2.0 | 0 | pending | Lab order list DataTable |
 | B_connect_wallet | Patient_Connect | B | 2.0 | 0 | pending | SMS wallet balance card, compose box, filter rail |

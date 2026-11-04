@@ -851,6 +851,135 @@ html body .timeline-panel.card .card-body {
   }
 }
 
+/* ===== Patient Detail: Timeline Filter Tabs & Accordion Sidebar ===== */
+
+/* Filter Tabs */
+html body .TabStyleButtonsContainer {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-control) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  padding: var(--ui-s2) !important;
+  margin-bottom: var(--ui-s3) !important;
+  overflow: visible !important;
+}
+
+html body .TabStyleButton-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--ui-s1) !important;
+  background: transparent !important;
+}
+
+html body .TabStyleButton,
+html body .TabStyleButtonSplit {
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-r-control) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 600 !important;
+  padding: var(--ui-s1) var(--ui-s3) !important;
+  box-shadow: none !important;
+  transition: all var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body .TabStyleButton.active,
+html body .TabStyleButtonSplit.active {
+  background-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
+  color: #ffffff !important;
+}
+
+html body .TabStyleButton:hover,
+html body .TabStyleButtonSplit:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+html body .TabStyleButtonSplitDownArrow {
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-left: none !important;
+  border-radius: 0 var(--ui-r-control) var(--ui-r-control) 0 !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
+  box-shadow: none !important;
+}
+
+html body .splitBtnGroup .TabStyleButtonSplit {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* Accordion Cards (Billing, Medical, Personal, Contact, Consents) */
+html body #AccordianContainer #accordion .card {
+  border-radius: var(--ui-r-card) !important;
+  border: 1px solid var(--ui-line) !important;
+  background-color: var(--ui-surface) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  margin-bottom: var(--ui-s3) !important;
+  overflow: hidden !important;
+}
+
+html body #AccordianContainer .card-header {
+  background-color: var(--ui-enamel) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: var(--ui-s3) var(--ui-s4) !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  transition: background-color var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body #AccordianContainer .card-header:hover {
+  background-color: var(--ui-mint-soft) !important;
+}
+
+html body #AccordianContainer .cardHeadingText {
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+  margin: 0 !important;
+}
+
+html body #AccordianContainer .card-header i.fa-angle-up,
+html body #AccordianContainer .card-header i.fa-angle-down {
+  color: var(--ui-ink-muted) !important;
+  font-size: 14px !important;
+}
+
+html body #AccordianContainer .collapse.show,
+html body #AccordianContainer .card-body {
+  padding: var(--ui-s4) !important;
+  background-color: var(--ui-surface) !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-ink) !important;
+}
+
+html body #AccordianContainer .ermsg {
+  background-color: var(--ui-enamel) !important;
+  border-radius: var(--ui-r-control) !important;
+  padding: var(--ui-s3) !important;
+  color: var(--ui-ink-muted) !important;
+  font-size: var(--ui-text-sm) !important;
+  margin: 0 !important;
+}
+
+html body #AccordianContainer .edit-btn {
+  color: var(--ui-teal) !important;
+  font-size: 16px !important;
+  transition: color var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body #AccordianContainer .edit-btn:hover {
+  color: var(--ui-teal-dark) !important;
+}
+
 
 
 /* ===== Tier C: chart, calendar, tooth chart (CSS only) ===== */

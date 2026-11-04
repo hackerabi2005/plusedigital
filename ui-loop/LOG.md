@@ -70,3 +70,11 @@
 - After: `ui-loop/out/it9-after/desktop/Patient_Detail.png`
 - Observations: Patient header card now features clean enamel surface with 12px radius and soft depth. "Print Case Paper" is styled as a quiet secondary action, and the Board/Table toggle functions as a unified teal segmented control. The longitudinal timeline uses 12px card radii, calm enamel headers, high-contrast Atkinson metadata, and semantic status chips (mint, ok, saffron). On tablet, horizontal overflow (previously docWidth 1030px) is completely resolved by converting fixed-position rows to fluid container bounds. On phone, the header overlap with top action icons is resolved.
 - Checks: axe serious+critical improved (29 -> 26), 0 console errors, 0 failed requests, overflowX false across desktop, tablet, and phone.
+
+## Iteration 10
+- Section: B_patient_sidebar (Patient Detail: Billing Details, Medical Conditions, Personal Details, Contact Details, Consents accordions with 12px cards and calm enamel headers, plus timeline filter buttons wrapping fix)
+- Score: 2.0 -> 4.2
+- Before: `ui-loop/out/it10-before/desktop/Patient_Detail__block-4.png`
+- After: `ui-loop/out/it10-after/desktop/Patient_Detail.png`
+- Observations: The right accordion cards now feature clean 12px card radii, calm enamel headers, and quiet empty-state containers. The timeline filter buttons now wrap into two structured rows, preventing the trailing SMS split dropdown from overlapping the "Billing Details" accordion heading. On tablet, accordion headers and content maintain full readability with 0 horizontal overflow.
+- Checks: axe steady (26), 0 console errors, 0 failed requests, no overflow across desktop, tablet, and phone.

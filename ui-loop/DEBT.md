@@ -32,6 +32,8 @@
 | `html body #BtnBoardView, html body #BtnTableView` | `background-color`, `border`, `border-radius` | Converts sharp light-blue tab group into clean segmented control |
 | `html body ul.timeline, html body .timeline-panel.card` | `border-radius`, `box-shadow`, `background-color` | Restyles longitudinal patient timeline with 12px cards and calm enamel headers |
 | `html body #HideShowMenu.PatientDetailtitlerow (@media max-width 1200px)` | `position: static !important`, `width: 100% !important` | Eliminates tablet fixed-width collision and resolves 1030px horizontal overflow |
+| `html body .TabStyleButtonsContainer, html body .TabStyleButton` | `background-color`, `border`, `border-radius` | Keeps timeline filter buttons wrapped within column bounds without colliding into accordions |
+| `html body #AccordianContainer #accordion .card, html body #AccordianContainer .card-header` | `background-color`, `border-radius`, `box-shadow` | Standardizes patient detail accordion cards on 12px radius, calm enamel headers, and tool-grade states |
 
 
 
