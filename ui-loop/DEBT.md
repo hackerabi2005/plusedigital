@@ -49,6 +49,10 @@
 | `html body .desktoplaboratory .card, html body .desktopviewgetlab .card` | `border-radius`, `box-shadow` | Standardizes Laboratory partner and order tables on 12px surface cards |
 | `html body .walletSupportCard` | `display: none !important` | Completely hides legacy promotional support banner with external contact info |
 | `html body #PatientReport .card, html body .selectModuleCard` | `border-radius`, `box-shadow` | Formats Reports filter modules and results DataTable on 12px surface cards |
+| `html body header.main-header #DesktopNavbarMenuSerachCol` | `flex: 1 1 auto !important`, `width: 100% !important`, `max-width: none !important` | Prevents search group horizontal overflow and left edge clipping |
+| `html body aside#dekstopmenu .sidebar-menu > li > a .sidebarIcons` | `color: var(--ui-muted) !important`, `fill: var(--ui-muted) !important` | Fixes washed out sidebar icon contrast on white rail |
+| `html body #todayPatients button.define-Appointment-circle` | `width: 10px !important`, `height: 10px !important`, `border-radius: 999px !important` | Restores precise 10px circular appointment status dot |
+| `html body #chartDiv3 [id*="plot-0"] path` | `fill: var(--ui-teal) !important`, `fill: var(--ui-saffron) !important` | Replaces saturated default ZingChart RGB bars with clinical palette |
 
 
 
