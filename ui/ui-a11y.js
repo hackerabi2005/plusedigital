@@ -46,6 +46,9 @@
   }
 
   function activeDrawer() {
+    if (document.body.classList.contains('sidebar-open')) {
+      return document.getElementById('dekstopmenu') || document.querySelector('.main-sidebar');
+    }
     var backdrop = document.getElementById('drawershow');
     var drawer = document.querySelector('.sidedrawer');
     if (backdrop && (backdrop.classList.contains('show') || getComputedStyle(drawer || backdrop).zIndex === '999')) {
@@ -55,10 +58,33 @@
   }
 
   function closeDrawer() {
-    var closeBtn = document.getElementById('menuclose') || document.querySelector('.filtercloseclick') || document.getElementById('drawershow');
-    if (closeBtn) closeBtn.click();
+    if (document.body.classList.contains('sidebar-open')) {
+      document.body.classList.remove('sidebar-open');
+    } else {
+      var closeBtn = document.getElementById('menuclose') || document.querySelector('.filtercloseclick') || document.getElementById('drawershow');
+      if (closeBtn) closeBtn.click();
+    }
     if (lastDrawerTrigger && typeof lastDrawerTrigger.focus === 'function') {
-      setTimeout(function () { try { lastDrawerTrigger.focus(); } catch (e) {} }, 150);
+      var trig = lastDrawerTrigger;
+      setTimeout(function () { try { trig.focus(); } catch (e) {} }, 60);
+    }
+  }
+
+  function trapFocus(container, e) {
+    var f = visibleFocusables(container);
+    if (!f.length) {
+      e.preventDefault();
+      if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
+      container.focus();
+      return;
+    }
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
     }
   }
 
@@ -82,6 +108,10 @@
         }
       }
     }
+
+    document.querySelectorAll('#dekstopMenuIcon, [data-toggle="offcanvas"]').forEach(function (t) {
+      if (!t.getAttribute('aria-label')) t.setAttribute('aria-label', 'Toggle navigation menu');
+    });
 
     document.querySelectorAll('.modal').forEach(function (m) {
       if (!m.hasAttribute('tabindex')) m.setAttribute('tabindex', '-1');
@@ -139,7 +169,7 @@
   document.addEventListener('click', function (e) {
     var modalBtn = e.target.closest('[data-toggle="modal"]');
     if (modalBtn) lastModalTrigger = modalBtn;
-    var drawerBtn = e.target.closest('#menu:not(#menuclose), [data-target="#drawershow"], .sidebar-toggle');
+    var drawerBtn = e.target.closest('#menu:not(#menuclose), [data-target="#drawershow"], [data-toggle="offcanvas"], .sidebar-toggle');
     if (drawerBtn) {
       lastDrawerTrigger = drawerBtn;
       setTimeout(function () {
@@ -148,7 +178,7 @@
           var f = visibleFocusables(dr)[0];
           if (f) try { f.focus(); } catch (err) {}
         }
-      }, 160);
+      }, 60);
     }
   }, true);
 
@@ -166,23 +196,18 @@
         closeModal(m);
         return;
       }
-      if (e.key === 'Tab') {
-        var f = visibleFocusables(m);
-        if (!f.length) { e.preventDefault(); m.focus(); return; }
-        var first = f[0], last = f[f.length - 1];
-        if (e.shiftKey && (document.activeElement === first || !m.contains(document.activeElement))) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && (document.activeElement === last || !m.contains(document.activeElement))) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
+      if (e.key === 'Tab') trapFocus(m, e);
       return;
     }
-    if (e.key === 'Escape' && activeDrawer()) {
-      e.preventDefault();
-      closeDrawer();
+    var dr = activeDrawer();
+    if (dr) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeDrawer();
+      } else if (e.key === 'Tab') {
+        trapFocus(dr, e);
+      }
     }
   }, true);
 
