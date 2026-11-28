@@ -828,15 +828,33 @@ function buildPreviewAndPrintHtml() {
   </div>`;
 }
 
+function formatSocialTitle(raw) {
+  const key = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const map = {
+    '18': 'Independence Day',
+    '22': 'Onam',
+    'eid mubark': 'Eid Mubarak',
+    'uttaryan': 'Uttarayan',
+    'janma': 'Janmashtami',
+    'ganesh': 'Ganesh Chaturthi',
+    'diwali 3': 'Happy Diwali',
+    'health day': 'World Health Day'
+  };
+  if (map[key]) return map[key];
+  if (!key) return 'Clinic Poster';
+  return key.replace(/\b[a-z]/g, c => c.toUpperCase());
+}
+
 // Generate an SVG poster card for social/index so zero external images break
 function generateSocialImageSvg(title) {
+  const label = formatSocialTitle(title);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
-    <rect width="300" height="200" rx="8" fill="#EEF2F2" />
-    <rect x="0" y="0" width="300" height="4" fill="#0B6466" />
-    <circle cx="150" cy="76" r="24" fill="#E0F0EE" />
-    <path d="M144 66c-3.5 0-6 2.5-6 7 0 5.5 1.8 10 3.6 13.5.7 1.3 2.2 1.2 2.9-.1.6-1.1 1.1-2.5 1.5-4.4.4-1.3 1.2-2.2 2-2.2s1.6.9 2 2.2c.4 1.9.9 3.3 1.5 4.4.7 1.3 2.2 1.4 2.9.1 1.8-3.5 3.6-8 3.6-13.5 0-4.5-2.5-7-6-7-1.6 0-3 .7-4 1.5-1-.8-2.4-1.5-4-1.5z" fill="none" stroke="#0B6466" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-    <text x="150" y="136" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#12211F" text-anchor="middle">${title || 'Clinic Poster'}</text>
-    <text x="150" y="160" font-family="system-ui, sans-serif" font-size="12" fill="#556663" text-anchor="middle">Patient Education</text>
+    <rect width="300" height="200" rx="8" fill="#F2F6F5" />
+    <rect x="0" y="0" width="300" height="3" fill="#0B6466" />
+    <circle cx="150" cy="74" r="24" fill="#E6F1F0" stroke="#CFE3E1" stroke-width="1" />
+    <path d="M144 64c-3.5 0-6 2.5-6 7 0 5.5 1.8 10 3.6 13.5.7 1.3 2.2 1.2 2.9-.1.6-1.1 1.1-2.5 1.5-4.4.4-1.3 1.2-2.2 2-2.2s1.6.9 2 2.2c.4 1.9.9 3.3 1.5 4.4.7 1.3 2.2 1.4 2.9.1 1.8-3.5 3.6-8 3.6-13.5 0-4.5-2.5-7-6-7-1.6 0-3 .7-4 1.5-1-.8-2.4-1.5-4-1.5z" fill="none" stroke="#0B6466" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="150" y="132" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#12211F" text-anchor="middle">${label}</text>
+    <text x="150" y="156" font-family="system-ui, sans-serif" font-size="12" fill="#556663" text-anchor="middle">Patient Education</text>
   </svg>`;
 }
 

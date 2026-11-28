@@ -2735,3 +2735,79 @@ html body #topbuttonGroup {
     margin-bottom: 0 !important;
   }
 }
+
+/* Video thumbnail single play button overlay & quiet share buttons (Videos & Social) */
+html body .vidThumbContainer {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+html body .vidThumbContainer .overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+}
+
+html body .vidThumbContainer .playcontainer {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid var(--ui-line) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--ui-teal) !important;
+  margin-top: -16px !important;
+}
+
+html body .vidThumbContainer .playcontainer i {
+  font-size: 16px !important;
+  color: var(--ui-teal) !important;
+  margin-left: 2px !important;
+}
+
+html body .btn-social-fb,
+html body .btn-social-twitter,
+html body .btn-social-mail,
+html body .btn.IconButtons.btn-social-fb,
+html body .btn.IconButtons.btn-social-twitter,
+html body .btn.IconButtons.btn-social-mail {
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink-secondary) !important;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  margin-right: var(--ui-s2) !important;
+  border-radius: var(--ui-r-control) !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html body .btn-social-fb i,
+html body .btn-social-twitter i,
+html body .btn-social-mail i,
+html body #gridrow .fab,
+html body #gridrow .fas {
+  color: var(--ui-ink-secondary) !important;
+  font-size: 14px !important;
+}
+
+html body .btn-social-fb:hover,
+html body .btn-social-twitter:hover,
+html body .btn-social-mail:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+}
+
+html body .btn-social-fb:hover i,
+html body .btn-social-twitter:hover i,
+html body .btn-social-mail:hover i {
+  color: var(--ui-teal) !important;
+}

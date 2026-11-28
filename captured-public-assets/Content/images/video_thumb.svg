@@ -1,12 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1e293b"/>
-      <stop offset="100%" stop-color="#0f172a"/>
-    </linearGradient>
-  </defs>
-  <rect width="320" height="180" fill="url(#bg)"/>
-  <circle cx="160" cy="90" r="28" fill="#e11d48" opacity="0.9"/>
-  <polygon points="152,76 174,90 152,104" fill="#ffffff"/>
-  <text x="160" y="145" text-anchor="middle" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12" font-weight="500">Clinical Guide Video</text>
+  <rect width="320" height="180" fill="#182927"/>
+  <rect x="0" y="0" width="320" height="3" fill="#0B6466"/>
+  <rect x="16" y="16" width="288" height="148" rx="6" fill="none" stroke="#2D4542" stroke-width="1"/>
+  <text x="160" y="148" text-anchor="middle" fill="#B6C6C3" font-family="system-ui, sans-serif" font-size="12" font-weight="500">Clinical Guide</text>
 </svg>
