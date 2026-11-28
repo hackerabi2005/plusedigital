@@ -178,6 +178,7 @@ html body input[type="submit"].btn {
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease) !important;
 }
 
+html body .d-none,
 html body [style*="display:none"],
 html body [style*="display: none"],
 html body .btn[style*="display:none"],
@@ -426,14 +427,16 @@ html body header.main-header #DesktopNavbarMenuSerachCol .pull-right.d-flex {
   }
 }
 
-/* Replace missing Material Icons ligature in dropdownjs selects with crisp SVG chevron */
+/* Replace missing Material Icons ligature in dropdownjs and module selects with crisp SVG chevron */
 html body .dropdownjs,
-html body .dropdownjsInline {
+html body .dropdownjsInline,
+html body .moduleInputGroup {
   position: relative !important;
 }
 
 html body .dropdownjs select,
-html body .dropdownjsInline select {
+html body .dropdownjsInline select,
+html body .moduleInputGroup select {
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
   appearance: none !important;
@@ -444,7 +447,9 @@ html body .dropdownjsInline select {
 html body .dropdownjs::after,
 html body .dropdownjs:after,
 html body .dropdownjsInline::after,
-html body .dropdownjsInline:after {
+html body .dropdownjsInline:after,
+html body .moduleInputGroup::after,
+html body .moduleInputGroup:after {
   content: "" !important;
   font-family: inherit !important;
   position: absolute !important;
@@ -722,6 +727,7 @@ html body .ui-chip-mint::before {
 html body span.badge,
 html body .card-header .badge,
 html body .card-title .badge,
+html body #recentActivityPanel .badge,
 html body .badge-pill,
 html body .badge-secondary,
 html body .BaToday,
@@ -731,6 +737,15 @@ html body .todayCheckInCount {
   color: var(--ui-ink-secondary) !important;
   border: 1px solid var(--ui-line) !important;
   border-radius: var(--ui-r-inner) !important;
+}
+
+html body .card-header .badge::before,
+html body .card-title .badge::before,
+html body #recentActivityPanel .badge::before,
+html body .BaToday::before,
+html body .todaysSchedule::before,
+html body .todayCheckInCount::before {
+  display: none !important;
 }
 
 /* Success / Completed chips */
@@ -1420,10 +1435,16 @@ html body .TabStyleButton-group {
   align-items: center !important;
 }
 
-@media (min-width: 1200px) {
-  html body .TabStyleButton-group {
-    flex-wrap: nowrap !important;
-  }
+html body .TabStyleButton-group .btn,
+html body .TabStyleButton-group .splitBtnGroup {
+  flex: 0 0 auto !important;
+  margin-left: 0 !important;
+}
+
+html body #mobileTimelineFilter {
+  margin-bottom: var(--ui-s4) !important;
+  position: relative !important;
+  z-index: 2 !important;
 }
 
 html body .TabStyleButton,
@@ -1946,9 +1967,13 @@ html body #doctorLi h4 {
   text-align: left !important;
 }
 
-html body .doctorlist .define-circle {
-  width: var(--ui-s2) !important;
-  height: var(--ui-s2) !important;
+html body .doctorlist .define-circle,
+html body .doctorlist button.define_btn {
+  width: 10px !important;
+  height: 10px !important;
+  min-width: 10px !important;
+  min-height: 10px !important;
+  padding: 0 !important;
   border-radius: var(--ui-r-pill) !important;
   background-color: var(--ui-teal) !important;
   margin-right: var(--ui-s2) !important;

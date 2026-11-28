@@ -1302,12 +1302,14 @@
             $("#Labs").change(function () {
 
                 GetLabs($('#Labs').val());
+            $('#divlab').show();
                 $('#divlab').show();
             });
 
             $("#Labs").show(function () {
 
                 GetLabs($('#Labs').val());
+            $('#divlab').show();
                 $('#divlab').show();
 
             });
@@ -1489,12 +1491,13 @@
 
 
 
-        $("#divlab").hide();
+        $("#divlab").show();
 
 
 
         $(document).ready(function () {
             GetLabs($('#Labs').val());
+            $('#divlab').show();
 
             $("#addlab").click(function () {
                 $('#labcontact').parent().removeClass("has-error");
