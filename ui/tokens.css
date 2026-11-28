@@ -1,51 +1,86 @@
-/* ui/tokens.css - the ONLY place raw colours, sizes and shadows may be written.
-   Everything else uses var(--ui-*). Colour name: "Enamel & Teal". All text pairs below are verified >= 4.5:1. */
+/* ui/tokens.css - single source of truth for palette, type, spacing, radii, depth, and motion. */
 :root {
-  /* colour */
-  --ui-enamel: #F7FAF9;        /* page background */
-  --ui-surface: #FFFFFF;       /* cards, inputs */
-  --ui-ink: #12211F;           /* main text */
-  --ui-muted: #4B5E5B;         /* secondary text */
-  --ui-line: #D5E0DE;          /* decorative dividers only */
-  --ui-line-strong: #7A8F8C;   /* input borders (3:1 on white) */
-  --ui-teal: #0B6466;          /* brand, primary actions, active nav */
-  --ui-teal-dark: #084C4E;     /* hover / pressed */
-  --ui-mint: #DCF1EE;          /* selected, hover fill */
-  --ui-mint-soft: #EEF7F6;     /* quiet panels */
-  --ui-saffron: #F2B134;       /* "waiting / attention" marker. Never use as text colour */
-  --ui-saffron-soft: #FDF1D6;
-  --ui-saffron-ink: #8A4B08;   /* text on saffron-soft */
-  --ui-danger: #B42318;        --ui-danger-soft: #FDECEA;
-  --ui-ok: #0B7A43;            --ui-ok-soft: #E3F5EA;
-  --ui-info: #1D5FC4;          --ui-info-soft: #E6EFFC;
+  /* neutral ramp (subtle ceramic enamel tint) */
+  --ui-enamel: #F6F8F8;
+  --ui-surface: #FFFFFF;
+  --ui-surface-subtle: #EEF2F2;
+  --ui-ink: #12211F;
+  --ui-ink-secondary: #3E504D;
+  --ui-muted: #556663;
+  --ui-line: rgba(18, 33, 31, 0.09);
+  --ui-line-strong: #879694;
 
-  /* aliases — referenced in ui.css, mapped to existing ramp */
-  --ui-ink-muted: #4B5E5B;     /* same as --ui-muted */
-  --ui-ink-quiet: #6B7F7C;     /* quieter than muted, for chrome text */
-  --ui-mint-dark: #0B6466;     /* same as --ui-teal */
-  --ui-saffron-dark: #d97706;  /* amber for third status dot */
-  --ui-text-base: 16px;        /* same as --ui-text-md */
-  --ui-shadow-focus: 0 0 0 2px var(--ui-enamel), 0 0 0 4px var(--ui-teal);
+  /* single brand accent */
+  --ui-teal: #0B6466;
+  --ui-teal-dark: #084C4E;
+  --ui-teal-deep: #094E50;
+  --ui-mint: #E0F0EE;
+  --ui-mint-soft: #F0F7F6;
+  --ui-on-accent-muted: #E6F4F3;
 
-  /* type: five sizes only */
+  /* semantic feedback (toned down, >= 4.5:1 text contrast) */
+  --ui-saffron: #D98A1A;
+  --ui-saffron-soft: #FDF3DF;
+  --ui-saffron-ink: #854D0E;
+  --ui-danger: #B42318;
+  --ui-danger-dark: #8F1B12;
+  --ui-danger-soft: #FCECEB;
+  --ui-ok: #0B7A43;
+  --ui-ok-dark: #085E33;
+  --ui-ok-soft: #E6F4EC;
+  --ui-info: #1D5FC4;
+  --ui-info-soft: #E8F0FC;
+
+  /* semantic aliases */
+  --ui-ink-muted: var(--ui-ink-secondary);
+  --ui-ink-quiet: var(--ui-muted);
+  --ui-mint-dark: var(--ui-teal);
+  --ui-saffron-dark: var(--ui-saffron-ink);
+  --ui-text-base: var(--ui-text-md);
+  --ui-shadow-focus: var(--ui-focus);
+
+  /* typography: Atkinson Hyperlegible Next (Latin + Tamil fallback) */
   --ui-font: "Atkinson Hyperlegible Next", "Nirmala UI", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --ui-text-xs: 12px; --ui-text-sm: 14px; --ui-text-md: 16px; --ui-text-lg: 20px; --ui-text-xl: 28px;
-  --ui-leading: 1.5;  --ui-leading-tight: 1.25;
+  --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ui-text-xs: 12px;
+  --ui-text-sm: 14px;
+  --ui-text-md: 16px;
+  --ui-text-lg: 20px;
+  --ui-text-xl: 28px;
+  --ui-leading: 1.5;
+  --ui-leading-tight: 1.25;
 
-  /* space: 4px grid */
-  --ui-s1: 4px; --ui-s2: 8px; --ui-s3: 12px; --ui-s4: 16px; --ui-s5: 24px; --ui-s6: 32px; --ui-s7: 48px;
+  /* spacing: strict 4px grid */
+  --ui-s1: 4px;
+  --ui-s2: 8px;
+  --ui-s3: 12px;
+  --ui-s4: 16px;
+  --ui-s20: 20px;
+  --ui-s5: 24px;
+  --ui-s6: 32px;
+  --ui-s7: 48px;
 
-  /* shape: radius depends on the role of the thing */
-  --ui-r-control: 6px; --ui-r-card: 12px; --ui-r-hero: 20px; --ui-r-pill: 999px;
+  /* shape: nested radius hierarchy */
+  --ui-r-inner: 4px;
+  --ui-r-control: 8px;
+  --ui-r-card: 12px;
+  --ui-r-panel: 16px;
+  --ui-r-hero: 16px;
+  --ui-r-pill: 999px;
 
-  /* depth */
-  --ui-shadow-1: 0 1px 2px rgba(18, 33, 31, .06), 0 4px 14px rgba(18, 33, 31, .06);
-  --ui-shadow-2: 0 8px 28px rgba(18, 33, 31, .16);
+  /* neutral elevation */
+  --ui-shadow-1: 0 1px 2px rgba(18, 33, 31, 0.05), 0 4px 12px rgba(18, 33, 31, 0.05);
+  --ui-shadow-2: 0 8px 24px rgba(18, 33, 31, 0.12);
 
   /* layers, motion, focus, touch */
-  --ui-z-sticky: 10; --ui-z-drawer: 20; --ui-z-modal: 30; --ui-z-toast: 40;
-  --ui-fast: 150ms;  --ui-ease: cubic-bezier(.2, .7, .2, 1);
-  --ui-focus: 0 0 0 2px var(--ui-enamel), 0 0 0 4px var(--ui-teal);
+  --ui-z-sticky: 10;
+  --ui-z-drawer: 20;
+  --ui-z-modal: 30;
+  --ui-z-toast: 40;
+  --ui-fast: 140ms;
+  --ui-med: 200ms;
+  --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ui-focus: 0 0 0 2px var(--ui-surface), 0 0 0 4px var(--ui-teal);
   --ui-tap: 44px;
 }
-/* Breakpoints (media queries cannot use variables): phone <= 640px, tablet <= 1024px, large >= 1440px */
+/* Breakpoints: phone <= 640px, tablet <= 1024px, large >= 1440px */

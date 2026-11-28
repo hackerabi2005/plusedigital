@@ -457,15 +457,15 @@ function buildPopoverHtml(dateStr, timeStr) {
     time: timeStr || '10:30 AM',
     treatment: 'Root Canal Treatment (RCT)'
   };
-  return `<div style="padding:10px;width:280px;font-family:Roboto,sans-serif;">
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding-bottom:6px;margin-bottom:8px;">
+  return `<div style="padding:12px;width:280px;font-family:Roboto,sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding-bottom:8px;margin-bottom:8px;">
       <a href="/patient/detail?patientid=${appt.patientId}" style="font-weight:500;color:#1d7fff;font-size:15px;">${appt.title}</a>
       <span style="font-size:12px;color:#666;"><i class="far fa-clock"></i> ${appt.time}</span>
     </div>
-    <div style="font-size:13px;color:#555;margin-bottom:4px;"><i class="fas fa-mobile-alt" style="width:18px;"></i> ${appt.mobile}</div>
-    <div style="font-size:13px;color:#555;margin-bottom:4px;"><img src="/Content/images/svg/doctor.svg" style="width:15px;height:15px;margin-right:3px;"> ${appt.doctorName}</div>
-    <div style="font-size:13px;color:#555;margin-bottom:8px;"><i class="fas fa-stethoscope" style="width:18px;"></i> ${appt.treatment || 'Consultation'}</div>
-    <div style="display:flex;gap:8px;padding-top:6px;border-top:1px solid #eee;">
+    <div style="font-size:13px;color:#555;margin-bottom:4px;"><i class="fas fa-mobile-alt" style="width:16px;"></i> ${appt.mobile}</div>
+    <div style="font-size:13px;color:#555;margin-bottom:4px;"><img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;margin-right:4px;"> ${appt.doctorName}</div>
+    <div style="font-size:13px;color:#555;margin-bottom:8px;"><i class="fas fa-stethoscope" style="width:16px;"></i> ${appt.treatment || 'Consultation'}</div>
+    <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid #eee;">
       <a href="/dental/consultation?patientid=${appt.patientId}" class="btn btn-sm btn-primary CustomButton" style="font-size:11px;padding:4px 8px;">Start Consultation</a>
       <a href="/patient/detail?patientid=${appt.patientId}" class="btn btn-sm CustomButton" style="font-size:11px;padding:4px 8px;">View Profile</a>
     </div>
@@ -681,7 +681,7 @@ function buildProceduresHtml() {
       <h5 class="m-0" style="color:#3f51b5;"><i class="fas fa-stethoscope mr-2"></i>Treatment Plan & Procedures</h5>
       <button class="btn btn-sm btn-primary CustomButton" onclick="$('#addProcForm').slideToggle();"><i class="fas fa-plus mr-1"></i> Add Procedure</button>
     </div>
-    <div id="addProcForm" style="display:none;background:#f8f9fa;padding:15px;border-radius:6px;margin-bottom:15px;border:1px solid #e2e8f0;">
+    <div id="addProcForm" style="display:none;background:#f8f9fa;padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid #e2e8f0;">
       <h6>New Procedure Entry</h6>
       <div class="row">
         <div class="col-md-3"><div class="form-group"><label>Tooth #</label><input type="text" id="newProcTooth" class="form-control" value="16"></div></div>
@@ -733,7 +733,7 @@ function buildPrescriptionsHtml() {
       <h5 class="m-0" style="color:#3f51b5;"><i class="fas fa-pills mr-2"></i>Prescription (Rx)</h5>
       <button class="btn btn-sm btn-primary CustomButton" onclick="$('#addRxForm').slideToggle();"><i class="fas fa-plus mr-1"></i> Add Medicine</button>
     </div>
-    <div id="addRxForm" style="display:none;background:#f8f9fa;padding:15px;border-radius:6px;margin-bottom:15px;border:1px solid #e2e8f0;">
+    <div id="addRxForm" style="display:none;background:#f8f9fa;padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid #e2e8f0;">
       <h6>Prescribe Medication</h6>
       <div class="row">
         <div class="col-md-4"><div class="form-group"><label>Medicine</label>
@@ -1503,12 +1503,12 @@ const server = http.createServer(async (req, res) => {
     const sec5 = buildPreviewAndPrintHtml();
     const sec6 = readPartial('dc_section6.html');
 
-    html = html.replace('<div id="section1" class="tab-pane active " style="padding: 10px !important;"></div>', `<div id="section1" class="tab-pane active" style="padding: 10px !important;">${sec1}</div>`);
-    html = html.replace('<div id="section2" class="tab-pane" style="padding: 10px !important;">\n                        </div>', `<div id="section2" class="tab-pane" style="padding: 10px !important;">${sec2}</div>`);
-    html = html.replace('<div id="section3" class="tab-pane" style="padding: 10px !important;">\n                        </div>', `<div id="section3" class="tab-pane" style="padding: 10px !important;">${sec3}</div>`);
-    html = html.replace('<div id="section4" class="tab-pane " style="padding: 10px !important;">\n                        </div>', `<div id="section4" class="tab-pane" style="padding: 10px !important;">${sec4}</div>`);
-    html = html.replace('<div id="section5" class="tab-pane fade " style="margin-left: 5px; padding: 10px !important;">\n                        </div>', `<div id="section5" class="tab-pane" style="margin-left: 5px; padding: 10px !important;">${sec5}</div>`);
-    html = html.replace('<div id="section6" class="tab-pane fade " style="padding: 10px !important;"></div>', `<div id="section6" class="tab-pane" style="padding: 10px !important;">${sec6}</div>`);
+    html = html.replace('<div id="section1" class="tab-pane active " style="padding: 12px !important;"></div>', `<div id="section1" class="tab-pane active" style="padding: 12px !important;">${sec1}</div>`);
+    html = html.replace('<div id="section2" class="tab-pane" style="padding: 12px !important;">\n                        </div>', `<div id="section2" class="tab-pane" style="padding: 12px !important;">${sec2}</div>`);
+    html = html.replace('<div id="section3" class="tab-pane" style="padding: 12px !important;">\n                        </div>', `<div id="section3" class="tab-pane" style="padding: 12px !important;">${sec3}</div>`);
+    html = html.replace('<div id="section4" class="tab-pane " style="padding: 12px !important;">\n                        </div>', `<div id="section4" class="tab-pane" style="padding: 12px !important;">${sec4}</div>`);
+    html = html.replace('<div id="section5" class="tab-pane fade " style="margin-left: 0; padding: 12px !important;">\n                        </div>', `<div id="section5" class="tab-pane" style="margin-left: 0; padding: 12px !important;">${sec5}</div>`);
+    html = html.replace('<div id="section6" class="tab-pane fade " style="padding: 12px !important;"></div>', `<div id="section6" class="tab-pane" style="padding: 12px !important;">${sec6}</div>`);
 
     // Tab Switching Fix Script
     const tabSwitchScript = `

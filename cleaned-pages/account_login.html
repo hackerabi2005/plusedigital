@@ -204,12 +204,12 @@
 
     /* ─── NAVBAR ─────────────────────────────── */
     .top-nav {
-        height: 52px;
+        height: 64px;
         background: #fff;
         border-bottom: 1px solid #e0e0e0;
         display: flex;
         align-items: center;
-        padding: 0 20px;
+        padding: 0 24px;
         gap: 12px;
         flex-shrink: 0;
         position: relative;
@@ -217,7 +217,7 @@
     }
 
         .top-nav .brand img {
-            height: 34px;
+            height: 36px;
             display: block;
         }
 
@@ -229,12 +229,12 @@
         }
 
             .top-nav .nav-links a {
-                font-size: 12px;
+                font-size: 14px;
                 font-weight: 500;
                 color: #555;
                 text-decoration: none;
-                padding: 5px 10px;
-                border-radius: 5px;
+                padding: 8px 12px;
+                border-radius: 8px;
                 transition: color .2s, background .2s;
             }
 
@@ -247,8 +247,8 @@
         display: none;
         background: none;
         border: 1px solid #ccc;
-        border-radius: 5px;
-        padding: 4px 9px;
+        border-radius: 8px;
+        padding: 4px 8px;
         cursor: pointer;
         font-size: 16px;
         color: #444;
@@ -259,12 +259,12 @@
         display: flex !important;
         flex-direction: column;
         position: absolute;
-        top: 52px;
+        top: 64px;
         left: 0;
         right: 0;
         background: #fff;
         border-bottom: 1px solid #e0e0e0;
-        padding: 10px 16px;
+        padding: 12px 16px;
         gap: 4px;
         z-index: 999;
     }
@@ -275,8 +275,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px 16px;
-        min-height: calc(100vh - 52px - 120px);
+        padding: 24px 16px;
+        min-height: calc(100vh - 64px - 120px);
     }
 
     .login-box {
@@ -304,15 +304,15 @@
     }
 
         .login-left .logo {
-            height: 42px;
-            margin-bottom: 14px;
+            height: 40px;
+            margin-bottom: 16px;
             filter: brightness(0) invert(1);
         }
 
         .login-left h2 {
             font-size: 18px;
             font-weight: 600;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
         }
 
         .login-left p {
@@ -333,7 +333,7 @@
         .login-right h1 {
             font-size: 20px;
             font-weight: 600;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
             color: #222;
         }
 
@@ -351,11 +351,11 @@
 
     .form-control {
         width: 100%;
-        padding: 9px 12px;
-        border-radius: 7px;
+        padding: 8px 12px;
+        border-radius: 8px;
         border: none;
         background: #eee;
-        font-size: 13px;
+        font-size: 14px;
         outline: none;
         color: #333;
         font-family: 'Montserrat', sans-serif;
@@ -370,7 +370,7 @@
 
     .forgot-link {
         text-align: right;
-        margin: 6px 0 14px;
+        margin: 8px 0 16px;
     }
 
         .forgot-link a {
@@ -387,7 +387,7 @@
 
     .btn-login {
         width: 100%;
-        padding: 10px;
+        padding: 12px;
         background: var(--ui-color-teal-600);
         border: none;
         border-radius: 8px;
@@ -412,7 +412,7 @@
     .text-danger {
         color: #c0392b;
         font-size: 11px;
-        margin-top: 3px;
+        margin-top: 4px;
         display: block;
     }
 
@@ -422,21 +422,21 @@
         font-size: 12px;
         color: #c0392b;
         text-align: center;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
     }
 
     /* ─── FOOTER ─────────────────────────────── */
     .site-footer {
         background: #fff;
         border-top: 1px solid #e0e0e0;
-        padding: 12px 20px 8px;
+        padding: 16px 24px 12px;
         flex-shrink: 0;
     }
 
     .footer-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px 20px;
+        gap: 16px 24px;
         justify-content: space-between;
         max-width: 1100px;
         margin: 0 auto;
@@ -448,7 +448,7 @@
         color: #333;
         text-transform: uppercase;
         letter-spacing: .6px;
-        margin-bottom: 6px;
+        margin-bottom: 8px;
     }
 
     .footer-col p,
@@ -478,7 +478,7 @@
         color: #999;
         text-align: center;
         border-top: 1px solid #eee;
-        margin-top: 10px;
+        margin-top: 12px;
         padding-top: 8px;
     }
 
@@ -499,12 +499,12 @@
         .login-box {
             flex-direction: column;
             max-width: 380px;
-            border-radius: 14px;
+            border-radius: 16px;
         }
 
         .login-left {
             width: 100%;
-            padding: 18px 20px;
+            padding: 20px;
         }
 
             .login-left h2 {
@@ -513,17 +513,17 @@
 
         .login-right {
             width: 100%;
-            padding: 22px 24px;
+            padding: 24px;
         }
 
         .footer-col {
-            min-width: calc(50% - 10px);
+            min-width: calc(50% - 12px);
         }
     }
 
     @media (max-width: 480px) {
         .login-section {
-            padding: 8px 10px;
+            padding: 12px;
         }
 
         .footer-col {
