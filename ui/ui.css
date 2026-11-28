@@ -1379,6 +1379,7 @@ html body .TabStyleButton-group {
   flex-wrap: wrap !important;
   gap: var(--ui-s1) !important;
   background: transparent !important;
+  align-items: center !important;
 }
 
 html body .TabStyleButton,
@@ -1390,7 +1391,8 @@ html body .TabStyleButtonSplit {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
   font-weight: 500 !important;
-  padding: var(--ui-s1) var(--ui-s3) !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
+  white-space: nowrap !important;
   box-shadow: none !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
 }
@@ -1415,7 +1417,8 @@ html body .TabStyleButtonSplitDownArrow {
   border: 1px solid var(--ui-line-strong) !important;
   border-left: none !important;
   border-radius: 0 var(--ui-r-control) var(--ui-r-control) 0 !important;
-  padding: var(--ui-s1) var(--ui-s2) !important;
+  padding: var(--ui-s1) var(--ui-s1) !important;
+  min-width: 28px !important;
   box-shadow: none !important;
 }
 
@@ -1743,7 +1746,22 @@ html body .AlPatientName:hover {
   text-decoration: underline !important;
 }
 
-html body .AlTime {
+html body .atDetails {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: var(--ui-s3) !important;
+  width: 100% !important;
+}
+
+html body .atDetails .AlPatientName {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+html body .AlTime,
+html body .AlTime.w-25 {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
   font-weight: 500 !important;
@@ -1753,6 +1771,8 @@ html body .AlTime {
   border-radius: var(--ui-r-pill) !important;
   padding: var(--ui-s1) var(--ui-s3) !important;
   width: auto !important;
+  max-width: max-content !important;
+  margin-left: auto !important;
   flex: 0 0 auto !important;
   white-space: nowrap !important;
   display: inline-flex !important;
@@ -2574,4 +2594,56 @@ html body .fc-time,
 html body .fc-axis,
 html body .badge {
   font-variant-numeric: tabular-nums !important;
+}
+
+/* Responsive layout refinements */
+html body #dekstoptopchart {
+  display: none !important;
+}
+
+html body #DoctorsAccordion .card-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin: var(--ui-s2) var(--ui-s3) !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+}
+
+html body #dailyCount #chartDiv3 {
+  height: 320px !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+
+html body .desktoplaboratory #menulab.col-lg-10 {
+  flex: 0 0 100% !important;
+  max-width: 100% !important;
+}
+
+html body #topbar #myimage {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: var(--ui-s2) !important;
+  padding-bottom: var(--ui-s1) !important;
+}
+
+html body #topbuttonGroup {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--ui-s2) !important;
+}
+
+@media (max-width: 767px) {
+  html body #dailyCount #chartDiv3 {
+    height: 260px !important;
+  }
+  html body .ConditionList {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--ui-s2) !important;
+  }
+  html body .ConditionList .list-group-item {
+    margin-bottom: 0 !important;
+  }
 }

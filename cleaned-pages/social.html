@@ -1298,12 +1298,14 @@
         color: #0a66c2 !important;
     }
 
-    /* ponytail: modern responsive CSS grid for social card columns */
     #gridrow.card-columns {
         display: grid !important;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
-        gap: var(--ui-space-4, 1rem) !important;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+        gap: var(--ui-s5, 20px) !important;
         column-count: unset !important;
+        width: 100% !important;
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
     }
     #gridrow .card {
         margin: 0 !important;

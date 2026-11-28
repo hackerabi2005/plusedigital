@@ -74,12 +74,7 @@
             });
         }
 
-        if (screen.availWidth <= 767) {
-            $('.consultationhistorydesktop').remove();
-            setupHistoryTableInteraction();
-        } else {
-            $('.consultationhistorymobile').remove();
-            setupHistoryTableInteraction();
-        }
+        $('.consultationhistorymobile').remove();
+        setupHistoryTableInteraction();
     });
 </script>
