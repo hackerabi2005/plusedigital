@@ -2847,6 +2847,9 @@
 
                     }
 
+                },
+                error: function () {
+                    DisplayMessage(ErrorCross + SpanStart + "Unable to load appointment dialog. Please try again." + SpanEnd);
                 }
             });
         }
@@ -2939,19 +2942,43 @@
                 }
             });
         }
+        function fetchPatientSearch(request, response) {
+            $.ajax({
+                url: "../home/patientsearch",
+                data: request,
+                dataType: "json",
+                success: function (data) {
+                    $('#searchAjaxError').remove();
+                    response(data);
+                },
+                error: function () {
+                    response([]);
+                    if (!$('#searchAjaxError').length) {
+                        var errBox = $('<div id="searchAjaxError" class="alert alert-danger mt-2 mb-2" role="alert">Unable to search patients right now. Please try again. <button type="button" class="btn btn-sm btn-secondary ml-2" onclick="location.reload()">Retry</button></div>');
+                        if ($('#searchTable_wrapper').length) {
+                            errBox.insertBefore('#searchTable_wrapper');
+                        } else if ($('#contentPadding .container-fluid').length) {
+                            $('#contentPadding .container-fluid').prepend(errBox);
+                        }
+                    }
+                    DisplayMessage(ErrorCross + SpanStart + "Unable to search patients. Please try again." + SpanEnd);
+                }
+            });
+        }
         $(document).ready(function () {
+            $(document).ajaxError(function (_evt, _xhr, settings) {
+                if (settings && settings.url && /patientsearch|quickaddpatient|getdeativatepatients/i.test(settings.url)) {
+                    if (!$('#searchAjaxError').length && $('#searchTable_wrapper').length) {
+                        $('<div id="searchAjaxError" class="alert alert-danger mt-2 mb-2" role="alert">Unable to complete patient request. Please try again. <button type="button" class="btn btn-sm btn-secondary ml-2" onclick="location.reload()">Retry</button></div>').insertBefore('#searchTable_wrapper');
+                    }
+                }
+            });
             //GetInstaFees();
             $('.searchfield').autocomplete({
 
                 maxShowItems: 5,
-                source: "../home/patientsearch",
+                source: fetchPatientSearch,
                 minLength: 3,
-                dataType: "json",
-                success: function (data) {
-                    response($.map(data, function (item) {
-                        return item.value;
-                    }))
-                },
                 response: function (event, ui) {
                     if (ui.content.length == 1) {
                         // $(this).val(ui.content[0].value);
@@ -3122,14 +3149,8 @@
             $('.searchfield1').autocomplete({
 
 
-                source: "../home/patientsearch",
+                source: fetchPatientSearch,
                 minLength: 1,
-                dataType: "json",
-                success: function (data) {
-                    response($.map(data, function (item) {
-                        return item.value;
-                    }))
-                },
                 response: function (event, ui) {
                     if (ui.content.length == 1) {
                         // $(this).val(ui.content[0].value);
@@ -3207,14 +3228,8 @@
                     .appendTo(ul);
             };
             $('.searchfield2').autocomplete({
-                source: "../home/patientsearch",
+                source: fetchPatientSearch,
                 minLength: 1,
-                dataType: "json",
-                success: function (data) {
-                    response($.map(data, function (item) {
-                        return item.value;
-                    }))
-                },
                 response: function (event, ui) {
                     if (ui.content.length == 1) {
                         // $(this).val(ui.content[0].value);

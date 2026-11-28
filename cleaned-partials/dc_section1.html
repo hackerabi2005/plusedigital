@@ -662,7 +662,7 @@
                         <a href="javascript:void(0)" id="clearSelection" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Clear Teeth Selection">Clear Selection</a>
                         
                     </div>
-                    <a href="javascript:void(0)" id="removeConditions" class="btn conditionMenuButton btn-primary action mr-1 ml-1 hideinmobiledevice" role="button" tabindex="0" aria-label="Remove All Conditions" style="">Remove All Conditions</a>
+                    <a href="javascript:void(0)" id="removeConditions" class="btn conditionMenuButton btn-danger action mr-1 ml-1 hideinmobiledevice" role="button" tabindex="0" aria-label="Remove All Dental Conditions" style="">Remove All Conditions</a>
                     <div class="btnMobileHide btnTabHide">
                         <a href="javascript:void(0)" id="teethNotesUpper" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes for Upper Teeth" style="">Notes - Upper</a>
                         <a href="javascript:void(0)" id="teethNotesLower" class="btn conditionMenuButton btn-primary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes for Lower Teeth" style="">Notes - Lower</a>
@@ -1074,6 +1074,10 @@
                 break;
 
             case "removeConditions":
+                if (!window.confirm('Remove all dental conditions from the selected teeth? This action cannot be undone.')) {
+                    $('#loadingConsultation').hide();
+                    return false;
+                }
                 dentalCondition = "0";
                 break;
         }
@@ -1103,7 +1107,8 @@
                 DetailConditions();
             },
             error: function (jqXHR, textStatus, errorThrown) {
-                DisplayMessage(SuccessCheck + SpanStart + "Something went wrong! Please try again." + SpanEnd);
+                $('#loadingConsultation').hide();
+                DisplayMessage(ErrorCross + SpanStart + "Unable to update dental conditions. Please try again." + SpanEnd);
                 //alert("Failed to get data. Please contact support team.")
                 //if fails
             }

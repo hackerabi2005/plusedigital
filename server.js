@@ -206,11 +206,21 @@ const state = {
     { id: 2, name: 'Post-Extraction Healing Bundle', items: 'Tab. Paracetamol 650mg, Hexidine 0.2% Rinse, Sterile Gauze', indications: 'Post surgical extraction' }
   ],
   communicationsList: [
-    { id: 1, date: '24/10/2026 10:35 AM', type: 'SMS', recipient: 'Ms. Yalini (7548801024)', message: 'Dear Yalini, your appointment with Dr. Naveena Ramnath is confirmed for 24/10/2026 at 10:30 AM.', status: 'Delivered' },
-    { id: 2, date: '24/10/2026 11:45 AM', type: 'SMS', recipient: 'Ms. Yalini (7548801024)', message: 'Dear Yalini, bill #INV-7241 for ₹4,500 has been generated. Thank you for visiting Dr. Naveena Ramnath Clinic.', status: 'Delivered' },
-    { id: 3, date: '23/10/2026 04:32 PM', type: 'SMS', recipient: 'Mr. Abrahamthomas (9842210451)', message: 'Dear Abrahamthomas, your appointment reminder for 24/10/2026 at 04:30 PM.', status: 'Delivered' }
+    { id: 1, date: '24 Oct 2026 10:35 AM', type: 'SMS', recipient: 'Ms. Yalini (7548801024)', message: 'Dear Yalini, your appointment with Dr. Naveena Ramnath is confirmed for 24 Oct 2026 at 10:30 AM.', status: 'Delivered' },
+    { id: 2, date: '24 Oct 2026 11:45 AM', type: 'SMS', recipient: 'Ms. Yalini (7548801024)', message: 'Dear Yalini, bill #INV-7241 for ₹4,500 has been generated. Thank you for visiting Dr. Naveena Ramnath Clinic.', status: 'Delivered' },
+    { id: 3, date: '23 Oct 2026 04:32 PM', type: 'SMS', recipient: 'Mr. Abrahamthomas (9842210451)', message: 'Dear Abrahamthomas, your appointment reminder for 24 Oct 2026 at 04:30 PM.', status: 'Delivered' }
   ]
 };
+
+function formatDisplayDate(d) {
+  if (!d || typeof d !== 'string') return d || '';
+  const m = d.trim().match(/^(\d{2})[\/-](\d{2})[\/-](\d{4})(.*)$/);
+  if (!m) return d;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const mm = parseInt(m[2], 10);
+  if (mm < 1 || mm > 12) return d;
+  return `${m[1]} ${months[mm - 1]} ${m[3]}${m[4] || ''}`;
+}
 
 function readPartial(name) {
   const p = path.join(PARTIALS_DIR, name);
@@ -809,10 +819,10 @@ function buildPreviewAndPrintHtml() {
     <div class="row mb-3 p-3" style="background:var(--ui-surface-subtle);border-radius:8px;">
       <div class="col-md-6"><strong>Patient Name:</strong> Ms. Yalini (Age: 28 / Female)</div>
       <div class="col-md-3"><strong>File No:</strong> 7241</div>
-      <div class="col-md-3"><strong>Date:</strong> 24/10/2026</div>
+      <div class="col-md-3"><strong>Date:</strong> 24 Oct 2026</div>
     </div>
     <h5 style="color:var(--ui-ink);border-bottom:1px solid var(--ui-line);padding-bottom:4px;">1. Odontogram & Clinical Examination</h5>
-    <p>${state.dentalConditions.map(c => `Tooth #${c.teeth}: <strong>${c.conditionName}</strong> (${c.date})`).join('; ') || 'Normal dentition without active decay.'}</p>
+    <p>${state.dentalConditions.map(c => `Tooth #${c.teeth}: <strong>${c.conditionName}</strong> (${formatDisplayDate(c.date)})`).join('; ') || 'Normal dentition without active decay.'}</p>
     <h5 style="color:var(--ui-ink);border-bottom:1px solid var(--ui-line);padding-bottom:4px;margin-top:20px;">2. Procedures & Treatment Performed</h5>
     <ul>
       ${state.dentalProcedures.map(p => `<li><strong>${p.name}</strong> (Tooth #${p.teeth}) — ₹${p.total}</li>`).join('')}
@@ -920,7 +930,7 @@ function buildUsersHtml() {
             <div class="form-group"><label>Mobile</label><input type="text" class="form-control" id="newUserMobile" placeholder="10-digit number"></div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close Dialog</button>
             <button type="button" class="btn btn-primary" onclick="alert('User created successfully'); $('#addUserModal').modal('hide');">Save User</button>
           </div>
         </div>
@@ -2067,7 +2077,7 @@ const server = http.createServer(async (req, res) => {
       <tr>
         <td>Tooth #${c.teeth}</td>
         <td><span class="badge badge-info">${c.conditionName}</span></td>
-        <td>${c.date}</td>
+        <td>${formatDisplayDate(c.date)}</td>
       </tr>
     `).join('');
     return sendHtml(res, `<table class="table table-sm table-bordered mt-2"><thead><tr><th>Tooth Number</th><th>Dental Condition</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`);
@@ -2174,7 +2184,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patientconnect/smshistorydetail') {
-    return sendHtml(res, `<table class="table table-bordered"><thead><tr><th>Patient Name</th><th>Mobile</th><th>Status</th><th>Date</th></tr></thead><tbody><tr><td>Ms. Yalini</td><td>7548801024</td><td><span class="badge badge-success">Delivered</span></td><td>24/10/2026</td></tr></tbody></table>`);
+    return sendHtml(res, `<table class="table table-bordered"><thead><tr><th>Patient Name</th><th>Mobile</th><th>Status</th><th>Date</th></tr></thead><tbody><tr><td>Ms. Yalini</td><td>7548801024</td><td><span class="badge badge-success">Delivered</span></td><td>24 Oct 2026</td></tr></tbody></table>`);
   }
 
   // 11. Reports & Videos Endpoints
@@ -2189,11 +2199,11 @@ const server = http.createServer(async (req, res) => {
           FirstName: p.fullName.split(' ')[0] || "Patient",
           LastName: p.fullName.split(' ').slice(1).join(' ') || "",
           Gender: p.gender === '1' ? 'Male' : 'Female',
-          DOB: "12/05/1995",
+          DOB: "12 May 1995",
           FileLocation: p.locationName,
           Mobile: p.mobile,
           Email: (p.fullName.replace(/[^a-zA-Z]/g, '').toLowerCase() || "patient") + "@patient.com",
-          CreatedDate: p.addedDate || "15/01/2024",
+          CreatedDate: formatDisplayDate(p.addedDate) || "15 Jan 2024",
           Active: true
         }))
       });
@@ -2223,7 +2233,7 @@ const server = http.createServer(async (req, res) => {
         <td>${p.fileNumber}</td>
         <td>${p.mobile}</td>
         <td>${p.locationName}</td>
-        <td>${p.addedDate}</td>
+        <td>${formatDisplayDate(p.addedDate)}</td>
       </tr>
     `).join('');
     return sendHtml(res, `<div class="table-responsive"><table class="table table-striped table-bordered" id="example"><thead><tr><th>Patient Name</th><th>File Number</th><th>Mobile</th><th>Location</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div>`);

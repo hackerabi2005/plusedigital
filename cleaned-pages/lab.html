@@ -1349,6 +1349,9 @@
 
                         }
 
+                    },
+                    error: function () {
+                        $("#divlab").html('<div class="alert alert-danger" role="alert">Unable to load lab records. Please try again. <button type="button" class="btn btn-sm btn-secondary ml-2" onclick="location.reload()">Retry</button></div>').show();
                     }
                 });
 
@@ -1674,8 +1677,6 @@
 
             }
             function GetLabs(LabID) {
-                //console.log(LabID);
-                debugger
                 $.ajax({
                     url: "../Lab/GetLabs?LabID=" + LabID,
                     type: 'GET',
@@ -1689,6 +1690,9 @@
 
                         }
 
+                    },
+                    error: function () {
+                        $("#divlab").html('<div class="alert alert-danger" role="alert">Unable to load lab records. Please try again. <button type="button" class="btn btn-sm btn-secondary ml-2" onclick="location.reload()">Retry</button></div>').show();
                     }
                 });
 
