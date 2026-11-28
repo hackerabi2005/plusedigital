@@ -402,7 +402,7 @@ function buildDayScrollHtml(startOffset = 0) {
     const dayNum = String(d.getDate()).padStart(2, '0');
     const isToday = (startOffset + i === 0);
     const selectedClass = (i === 0) ? ' selectedDayScrollItem' : '';
-    const borderStyle = (i === 0) ? ' style="border-bottom: 2px solid rgb(29, 127, 255);"' : '';
+    const borderStyle = (i === 0) ? ' style="border-bottom: 2px solid var(--ui-teal);"' : '';
     const badgeClass = isToday ? ' badge badge-pill badge-danger BaToday' : '';
     itemsHtml += `    <div class="col-2 DayScrollItem${selectedClass}" data-appointmentdate="${dateStr}" onclick="GetAppointmentTimings(('${dateStr}'),this)"${borderStyle}><span class="daySpan">${dayName}</span> <span class="dateSpan${badgeClass}">${dayNum}</span></div>\n`;
   }
@@ -457,17 +457,17 @@ function buildPopoverHtml(dateStr, timeStr) {
     time: timeStr || '10:30 AM',
     treatment: 'Root Canal Treatment (RCT)'
   };
-  return `<div style="padding:12px;width:280px;font-family:Roboto,sans-serif;">
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding-bottom:8px;margin-bottom:8px;">
-      <a href="/patient/detail?patientid=${appt.patientId}" style="font-weight:500;color:#1d7fff;font-size:15px;">${appt.title}</a>
-      <span style="font-size:12px;color:#666;"><i class="far fa-clock"></i> ${appt.time}</span>
+  return `<div style="padding:12px;width:280px;font-family:var(--ui-font);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ui-line);padding-bottom:8px;margin-bottom:8px;">
+      <a href="/patient/detail?patientid=${appt.patientId}" style="font-weight:500;color:var(--ui-teal);font-size:15px;">${appt.title}</a>
+      <span style="font-size:12px;color:var(--ui-muted);"><i class="far fa-clock"></i> ${appt.time}</span>
     </div>
-    <div style="font-size:13px;color:#555;margin-bottom:4px;"><i class="fas fa-mobile-alt" style="width:16px;"></i> ${appt.mobile}</div>
-    <div style="font-size:13px;color:#555;margin-bottom:4px;"><img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;margin-right:4px;"> ${appt.doctorName}</div>
-    <div style="font-size:13px;color:#555;margin-bottom:8px;"><i class="fas fa-stethoscope" style="width:16px;"></i> ${appt.treatment || 'Consultation'}</div>
-    <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid #eee;">
-      <a href="/dental/consultation?patientid=${appt.patientId}" class="btn btn-sm btn-primary CustomButton" style="font-size:11px;padding:4px 8px;">Start Consultation</a>
-      <a href="/patient/detail?patientid=${appt.patientId}" class="btn btn-sm CustomButton" style="font-size:11px;padding:4px 8px;">View Profile</a>
+    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:4px;"><i class="fas fa-mobile-alt" style="width:16px;"></i> ${appt.mobile}</div>
+    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:4px;"><img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;margin-right:4px;"> ${appt.doctorName}</div>
+    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:8px;"><i class="fas fa-stethoscope" style="width:16px;"></i> ${appt.treatment || 'Consultation'}</div>
+    <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--ui-line);">
+      <a href="/dental/consultation?patientid=${appt.patientId}" class="btn btn-sm btn-primary CustomButton" style="font-size:12px;padding:4px 8px;">Start Consultation</a>
+      <a href="/patient/detail?patientid=${appt.patientId}" class="btn btn-sm btn-default CustomButton" style="font-size:12px;padding:4px 8px;">View Profile</a>
     </div>
   </div>`;
 }
@@ -477,11 +477,11 @@ function buildTodayAppointmentsHtml() {
   if (state.appointments.length === 0) return html;
   const rows = state.appointments.map((a) => `
     <tr>
-      <td class="btnAppointment" style="width:4%; background-color:#ffffff !important;border-top:none!important;" align="center" valign="middle">
-        <button type="button" class="btn define_btn define-Appointment-circle today_color color1" style="background:#9b6ce8;"></button>
+      <td class="btnAppointment" style="width:4%; background-color:var(--ui-surface) !important;border-top:none!important;" align="center" valign="middle">
+        <button type="button" class="btn define_btn define-Appointment-circle today_color color1"></button>
       </td>
       <td class="list-group-heading AppointmentListContainer" valign="middle" style="border-top:none!important;">
-        <div class="row ml-3 pb-2 pt-2" style="border-bottom:1px solid #ececec;">
+        <div class="row ml-3 pb-2 pt-2" style="border-bottom:1px solid var(--ui-line);">
           <div class="w-85" style="padding-right:10px;">
             <div style="display:flex;" class="atDetails">
               <a href="/patient/detail?patientid=${a.patientId}" style="padding-left:3px !important" class="heading_today AlPatientName w-75">${a.title}</a>
@@ -523,8 +523,8 @@ function renderAppointmentListRows() {
   if (!state.appointments || state.appointments.length === 0) {
     return '<tr><td colspan="2" class="text-center p-4 text-muted">No appointments found.</td></tr>';
   }
-  const colorMap = ['#9b6ce8', '#00bcd4', '#4caf50', '#ff9800', '#e91e63'];
-  const colorClasses = ['color1', 'color2', 'color3', 'color4', 'color5'];
+  const colorMap = ['var(--ui-teal)', 'var(--ui-ink-secondary)', 'var(--ui-saffron)'];
+  const colorClasses = ['color1', 'color2', 'color3'];
 
   return state.appointments.map((a, index) => {
     const isLast = (index === state.appointments.length - 1);
@@ -543,11 +543,11 @@ function renderAppointmentListRows() {
 
     return `
       <tr id="tr_appt_${a.id}">
-        <td class="btnAppointment" style="width:4%; background-color:#ffffff !important;border-top:none!important;" align="center" valign="middle">
+        <td class="btnAppointment" style="width:4%; background-color:var(--ui-surface) !important;border-top:none!important;" align="center" valign="middle">
           <button type="button" class="btn define_btn define-Appointment-circle today_color ${colorClass}" style="background:${colorHex};"></button>
         </td>
         <td class="list-group-heading AppointmentListContainer${lastClass}" valign="middle" style="border-top:none!important;">
-          <div class="row ml-3 pb-2 pt-2" style="border-bottom:1px solid #ececec;">
+          <div class="row ml-3 pb-2 pt-2" style="border-bottom:1px solid var(--ui-line);">
             <div class="w-85" style="padding-right:10px;">
               <div style="display:flex;" class="atDetails">
                 <a href="/patient/detail?patientid=${pid}" style="padding-left:3px !important" class="heading_today AlPatientName w-75">${title}</a>
@@ -678,10 +678,10 @@ function buildProceduresHtml() {
 
   return `<div class="card p-3">
     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-      <h5 class="m-0" style="color:#3f51b5;"><i class="fas fa-stethoscope mr-2"></i>Treatment Plan & Procedures</h5>
+      <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-stethoscope mr-2"></i>Treatment Plan & Procedures</h5>
       <button class="btn btn-sm btn-primary CustomButton" onclick="$('#addProcForm').slideToggle();"><i class="fas fa-plus mr-1"></i> Add Procedure</button>
     </div>
-    <div id="addProcForm" style="display:none;background:#f8f9fa;padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid #e2e8f0;">
+    <div id="addProcForm" style="display:none;background:var(--ui-surface-subtle);padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid var(--ui-line);">
       <h6>New Procedure Entry</h6>
       <div class="row">
         <div class="col-md-3"><div class="form-group"><label>Tooth #</label><input type="text" id="newProcTooth" class="form-control" value="16"></div></div>
@@ -730,10 +730,10 @@ function buildPrescriptionsHtml() {
 
   return `<div class="card p-3">
     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-      <h5 class="m-0" style="color:#3f51b5;"><i class="fas fa-pills mr-2"></i>Prescription (Rx)</h5>
+      <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-pills mr-2"></i>Prescription (Rx)</h5>
       <button class="btn btn-sm btn-primary CustomButton" onclick="$('#addRxForm').slideToggle();"><i class="fas fa-plus mr-1"></i> Add Medicine</button>
     </div>
-    <div id="addRxForm" style="display:none;background:#f8f9fa;padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid #e2e8f0;">
+    <div id="addRxForm" style="display:none;background:var(--ui-surface-subtle);padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid var(--ui-line);">
       <h6>Prescribe Medication</h6>
       <div class="row">
         <div class="col-md-4"><div class="form-group"><label>Medicine</label>
@@ -772,22 +772,22 @@ function buildBillingHtml() {
   const total = state.dentalProcedures.reduce((sum, p) => sum + (p.total || 0), 0) || 4500;
   return `<div class="card p-3">
     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-      <h5 class="m-0" style="color:#3f51b5;"><i class="fas fa-file-invoice-dollar mr-2"></i>Consultation Invoice & Billing</h5>
+      <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-file-invoice-dollar mr-2"></i>Consultation Invoice & Billing</h5>
       <button class="btn btn-sm btn-primary CustomButton" onclick="window.print()"><i class="fas fa-print mr-1"></i> Print Invoice</button>
     </div>
     <table class="table table-bordered mb-3">
       <thead class="thead-light"><tr><th>Item Description</th><th>Rate (₹)</th><th>Qty</th><th>Discount</th><th>Net Total (₹)</th></tr></thead>
       <tbody>
         ${state.dentalProcedures.map(p => `<tr><td>${p.name} (Tooth #${p.teeth})</td><td>₹${p.cost}</td><td>1</td><td>₹${p.discount}</td><td>₹${p.total}</td></tr>`).join('')}
-        <tr style="background:#f8f9fa;font-weight:bold;">
+        <tr style="background:var(--ui-surface-subtle);font-weight:500;">
           <td colspan="4" class="text-right">Grand Total:</td>
           <td>₹${total}.00</td>
         </tr>
-        <tr style="color:green;font-weight:bold;">
+        <tr style="color:var(--ui-ok);font-weight:500;">
           <td colspan="4" class="text-right">Amount Paid:</td>
           <td>₹${total}.00</td>
         </tr>
-        <tr style="font-weight:bold;">
+        <tr style="font-weight:500;">
           <td colspan="4" class="text-right">Balance Due:</td>
           <td>₹0.00</td>
         </tr>
@@ -801,46 +801,42 @@ function buildPreviewAndPrintHtml() {
   return `<div class="card p-4" id="printableCaseSummary">
     <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
       <div>
-        <h3 class="m-0" style="color:#1d7fff;font-weight:bold;">Pulse Digital Dental Clinic</h3>
+        <h3 class="m-0" style="color:var(--ui-teal);font-weight:600;">Pulse Digital Dental Clinic</h3>
         <p class="mb-0 text-muted"><strong>Dr. Naveena Ramnath</strong>, B.D.S • Dental Surgeon<br>Vaiyapuri Nagar, Kurumbpalayam • Ph: 9842210451</p>
       </div>
       <button class="btn btn-primary CustomButton no-print" onclick="window.print()"><i class="fas fa-print mr-1"></i> Print Case Sheet</button>
     </div>
-    <div class="row mb-3 p-2" style="background:#f1f5f9;border-radius:6px;">
+    <div class="row mb-3 p-3" style="background:var(--ui-surface-subtle);border-radius:8px;">
       <div class="col-md-6"><strong>Patient Name:</strong> Ms. Yalini (Age: 28 / Female)</div>
       <div class="col-md-3"><strong>File No:</strong> 7241</div>
       <div class="col-md-3"><strong>Date:</strong> 24/10/2026</div>
     </div>
-    <h5 style="color:#3f51b5;border-bottom:1px solid #ddd;padding-bottom:4px;">1. Odontogram & Clinical Examination</h5>
+    <h5 style="color:var(--ui-ink);border-bottom:1px solid var(--ui-line);padding-bottom:4px;">1. Odontogram & Clinical Examination</h5>
     <p>${state.dentalConditions.map(c => `Tooth #${c.teeth}: <strong>${c.conditionName}</strong> (${c.date})`).join('; ') || 'Normal dentition without active decay.'}</p>
-    <h5 style="color:#3f51b5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:20px;">2. Procedures & Treatment Performed</h5>
+    <h5 style="color:var(--ui-ink);border-bottom:1px solid var(--ui-line);padding-bottom:4px;margin-top:20px;">2. Procedures & Treatment Performed</h5>
     <ul>
       ${state.dentalProcedures.map(p => `<li><strong>${p.name}</strong> (Tooth #${p.teeth}) — ₹${p.total}</li>`).join('')}
     </ul>
-    <h5 style="color:#3f51b5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:20px;">3. Rx Medication Prescriptions</h5>
+    <h5 style="color:var(--ui-ink);border-bottom:1px solid var(--ui-line);padding-bottom:4px;margin-top:20px;">3. Rx Medication Prescriptions</h5>
     <ul>
       ${state.prescriptions.map(p => `<li><strong>${p.medicine}</strong>: ${p.dosage} for ${p.duration} (${p.instruction})</li>`).join('')}
     </ul>
     <div class="mt-4 pt-4 border-top d-flex justify-content-between">
       <span class="text-muted" style="font-size:12px;">Computer-generated case record • Verified by Pulse PMS</span>
-      <span style="font-weight:bold;text-align:right;">Dr. Naveena Ramnath<br><small class="text-muted">Authorized Signature</small></span>
+      <span style="font-weight:500;text-align:right;">Dr. Naveena Ramnath<br><small class="text-muted">Authorized Signature</small></span>
     </div>
   </div>`;
 }
 
-// Generate an SVG placeholder banner for social/index so zero external images break
+// Generate an SVG poster card for social/index so zero external images break
 function generateSocialImageSvg(title) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
-    <defs>
-      <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" style="stop-color:#3f51b5;stop-opacity:1" />
-        <stop offset="100%" style="stop-color:#1d7fff;stop-opacity:1" />
-      </linearGradient>
-    </defs>
-    <rect width="300" height="200" rx="8" fill="url(#grad)" />
-    <circle cx="150" cy="80" r="40" fill="rgba(255,255,255,0.2)" />
-    <text x="150" y="88" font-family="Arial, sans-serif" font-size="28" fill="#ffffff" text-anchor="middle">🦷</text>
-    <text x="150" y="150" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">${title || 'Pulse Clinic'}</text>
+    <rect width="300" height="200" rx="8" fill="#EEF2F2" />
+    <rect x="0" y="0" width="300" height="4" fill="#0B6466" />
+    <circle cx="150" cy="76" r="24" fill="#E0F0EE" />
+    <path d="M144 66c-3.5 0-6 2.5-6 7 0 5.5 1.8 10 3.6 13.5.7 1.3 2.2 1.2 2.9-.1.6-1.1 1.1-2.5 1.5-4.4.4-1.3 1.2-2.2 2-2.2s1.6.9 2 2.2c.4 1.9.9 3.3 1.5 4.4.7 1.3 2.2 1.4 2.9.1 1.8-3.5 3.6-8 3.6-13.5 0-4.5-2.5-7-6-7-1.6 0-3 .7-4 1.5-1-.8-2.4-1.5-4-1.5z" fill="none" stroke="#0B6466" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="150" y="136" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#12211F" text-anchor="middle">${title || 'Clinic Poster'}</text>
+    <text x="150" y="160" font-family="system-ui, sans-serif" font-size="12" fill="#556663" text-anchor="middle">Patient Education</text>
   </svg>`;
 }
 
@@ -849,14 +845,14 @@ function renderSettingsSubPage(title, icon, contentHtml) {
   const subPageWrapper = `
     <!--new design start-->
     <div class="container-fluid pt-3 pb-5">
-      <div class="card p-4 shadow-sm" style="background:#ffffff; border-radius:6px; min-height:650px;">
+      <div class="card p-4" style="background:var(--ui-surface); border-radius:var(--ui-r-card); min-height:650px;">
         <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-3">
           <div>
-            <a href="/home/settings" class="btn btn-sm btn-outline-primary mr-3" style="text-decoration:none;"><i class="fas fa-arrow-left mr-1"></i> Back to Settings</a>
-            <h4 class="d-inline-block font-weight-bold text-dark m-0 align-middle"><i class="${icon} text-primary mr-2"></i>${title}</h4>
+            <a href="/home/settings" class="btn btn-sm btn-default mr-3" style="text-decoration:none;"><i class="fas fa-arrow-left mr-1"></i> Back to Settings</a>
+            <h4 class="d-inline-block text-dark m-0 align-middle" style="font-weight:500;"><i class="${icon} mr-2" style="color:var(--ui-teal);"></i>${title}</h4>
           </div>
           <div>
-            <span class="badge badge-pill badge-primary p-2" style="font-size:13px;"><i class="fas fa-clinic-medical mr-1"></i> Dr. Naveena Ramnath Clinic</span>
+            <span class="text-muted" style="font-size:14px;">Dr. Naveena Ramnath Clinic</span>
           </div>
         </div>
         ${contentHtml}
@@ -1200,17 +1196,17 @@ function buildPatientCommunicationHtml(patientId) {
   return `
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
-        <a href="/patient/detail?patientid=${patient.id}" class="btn btn-sm btn-outline-primary mr-3"><i class="fas fa-arrow-left mr-1"></i> Back to Patient Record</a>
-        <h4 class="d-inline-block font-weight-bold text-dark m-0 align-middle"><i class="fas fa-comments text-primary mr-2"></i>Patient Communication - ${patient.fullName}</h4>
+        <a href="/patient/detail?patientid=${patient.id}" class="btn btn-sm btn-default mr-3"><i class="fas fa-arrow-left mr-1"></i> Back to Patient Record</a>
+        <h4 class="d-inline-block text-dark m-0 align-middle" style="font-weight:500;"><i class="fas fa-comments mr-2" style="color:var(--ui-teal);"></i>Patient Communication - ${patient.fullName}</h4>
       </div>
       <div>
-        <span class="badge badge-pill badge-primary p-2">File #${patient.fileNumber} | ${patient.mobile}</span>
+        <span class="text-muted" style="font-size:14px;">File #${patient.fileNumber} | ${patient.mobile}</span>
       </div>
     </div>
     <div class="row">
       <div class="col-md-4 mb-3">
-        <div class="card p-3 border shadow-sm">
-          <h6 class="font-weight-bold text-primary mb-3"><i class="fas fa-paper-plane mr-1"></i> Send Direct SMS</h6>
+        <div class="card p-3 border">
+          <h6 class="mb-3" style="font-weight:500;color:var(--ui-ink);"><i class="fas fa-paper-plane mr-1" style="color:var(--ui-teal);"></i> Send Direct SMS</h6>
           <div class="form-group">
             <label class="small text-muted">Recipient Mobile</label>
             <input type="text" class="form-control form-control-sm" value="${patient.mobile}" readonly>
@@ -1232,8 +1228,8 @@ function buildPatientCommunicationHtml(patientId) {
         </div>
       </div>
       <div class="col-md-8">
-        <div class="card p-3 border shadow-sm">
-          <h6 class="font-weight-bold text-primary mb-3"><i class="fas fa-history mr-1"></i> Communication Logs & Delivery Reports</h6>
+        <div class="card p-3 border">
+          <h6 class="mb-3" style="font-weight:500;color:var(--ui-ink);"><i class="fas fa-history mr-1" style="color:var(--ui-teal);"></i> Communication Logs & Delivery Reports</h6>
           <div class="table-responsive">
             <table class="table table-hover table-bordered small">
               <thead class="thead-light"><tr><th>Date & Time</th><th>Type</th><th>Recipient</th><th>Message</th><th>Status</th></tr></thead>
@@ -1320,7 +1316,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname.endsWith('.svg')) {
       res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
-      res.end('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#1d7fff"/></svg>');
+      res.end('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#0B6466"/></svg>');
       return;
     }
     if (pathname.endsWith('.js')) {
@@ -1764,7 +1760,7 @@ const server = http.createServer(async (req, res) => {
         start: start.toISOString(),
         end: end.toISOString(),
         allDay: false,
-        color: '#9b6ce8',
+        color: '#0B6466',
         patientId: a.patientId,
         mobile: a.mobile
       };
@@ -1775,7 +1771,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/calendar/getappointmenttimingscalendar') {
     const slots = ['09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM', '04:30 PM', '05:00 PM', '05:30 PM', '06:00 PM'];
     const html = `<div class="d-flex flex-wrap p-2" style="gap:8px;">` +
-      slots.map(s => `<a class="AppointmentTime NoAppointment badge timeSlotBadge p-2" style="cursor:pointer;border:1px solid #1d7fff;color:#1d7fff;" onclick="$('#eventTime,#eventTime1').val('${s}');">${s}</a>`).join('') +
+      slots.map(s => `<a class="AppointmentTime NoAppointment badge timeSlotBadge p-2" style="cursor:pointer;border:1px solid var(--ui-teal);color:var(--ui-teal);" onclick="$('#eventTime,#eventTime1').val('${s}');">${s}</a>`).join('') +
       `</div>`;
     return sendHtml(res, html);
   }
@@ -1801,9 +1797,9 @@ const server = http.createServer(async (req, res) => {
 
   // 6. Interactive Patient Detail Sub-Forms (Add Procedure, Add Rx, Add Bill, Clinical Examination)
   if (pathname === '/patient/getclinicalexamination') {
-    return sendHtml(res, `<div class="card p-3 shadow-sm mb-3">
+    return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0 text-primary"><i class="fas fa-stethoscope mr-2"></i>Clinical Examination Record</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-stethoscope mr-2" style="color:var(--ui-teal);"></i>Clinical Examination Record</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <p class="text-muted">Direct charting findings for patient examination:</p>
@@ -1819,9 +1815,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getaddprocedure') {
-    return sendHtml(res, `<div class="card p-3 shadow-sm mb-3">
+    return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0 text-primary"><i class="fas fa-tooth mr-2"></i>Record Clinical Procedure</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-tooth mr-2" style="color:var(--ui-teal);"></i>Record Clinical Procedure</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
@@ -1853,9 +1849,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getaddprescription') {
-    return sendHtml(res, `<div class="card p-3 shadow-sm mb-3">
+    return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0 text-primary"><i class="fas fa-pills mr-2"></i>Write Prescription</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-pills mr-2" style="color:var(--ui-teal);"></i>Write Prescription</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
@@ -1882,9 +1878,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getaddbill' || pathname === '/patient/getaddindoorbill') {
-    return sendHtml(res, `<div class="card p-3 shadow-sm mb-3">
+    return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0 text-primary"><i class="fas fa-file-invoice-dollar mr-2"></i>Generate Patient Invoice</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-file-invoice-dollar mr-2" style="color:var(--ui-teal);"></i>Generate Patient Invoice</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
@@ -1901,9 +1897,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getpatientnotes') {
-    return sendHtml(res, `<div class="card p-3 shadow-sm mb-3">
+    return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0 text-primary"><i class="fas fa-sticky-note mr-2"></i>Clinical Patient Notes</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-sticky-note mr-2" style="color:var(--ui-teal);"></i>Clinical Patient Notes</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="form-group">
@@ -2074,7 +2070,7 @@ const server = http.createServer(async (req, res) => {
     const firstDigit = t.charAt(0);
     const posClass = (firstDigit === '1' || firstDigit === '2' || firstDigit === '5' || firstDigit === '6') ? 'upper' : 'lower';
     const hasCond = state.dentalConditions.some(c => c.teeth.split(',').map(x => x.trim()).includes(t));
-    const filterStyle = hasCond ? ' style="filter: drop-shadow(0 0 4px #fe3c60) sepia(1) hue-rotate(-50deg) saturate(3);"' : '';
+    const filterStyle = hasCond ? ' style="filter: sepia(0.65) hue-rotate(-40deg) saturate(1.6); background-color: var(--ui-danger-soft); outline: 1px solid var(--ui-danger); border-radius: 4px;"' : '';
     return sendHtml(res, `<img src="/Content/images/dental/normal/${t}.svg" class="${posClass}"${filterStyle}>`);
   }
 
@@ -2172,7 +2168,7 @@ const server = http.createServer(async (req, res) => {
       const em = query.Email || 'yalini@patient.com';
       return sendHtml(res, `
         <div class="card p-3">
-          <h5><i class="fas fa-file-medical text-primary mr-2"></i> Clinical Notes for ${fn} ${ln} (#${fno})</h5>
+          <h5><i class="fas fa-file-medical mr-2" style="color:var(--ui-teal);"></i> Clinical Notes for ${fn} ${ln} (#${fno})</h5>
           <p class="text-muted"><i class="fas fa-phone mr-1"></i> ${mob} | <i class="fas fa-envelope mr-1"></i> ${em}</p>
           <div class="alert alert-info mt-2">
             <strong>Oct 24, 2026:</strong> Patient presented with sensitivity on upper right quadrant. Pulp vitality testing confirmed symptomatic irreversible pulpitis in tooth 16. Root canal therapy initiated under local anesthesia. Working length determined (MB: 20mm, DB: 19.5mm, P: 21mm). Master cone trial scheduled for next appointment.

@@ -11,8 +11,7 @@
             size = size || 60;
 
             var colours = [
-                    "#fb498c", "#d9cc42", "#3484d2", "#afcf31", "#61bd0f", "#540299", "#f0c319", "#e19805", "#629cef", "#5dc85b", "#66ce92", "#dbb06a", "#145385",
-					"#78d7c3", "#bd5900", "#234f99", "#23aa8f", "#d5b01c", "#d35400", "#13715f", "#0f037c", "#01ba44", "#c63bd7", "#aa6ae0", "#ff9c00", "#b80045"
+                    "#0B6466", "#3E504D", "#556663", "#094E50", "#4A615E", "#2F5E5B"
             ],
 
                 nameSplit = String(name).toUpperCase().split(' '),
@@ -30,13 +29,13 @@
             }
 
             charIndex = (initials == '?' ? 72 : initials.charCodeAt(0)) - 64;
-            colourIndex = charIndex % 20;
+            colourIndex = Math.abs(charIndex) % colours.length;
             canvas = d.createElement('canvas');
             canvas.width = size;
             canvas.height = size;
             context = canvas.getContext("2d");
 
-            context.fillStyle = colours[colourIndex - 1];
+            context.fillStyle = colours[colourIndex];
             context.fillRect(0, 0, canvas.width, canvas.height);
             context.font = Math.round(canvas.width / 2) + "px Arial";
             context.textAlign = "center";

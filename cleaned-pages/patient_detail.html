@@ -1488,70 +1488,70 @@
                 <div class="fixedColumnSize-15">
                     <div class="list-group innerListviewLinkGroup">
 
-                        <a id="patientDetail" href="#" class="list-group-item list-group-item-action sidebar-list-item borderRight4px " style="border-right:4px solid #5b0000">
+                        <a id="patientDetail" href="#" class="list-group-item list-group-item-action sidebar-list-item">
                             <img id="patientDetailImg" style="" class="" src="../../Content/images/svg/patient.svg" title="Patient Details">
                             <span class="listItemtxt">Patient Details</span>
                         </a>
 
-                                    <a id="ListItemStartConsultation" href="/dental/consultation?patientid=2223997" class="list-group-item list-group-item-action sidebar-list-item  borderRight4px  active " style="border-right:4px solid #e91f45;">
+                                    <a id="ListItemStartConsultation" href="/dental/consultation?patientid=2223997" class="list-group-item list-group-item-action sidebar-list-item active">
                                         <img id="ConsultationIcon" style="" class="" src="../../Content/images/svg/consultation.svg" title="consultation">
                                         <span class="listItemtxt">Start Consultation</span>
                                     </a>
-                                                        <a href="#" onclick="GetClinicalExamination();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad borderRight4px" style="border-right:4px solid #005886">
+                                                        <a href="#" onclick="GetClinicalExamination();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
                                         <img id="AddClinicalExaminationIcon" style="" class="" src="../../Content/images/svg/ClinicalExamination.svg" title="Add Prescription">
                                         <span class="listItemtxt">Clinical Examination</span>
                                     </a>
-                                    <a href="#" onclick="GetAddProcedure();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad borderRight4px" style="border-right:4px solid #8525cf">
+                                    <a href="#" onclick="GetAddProcedure();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
                                         <img id="AddProcedureIcon" style="" class="" src="../../Content/images/svg/Procedures.svg" title="Add Procedure">
                                         <span class="listItemtxt">Procedures</span>
                                     </a>
-                                <a href="#" onclick="GetAddPrescription();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad borderRight4px" style="border-right:4px solid #e1536b">
+                                <a href="#" onclick="GetAddPrescription();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
                                     <img id="AddPrescriptionIcon" style="" class="" src="../../Content/images/svg/PrescriptionIcon.svg" title="Add Prescription">
                                     <span class="listItemtxt">Add Prescription</span>
                                 </a>
-                                <a href="#" onclick="GetAddBill();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad borderRight4px" style="border-right:4px solid #34bab3">
+                                <a href="#" onclick="GetAddBill();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
                                     <img id="AddBillIcon" style="" class="" src="../../Content/images/svg/BillingIcon.svg" title="Add Bill">
                                     <span class="listItemtxt">Add Bill</span>
                                 </a>
 
 
 
-                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item borderRight4px d-none " style="border-right:4px solid #f0a901;" data-toggle="modal" data-target="#popupsendmessage" onclick="SendMessage(2223997)">
+                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item d-none" data-toggle="modal" data-target="#popupsendmessage" onclick="SendMessage(2223997)">
                                 <img id="SendSMSIcon" style="" class="" src="../../Content/images/svg/SendSMSIcon.svg" title="Send SMS">
                                 <span class="listItemtxt">Send SMS</span>
                             </a>
                             <input class="form-control" name="PatientID" id="patientFullName" placeholder="PatientID" type="text" style="display:none; height:0px;" value="Ms.  Yalini">
                             <input class="form-control" name="PatientID" id="patientCellPhone" placeholder="PatientID" type="text" style="display:none; height:0px;" value="7548801024">
                             <input class="form-control" name="PatientID" id="patientEmail" placeholder="PatientID" type="text" style="display:none; height:0px;" value="">
-                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item borderRight4px " style="border-right:4px solid #258dfe" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form') }}); return false;">
+                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form') }}); return false;">
                                 <img id="ScheduleAppointmentIcon" style="" class="" src="../../Content/images/svg/ScheduleAppointment-icon.svg" title="Schedule Appointment">
                                 <span class="listItemtxt">Schedule Appointment</span>
                             </a>
 
-                                                    <a href="#" id="checkins" class="list-group-item list-group-item-action sidebar-list-item borderRight4px " style="border-right:4px solid #4c2a9b" onclick="Getdoctor(2223997)">
+                                                    <a href="#" id="checkins" class="list-group-item list-group-item-action sidebar-list-item" onclick="Getdoctor(2223997)">
                                 <img id="CheckInsIcon" style="" class="" src="../../Content/images/svg/checkin.svg" title="Check Ins">
                                 <span class="listItemtxt">Check Ins</span>
-                            </a><a href="#" onclick="GetPatientNotes();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad borderRight4px" style="border-right:4px solid #34bab3">
+                            </a><a href="#" onclick="GetPatientNotes();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
                                 <img id="AddPatientNotesIcon" style="" class="" src="../../Content/images/svg/AddPatientNote.svg" title="Add Bill">
                                 <span class="listItemtxt">Add Patient Notes</span>
                             </a>
-                            <a href="#" id="detailAddLabOrder" class="list-group-item list-group-item-action sidebar-list-item borderRight4px " style="border-right:4px solid #fe6bb1" data-toggle="modal" data-target="#popupOrderadd" onclick="AddLabOrder(2223997) ">
+                            <a href="#" id="detailAddLabOrder" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#popupOrderadd" onclick="AddLabOrder(2223997) ">
                                 <img id=" AddLabReportsIcon" style="" class="" src="../../Content/images/svg/LabReportsIcon.svg" title="Add Lab Reports">
                                 <span class="listItemtxt">Add Lab Order</span>
                             </a>
 
 
 
-                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item borderRight4px " style="border-right:4px solid #63a800" onclick="opendeactivatemodal()">
+                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item" onclick="opendeactivatemodal()">
                                 <img id="DeactivateIcon" style="" class="" src="../../Content/images/svg/DeactivateIcon.svg" title="Deactivate">
                                 <span class="listItemtxt">Deactivate</span>
                             </a>
-                                                    <a href="/patient/patientcommunication?PatientID=2223997&amp;Bill=0" class="list-group-item list-group-item-action sidebar-list-item borderRight4px " style="border-right:4px solid #206371">
+                                                    <a href="/patient/patientcommunication?PatientID=2223997&amp;Bill=0" class="list-group-item list-group-item-action sidebar-list-item">
                                 <img id="PatientCommunicationIcon" style="" class="" src="../../Content/images/svg/PatientCommunicationIcon.svg" title="Patient Communication">
                                 <span class="listItemtxt">Patient Communication</span>
                             </a>
 
-                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item borderRight4px " style="border-right:4px solid #2b995c" data-toggle="modal" data-target="#estimate">
+                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#estimate">
                                 <img id="EstimateIcon" style="" class="" src="../../Content/images/svg/EstimateIcon.svg" title="Estimate">
                                 <span class="listItemtxt">Estimate</span>
                             </a>
@@ -1572,19 +1572,19 @@
 
                         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 p-0">
                             <div class="container-fluid">
-                                <div class="row" style="border-bottom:2px solid #d7e1f1;">
+                                <div class="row" style="border-bottom:1px solid var(--ui-line);">
                                     <div class="col-lg-9 col-md-12 col-sm-8 col-xs-12" style="padding:8px 0" id="divpatienttitle">
                                         <div class="addImageContainer" id="personalInformationImage">
                                             <img id="showPatientImage" src="../Content/images/profile-pic-big.png?1792864990684" class="Imgaddimage">
                                             <span class="bmd-form-group is-filled"><input type="text" id="patientID" name="patientID" style="display:none" value="2223997."></span>
                                         </div>
-                                        <h1 class="PDpatientName" style="margin-bottom:4px !important; display: inline !important;padding-left:5px;font-weight:500 !important;color:#3f51b5 !important;font-size:1.5rem;"><span id="PatientFirstName">Ms.  </span><span id="PatientLastName">Yalini </span><span id="PatientFileNumber" style="color: #6a6c6f !important;font-weight:400;">- 223997</span> </h1>
+                                        <h1 class="PDpatientName" style="margin-bottom:4px !important; display: inline !important;padding-left:8px;font-weight:500 !important;color:var(--ui-ink) !important;font-size:1.5rem;"><span id="PatientFirstName">Ms.  </span><span id="PatientLastName">Yalini </span><span id="PatientFileNumber" style="color: var(--ui-muted) !important;font-weight:400;">- 223997</span> </h1>
 
 
                                         
                                     </div>
                                     <div class="col-lg-3 col-md-3 col-sm-4 col-xs-12 pr-0">
-                                        <a href="#" style="color: #ffffff;background: #3f51b5;padding: 5px 10px;" id="PatientCasePaper" class="pull-right mR5" title="Print Case Paper" onclick="window.open('../Patient/PrintPatientCasePaper?&amp;patientID=2223997')">Print Case Paper</a>
+                                        <a href="#" id="PatientCasePaper" class="pull-right mR5" title="Print Case Paper" onclick="window.open('../Patient/PrintPatientCasePaper?&amp;patientID=2223997')">Print Case Paper</a>
 
                                     </div>
 

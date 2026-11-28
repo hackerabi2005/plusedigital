@@ -79,6 +79,68 @@ html body a:hover {
   color: var(--ui-teal-dark);
 }
 
+/* Neutralize legacy heading, link, pagination, and button colors */
+html body .text-primary,
+html body .supportText a,
+html body a[href*="mailto:"],
+html body .docheading,
+html body #accordion .card-header a,
+html body #accordion .panel-title a {
+  color: var(--ui-teal) !important;
+}
+
+html body .card-header,
+html body .card-header .cardHeadingText,
+html body .pagetitle,
+html body .supportHeading,
+html body .panel-heading,
+html body .modal-title,
+html body .DealCardTitle,
+html body .recentPatientHeading,
+html body h1.PDpatientName {
+  color: var(--ui-ink) !important;
+}
+
+html body .btn-primary-reverse,
+html body .btn-outline-primary {
+  background-color: var(--ui-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
+}
+
+html body .btn-primary-reverse:hover,
+html body .btn-outline-primary:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+html body .pagination > .active > a,
+html body .pagination > .active > a:hover,
+html body .pagination > .active > span,
+html body .pagination > .active > span:hover,
+html body .page-item.active .page-link {
+  background-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-surface) !important;
+  border-radius: var(--ui-r-control) !important;
+}
+
+html body .page-item .page-link,
+html body .pagination > li > a {
+  color: var(--ui-ink-secondary) !important;
+  border-color: var(--ui-line) !important;
+}
+
+html body .custom-icon {
+  background: var(--ui-mint-soft) !important;
+  background-color: var(--ui-mint-soft) !important;
+  color: var(--ui-teal) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: none !important;
+}
+
 
 /* ===== Tier A: buttons ===== */
 html body .btn,
@@ -160,8 +222,8 @@ html body .ui-btn-danger {
 
 html body .btn-danger:hover,
 html body .ui-btn-danger:hover {
-  background-color: #981b12 !important;
-  border-color: #981b12 !important;
+  background-color: var(--ui-danger-dark) !important;
+  border-color: var(--ui-danger-dark) !important;
   color: var(--ui-surface) !important;
 }
 
@@ -176,8 +238,8 @@ html body .ui-btn-success {
 
 html body .btn-success:hover,
 html body .ui-btn-success:hover {
-  background-color: #086134 !important;
-  border-color: #086134 !important;
+  background-color: var(--ui-ok-dark) !important;
+  border-color: var(--ui-ok-dark) !important;
   color: var(--ui-surface) !important;
 }
 
@@ -255,12 +317,38 @@ html body textarea::placeholder {
 
 /* ===== Tier A: header and sidebar ===== */
 html body header.main-header,
+html body nav.navbar,
 html body nav.navbar.fixed-top,
+html body nav.navbar.navbar-static-top,
+html body .navbar-inner,
+html body #headerIcons,
 html body .ui-header {
   background-color: var(--ui-teal) !important;
+  background-image: none !important;
   border-bottom: 1px solid var(--ui-teal-dark) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  box-shadow: none !important;
   color: var(--ui-surface) !important;
+}
+
+html body nav.navbar .navbar-inner {
+  height: 64px !important;
+  border: none !important;
+}
+
+@media (max-width: 767px) {
+  html body header.main-header #DesktopNavbarMenuSerachCol {
+    display: none !important;
+  }
+  html body header.main-header #MobileNavbarMenuSearchCol {
+    display: flex !important;
+    margin-left: auto !important;
+  }
+}
+
+@media (min-width: 768px) {
+  html body header.main-header #MobileNavbarMenuSearchCol {
+    display: none !important;
+  }
 }
 
 /* Logo removal: no logo per explicit design direction */
@@ -385,26 +473,43 @@ html body header.main-header #desktopNavMenu ul {
 }
 
 html body header.main-header .navbarMenuItem,
-html body header.main-header .navbarMenuItemUser {
+html body header.main-header .navbarMenuItemUser,
+html body header.main-header #UserdropdownMenuButton,
+html body header.main-header #UserdropdownMenuButtonMobile {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   min-width: 40px !important;
   min-height: 40px !important;
   margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
   cursor: pointer !important;
 }
 
 html body header.main-header .navbarMenuItemIcon {
   font-size: 18px !important;
-  color: #FFFFFF !important;
-  opacity: 0.9 !important;
+  color: var(--ui-surface) !important;
+  opacity: 0.92 !important;
 }
 
 html body header.main-header .navbarUserImage {
-  width: 36px !important;
-  height: 36px !important;
-  border: 2px solid rgba(255, 255, 255, 0.4) !important;
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  background-color: var(--ui-teal-dark) !important;
+}
+
+html body #dekstopMenuIcon {
+  background-color: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+}
+
+html body #dekstopMenuIcon .fa-navicon,
+html body #dekstopMenuIcon i {
+  color: var(--ui-ink) !important;
 }
 
 html body aside#dekstopmenu,
@@ -517,41 +622,47 @@ html body .ui-chip {
   box-shadow: none !important;
 }
 
-/* Header count badges (quiet mint instead of alarming red) */
+/* Header count badges (quiet neutral surface instead of mint or alarming red) */
 html body span.badge,
 html body .card-header .badge,
 html body .card-title .badge,
-html body .badge-danger,
-html body .badge-pill {
-  background-color: var(--ui-mint) !important;
-  color: var(--ui-teal-dark) !important;
-  border: 1px solid rgba(11, 100, 102, 0.2) !important;
+html body .badge-pill,
+html body .badge-secondary,
+html body .BaToday,
+html body .todaysSchedule,
+html body .todayCheckInCount {
+  background-color: var(--ui-surface-subtle) !important;
+  color: var(--ui-ink-secondary) !important;
+  border: 1px solid var(--ui-line) !important;
 }
 
 /* Success / Completed chips */
 html body .label-success,
 html body .badge-success,
-html body .ui-chip-ok {
+html body .ui-chip-ok,
+html body .badge[style*="16a34a"] {
   background-color: var(--ui-ok-soft) !important;
   color: var(--ui-ok) !important;
-  border: 1px solid rgba(11, 122, 67, 0.2) !important;
+  border: 1px solid rgba(11, 122, 67, 0.22) !important;
 }
 
 /* Warning / Pending / Attention chips (Saffron) */
 html body .label-warning,
 html body .badge-warning,
-html body .ui-chip-saffron {
+html body .ui-chip-saffron,
+html body .badge[style*="d97706"] {
   background-color: var(--ui-saffron-soft) !important;
   color: var(--ui-saffron-ink) !important;
-  border: 1px solid rgba(242, 177, 52, 0.35) !important;
+  border: 1px solid rgba(217, 138, 26, 0.32) !important;
 }
 
-/* Danger chips (actual destructive errors only) */
+/* Danger chips (actual destructive/critical alerts only) */
 html body .label-danger,
+html body .badge-danger:not(.BaToday):not(.todaysSchedule):not(.todayCheckInCount),
 html body .ui-chip-danger {
   background-color: var(--ui-danger-soft) !important;
   color: var(--ui-danger) !important;
-  border: 1px solid rgba(180, 35, 24, 0.25) !important;
+  border: 1px solid rgba(180, 35, 24, 0.24) !important;
 }
 
 /* Info / Neutral / Active chips */
@@ -559,7 +670,8 @@ html body .label-info,
 html body .label-primary,
 html body .badge-info,
 html body .badge-primary,
-html body .ui-chip-info {
+html body .ui-chip-info,
+html body .ui-chip-mint {
   background-color: var(--ui-mint-soft) !important;
   color: var(--ui-teal) !important;
   border: 1px solid rgba(11, 100, 102, 0.2) !important;
@@ -862,12 +974,27 @@ html body #appointmentDayScroll > div.d-flex {
   min-height: 64px !important;
   padding: var(--ui-s2) var(--ui-s3) !important;
   align-items: center !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  box-shadow: none !important;
+  background-color: var(--ui-surface) !important;
 }
 
 html body #appointmentDayScroll .DayScrollItem {
   padding: var(--ui-s2) var(--ui-s2) !important;
   min-height: 56px !important;
   gap: var(--ui-s1) !important;
+  color: var(--ui-ink-secondary) !important;
+}
+
+html body #appointmentDayScroll .DayScrollItem[style*="border-bottom"],
+html body #appointmentDayScroll .DayScrollItem.selectedDayScrollItem {
+  border-bottom: 2px solid var(--ui-teal) !important;
+  color: var(--ui-teal) !important;
+}
+
+html body #appointmentDayScroll .DayScrollItem .daySpan,
+html body #appointmentDayScroll .DayScrollItem .dateSpan {
+  color: inherit !important;
 }
 
 html body #AppointmentTimingsdiv .AppointmentTimeContainer {
@@ -939,7 +1066,7 @@ html body #dailyCount #chartDiv3 {
   padding: var(--ui-s2) !important;
 }
 
-/* 15-day chart palette: Teal, Saffron, Pine/Mint */
+/* 15-day chart palette: single teal accent + quiet neutral ramp */
 html body #chartDiv3 [id*="plot-0-node"] path,
 html body #chartDiv3 [id*="plot-0-bl"] path,
 html body #chartDiv3 [id*="plotset-plot-0"] path {
@@ -949,19 +1076,19 @@ html body #chartDiv3 [id*="plotset-plot-0"] path {
 html body #chartDiv3 [id*="plot-1-node"] path,
 html body #chartDiv3 [id*="plot-1-bl"] path,
 html body #chartDiv3 [id*="plotset-plot-1"] path {
-  fill: var(--ui-saffron) !important;
+  fill: var(--ui-ink-secondary) !important;
 }
 
 html body #chartDiv3 [id*="plot-2-node"] path,
 html body #chartDiv3 [id*="plot-2-bl"] path,
 html body #chartDiv3 [id*="plotset-plot-2"] path {
-  fill: #2E7D6B !important;
+  fill: var(--ui-line-strong) !important;
 }
 
 /* Legend markers */
 html body #chartDiv3 [id*="plot-0-fl"] path { fill: var(--ui-teal) !important; }
-html body #chartDiv3 [id*="plot-1-fl"] path { fill: var(--ui-saffron) !important; }
-html body #chartDiv3 [id*="plot-2-fl"] path { fill: #2E7D6B !important; }
+html body #chartDiv3 [id*="plot-1-fl"] path { fill: var(--ui-ink-secondary) !important; }
+html body #chartDiv3 [id*="plot-2-fl"] path { fill: var(--ui-line-strong) !important; }
 
 /* Chart typography & axes */
 html body #chartDiv3 text {
@@ -1033,7 +1160,7 @@ html body #BtnBoardView.active,
 html body #BtnTableView.active {
   background-color: var(--ui-teal) !important;
   border-color: var(--ui-teal) !important;
-  color: #ffffff !important;
+  color: var(--ui-surface) !important;
 }
 
 html body #BtnBoardView {
@@ -1235,7 +1362,7 @@ html body .TabStyleButton.active,
 html body .TabStyleButtonSplit.active {
   background-color: var(--ui-teal) !important;
   border-color: var(--ui-teal) !important;
-  color: #ffffff !important;
+  color: var(--ui-surface) !important;
 }
 
 html body .TabStyleButton:hover,
@@ -1542,8 +1669,10 @@ html body #AppointmentListTable .define-Appointment-circle {
 }
 
 html body #AppointmentListTable .color1 { background-color: var(--ui-teal) !important; }
-html body #AppointmentListTable .color2 { background-color: var(--ui-mint-dark, #0B6466) !important; }
-html body #AppointmentListTable .color3 { background-color: var(--ui-saffron-dark, #d97706) !important; }
+html body #AppointmentListTable .color2 { background-color: var(--ui-ink-secondary) !important; }
+html body #AppointmentListTable .color3 { background-color: var(--ui-saffron) !important; }
+html body #AppointmentListTable .color4 { background-color: var(--ui-teal) !important; }
+html body #AppointmentListTable .color5 { background-color: var(--ui-ink-secondary) !important; }
 
 /* Patient Name & Time */
 html body .AlPatientName {
@@ -1744,7 +1873,24 @@ html body .fc-button:hover {
 html body .fc-button.fc-state-active {
   background-color: var(--ui-teal) !important;
   border-color: var(--ui-teal) !important;
-  color: #ffffff !important;
+  color: var(--ui-surface) !important;
+}
+
+html body .fc-event,
+html body .fc-event[class*="color"] {
+  background-color: var(--ui-mint-soft) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-left: 2px solid var(--ui-teal) !important;
+  color: var(--ui-ink) !important;
+}
+
+/* Dental tooth chart: replace neon glow with clean clinical finding ring */
+html body #desktopDentalChart img[style*="sepia"],
+html body .tooth img[style*="sepia"] {
+  filter: sepia(0.65) hue-rotate(-40deg) saturate(1.6) !important;
+  outline: 1px solid var(--ui-danger) !important;
+  background-color: var(--ui-danger-soft) !important;
+  border-radius: var(--ui-r-inner) !important;
 }
 
 html body .fc-widget-header {
@@ -1811,8 +1957,8 @@ html body .login-box {
 }
 
 html body .login-left {
-  background: linear-gradient(145deg, #0e3b38 0%, #155e5b 100%) !important;
-  color: #ffffff !important;
+  background: var(--ui-teal) !important;
+  color: var(--ui-surface) !important;
   font-family: var(--ui-font) !important;
 }
 
@@ -1821,13 +1967,13 @@ html body .login-left h2 {
   font-weight: 600 !important;
   font-size: var(--ui-text-xl) !important;
   letter-spacing: -0.01em !important;
-  color: #ffffff !important;
+  color: var(--ui-surface) !important;
 }
 
 html body .login-left p {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  color: #e0f2f1 !important;
+  color: var(--ui-on-accent-muted) !important;
 }
 
 html body .login-right {
@@ -2316,5 +2462,5 @@ html body .login-left p::after {
   font-size: var(--ui-text-sm) !important;
   line-height: var(--ui-leading) !important;
   display: block !important;
-  color: #e0f2f1 !important;
+  color: var(--ui-on-accent-muted) !important;
 }
