@@ -223,11 +223,11 @@ h1.pagetitle,
 .fc-day-header {
   background-color: var(--ui-color-neutral-100, #F1F5F9) !important;
   color: var(--ui-color-neutral-700, #334155) !important;
-  font-family: var(--ui-font-sans, sans-serif) !important;
-  font-weight: var(--ui-font-weight-semibold, 600) !important;
-  font-size: var(--ui-font-size-xs, 0.75rem) !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.03em !important;
+  font-family: var(--ui-font, "Atkinson Hyperlegible Next", sans-serif) !important;
+  font-weight: 500 !important;
+  font-size: 12px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
   padding: var(--ui-space-2, 0.5rem) 0 !important;
   border-color: var(--ui-color-border-subtle, #E2E8F0) !important;
 }

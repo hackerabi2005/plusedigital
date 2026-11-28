@@ -183,7 +183,7 @@
     }
 
     body {
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--ui-font, "Atkinson Hyperlegible Next", sans-serif);
         display: flex;
         flex-direction: column;
         min-height: 100vh !important;
@@ -358,7 +358,7 @@
         font-size: 14px;
         outline: none;
         color: #333;
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--ui-font, "Atkinson Hyperlegible Next", sans-serif);
         transition: background .2s;
     }
 
@@ -392,10 +392,10 @@
         border: none;
         border-radius: 8px;
         color: #fff;
-        font-weight: 600;
+        font-weight: 500;
         font-size: 14px;
         cursor: pointer;
-        font-family: 'Montserrat', sans-serif;
+        font-family: var(--ui-font, "Atkinson Hyperlegible Next", sans-serif);
         transition: background .25s;
     }
 
@@ -411,7 +411,7 @@
     /* Validation */
     .text-danger {
         color: #c0392b;
-        font-size: 11px;
+        font-size: 12px;
         margin-top: 4px;
         display: block;
     }
@@ -443,19 +443,19 @@
     }
 
     .footer-col h5 {
-        font-size: 10px;
-        font-weight: 600;
-        color: #333;
-        text-transform: uppercase;
-        letter-spacing: .6px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ui-ink, #12211F);
+        text-transform: none;
+        letter-spacing: 0;
         margin-bottom: 8px;
     }
 
     .footer-col p,
     .footer-col a {
-        font-size: 11px;
-        color: #666;
-        line-height: 1.7;
+        font-size: 13px;
+        color: var(--ui-muted, #556663);
+        line-height: 1.6;
         text-decoration: none;
         display: block;
     }
@@ -474,8 +474,8 @@
     }
 
     .footer-bottom {
-        font-size: 11px;
-        color: #999;
+        font-size: 12px;
+        color: var(--ui-muted, #556663);
         text-align: center;
         border-top: 1px solid #eee;
         margin-top: 12px;
@@ -819,7 +819,7 @@
             var info = ["PERSONAL DETAILS", "ACCOUNT DETAILS", "ORGANIZATION DETAILS"];
             var images = ["../../Content/Images/personal-details-icon.png", "../../Content/Images/account-details.png", "../../Content/Images/contact-details.png"];
             $('.rhino-bullet').each(function (index) {
-                $(this).html('<p style="margin: 0pt; font-size: 13px; font-weight: bold;"><img src="./img/' +
+                $(this).html('<p style="margin: 0pt; font-size: 13px; font-weight: 500;"><img src="./img/' +
                     images[index] + '"></p><p class="bullet-desc">' + info[index] + '</p></a>');
             });
 

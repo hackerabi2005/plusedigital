@@ -801,7 +801,7 @@ function buildPreviewAndPrintHtml() {
   return `<div class="card p-4" id="printableCaseSummary">
     <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
       <div>
-        <h3 class="m-0" style="color:var(--ui-teal);font-weight:600;">Pulse Digital Dental Clinic</h3>
+        <h3 class="m-0" style="color:var(--ui-teal);font-weight:500;">Pulse Digital Dental Clinic</h3>
         <p class="mb-0 text-muted"><strong>Dr. Naveena Ramnath</strong>, B.D.S • Dental Surgeon<br>Vaiyapuri Nagar, Kurumbpalayam • Ph: 9842210451</p>
       </div>
       <button class="btn btn-primary CustomButton no-print" onclick="window.print()"><i class="fas fa-print mr-1"></i> Print Case Sheet</button>

@@ -5,10 +5,10 @@
 
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-style: normal; font-display: swap;
   src: url("/ui/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 500; font-style: normal; font-display: swap;
+  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-style: normal; font-display: swap;
   src: url("/ui/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-style: normal; font-display: swap;
-  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2"); }
 
 .ui-icon { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.2em; }
 
@@ -163,7 +163,7 @@ html body input[type="button"].btn,
 html body input[type="submit"].btn {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   line-height: var(--ui-leading-tight) !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s2) var(--ui-s4) !important;
@@ -287,7 +287,7 @@ html body label,
 html body .control-label {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   margin-bottom: var(--ui-s1) !important;
   display: inline-block !important;
@@ -637,7 +637,7 @@ html body aside#dekstopmenu .sidebar-menu > li.active > a {
   background-color: var(--ui-mint) !important;
   color: var(--ui-teal-dark) !important;
   border-left-color: var(--ui-teal) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 html body aside#dekstopmenu .sidebar-menu > li.active > a .sidebarIcons,
@@ -792,7 +792,7 @@ html body table.gridtable th {
   background-color: var(--ui-enamel) !important;
   color: var(--ui-ink) !important;
   font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   text-transform: none !important;
   letter-spacing: normal !important;
   padding: var(--ui-s3) var(--ui-s4) !important;
@@ -871,7 +871,7 @@ html body #todayPatients .card-header {
 html body #todayPatients .cardHeadingText {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-md) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   display: flex !important;
   align-items: center !important;
@@ -966,7 +966,7 @@ html body #quickAdd .cardHeadingText,
 html body #recentActivityPanel .cardHeadingText {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-md) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   margin: 0 !important;
   display: flex !important;
@@ -1115,7 +1115,7 @@ html body #dailyCount .card-header {
 html body #dailyCount .cardHeadingText {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-md) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
 }
 
@@ -1134,7 +1134,7 @@ html body #chartDiv3 text {
 
 html body #chartDiv3 [id*="title"] text {
   fill: var(--ui-ink) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   font-size: 16px !important;
 }
 
@@ -1165,7 +1165,7 @@ html body #PatientCasePaper {
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   padding: var(--ui-s2) var(--ui-s3) !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -1188,7 +1188,7 @@ html body #BtnTableView {
   color: var(--ui-ink-muted) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   padding: var(--ui-s1) var(--ui-s4) !important;
   cursor: pointer !important;
 }
@@ -1255,7 +1255,7 @@ html body ul.timeline > li.PDCard {
 html body .timeline-date {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink-muted) !important;
   font-variant-numeric: tabular-nums !important;
   margin-bottom: var(--ui-s2) !important;
@@ -1300,7 +1300,7 @@ html body .timeline-panel.card .card-header {
 html body .timeline-panel.card .card-header .timeline-title {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
 }
 
@@ -1389,7 +1389,7 @@ html body .TabStyleButtonSplit {
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   padding: var(--ui-s1) var(--ui-s3) !important;
   box-shadow: none !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
@@ -1452,7 +1452,7 @@ html body #AccordianContainer .card-header:hover {
 html body #AccordianContainer .cardHeadingText {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   margin: 0 !important;
 }
@@ -1496,7 +1496,7 @@ html body #AccordianContainer .edit-btn:hover {
 html body .desktopipadconsultation .page-title.recentPatientHeading a {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-lg) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-teal) !important;
 }
 
@@ -1520,7 +1520,7 @@ html body #topbuttonGroup .btn {
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   margin-right: var(--ui-s2) !important;
   box-shadow: var(--ui-shadow-1) !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
@@ -1552,7 +1552,7 @@ html body #tabs1.nav-tabs {
 html body #tabs1.nav-tabs .tsTabs {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink-muted) !important;
   border-radius: var(--ui-r-control) !important;
   border: none !important;
@@ -1570,7 +1570,7 @@ html body #tabs1.nav-tabs .tsTabs.active {
   background-color: var(--ui-surface) !important;
   color: var(--ui-teal) !important;
   box-shadow: var(--ui-shadow-1) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 /* Tooth Chart Controls & Toolbar */
@@ -1604,7 +1604,7 @@ html body .conditionMenuButton.btn {
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   padding: var(--ui-s1) var(--ui-s3) !important;
   box-shadow: var(--ui-shadow-1) !important;
   margin: 0 !important;
@@ -1654,7 +1654,7 @@ html body .ConditionList .list-group-item .title,
 html body .ConditionList .list-group-item-action .title {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   padding: 0 !important;
   text-align: left !important;
@@ -1733,7 +1733,7 @@ html body #AppointmentListTable .color5 { background-color: var(--ui-ink-seconda
 html body .AlPatientName {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-md) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-teal) !important;
   text-decoration: none !important;
 }
@@ -1835,7 +1835,7 @@ html body #btnBlockApp {
   color: #ffffff !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s2) var(--ui-s3) !important;
   box-shadow: var(--ui-shadow-1) !important;
@@ -1851,7 +1851,7 @@ html body #btnGotoDate {
   color: var(--ui-ink) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s2) var(--ui-s3) !important;
   box-shadow: var(--ui-shadow-1) !important;
@@ -1875,7 +1875,7 @@ html body #doctorLi.doctorlist {
 html body #doctorLi h4 {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   margin: 0 !important;
   text-align: left !important;
@@ -1902,7 +1902,7 @@ html body #calendarPanel.card {
 html body .fc-toolbar h2 {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-lg) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
 }
 
@@ -1912,7 +1912,7 @@ html body .fc-button {
   color: var(--ui-ink) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s1) var(--ui-s3) !important;
   box-shadow: none !important;
@@ -1953,7 +1953,7 @@ html body .fc-widget-header {
   border-color: var(--ui-line) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink-muted) !important;
   padding: var(--ui-s2) 0 !important;
 }
@@ -1990,7 +1990,7 @@ html body .top-nav .brand {
 html body .top-nav .nav-links a {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink-quiet) !important;
   min-height: 36px !important;
   display: inline-flex !important;
@@ -2019,9 +2019,8 @@ html body .login-left {
 
 html body .login-left h2 {
   font-family: var(--ui-font) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   font-size: var(--ui-text-xl) !important;
-  letter-spacing: -0.01em !important;
   color: var(--ui-surface) !important;
 }
 
@@ -2039,7 +2038,7 @@ html body .login-right {
 html body .login-right h1 {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xl) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   margin-bottom: var(--ui-s4) !important;
 }
@@ -2090,7 +2089,7 @@ html body .login-right .forgot-link a {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
   color: var(--ui-teal) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 html body .site-footer {
@@ -2103,7 +2102,7 @@ html body .site-footer {
 html body .footer-col h5 {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   text-transform: none !important;
   letter-spacing: normal !important;
@@ -2158,7 +2157,7 @@ html body .desktoplaboratory .cardHeadingText,
 html body .desktopviewgetlab .cardHeadingText {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-md) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   margin: 0 !important;
 }
@@ -2180,7 +2179,7 @@ html body table#example th,
 html body table#ordertable th {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink-muted) !important;
   text-transform: none !important;
   letter-spacing: normal !important;
@@ -2230,7 +2229,7 @@ html body .desktopviewgetlab .CustomButton {
   border: 1px solid var(--ui-teal-dark) !important;
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   font-size: var(--ui-text-xs) !important;
   min-height: 32px !important;
   padding: 4px 12px !important;
@@ -2300,7 +2299,7 @@ html body #connectWrapper .cardHeadingText,
 html body .desktopViewPatientConnect .cardHeadingText {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-md) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   margin: 0 !important;
 }
@@ -2373,7 +2372,7 @@ html body #PatientReport .card-header {
 html body #PatientReport .cardHeadingText {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-md) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink) !important;
   margin: 0 !important;
 }
@@ -2408,7 +2407,7 @@ html body #PatientReport table#example thead tr {
 html body #PatientReport table#example th {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: var(--ui-ink-muted) !important;
   text-transform: none !important;
   letter-spacing: normal !important;
@@ -2539,4 +2538,40 @@ html body nav.navbar .fa-navicon {
 html body #labmenuitems,
 html body #menulab > a[href="/lab/laboratory"] {
   display: none !important;
+}
+
+/* Global typography hierarchy, tabular figures, and casing normalization */
+html body b,
+html body strong {
+  font-weight: 500 !important;
+}
+
+html body th,
+html body .btn,
+html body .badge,
+html body .fc-day-header,
+html body .fc-col-header-cell-cushion,
+html body .footer-col h5 {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+
+html body .AlTime,
+html body .DayScrollItem,
+html body .AppointmentTime,
+html body .timeline-date,
+html body .PDpatientName,
+html body #PatientFileNumber,
+html body table td,
+html body table th,
+html body #patientCount,
+html body #finalcredits,
+html body #finalCost,
+html body .odontogram,
+html body #totalFee,
+html body .timeago,
+html body .fc-time,
+html body .fc-axis,
+html body .badge {
+  font-variant-numeric: tabular-nums !important;
 }
