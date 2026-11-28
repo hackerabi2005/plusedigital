@@ -275,7 +275,7 @@ html body .ui-btn-warning {
   background-color: var(--ui-saffron) !important;
   background-image: none !important;
   border-color: var(--ui-saffron) !important;
-  color: var(--ui-saffron-ink) !important;
+  color: var(--ui-ink) !important;
 }
 
 /* Info buttons */
@@ -337,7 +337,7 @@ html body textarea:focus {
 html body input::placeholder,
 html body textarea::placeholder {
   color: var(--ui-muted) !important;
-  opacity: 0.8 !important;
+  opacity: 1 !important;
 }
 
 
@@ -539,8 +539,6 @@ html body header.main-header #desktopSearch .btnAdvace-searchLinkText {
   font-weight: 500 !important;
   white-space: nowrap !important;
 }
-  float: none !important;
-}
 
 html body header.main-header #desktopNavMenu {
   margin: 0 !important;
@@ -731,12 +729,11 @@ html body .ui-chip-mint::before {
   flex: none !important;
 }
 
-/* Header count badges (quiet neutral surface instead of mint or alarming red) */
-html body span.badge,
-html body .card-header .badge,
-html body .card-title .badge,
-html body #recentActivityPanel .badge,
-html body .badge-pill,
+/* Header count badges (quiet neutral surface instead of masking semantic status chips) */
+html body span.badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary),
+html body .card-header .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary),
+html body .card-title .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary),
+html body #recentActivityPanel .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary),
 html body .badge-secondary,
 html body .BaToday,
 html body .todaysSchedule,
@@ -745,6 +742,7 @@ html body .todayCheckInCount {
   color: var(--ui-ink-secondary) !important;
   border: 1px solid var(--ui-line) !important;
   border-radius: var(--ui-r-inner) !important;
+  font-size: var(--ui-text-xs) !important;
 }
 
 html body .card-header .badge::before,
@@ -2430,7 +2428,7 @@ html body #UnicodeMessage {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
   color: var(--ui-ink) !important;
-  border: 1px solid var(--ui-line) !important;
+  border: 1px solid var(--ui-line-strong) !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s3) !important;
   background-color: var(--ui-surface) !important;
@@ -2880,12 +2878,248 @@ html body #btnGotoDate:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html body *,
+  html body *::before,
+  html body *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Sticky header scroll offset & ID-level contrast/target hardening */
+html {
+  scroll-padding-top: 84px;
+}
+
+html body [id],
+html body a,
+html body button,
+html body input,
+html body select,
+html body textarea {
+  scroll-margin-top: 84px;
+}
+
+html body #quickAdd .form-control,
+html body #LnameC,
+html body .modal-body .form-control,
+html body select.SelectPatientType,
+html body .form-control-sm,
+html body #Labs {
+  border-color: var(--ui-line-strong) !important;
+}
+
+html body #AccordianContainer .ermsg,
+html body .ermsg,
+html body .cardHeadingText > span,
+html body .yourMoneyText {
+  color: var(--ui-ink-secondary) !important;
+}
+
+/* Mobile & chairside tablet touch targets >= 44px */
+@media (max-width: 1024px) {
+  html body .btn:not(.d-none),
+  html body button.btn:not(.d-none),
+  html body a.btn:not(.d-none),
+  html body input.form-control:not(.d-none),
+  html body select.form-control:not(.d-none),
+  html body textarea.form-control:not(.d-none),
+  html body input[type="text"]:not(.d-none),
+  html body input[type="search"]:not(.d-none),
+  html body input[type="password"]:not(.d-none),
+  html body input[type="email"]:not(.d-none),
+  html body input[type="number"]:not(.d-none),
+  html body input[type="tel"]:not(.d-none),
+  html body select:not(.d-none),
+  html body #btnSave,
+  html body #addlab,
+  html body #addlabOrder,
+  html body .desktopviewgetlab .CustomButton,
+  html body #addCredit,
+  html body #sendMessage,
+  html body #GenerateReport,
+  html body #tabs1.nav-tabs .tsTabs,
+  html body #PatientCasePaper,
+  html body .TabStyleButton,
+  html body .TabStyleButtonSplit,
+  html body .ConditionList .list-group-item,
+  html body .innerListviewLinkGroup .sidebar-list-item,
+  html body .nav-pills a {
+    min-height: var(--ui-tap) !important;
+  }
+
+  html body a.btn:not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+  html body #tabs1.nav-tabs .tsTabs,
+  html body #PatientCasePaper:not([style*="display: none"]):not([style*="display:none"]),
+  html body .TabStyleButton,
+  html body .TabStyleButtonSplit,
+  html body .innerListviewLinkGroup .sidebar-list-item,
+  html body .nav-pills a,
+  html body .login-right .forgot-link a,
+  html body .supportText a,
+  html body a.recentPatientName,
+  html body a.AlPatientName {
+    min-height: var(--ui-tap) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  html body .footer-col a {
+    min-height: var(--ui-tap) !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  html body .innerListviewLinkGroup .sidebar-list-item {
+    min-width: var(--ui-tap) !important;
+  }
+
+  html body #dekstopappointmentimg,
+  html body #AppointmentListTable .btn-group a,
+  html body #recentActivityPanel .btn,
+  html body #recentActivityPanel .btn-group a,
+  html body #recentActivityPanel .btn-group button,
+  html body #todayPatients .AppointmentListTable a,
+  html body .desktopviewgetlab a[data-target="#popupedit"],
+  html body table#ordertable a[data-target="#popuporderedit"],
+  html body #AccordianContainer .edit-btn,
+  html body .dataTables_paginate .page-link,
+  html body .dataTables_paginate .paginate_button {
+    min-width: var(--ui-tap) !important;
+    min-height: var(--ui-tap) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  html body #todayPatients button.define-Appointment-circle,
+  html body #todayPatients button.define_btn,
+  html body #AppointmentListTable .define-Appointment-circle,
+  html body .doctorlist button.define_btn {
+    width: var(--ui-tap) !important;
+    height: var(--ui-tap) !important;
+    min-width: var(--ui-tap) !important;
+    min-height: var(--ui-tap) !important;
+    max-width: none !important;
+    max-height: none !important;
+    padding: 16px !important;
+    background-clip: content-box !important;
+    box-sizing: border-box !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #slider-3 .ui-slider-handle {
+    width: var(--ui-tap) !important;
+    height: var(--ui-tap) !important;
+    margin-left: -22px !important;
+    top: -14px !important;
+    padding: 13px !important;
+    background-clip: content-box !important;
+    background-color: var(--ui-teal) !important;
+    border: none !important;
+    border-radius: 50% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* Forced colors (Windows High Contrast Mode) */
+@media (forced-colors: active) {
+  html body :focus-visible,
+  html body .btn:focus-visible,
+  html body button:focus-visible,
+  html body a:focus-visible,
+  html body input:focus-visible,
+  html body select:focus-visible,
+  html body textarea:focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  html body .card,
+  html body .modal-content,
+  html body table.table,
+  html body table.dataTable,
+  html body table.gridtable,
+  html body input.form-control,
+  html body select.form-control,
+  html body textarea.form-control,
+  html body input,
+  html body select,
+  html body textarea,
+  html body .badge,
+  html body .label,
+  html body .btn,
+  html body .borderCard {
+    border: 1px solid ButtonText !important;
+  }
+
+  html body .tsTabs.active,
+  html body .nav-link.active,
+  html body .tooth.selected {
+    outline: 2px solid Highlight !important;
+  }
+}
+
+/* Print stylesheet overrides: hide app chrome and ensure readable B&W output */
+@media print {
+  html,
+  html body,
+  html body.skin-black,
+  html body .content-wrapper,
+  html body .wrapper,
+  html body .content {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+  }
+
+  html body main.content-wrapper,
+  html body #contentPadding {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  html body header.main-header,
+  html body aside#dekstopmenu,
+  html body #mobilemenu,
+  html body #DesktopCompleteConsultationDiv,
+  html body #topbuttonGroup,
+  html body .ConditionListContainer,
+  html body #tabs1,
+  html body .btn,
+  html body .no-print,
+  html body .ui-skip-link {
+    display: none !important;
+  }
+
+  html body .card,
+  html body .borderCard,
+  html body table,
+  html body th,
+  html body td {
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #333333 !important;
+  }
+
+  html body table {
+    width: 100% !important;
+    table-layout: auto !important;
+  }
+}
+
+html body [style*="display:none"].btn,
+html body [style*="display: none"].btn,
+html body .btn.d-none {
+  display: none !important;
 }

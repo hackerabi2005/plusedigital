@@ -8,7 +8,7 @@
   --ui-ink-secondary: #3E504D;
   --ui-muted: #556663;
   --ui-line: rgba(18, 33, 31, 0.09);
-  --ui-line-strong: #879694;
+  --ui-line-strong: #738481;
 
   /* single brand accent */
   --ui-teal: #0B6466;
@@ -16,6 +16,7 @@
   --ui-teal-deep: #094E50;
   --ui-mint: #E0F0EE;
   --ui-mint-soft: #F0F7F6;
+  --ui-on-accent: #FFFFFF;
   --ui-on-accent-muted: #E6F4F3;
 
   /* semantic feedback (toned down, >= 4.5:1 text contrast) */
