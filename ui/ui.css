@@ -139,6 +139,19 @@ html body .custom-icon {
   color: var(--ui-teal) !important;
   border: 1px solid var(--ui-line) !important;
   box-shadow: none !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  font-size: var(--ui-s4) !important;
+  line-height: 1 !important;
+  border-radius: var(--ui-r-control) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html body .custom-icon .fix-editor {
+  display: none !important;
 }
 
 
@@ -163,6 +176,13 @@ html body input[type="submit"].btn {
   cursor: pointer !important;
   text-decoration: none !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease) !important;
+}
+
+html body .btn[style*="display:none"],
+html body .btn[style*="display: none"],
+html body a.btn[style*="display:none"],
+html body a.btn[style*="display: none"] {
+  display: none !important;
 }
 
 html body .btn:focus-visible,
@@ -335,22 +355,6 @@ html body nav.navbar .navbar-inner {
   border: none !important;
 }
 
-@media (max-width: 767px) {
-  html body header.main-header #DesktopNavbarMenuSerachCol {
-    display: none !important;
-  }
-  html body header.main-header #MobileNavbarMenuSearchCol {
-    display: flex !important;
-    margin-left: auto !important;
-  }
-}
-
-@media (min-width: 768px) {
-  html body header.main-header #MobileNavbarMenuSearchCol {
-    display: none !important;
-  }
-}
-
 /* Logo removal: no logo per explicit design direction */
 html body #desktopLogo,
 html body #mobileLogo,
@@ -398,6 +402,61 @@ html body header.main-header #DesktopNavbarMenuSerachCol .pull-right.d-flex {
   justify-content: flex-end !important;
   gap: var(--ui-s4) !important;
   float: none !important;
+}
+
+@media (max-width: 767px) {
+  html body header.main-header {
+    padding: 0 var(--ui-s4) !important;
+  }
+  html body header.main-header #DesktopNavbarMenuSerachCol {
+    display: none !important;
+  }
+  html body header.main-header #MobileNavbarMenuSearchCol {
+    display: flex !important;
+    margin-left: auto !important;
+    width: auto !important;
+  }
+}
+
+@media (min-width: 768px) {
+  html body header.main-header #MobileNavbarMenuSearchCol {
+    display: none !important;
+  }
+}
+
+/* Replace missing Material Icons ligature in dropdownjs selects with crisp SVG chevron */
+html body .dropdownjs,
+html body .dropdownjsInline {
+  position: relative !important;
+}
+
+html body .dropdownjs select,
+html body .dropdownjsInline select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  padding-right: 36px !important;
+  background-image: none !important;
+}
+
+html body .dropdownjs::after,
+html body .dropdownjs:after,
+html body .dropdownjsInline::after,
+html body .dropdownjsInline:after {
+  content: "" !important;
+  font-family: inherit !important;
+  position: absolute !important;
+  right: 12px !important;
+  top: 50% !important;
+  width: 16px !important;
+  height: 16px !important;
+  transform: translateY(-50%) !important;
+  pointer-events: none !important;
+  background-color: transparent !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 16px 16px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23556663' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E") !important;
 }
 
 html body header.main-header #desktopSearch {
@@ -1066,29 +1125,7 @@ html body #dailyCount #chartDiv3 {
   padding: var(--ui-s2) !important;
 }
 
-/* 15-day chart palette: single teal accent + quiet neutral ramp */
-html body #chartDiv3 [id*="plot-0-node"] path,
-html body #chartDiv3 [id*="plot-0-bl"] path,
-html body #chartDiv3 [id*="plotset-plot-0"] path {
-  fill: var(--ui-teal) !important;
-}
-
-html body #chartDiv3 [id*="plot-1-node"] path,
-html body #chartDiv3 [id*="plot-1-bl"] path,
-html body #chartDiv3 [id*="plotset-plot-1"] path {
-  fill: var(--ui-ink-secondary) !important;
-}
-
-html body #chartDiv3 [id*="plot-2-node"] path,
-html body #chartDiv3 [id*="plot-2-bl"] path,
-html body #chartDiv3 [id*="plotset-plot-2"] path {
-  fill: var(--ui-line-strong) !important;
-}
-
-/* Legend markers */
-html body #chartDiv3 [id*="plot-0-fl"] path { fill: var(--ui-teal) !important; }
-html body #chartDiv3 [id*="plot-1-fl"] path { fill: var(--ui-ink-secondary) !important; }
-html body #chartDiv3 [id*="plot-2-fl"] path { fill: var(--ui-line-strong) !important; }
+/* 15-day chart styling uses ZingChart JSON series colors directly so bars and legend always match */
 
 /* Chart typography & axes */
 html body #chartDiv3 text {
@@ -1587,8 +1624,11 @@ html body .ConditionList .list-group-item {
   background-color: var(--ui-surface) !important;
   margin-bottom: var(--ui-s2) !important;
   padding: var(--ui-s2) var(--ui-s3) !important;
+  min-height: 40px !important;
   display: flex !important;
   align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
   gap: var(--ui-s2) !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
   box-shadow: var(--ui-shadow-1) !important;
@@ -1600,11 +1640,26 @@ html body .ConditionList .list-group-item.active {
   border-color: var(--ui-teal) !important;
 }
 
-html body .ConditionList .list-group-item .title {
+html body .ConditionList .list-group-item img,
+html body .ConditionList .list-group-item-action img {
+  float: none !important;
+  margin: 0 !important;
+  width: var(--ui-s4) !important;
+  height: var(--ui-s4) !important;
+  flex: 0 0 var(--ui-s4) !important;
+  display: block !important;
+}
+
+html body .ConditionList .list-group-item .title,
+html body .ConditionList .list-group-item-action .title {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
   font-weight: 600 !important;
   color: var(--ui-ink) !important;
+  padding: 0 !important;
+  text-align: left !important;
+  flex: 1 1 auto !important;
+  white-space: nowrap !important;
 }
 
 /* Textareas: Chief Complaints, Advice, On Examination */
@@ -2389,26 +2444,38 @@ html body .SettingActionCards:hover img[src*="Settings-icon"] {
   filter: grayscale(0.3) opacity(0.8) !important;
 }
 
-/* ===== Pass 3: Appointment List — fix invisible action icon buttons ===== */
+/* ===== Appointment List, Check-ins & Dashboard action icons ===== */
 html body #AppointmentListTable .btn-group a,
-html body #AppointmentListTable .btn-group button {
-  font-size: 0 !important;
+html body #AppointmentListTable .btn-group button,
+html body #recentActivityPanel .IconButtons,
+html body #checkinList .IconButtons {
+  line-height: 1 !important;
 }
 
+html body .IconButtons,
 html body #AppointmentListTable .btn-group a .IconButtons,
 html body #AppointmentListTable .btn-group button .IconButtons {
   width: var(--ui-s4) !important;
   height: var(--ui-s4) !important;
   display: inline-block !important;
   visibility: visible !important;
-  opacity: 0.75 !important;
+  opacity: 0.9 !important;
   filter: none !important;
 }
 
+html body .CollapseIcon {
+  width: 14px !important;
+  height: 14px !important;
+  display: inline-block !important;
+  opacity: 0.85 !important;
+}
+
 html body #AppointmentListTable .btn-group a:hover .IconButtons,
-html body #AppointmentListTable .btn-group button:hover .IconButtons {
+html body #AppointmentListTable .btn-group button:hover .IconButtons,
+html body #recentActivityPanel a:hover .IconButtons,
+html body #checkinList a:hover .IconButtons {
   opacity: 1 !important;
-  filter: brightness(0) saturate(100%) invert(31%) sepia(26%) saturate(2421%) hue-rotate(143deg) brightness(94%) contrast(92%) !important;
+  filter: brightness(0) saturate(100%) invert(26%) sepia(60%) saturate(1200%) hue-rotate(150deg) brightness(88%) contrast(95%) !important;
 }
 
 /* ===== Pass 4: Header — fix clipped Advanced Search text ===== */
@@ -2463,4 +2530,38 @@ html body .login-left p::after {
   line-height: var(--ui-leading) !important;
   display: block !important;
   color: var(--ui-on-accent-muted) !important;
+}
+
+/* Shared inline icon box sizing and sidebar SVG normalization */
+html body .AlIcons,
+html body .recentPatientMobileIcon {
+  width: var(--ui-s4) !important;
+  min-width: var(--ui-s4) !important;
+  font-size: 14px !important;
+  text-align: center !important;
+  color: var(--ui-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html body #bulkSMSIcon {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+html body #bulkSMSIcon path {
+  fill: currentColor !important;
+}
+
+html body header.main-header .fa,
+html body header.main-header .fas,
+html body header.main-header .far,
+html body nav.navbar .fa-navicon {
+  color: var(--ui-on-accent) !important;
+}
+
+html body #labmenuitems,
+html body #menulab > a[href="/lab/laboratory"] {
+  display: none !important;
 }

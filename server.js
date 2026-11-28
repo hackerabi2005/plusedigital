@@ -488,9 +488,9 @@ function buildTodayAppointmentsHtml() {
               <div class="AlTime d-flex w-25"><i class="far fa-clock AlIcons"></i> <span class="pl-2">${a.time}</span></div>
             </div>
             <div class="collapse" id="appt_${a.id}" style="padding-top:5px;">
-              <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:5px;"><i class="fas fa-mobile-alt AlIcons" style="padding-left:3px;padding-right:3px;"></i> <span class="pl-2">${a.mobile}</span></div>
+              <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:5px;"><i class="fas fa-mobile-alt AlIcons" style="width:16px;text-align:center;" aria-hidden="true"></i> <span class="pl-2">${a.mobile}</span></div>
               <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:5px;">
-                <img src="/Content/images/svg/doctor.svg" style="width:18px;height:18px;">
+                <img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;" alt="" aria-hidden="true">
                 <span class="pl-2">${a.doctorName}</span>
               </div>
               <div class="pull-left mt-2">
@@ -554,9 +554,9 @@ function renderAppointmentListRows() {
                 <div class="AlTime d-flex w-25"><i class="far fa-clock AlIcons"></i> <span class="pl-2">${evTime}</span></div>
               </div>
               <div class="collapse show" id="appt_${a.id}" style="padding-top:5px;">
-                <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:5px;"><i class="fas fa-mobile-alt AlIcons" style="padding-left:3px;padding-right:3px;"></i> <span class="pl-2">${mobile}</span></div>
+                <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:5px;"><i class="fas fa-mobile-alt AlIcons" style="width:16px;text-align:center;" aria-hidden="true"></i> <span class="pl-2">${mobile}</span></div>
                 <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:5px;">
-                  <img src="/Content/images/svg/doctor.svg" style="width:18px;height:18px;">
+                  <img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;" alt="" aria-hidden="true">
                   <span class="pl-2">${docName}</span>
                 </div>
                 <div class="pull-left mt-2">
@@ -1799,7 +1799,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/getclinicalexamination') {
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-stethoscope mr-2" style="color:var(--ui-teal);"></i>Clinical Examination Record</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);">Clinical Examination Record</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <p class="text-muted">Direct charting findings for patient examination:</p>
@@ -1809,7 +1809,7 @@ const server = http.createServer(async (req, res) => {
         <div class="col-md-4"><label>Clinical Diagnosis</label><input class="form-control" value="Irreversible Pulpitis"></div>
       </div>
       <div class="mt-3">
-        <a href="/dental/consultation?patientid=2223997" class="btn btn-sm btn-primary CustomButton"><i class="fas fa-external-link-alt mr-1"></i> Open Full Odontogram Workspace</a>
+        <a href="/dental/consultation?patientid=2223997" class="btn btn-sm btn-primary CustomButton"><i class="fas fa-external-link-alt mr-1" aria-hidden="true"></i> Open Full Odontogram Workspace</a>
       </div>
     </div>`);
   }
@@ -1817,7 +1817,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/getaddprocedure') {
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-tooth mr-2" style="color:var(--ui-teal);"></i>Record Clinical Procedure</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);">Record Clinical Procedure</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
@@ -1851,7 +1851,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/getaddprescription') {
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-pills mr-2" style="color:var(--ui-teal);"></i>Write Prescription</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);">Write Prescription</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
@@ -1880,7 +1880,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/getaddbill' || pathname === '/patient/getaddindoorbill') {
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-file-invoice-dollar mr-2" style="color:var(--ui-teal);"></i>Generate Patient Invoice</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);">Generate Patient Invoice</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
@@ -1899,7 +1899,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/getpatientnotes') {
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-        <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-sticky-note mr-2" style="color:var(--ui-teal);"></i>Clinical Patient Notes</h5>
+        <h5 class="m-0" style="color:var(--ui-ink);">Clinical Patient Notes</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="form-group">
