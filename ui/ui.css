@@ -730,19 +730,21 @@ html body .ui-chip-mint::before {
 }
 
 /* Header count badges (quiet neutral surface instead of masking semantic status chips) */
-html body span.badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary),
-html body .card-header .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary),
-html body .card-title .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary),
-html body #recentActivityPanel .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary),
+html body span.badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary):not(.ui-chip):not(.ui-chip-ok):not(.ui-chip-mint):not(.ui-chip-warn):not(.ui-chip-danger):not(.ui-chip-info),
+html body .card-header .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary):not(.ui-chip):not(.ui-chip-ok):not(.ui-chip-mint):not(.ui-chip-warn):not(.ui-chip-danger):not(.ui-chip-info),
+html body .card-title .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary):not(.ui-chip):not(.ui-chip-ok):not(.ui-chip-mint):not(.ui-chip-warn):not(.ui-chip-danger):not(.ui-chip-info),
+html body #recentActivityPanel .badge:not(.badge-success):not(.badge-danger):not(.badge-warning):not(.badge-info):not(.badge-primary):not(.ui-chip):not(.ui-chip-ok):not(.ui-chip-mint):not(.ui-chip-warn):not(.ui-chip-danger):not(.ui-chip-info),
 html body .badge-secondary,
 html body .BaToday,
+html body .dateSpan.BaToday,
+html body #appointmentDayScroll .DayScrollItem .dateSpan.BaToday,
 html body .todaysSchedule,
 html body .todayCheckInCount {
   background-color: var(--ui-surface-subtle) !important;
   color: var(--ui-ink-secondary) !important;
   border: 1px solid var(--ui-line) !important;
   border-radius: var(--ui-r-inner) !important;
-  font-size: var(--ui-text-xs) !important;
+  font-size: 12px !important;
 }
 
 html body .card-header .badge::before,
@@ -2880,9 +2882,9 @@ html body #btnGotoDate:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html body *,
-  html body *::before,
-  html body *::after {
+  html body *:not(#_a):not(#_b),
+  html body *:not(#_a):not(#_b)::before,
+  html body *:not(#_a):not(#_b)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -2950,6 +2952,11 @@ html body .yourMoneyText {
   html body .ConditionList .list-group-item,
   html body .innerListviewLinkGroup .sidebar-list-item,
   html body .nav-pills a {
+    min-height: var(--ui-tap) !important;
+  }
+
+  html body #LnameC {
+    height: auto !important;
     min-height: var(--ui-tap) !important;
   }
 
@@ -3073,13 +3080,16 @@ html body .yourMoneyText {
   html body.skin-black,
   html body .content-wrapper,
   html body .wrapper,
-  html body .content {
+  html body .content,
+  html body .container-fluid {
     background: #ffffff !important;
     background-color: #ffffff !important;
     color: #000000 !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
     min-height: 0 !important;
   }
 
@@ -3088,6 +3098,20 @@ html body .yourMoneyText {
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  html body .row {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    max-width: 100% !important;
+  }
+
+  html body svg,
+  html body img {
+    max-width: 100% !important;
+    height: auto !important;
   }
 
   html body header.main-header,

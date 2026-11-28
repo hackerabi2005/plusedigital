@@ -1979,10 +1979,10 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/printpatientcasepaper') {
     const pid = query.patientid || query.patientID || '2223997';
     const patient = state.patients.find(p => p.id === String(pid)) || state.patients[0];
-    const condRows = state.conditions.map(c => `<li>${c.conditionName} — Teeth ${c.teeth} (${c.date})</li>`).join('') || '<li>No medical or dental conditions recorded</li>';
-    const noteRows = state.notes.map(n => `<li><strong>${n.date}:</strong> ${n.note}</li>`).join('') || '<li>No clinical notes recorded</li>';
-    const procRows = state.procedures.map(pr => `<tr><td>${pr.teeth}</td><td>${pr.procedure}</td><td>₹${pr.cost}</td><td>${pr.status}</td></tr>`).join('');
-    const rxRows = state.prescriptions.map(rx => `<tr><td>${rx.medicine}</td><td>${rx.dosage}</td><td>${rx.duration}</td><td>${rx.instructions}</td></tr>`).join('');
+    const condRows = (state.dentalConditions || []).map(c => `<li>${c.conditionName} — Teeth ${c.teeth} (${formatDisplayDate(c.date)})</li>`).join('') || '<li>No medical or dental conditions recorded</li>';
+    const noteRows = (state.notes || []).map(n => `<li><strong>${formatDisplayDate(n.date)}:</strong> ${n.note}</li>`).join('') || '<li>No clinical notes recorded</li>';
+    const procRows = (state.dentalProcedures || []).map(pr => `<tr><td>${pr.teeth}</td><td>${pr.name}</td><td>₹${pr.total}</td><td>${pr.notes || 'Completed'}</td></tr>`).join('');
+    const rxRows = (state.prescriptions || []).map(rx => `<tr><td>${rx.medicine}</td><td>${rx.dosage}</td><td>${rx.duration}</td><td>${rx.instruction}</td></tr>`).join('');
     return sendHtml(res, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Case Paper - ${patient.fullName}</title>
 <style>body{font-family:Arial,sans-serif;color:#000;background:#fff;margin:24px;line-height:1.5;}h1,h2{margin:0 0 8px;color:#000;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px 8px;text-align:left;font-size:13px;}th{background:#f0f0f0;}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0;padding:10px;border:1px solid #333;}@media print{.no-print{display:none!important;}body{margin:0;}}</style>
 </head><body>

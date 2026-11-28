@@ -5,6 +5,14 @@
   var FOCUSABLE = 'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
   var lastModalTrigger = null;
   var lastDrawerTrigger = null;
+  var currentOpenModal = null;
+
+  function focusIntoModal(m) {
+    if (!m || getComputedStyle(m).display === 'none') return;
+    if (m.contains(document.activeElement)) return;
+    var f = visibleFocusables(m);
+    try { (f[0] || m).focus(); } catch (e) {}
+  }
 
   function visibleFocusables(root) {
     return Array.prototype.slice.call(root.querySelectorAll(FOCUSABLE)).filter(function (el) {
@@ -55,6 +63,26 @@
   }
 
   function syncWidgets() {
+    var openM = activeModal();
+    if (openM !== currentOpenModal) {
+      if (openM) {
+        if (!lastModalTrigger || !document.contains(lastModalTrigger)) {
+          var act = document.activeElement;
+          if (act && act !== document.body && !openM.contains(act)) lastModalTrigger = act;
+        }
+        currentOpenModal = openM;
+        setTimeout(function () { focusIntoModal(openM); }, 50);
+        setTimeout(function () { focusIntoModal(openM); }, 200);
+      } else {
+        currentOpenModal = null;
+        if (lastModalTrigger && document.contains(lastModalTrigger) && typeof lastModalTrigger.focus === 'function') {
+          var trig = lastModalTrigger;
+          lastModalTrigger = null;
+          setTimeout(function () { try { trig.focus(); } catch (e) {} }, 30);
+        }
+      }
+    }
+
     document.querySelectorAll('.modal').forEach(function (m) {
       if (!m.hasAttribute('tabindex')) m.setAttribute('tabindex', '-1');
       if (!m.hasAttribute('role')) m.setAttribute('role', 'dialog');
@@ -66,6 +94,10 @@
     });
     document.querySelectorAll('.fc-next-button').forEach(function (b) {
       if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', 'Next period');
+    });
+    document.querySelectorAll('.fc-time-grid-container').forEach(function (g) {
+      if (!g.hasAttribute('tabindex')) g.setAttribute('tabindex', '0');
+      if (!g.getAttribute('aria-label')) g.setAttribute('aria-label', 'Appointment time slots grid');
     });
 
     document.querySelectorAll('button.define_btn, button.define-Appointment-circle').forEach(function (b) {
@@ -107,7 +139,7 @@
   document.addEventListener('click', function (e) {
     var modalBtn = e.target.closest('[data-toggle="modal"]');
     if (modalBtn) lastModalTrigger = modalBtn;
-    var drawerBtn = e.target.closest('#menu, [data-target="#drawershow"], .sidebar-toggle');
+    var drawerBtn = e.target.closest('#menu:not(#menuclose), [data-target="#drawershow"], .sidebar-toggle');
     if (drawerBtn) {
       lastDrawerTrigger = drawerBtn;
       setTimeout(function () {
@@ -158,9 +190,16 @@
     if (!window.jQuery) return;
     window.jQuery(document)
       .on('show.bs.modal', '.modal', function () {
+        var m = this;
         if (!lastModalTrigger || !document.contains(lastModalTrigger)) {
           lastModalTrigger = document.activeElement;
         }
+        setTimeout(function () {
+          if (getComputedStyle(m).display !== 'none' && !m.contains(document.activeElement)) {
+            var f = visibleFocusables(m);
+            try { (f[0] || m).focus(); } catch (e) {}
+          }
+        }, 60);
       })
       .on('shown.bs.modal', '.modal', function () {
         var m = this;
@@ -186,7 +225,7 @@
     syncWidgets();
     bindBootstrapHooks();
     if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(syncWidgets).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(syncWidgets).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
     }
   });
 })();
