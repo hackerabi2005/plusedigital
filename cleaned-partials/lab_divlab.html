@@ -528,19 +528,12 @@
 
     $(document).ready(function () {
 
-        if (screen.availWidth <= 767) {
-            $('.laborderdesktopview').remove();
+        $('.labordermobileview').remove();
+        $('#ordertable').DataTable({
 
-        }
-        else {
-            $('.labordermobileview').remove();
-            $('#ordertable').DataTable({
+            "ordering": false
 
-                "ordering": false
-
-            });
-
-        }
+        });
 
 
 
@@ -798,12 +791,7 @@
 
         var patientid = 0;
         $(document).ready(function () {
-            if (screen.availWidth <= 767) {                
-                $('.desktopviewgetlab').remove();
-            }
-            else {
-                $('.mobileviewgetlab').remove();
-            }
+            $('.mobileviewgetlab').remove();
             if (screen.availWidth > 980) {
                 $("#mobscreen").html("");
 

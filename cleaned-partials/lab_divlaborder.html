@@ -232,19 +232,12 @@
 
     $(document).ready(function () {
 
-        if (screen.availWidth <= 767) {
-            $('.laborderdesktopview').remove();
+        $('.labordermobileview').remove();
+        $('#ordertable').DataTable({
 
-        }
-        else {
-            $('.labordermobileview').remove();
-            $('#ordertable').DataTable({
+            "ordering": false
 
-                "ordering": false
-
-            });
-
-        }
+        });
 
 
 

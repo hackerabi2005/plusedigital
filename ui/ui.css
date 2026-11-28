@@ -179,6 +179,9 @@ html body input[type="submit"].btn {
 }
 
 html body .d-none,
+html body .btn.d-none,
+html body a.btn.d-none,
+html body button.btn.d-none,
 html body [style*="display:none"],
 html body [style*="display: none"],
 html body .btn[style*="display:none"],
@@ -432,6 +435,11 @@ html body .dropdownjs,
 html body .dropdownjsInline,
 html body .moduleInputGroup {
   position: relative !important;
+}
+
+html body #PatientType.pull-left {
+  float: none !important;
+  width: 100% !important;
 }
 
 html body .dropdownjs select,
@@ -2723,9 +2731,10 @@ html body #DoctorsAccordion .card-header {
 }
 
 html body #dailyCount #chartDiv3 {
-  height: 320px !important;
+  height: auto !important;
+  min-height: 400px !important;
   width: 100% !important;
-  overflow: hidden !important;
+  overflow: visible !important;
 }
 
 html body .desktoplaboratory #menulab.col-lg-10 {
@@ -2749,7 +2758,8 @@ html body #topbuttonGroup {
 
 @media (max-width: 767px) {
   html body #dailyCount #chartDiv3 {
-    height: 260px !important;
+    height: auto !important;
+    min-height: 360px !important;
   }
   html body .ConditionList {
     display: grid !important;
@@ -2835,6 +2845,28 @@ html body .btn-social-fb:hover i,
 html body .btn-social-twitter:hover i,
 html body .btn-social-mail:hover i {
   color: var(--ui-teal) !important;
+}
+
+/* Patient Connect inline language select and wallet input spacing */
+html body #langDropdownContainer > span {
+  width: auto !important;
+  min-width: 224px !important;
+}
+
+html body #langDropdownContainer .input-group-text.custom-inline-label {
+  width: auto !important;
+  min-width: 84px !important;
+}
+
+html body #langDropdownContainer #selectLang {
+  flex: 1 1 auto !important;
+  min-width: 112px !important;
+  width: auto !important;
+}
+
+html body .walletFormContainer .input-group #amount {
+  margin: 0 var(--ui-s2) 0 0 !important;
+  min-width: 0 !important;
 }
 
 /* Tactile button press and reduced-motion accessibility support */
