@@ -404,7 +404,7 @@ function buildDayScrollHtml(startOffset = 0) {
     const selectedClass = (i === 0) ? ' selectedDayScrollItem' : '';
     const borderStyle = (i === 0) ? ' style="border-bottom: 2px solid var(--ui-teal);"' : '';
     const badgeClass = isToday ? ' badge badge-pill badge-danger BaToday' : '';
-    itemsHtml += `    <div class="col-2 DayScrollItem${selectedClass}" data-appointmentdate="${dateStr}" onclick="GetAppointmentTimings(('${dateStr}'),this)"${borderStyle}><span class="daySpan">${dayName}</span> <span class="dateSpan${badgeClass}">${dayNum}</span></div>\n`;
+    itemsHtml += `    <div class="col-2 DayScrollItem${selectedClass}" data-appointmentdate="${dateStr}" onclick="GetAppointmentTimings(('${dateStr}'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"${borderStyle}><span class="daySpan">${dayName}</span> <span class="dateSpan${badgeClass}">${dayNum}</span></div>\n`;
   }
   return itemsHtml;
 }
@@ -463,7 +463,7 @@ function buildPopoverHtml(dateStr, timeStr) {
       <span style="font-size:12px;color:var(--ui-muted);"><i class="far fa-clock"></i> ${appt.time}</span>
     </div>
     <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:4px;"><i class="fas fa-mobile-alt" style="width:16px;"></i> ${appt.mobile}</div>
-    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:4px;"><img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;margin-right:4px;"> ${appt.doctorName}</div>
+    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:4px;"><img src="/Content/images/svg/doctor.svg" alt="" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;"> ${appt.doctorName}</div>
     <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:8px;"><i class="fas fa-stethoscope" style="width:16px;"></i> ${appt.treatment || 'Consultation'}</div>
     <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--ui-line);">
       <a href="/dental/consultation?patientid=${appt.patientId}" class="btn btn-sm btn-primary CustomButton" style="font-size:12px;padding:4px 8px;">Start Consultation</a>
@@ -1517,12 +1517,12 @@ const server = http.createServer(async (req, res) => {
     const sec5 = buildPreviewAndPrintHtml();
     const sec6 = readPartial('dc_section6.html');
 
-    html = html.replace('<div id="section1" class="tab-pane active " style="padding: 12px !important;"></div>', `<div id="section1" class="tab-pane active" style="padding: 12px !important;">${sec1}</div>`);
-    html = html.replace('<div id="section2" class="tab-pane" style="padding: 12px !important;">\n                        </div>', `<div id="section2" class="tab-pane" style="padding: 12px !important;">${sec2}</div>`);
-    html = html.replace('<div id="section3" class="tab-pane" style="padding: 12px !important;">\n                        </div>', `<div id="section3" class="tab-pane" style="padding: 12px !important;">${sec3}</div>`);
-    html = html.replace('<div id="section4" class="tab-pane " style="padding: 12px !important;">\n                        </div>', `<div id="section4" class="tab-pane" style="padding: 12px !important;">${sec4}</div>`);
-    html = html.replace('<div id="section5" class="tab-pane fade " style="margin-left: 0; padding: 12px !important;">\n                        </div>', `<div id="section5" class="tab-pane" style="margin-left: 0; padding: 12px !important;">${sec5}</div>`);
-    html = html.replace('<div id="section6" class="tab-pane fade " style="padding: 12px !important;"></div>', `<div id="section6" class="tab-pane" style="padding: 12px !important;">${sec6}</div>`);
+    html = html.replace(/<div id="section1"[^>]*>\s*<\/div>/, `<div id="section1" class="tab-pane active" style="padding: 12px !important;">${sec1}</div>`);
+    html = html.replace(/<div id="section2"[^>]*>\s*<\/div>/, `<div id="section2" class="tab-pane" style="padding: 12px !important;">${sec2}</div>`);
+    html = html.replace(/<div id="section3"[^>]*>\s*<\/div>/, `<div id="section3" class="tab-pane" style="padding: 12px !important;">${sec3}</div>`);
+    html = html.replace(/<div id="section4"[^>]*>\s*<\/div>/, `<div id="section4" class="tab-pane" style="padding: 12px !important;">${sec4}</div>`);
+    html = html.replace(/<div id="section5"[^>]*>\s*<\/div>/, `<div id="section5" class="tab-pane" style="margin-left: 0; padding: 12px !important;">${sec5}</div>`);
+    html = html.replace(/<div id="section6"[^>]*>\s*<\/div>/, `<div id="section6" class="tab-pane" style="padding: 12px !important;">${sec6}</div>`);
 
     // Tab Switching Fix Script
     const tabSwitchScript = `
@@ -1964,6 +1964,26 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/patient/getmedicalconditionlist') {
     return sendHtml(res, readPartial('pd_MedicalCondition.html'));
+  }
+
+  if (pathname === '/patient/printpatientcasepaper') {
+    const pid = query.patientid || query.patientID || '2223997';
+    const patient = state.patients.find(p => p.id === String(pid)) || state.patients[0];
+    const condRows = state.conditions.map(c => `<li>${c.conditionName} — Teeth ${c.teeth} (${c.date})</li>`).join('') || '<li>No medical or dental conditions recorded</li>';
+    const noteRows = state.notes.map(n => `<li><strong>${n.date}:</strong> ${n.note}</li>`).join('') || '<li>No clinical notes recorded</li>';
+    const procRows = state.procedures.map(pr => `<tr><td>${pr.teeth}</td><td>${pr.procedure}</td><td>₹${pr.cost}</td><td>${pr.status}</td></tr>`).join('');
+    const rxRows = state.prescriptions.map(rx => `<tr><td>${rx.medicine}</td><td>${rx.dosage}</td><td>${rx.duration}</td><td>${rx.instructions}</td></tr>`).join('');
+    return sendHtml(res, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Case Paper - ${patient.fullName}</title>
+<style>body{font-family:Arial,sans-serif;color:#000;background:#fff;margin:24px;line-height:1.5;}h1,h2{margin:0 0 8px;color:#000;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px 8px;text-align:left;font-size:13px;}th{background:#f0f0f0;}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0;padding:10px;border:1px solid #333;}@media print{.no-print{display:none!important;}body{margin:0;}}</style>
+</head><body>
+<div class="no-print" style="margin-bottom:16px;"><button type="button" onclick="window.print()" style="padding:8px 16px;cursor:pointer;">Print Case Paper</button></div>
+<h1>Patient Case Paper</h1>
+<div class="meta"><div><strong>Patient:</strong> ${patient.fullName}</div><div><strong>Patient ID:</strong> ${patient.id}</div><div><strong>File No:</strong> #${patient.fileNumber}</div><div><strong>Mobile:</strong> ${patient.mobile}</div><div><strong>Location:</strong> ${patient.locationName}</div><div><strong>Doctor:</strong> Dr. Naveena Ramnath</div></div>
+<h2>Medical &amp; Dental Conditions</h2><ul>${condRows}</ul>
+<h2>Clinical Notes</h2><ul>${noteRows}</ul>
+<h2>Procedures</h2><table><thead><tr><th>Teeth</th><th>Procedure</th><th>Amount</th><th>Status</th></tr></thead><tbody>${procRows}</tbody></table>
+<h2>Prescriptions</h2><table><thead><tr><th>Medication</th><th>Dosage</th><th>Duration</th><th>Instructions</th></tr></thead><tbody>${rxRows}</tbody></table>
+</body></html>`);
   }
 
   if (

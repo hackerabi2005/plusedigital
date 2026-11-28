@@ -15140,7 +15140,7 @@
 
         });
 
-        $(".playvideo").on("click", function () {
+        $(document).off("click.playvideo", ".playvideo").on("click.playvideo", ".playvideo", function () {
 
             //console.log("clicked function called.");
             $('#popupvideo').modal('show');
@@ -15202,7 +15202,9 @@
 
     $(document).ready(function () {
 
-        GetVideos('');
+        if (!$('#youtubevideo .playvideo').length) {
+            GetVideos('');
+        }
 
         $("#menuVideos").addClass("active");
         $("#menuDashboard").removeClass("active");
@@ -15253,6 +15255,9 @@
 
                     }
 
+                },
+                error: function () {
+                    $("#youtubevideo").html('<div class="col-12"><div class="alert alert-danger" role="alert">Unable to load patient education videos. Please refresh or search again.</div></div>');
                 }
             });
 
