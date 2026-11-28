@@ -172,12 +172,14 @@ html body input[type="submit"].btn {
   justify-content: center !important;
   gap: var(--ui-s2) !important;
   border: 1px solid transparent !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  box-shadow: none !important;
   cursor: pointer !important;
   text-decoration: none !important;
-  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease) !important;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease) !important;
 }
 
+html body [style*="display:none"],
+html body [style*="display: none"],
 html body .btn[style*="display:none"],
 html body .btn[style*="display: none"],
 html body a.btn[style*="display:none"],
@@ -460,8 +462,8 @@ html body .dropdownjsInline:after {
 }
 
 html body header.main-header #desktopSearch {
-  width: 440px !important;
-  max-width: 440px !important;
+  width: 520px !important;
+  max-width: 100% !important;
   margin: 0 !important;
   position: relative !important;
   display: flex !important;
@@ -469,22 +471,25 @@ html body header.main-header #desktopSearch {
 }
 
 html body header.main-header #desktopSearch .bmd-form-group {
+  flex: 1 1 auto !important;
   width: 100% !important;
+  max-width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
 }
 
 html body header.main-header #desktopSearch .searchfield {
   width: 100% !important;
+  max-width: 100% !important;
   height: 40px !important;
-  padding: 0 128px 0 40px !important;
+  padding: 0 132px 0 40px !important;
   background-color: var(--ui-surface) !important;
   border: 1px solid rgba(255, 255, 255, 0.4) !important;
   border-radius: var(--ui-r-control) !important;
   color: var(--ui-ink) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: none !important;
 }
 
 html body header.main-header #desktopSearch .btnAdvace-searchIcon {
@@ -501,7 +506,7 @@ html body header.main-header #desktopSearch .btnAdvace-searchIcon {
 
 html body header.main-header #desktopSearch .btnAdvace-search {
   position: absolute !important;
-  right: var(--ui-s2) !important;
+  right: var(--ui-s3) !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
   z-index: 2 !important;
@@ -510,9 +515,17 @@ html body header.main-header #desktopSearch .btnAdvace-search {
   color: var(--ui-teal) !important;
   text-decoration: none !important;
   padding: var(--ui-s1) var(--ui-s2) !important;
-  border-radius: var(--ui-r-control) !important;
+  border-radius: var(--ui-r-inner) !important;
   background: transparent !important;
   border: none !important;
+}
+
+html body header.main-header #desktopSearch .btnAdvace-searchLinkText {
+  color: var(--ui-teal) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+}
   float: none !important;
 }
 
@@ -670,15 +683,39 @@ html body .ui-chip {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
   font-weight: 500 !important;
-  border-radius: var(--ui-r-pill) !important;
+  border-radius: var(--ui-r-inner) !important;
   padding: 2px var(--ui-s2) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+  gap: 6px !important;
   line-height: var(--ui-leading-tight) !important;
-  letter-spacing: 0.02em !important;
+  letter-spacing: 0 !important;
   text-transform: none !important;
   box-shadow: none !important;
+}
+
+/* Status indicator dot so color is never the sole status signal */
+html body .label-success::before,
+html body .badge-success::before,
+html body .ui-chip-ok::before,
+html body .label-warning::before,
+html body .badge-warning::before,
+html body .ui-chip-saffron::before,
+html body .label-danger::before,
+html body .badge-danger:not(.BaToday):not(.todaysSchedule):not(.todayCheckInCount)::before,
+html body .ui-chip-danger::before,
+html body .label-info::before,
+html body .badge-info::before,
+html body .badge-primary::before,
+html body .ui-chip-info::before,
+html body .ui-chip-mint::before {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background-color: currentColor !important;
+  flex: none !important;
 }
 
 /* Header count badges (quiet neutral surface instead of mint or alarming red) */
@@ -693,6 +730,7 @@ html body .todayCheckInCount {
   background-color: var(--ui-surface-subtle) !important;
   color: var(--ui-ink-secondary) !important;
   border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-inner) !important;
 }
 
 /* Success / Completed chips */
@@ -1368,7 +1406,7 @@ html body .TabStyleButtonsContainer {
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-line) !important;
   border-radius: var(--ui-r-control) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  box-shadow: none !important;
   padding: var(--ui-s2) !important;
   margin-bottom: var(--ui-s3) !important;
   overflow: visible !important;
@@ -1382,6 +1420,12 @@ html body .TabStyleButton-group {
   align-items: center !important;
 }
 
+@media (min-width: 1200px) {
+  html body .TabStyleButton-group {
+    flex-wrap: nowrap !important;
+  }
+}
+
 html body .TabStyleButton,
 html body .TabStyleButtonSplit {
   background-color: var(--ui-surface) !important;
@@ -1391,7 +1435,7 @@ html body .TabStyleButtonSplit {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
   font-weight: 500 !important;
-  padding: var(--ui-s1) var(--ui-s2) !important;
+  padding: 6px 8px !important;
   white-space: nowrap !important;
   box-shadow: none !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
@@ -1538,6 +1582,7 @@ html body #topbuttonGroup .btn:hover {
 /* Consultation Navigation Tabs */
 html body .borderCard.dental-consultation {
   border: 1px solid var(--ui-line) !important;
+  border-top: 2px solid var(--ui-teal) !important;
   border-radius: var(--ui-r-card) !important;
   background-color: var(--ui-surface) !important;
   box-shadow: var(--ui-shadow-1) !important;
@@ -1609,7 +1654,7 @@ html body .conditionMenuButton.btn {
   font-size: var(--ui-text-xs) !important;
   font-weight: 500 !important;
   padding: var(--ui-s1) var(--ui-s3) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  box-shadow: none !important;
   margin: 0 !important;
   white-space: nowrap !important;
 }
@@ -1634,7 +1679,7 @@ html body .ConditionList .list-group-item {
   text-align: left !important;
   gap: var(--ui-s2) !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  box-shadow: none !important;
 }
 
 html body .ConditionList .list-group-item:hover,
@@ -1763,13 +1808,13 @@ html body .atDetails .AlPatientName {
 html body .AlTime,
 html body .AlTime.w-25 {
   font-family: var(--ui-font) !important;
-  font-size: var(--ui-text-sm) !important;
+  font-size: var(--ui-text-xs) !important;
   font-weight: 500 !important;
-  color: var(--ui-teal) !important;
-  background-color: var(--ui-mint-soft) !important;
-  border: 1px solid var(--ui-mint) !important;
-  border-radius: var(--ui-r-pill) !important;
-  padding: var(--ui-s1) var(--ui-s3) !important;
+  color: var(--ui-ink-secondary) !important;
+  background-color: var(--ui-surface-subtle) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-inner) !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
   width: auto !important;
   max-width: max-content !important;
   margin-left: auto !important;
@@ -1807,7 +1852,7 @@ html body #AppointmentListTable .btn-group a {
   justify-content: center !important;
   margin-right: var(--ui-s2) !important;
   padding: 0 !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  box-shadow: none !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
 }
 
@@ -1858,7 +1903,7 @@ html body #btnBlockApp {
   font-weight: 500 !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s2) var(--ui-s3) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  box-shadow: none !important;
 }
 
 html body #btnBlockApp:hover {
@@ -1874,7 +1919,7 @@ html body #btnGotoDate {
   font-weight: 500 !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s2) var(--ui-s3) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  box-shadow: none !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
 }
 
@@ -1914,6 +1959,7 @@ html body .doctorlist .define-circle {
 html body #calendarPanel.card {
   border-radius: var(--ui-r-card) !important;
   border: 1px solid var(--ui-line) !important;
+  border-top: 2px solid var(--ui-teal) !important;
   background-color: var(--ui-surface) !important;
   box-shadow: var(--ui-shadow-1) !important;
   padding: var(--ui-s4) !important;
@@ -2476,6 +2522,9 @@ html body #AppointmentListTable .btn-group a .IconButtons,
 html body #AppointmentListTable .btn-group button .IconButtons {
   width: var(--ui-s4) !important;
   height: var(--ui-s4) !important;
+  padding: 0 !important;
+  border: none !important;
+  box-sizing: content-box !important;
   display: inline-block !important;
   visibility: visible !important;
   opacity: 0.9 !important;
@@ -2497,14 +2546,53 @@ html body #checkinList a:hover .IconButtons {
   filter: brightness(0) saturate(100%) invert(26%) sepia(60%) saturate(1200%) hue-rotate(150deg) brightness(88%) contrast(95%) !important;
 }
 
-/* ===== Pass 4: Header — fix clipped Advanced Search text ===== */
-html body header.main-header #desktopSearch {
-  width: 480px !important;
-  max-width: 480px !important;
+/* Signature 2px teal rule across primary chart cards */
+html body #dailyCount.card {
+  border-top: 2px solid var(--ui-teal) !important;
 }
 
-html body header.main-header #desktopSearch .searchfield {
-  padding: 0 128px 0 40px !important;
+/* Crisp table headers, hover states, selected row indicator, and DataTables pagination */
+html body table.table thead th {
+  background-color: var(--ui-surface-subtle) !important;
+  color: var(--ui-ink-secondary) !important;
+  border-bottom: 1px solid var(--ui-line-strong) !important;
+  font-weight: 500 !important;
+}
+
+html body table.table tbody tr:hover td {
+  background-color: var(--ui-mint-soft) !important;
+}
+
+html body table.table tbody tr.selectedTableRow td {
+  background-color: var(--ui-mint-soft) !important;
+}
+
+html body table.table tbody tr.selectedTableRow td:first-child {
+  border-left: 2px solid var(--ui-teal) !important;
+}
+
+html body .dataTables_wrapper .dataTables_paginate .paginate_button {
+  border-radius: var(--ui-r-control) !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 767px) {
+  html body #ConditionDesktopView,
+  html body #desktopDentalChart {
+    display: block !important;
+    overflow-x: auto !important;
+  }
+  html body #MobileCompleteConsultationDiv #consultationCompleteContainer {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: var(--ui-s2) !important;
+    align-items: center !important;
+  }
+  html body #MobileCompleteConsultationDiv #followupdateMobile,
+  html body #MobileCompleteConsultationDiv #mobileCompleteConsultation {
+    flex: 1 1 auto !important;
+    max-width: 100% !important;
+  }
 }
 
 /* Patient Detail — hide unexplained progress bars */

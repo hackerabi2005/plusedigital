@@ -814,17 +814,9 @@
             $('.MobileSelectAllClearSelection').remove();
             $('.mobileConditionbutton').remove();
         }
-        if (screen.availWidth == 768) {
-            $('.desktopConditionbutton').remove();
-            $('#mobileConditionbutton').show();
-           // $('.MobileSelectAllClearSelection').remove();
-            //$('.mobileConditionbutton').remove();
-        }
-
-        if (screen.availWidth <= 767) {
-            $('.desktopConditionbutton').remove();
-            $('.removeblockinmobile').remove();
-
+        if (screen.availWidth <= 979) {
+            $('.MobileSelectAllClearSelection').remove();
+            $('.mobileConditionbutton').remove();
         }
 
         var IsPediatric = "False";
