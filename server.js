@@ -1891,7 +1891,7 @@ const server = http.createServer(async (req, res) => {
         </div></div>
       </div>
       <div class="mt-2 text-right">
-        <button class="btn btn-sm btn-primary CustomButton" onclick="alert('Invoice generated and paid in full!');$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Save & Settle Invoice</button>
+        <button class="btn btn-sm btn-primary CustomButton" onclick="alert('Invoice generated and marked paid.');$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Save & Settle Invoice</button>
       </div>
     </div>`);
   }

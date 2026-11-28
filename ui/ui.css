@@ -2488,7 +2488,7 @@ html body header.main-header #desktopSearch .searchfield {
   padding: 0 128px 0 40px !important;
 }
 
-/* ===== Pass 7: Patient Detail — remove unexplained coloured progress bars ===== */
+/* Patient Detail — hide unexplained progress bars */
 html body .innerListviewLinkGroup .sidebar-list-item .progress,
 html body .innerListviewLinkGroup .sidebar-list-item .progress-bar,
 html body .innerListviewLinkGroup .progress,
@@ -2497,7 +2497,7 @@ html body .PatientDetailActionList .progress-bar {
   display: none !important;
 }
 
-/* ===== Pass 7: Search page — hide duplicate DataTable controls ===== */
+/* Search page — hide duplicate DataTable wrapper header and footer */
 /* The static HTML and JS runtime each generated a #searchTable_wrapper, nesting
    a duplicate set of controls. Hide the outer wrapper's duplicate header and footer. */
 html body #searchTable_wrapper:not(#searchTable_wrapper #searchTable_wrapper) > .row:first-child,
@@ -2505,32 +2505,7 @@ html body #searchTable_wrapper:not(#searchTable_wrapper #searchTable_wrapper) > 
   display: none !important;
 }
 
-/* ===== Pass 4: Login — replace greeting with product context ===== */
-html body .login-left h2 {
-  font-size: 0 !important;
-  line-height: 0 !important;
-}
-
-html body .login-left h2::after {
-  content: "Pulse Digital" !important;
-  font-size: var(--ui-text-xl) !important;
-  font-weight: 600 !important;
-  line-height: var(--ui-leading-tight) !important;
-  display: block !important;
-}
-
-html body .login-left p {
-  font-size: 0 !important;
-  line-height: 0 !important;
-}
-
-html body .login-left p::after {
-  content: "Dental clinic management" !important;
-  font-size: var(--ui-text-sm) !important;
-  line-height: var(--ui-leading) !important;
-  display: block !important;
-  color: var(--ui-on-accent-muted) !important;
-}
+/* Login hero text styling sits directly in markup without hidden pseudo-text */
 
 /* Shared inline icon box sizing and sidebar SVG normalization */
 html body .AlIcons,

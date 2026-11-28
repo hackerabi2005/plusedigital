@@ -109,7 +109,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">Title:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="title" role="button" tabindex="0" aria-label="Edit Title" class="font-detail-color PatientDetailText  editable editable-click editable-empty">--</span>
+                                <span id="title" role="button" tabindex="0" aria-label="Edit Title" class="font-detail-color PatientDetailText  editable editable-click">Ms.</span>
                             </div>
                         </div>
                         <div class="row ">
@@ -117,7 +117,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">First Name:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="firstname" role="button" tabindex="0" aria-label="Edit First Name" class="font-detail-color PatientDetailText  editable editable-click">Ms. </span>
+                                <span id="firstname" role="button" tabindex="0" aria-label="Edit First Name" class="font-detail-color PatientDetailText  editable editable-click">Yalini</span>
                             </div>
                         </div>
                         <div class="row ">
@@ -125,7 +125,7 @@
                                 <span class="font-color-detail PatientDetailsLabel">Last Name:</span>
                             </div>
                             <div class="col-lg-7 col-md-7 col-xs-7 col-7 SetPad1024">
-                                <span id="lastname" role="button" tabindex="0" aria-label="Edit Last Name" class="font-detail-color PatientDetailText  editable editable-click">Yalini</span>
+                                <span id="lastname" role="button" tabindex="0" aria-label="Edit Last Name" class="font-detail-color PatientDetailText  editable editable-click editable-empty">--</span>
                             </div>
                         </div>
                         <div class="row ">
@@ -330,7 +330,7 @@
                             <span class="font-color-detail PatientDetailsLabel">Group:</span>
                         </div>
                         <div class="col-lg-7 col-md-7 col-xs-7 col-7">
-                            <span id="group" role="button" tabindex="0" aria-label="Edit Patient Group" class="font-detail-color PatientDetailText editable editable-click">undefined</span>
+                            <span id="group" role="button" tabindex="0" aria-label="Edit Patient Group" class="font-detail-color PatientDetailText editable editable-click">None</span>
                         </div>
                     </div>
                     <div class="row">
@@ -800,7 +800,7 @@
         $('#group').editable({
             emptytext: '--',
             type: 'select',
-            value: "undefined",
+            value: "None",
             inputclass: 'input-medium privacy-select',
             title: 'Select Group',
             placement: 'right',
