@@ -342,7 +342,7 @@ function isRouteMigrated(reqUrl) {
   return MIGRATED_ROUTES.has(cleanPath);
 }
 
-const UI_HEAD = '<link rel="stylesheet" href="/ui/ui.css?v=' + Date.now() + '">';
+const UI_HEAD = '<link rel="stylesheet" href="/ui/ui.css?v=' + Date.now() + '"><script src="/ui/ui-a11y.js" defer></script>';
 
 function sendHtml(res, html, statusCode = 200) {
   let output = html;
@@ -570,8 +570,8 @@ function renderAppointmentListRows() {
                     <a class="apptPay" title="Collect Payment" style="cursor:pointer; margin-right:8px;">
                       <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" title="Payment">
                     </a>
-                    <a class="btnAppointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
-                      <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" title="Cancel">
+                    <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
+                      <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" alt="" aria-hidden="true" title="Cancel Appointment">
                     </a>
                     <input type="hidden" class="todayApptPatientID" value="${pid}">
                     <input type="hidden" class="todayApptConsultationCode" value="${ccode}">
@@ -866,8 +866,8 @@ function renderSettingsSubPage(title, icon, contentHtml) {
       <div class="card p-4" style="background:var(--ui-surface); border-radius:var(--ui-r-card); min-height:650px;">
         <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-3">
           <div>
-            <a href="/home/settings" class="btn btn-sm btn-default mr-3" style="text-decoration:none;"><i class="fas fa-arrow-left mr-1"></i> Back to Settings</a>
-            <h4 class="d-inline-block text-dark m-0 align-middle" style="font-weight:500;"><i class="${icon} mr-2" style="color:var(--ui-teal);"></i>${title}</h4>
+            <a href="/home/settings" class="btn btn-sm btn-default mr-3" style="text-decoration:none;"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i> Back to Settings</a>
+            <h2 class="d-inline-block text-dark m-0 align-middle" style="font-weight:500;font-size:1.5rem;"><i class="${icon} mr-2" style="color:var(--ui-teal);" aria-hidden="true"></i>${title}</h2>
           </div>
           <div>
             <span class="text-muted" style="font-size:14px;">Dr. Naveena Ramnath Clinic</span>
@@ -1214,8 +1214,8 @@ function buildPatientCommunicationHtml(patientId) {
   return `
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
-        <a href="/patient/detail?patientid=${patient.id}" class="btn btn-sm btn-default mr-3"><i class="fas fa-arrow-left mr-1"></i> Back to Patient Record</a>
-        <h4 class="d-inline-block text-dark m-0 align-middle" style="font-weight:500;"><i class="fas fa-comments mr-2" style="color:var(--ui-teal);"></i>Patient Communication - ${patient.fullName}</h4>
+        <a href="/patient/detail?patientid=${patient.id}" class="btn btn-sm btn-default mr-3"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i> Back to Patient Record</a>
+        <h3 class="d-inline-block text-dark m-0 align-middle" style="font-weight:500;font-size:1.25rem;"><i class="fas fa-comments mr-2" style="color:var(--ui-teal);" aria-hidden="true"></i>Patient Communication - ${patient.fullName}</h3>
       </div>
       <div>
         <span class="text-muted" style="font-size:14px;">File #${patient.fileNumber} | ${patient.mobile}</span>
@@ -1224,14 +1224,14 @@ function buildPatientCommunicationHtml(patientId) {
     <div class="row">
       <div class="col-md-4 mb-3">
         <div class="card p-3 border">
-          <h6 class="mb-3" style="font-weight:500;color:var(--ui-ink);"><i class="fas fa-paper-plane mr-1" style="color:var(--ui-teal);"></i> Send Direct SMS</h6>
+          <h4 class="mb-3" style="font-weight:500;font-size:1rem;color:var(--ui-ink);"><i class="fas fa-paper-plane mr-1" style="color:var(--ui-teal);" aria-hidden="true"></i> Send Direct SMS</h4>
           <div class="form-group">
-            <label class="small text-muted">Recipient Mobile</label>
-            <input type="text" class="form-control form-control-sm" value="${patient.mobile}" readonly>
+            <label for="commRecipientMobile" class="small text-muted">Recipient Mobile</label>
+            <input id="commRecipientMobile" type="text" class="form-control form-control-sm" value="${patient.mobile}" readonly>
           </div>
           <div class="form-group">
-            <label class="small text-muted">Message Template</label>
-            <select class="form-control form-control-sm" onchange="$('#commMsg').val(this.value)">
+            <label for="commTemplateSelect" class="small text-muted">Message Template</label>
+            <select id="commTemplateSelect" class="form-control form-control-sm" onchange="$('#commMsg').val(this.value)">
               <option value="">-- Select Template --</option>
               <option value="Dear ${patient.fullName}, reminder for your follow-up dental appointment at Dr. Naveena Ramnath Clinic.">Appointment Reminder</option>
               <option value="Dear ${patient.fullName}, please take medications as prescribed and rinse with warm saline solution.">Post-Op Care Instructions</option>
@@ -1239,15 +1239,15 @@ function buildPatientCommunicationHtml(patientId) {
             </select>
           </div>
           <div class="form-group">
-            <label class="small text-muted">Message Content</label>
+            <label for="commMsg" class="small text-muted">Message Content</label>
             <textarea class="form-control form-control-sm" id="commMsg" rows="4" placeholder="Type SMS message..."></textarea>
           </div>
-          <button class="btn btn-sm btn-primary CustomButton btn-block" onclick="sendDirectCommunication('${patient.fullName}', '${patient.mobile}')"><i class="fas fa-paper-plane mr-1"></i> Send SMS</button>
+          <button class="btn btn-sm btn-primary CustomButton btn-block" onclick="sendDirectCommunication('${patient.fullName}', '${patient.mobile}')"><i class="fas fa-paper-plane mr-1" aria-hidden="true"></i> Send SMS</button>
         </div>
       </div>
       <div class="col-md-8">
         <div class="card p-3 border">
-          <h6 class="mb-3" style="font-weight:500;color:var(--ui-ink);"><i class="fas fa-history mr-1" style="color:var(--ui-teal);"></i> Communication Logs & Delivery Reports</h6>
+          <h4 class="mb-3" style="font-weight:500;font-size:1rem;color:var(--ui-ink);"><i class="fas fa-history mr-1" style="color:var(--ui-teal);" aria-hidden="true"></i> Communication Logs &amp; Delivery Reports</h4>
           <div class="table-responsive">
             <table class="table table-hover table-bordered small">
               <thead class="thead-light"><tr><th>Date & Time</th><th>Type</th><th>Recipient</th><th>Message</th><th>Status</th></tr></thead>

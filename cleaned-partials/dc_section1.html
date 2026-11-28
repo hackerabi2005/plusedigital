@@ -38,7 +38,7 @@
                         <div class="input-group-prepend">
                             <span class="input-group-text custom-inline-label">Consultation:</span>
                         </div>
-                        <input class="form-control onFocus " type="text" name="consultationDated" id="consultationDated" style="margin-left:0 !important" value="24/10/2026">
+                        <input class="form-control onFocus " type="text" name="consultationDated" id="consultationDated" aria-label="Consultation Date" style="margin-left:0 !important" value="24/10/2026">
                         <div class="dropdownjsInline">
 
                         </div>
@@ -52,7 +52,7 @@
                     <div class="input-group-prepend">
                         <span class="input-group-text custom-inline-label">Dental chart:</span>
                     </div>
-                    <select class="form-control" id="selectChart" name="selectChart" onchange="GetChartforSelectedValue(this)" data-dropdownjs="true">
+                    <select class="form-control" id="selectChart" name="selectChart" aria-label="Select Dental Chart" onchange="GetChartforSelectedValue(this)" data-dropdownjs="true">
 
                         <option value="DC">Dental Chart</option>
                         <option value="PDC">Pediatric Dental Chart</option>
@@ -761,7 +761,7 @@
     <div id="detailConditions"></div>
 </div>
 
-<div class="modal fade in modalopenmobile" id="viewteethfiledetail" style="" aria-hidden="false">
+<div class="modal fade in modalopenmobile" id="viewteethfiledetail" style="" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
     <div role="document" class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">

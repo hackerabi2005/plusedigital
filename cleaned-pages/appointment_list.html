@@ -865,9 +865,9 @@
                                                 </li>
 
                                                 <li class="navbarMenuItem desktopNavbookAppointment" id="top-book-appointment" title="Book An Appointment">
-                                                    <a id="dekstopappointmentimg" href="/calendar/index">
+                                                    <a id="dekstopappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
                                                         <i class="far fa-calendar-alt navbarMenuItemIcon" style="color:#ffffff;"></i>
-                                                    </a>
+                                                    <span class="ui-sr-only">Book An Appointment</span></a>
                                                 </li>
 
                                                 <li class="navbarMenuItemUser" id="UserdropdownMenuButton">
@@ -902,9 +902,9 @@
                                                 <!--code end-->
                                             </li>
                                             <li class="navbarMenuItem" id="top-book-appointment">
-                                                <a id="dekstopappointmentimg" href="/calendar/index">
+                                                <a id="dekstopappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
                                                     <i class="far fa-calendar-alt navbarMenuItemIcon" style="color:#ffffff;"></i>
-                                                </a>
+                                                <span class="ui-sr-only">Book An Appointment</span></a>
                                             </li>
 
                                             <li class="navbarMenuItemUser" id="UserdropdownMenuButtonMobile">
@@ -957,7 +957,7 @@
         </span>
     </div>
     <!--ipad search bar end-->
-    <div id="dialogDoctor" style="display: none;" class="modal fade">
+    <div id="dialogDoctor" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog modal-sm">
             <span class="bmd-form-group"><input class="form-control" name="PatientID1" id="PatientID1" placeholder="PatientID1" type="text" style="display: none; height: 0px;" value=""></span>
             <div class="modal-content">
@@ -977,7 +977,7 @@
             </div>
         </div>
     </div>
-    <div id="dialogAppointmentLayout" style="display: none;" class="modal fade" tabindex="-1">
+    <div id="dialogAppointmentLayout" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -1007,7 +1007,7 @@
         <input type="hidden" id="PasswordNop" name="Password" value="">
 
     </form>
-    <div id="paymentFormLayout" style="display: none;" class="modal fade">
+    <div id="paymentFormLayout" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog " role="document">
             <div class="modal-content ">
                 <div class="modal-header ">
@@ -1093,7 +1093,7 @@
         </div>
     </div>
 
-    <div id="dialogAppointmentLayout1" style="display: none;" class="modal fade" tabindex="-1">
+    <div id="dialogAppointmentLayout1" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -1290,8 +1290,8 @@
                                                             <a class="apptPay" title="Collect Payment" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" title="Payment">
                                                             </a>
-                                                            <a class="btnAppointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" title="Cancel">
+                                                            <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
+                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" alt="" aria-hidden="true" title="Cancel Appointment">
                                                             </a>
                                                             <input type="hidden" class="todayApptPatientID" value="2223997">
                                                             <input type="hidden" class="todayApptConsultationCode" value="dental">
@@ -1340,8 +1340,8 @@
                                                             <a class="apptPay" title="Collect Payment" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" title="Payment">
                                                             </a>
-                                                            <a class="btnAppointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" title="Cancel">
+                                                            <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
+                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" alt="" aria-hidden="true" title="Cancel Appointment">
                                                             </a>
                                                             <input type="hidden" class="todayApptPatientID" value="2223998">
                                                             <input type="hidden" class="todayApptConsultationCode" value="dental">
@@ -1390,8 +1390,8 @@
                                                             <a class="apptPay" title="Collect Payment" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" title="Payment">
                                                             </a>
-                                                            <a class="btnAppointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" title="Cancel">
+                                                            <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
+                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" alt="" aria-hidden="true" title="Cancel Appointment">
                                                             </a>
                                                             <input type="hidden" class="todayApptPatientID" value="2223999">
                                                             <input type="hidden" class="todayApptConsultationCode" value="dental">
@@ -1421,7 +1421,7 @@
     </div>
 </main>
 
-<div id="popupsendmessage" style="display: none;" class="modal fade" tabindex="-1" role="dialog">
+<div id="popupsendmessage" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
@@ -1435,7 +1435,7 @@
     </div>
 </div>
 
-<div class="modal fade bs-example-modal-sm" style="display: none;" tabindex="-1" role="dialog" aria-labelledby="mySmallModalLabel">
+<div class="modal fade bs-example-modal-sm" style="display: none;" tabindex="-1" role="dialog" aria-labelledby="mySmallModalLabel" aria-modal="true">
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
             <div class="modal-header">

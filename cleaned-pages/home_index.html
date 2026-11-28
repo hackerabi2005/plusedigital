@@ -709,9 +709,9 @@
                                                 </li>
 
                                                 <li class="navbarMenuItem desktopNavbookAppointment" id="top-book-appointment" title="Book An Appointment">
-                                                    <a id="dekstopappointmentimg" href="/calendar/index">
+                                                    <a id="dekstopappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
                                                         <i class="far fa-calendar-alt navbarMenuItemIcon" style="color:#ffffff;"></i>
-                                                    </a>
+                                                    <span class="ui-sr-only">Book An Appointment</span></a>
                                                 </li>
 
                                                 <li class="navbarMenuItemUser" id="UserdropdownMenuButton">
@@ -746,9 +746,9 @@
                                                 <!--code end-->
                                             </li>
                                             <li class="navbarMenuItem" id="top-book-appointment">
-                                                <a id="dekstopappointmentimg" href="/calendar/index">
+                                                <a id="dekstopappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
                                                     <i class="far fa-calendar-alt navbarMenuItemIcon" style="color:#ffffff;"></i>
-                                                </a>
+                                                <span class="ui-sr-only">Book An Appointment</span></a>
                                             </li>
 
                                             <li class="navbarMenuItemUser" id="UserdropdownMenuButtonMobile">
@@ -801,7 +801,7 @@
         </span>
     </div>
     <!--ipad search bar end-->
-    <div id="dialogDoctor" style="display: none;" class="modal fade">
+    <div id="dialogDoctor" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog modal-sm">
             <span class="bmd-form-group"><input class="form-control" name="PatientID1" id="PatientID1" placeholder="PatientID1" type="text" style="display: none; height: 0px;" value=""></span>
             <div class="modal-content">
@@ -821,7 +821,7 @@
             </div>
         </div>
     </div>
-    <div id="dialogAppointmentLayout" style="display: none;" class="modal fade" tabindex="-1">
+    <div id="dialogAppointmentLayout" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -851,7 +851,7 @@
         <input type="hidden" id="PasswordNop" name="Password" value="">
 
     </form>
-    <div id="paymentFormLayout" class="modal fade ">
+    <div id="paymentFormLayout" class="modal fade " tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog " role="document">
             <div class="modal-content ">
                 <div class="modal-header ">
@@ -937,7 +937,7 @@
         </div>
     </div>
 
-    <div id="dialogAppointmentLayout1" style="display: none;" class="modal fade" tabindex="-1">
+    <div id="dialogAppointmentLayout1" style="display: none;" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -1546,7 +1546,7 @@
                                     <div class="row">
                                             <div class="col-md-6 col-xs-6 col-sm-6">
                                                 <div class="form-group label-static is-empty is-filled">
-                                                    <label class="control-label">Location</label>
+                                                    <label for="Lname2" class="control-label">Location</label>
                                                     <div class="dropdownjs">
                                                         <select class="form-control " id="Lname2" data-dropdownjs="true">
 
@@ -1968,7 +1968,7 @@
                                 <div class="cardHeadingText">15-Day Clinic Activity</div>
                             </div>
                             <div class="p-3">
-                                <div id="chartDiv3" style="width: 100%; height: 400px;" role="img" aria-label="15-day Patient Count, Consultations, and Appointment Trends Chart"></div>
+                                <div id="chartDiv3" style="width: 100%; height: 400px;" role="region" aria-label="15-day Patient Count, Consultations, and Appointment Trends Chart"></div>
                                 <div class="ui-sr-only">
                                     <table>
                                         <caption>15-Day Clinic Operational and Production Analytics</caption>
@@ -2028,7 +2028,7 @@
                             </div>
                         </div>
                         <div class="accordion" id="DoctorsAccordion">
-                            <div class="card-header pt-2 pb-2 pr-1 pl-0 ml-3 mr-3 collapsed" style="cursor:pointer" data-toggle="collapse" data-target="#DoctorNameDiv" aria-expanded="false" aria-controls="collapseOne">
+                            <div class="card-header pt-2 pb-2 pr-1 pl-0 ml-3 mr-3 collapsed" style="cursor:pointer" data-toggle="collapse" data-target="#DoctorNameDiv" role="button" tabindex="0" aria-expanded="false" aria-controls="DoctorNameDiv" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}">
                                 <div class="cardHeadingText d-inline">Doctors</div>
                                 <i class="fas fa-angle-down d-inline pull-right p-1 " style="font-size:16px;"></i>
                             </div>
@@ -2079,7 +2079,7 @@
 
 </div>
 
-<div class="modal fade bs-example-modal-sm" tabindex="-1" role="dialog" aria-labelledby="mySmallModalLabel">
+<div class="modal fade bs-example-modal-sm" tabindex="-1" role="dialog" aria-labelledby="mySmallModalLabel" aria-modal="true">
     <div class="modal-dialog " role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -2116,7 +2116,7 @@
     </div>
 </div>
 
-<div id="popupsendmessage" style="" class="modal fade">
+<div id="popupsendmessage" style="" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
@@ -3704,7 +3704,7 @@
 
 </main>
 <!--start - Modal's code -->
-<div id="dialogAppointment" style="display: none;" class="  modal fade">
+<div id="dialogAppointment" style="display: none;" class="  modal fade" tabindex="-1" role="dialog" aria-modal="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
@@ -3721,7 +3721,7 @@
         </div>
     </div>
 </div>
-<div class="modal fade in" id="addImage" style="display: none;" aria-hidden="false">
+<div class="modal fade in" id="addImage" style="display: none;" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
     <div role="document" class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
