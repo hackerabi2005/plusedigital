@@ -2811,3 +2811,24 @@ html body .btn-social-twitter:hover i,
 html body .btn-social-mail:hover i {
   color: var(--ui-teal) !important;
 }
+
+/* Tactile button press and reduced-motion accessibility support */
+html body .btn:active:not(:disabled),
+html body button.btn:active:not(:disabled),
+html body a.btn:active,
+html body .btn-login:active,
+html body #btnBlockApp:active,
+html body #btnGotoDate:active {
+  transform: scale(0.98) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

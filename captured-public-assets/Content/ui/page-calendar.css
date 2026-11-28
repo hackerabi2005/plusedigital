@@ -195,7 +195,7 @@ h1.pagetitle,
   box-shadow: var(--ui-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.05)) !important;
   text-shadow: none !important;
   cursor: pointer;
-  transition: all var(--ui-transition-fast, 150ms ease) !important;
+  transition: background-color 140ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 140ms cubic-bezier(0.2, 0.7, 0.2, 1), color 140ms cubic-bezier(0.2, 0.7, 0.2, 1) !important;
 }
 
 .fc-button:hover,
@@ -318,7 +318,7 @@ h1.pagetitle,
   font-weight: var(--ui-font-weight-medium, 500) !important;
   text-decoration: none !important;
   box-sizing: border-box;
-  transition: all var(--ui-transition-fast, 150ms ease) !important;
+  transition: background-color 140ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 140ms cubic-bezier(0.2, 0.7, 0.2, 1), color 140ms cubic-bezier(0.2, 0.7, 0.2, 1) !important;
 }
 
 /* Available time slot */

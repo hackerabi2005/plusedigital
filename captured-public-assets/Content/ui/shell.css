@@ -33,7 +33,7 @@
   z-index: var(--ui-z-max, 999);
   text-decoration: none;
   box-shadow: var(--ui-shadow-lg, 0 10px 15px -3px rgba(15, 23, 42, 0.1));
-  transition: top var(--ui-transition-fast, 150ms ease);
+  transition: opacity 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .ui-skip-link:focus,
@@ -523,7 +523,7 @@ aside.main-sidebar,
   padding-right: var(--ui-space-6, 1.5rem);
   padding-bottom: var(--ui-space-8, 2rem);
   min-width: 0; /* Prevents flexbox overflow blowouts */
-  transition: margin-left var(--ui-transition-base, 200ms ease);
+  transition: opacity 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
   background-color: var(--ui-color-bg-app, #F8FAFC);
 }
 
