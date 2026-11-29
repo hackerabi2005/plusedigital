@@ -7,14 +7,14 @@
   --ui-color-teal-400: #0B6466;
   --ui-color-teal-500: #0B6466;
   --ui-color-teal-600: #0B6466;
-  --ui-color-teal-700: #084C4E;
-  --ui-color-teal-800: #084C4E;
+  --ui-color-teal-700: #0B6466;
+  --ui-color-teal-800: #0B6466;
   --ui-color-teal-900: #12211F;
   --ui-color-teal-950: #12211F;
 
   --ui-color-brand-primary: #0B6466;
-  --ui-color-brand-primary-hover: #084C4E;
-  --ui-color-brand-primary-active: #084C4E;
+  --ui-color-brand-primary-hover: #0B6466;
+  --ui-color-brand-primary-active: #0B6466;
   --ui-color-brand-primary-subtle: #F0F7F6;
   --ui-color-brand-border: #E0F0EE;
 
@@ -74,7 +74,7 @@
   --ui-color-info-100: #E0F0EE;
   --ui-color-info-500: #0B6466;
   --ui-color-info-600: #0B6466;
-  --ui-color-info-700: #084C4E;
+  --ui-color-info-700: #0B6466;
   --ui-color-info-text: #0B6466;
   --ui-color-info-bg: #F0F7F6;
   --ui-color-info-border: #0B6466;
@@ -143,8 +143,8 @@
   --ui-shadow-md: 0 1px 2px rgba(18, 33, 31, 0.05), 0 4px 12px rgba(18, 33, 31, 0.05);
   --ui-shadow-lg: 0 8px 24px rgba(18, 33, 31, 0.12);
   --ui-shadow-xl: 0 8px 24px rgba(18, 33, 31, 0.12);
-  --ui-shadow-focus: 0 0 0 2px #FFFFFF, 0 0 0 4px #0B6466;
-  --ui-shadow-focus-error: 0 0 0 2px #FFFFFF, 0 0 0 4px #0B6466;
+  --ui-shadow-focus: none;
+  --ui-shadow-focus-error: none;
 
   --ui-radius-none: 0px;
   --ui-radius-xs: 4px;

@@ -3372,7 +3372,7 @@ html body .sol-container .sol-inner-container {
   display: flex !important;
   align-items: center !important;
   height: auto !important;
-  min-height: 36px !important;
+  min-height: var(--ui-tap) !important;
   border: 1px solid var(--ui-line-strong) !important;
   border-radius: var(--ui-r-control) !important;
   background-color: var(--ui-surface) !important;
@@ -3390,13 +3390,16 @@ html body .sol-container .sol-input-container {
   position: static !important;
   flex: 1 1 auto !important;
   min-width: 0 !important;
+  height: auto !important;
+  min-height: var(--ui-tap) !important;
 }
 
 html body .sol-container .sol-input-container input[type="text"] {
   border: none !important;
   box-shadow: none !important;
   background: transparent !important;
-  min-height: 36px !important;
+  height: auto !important;
+  min-height: var(--ui-tap) !important;
   padding: var(--ui-s1) var(--ui-s2) !important;
   margin: 0 !important;
 }
@@ -4186,11 +4189,14 @@ html body #recentActivityPanel td a {
   overflow-wrap: anywhere !important;
 }
 
-/* 4. Appointment List stress safety */
+/* 4. Appointment List touch-target & stress safety */
 html body #AppointmentListTable {
   table-layout: auto !important;
 }
 
+html body #AppointmentListTable td,
+html body #AppointmentListTable .subheading_today,
+html body #AppointmentListTable .atDetails,
 html body #AppointmentListTable .collapse.show,
 html body #AppointmentListTable .btn-group {
   height: auto !important;
@@ -4199,15 +4205,32 @@ html body #AppointmentListTable .btn-group {
   overflow: visible !important;
 }
 
+html body #AppointmentListTable .btn-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  gap: var(--ui-s2) !important;
+}
+
 html body #AppointmentListTable .btn-group > a {
   flex: 0 1 auto !important;
   max-width: 100% !important;
-  min-width: 36px !important;
+  min-width: var(--ui-tap) !important;
+  min-height: var(--ui-tap) !important;
+  width: auto !important;
+  height: auto !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
+  margin: 0 !important;
+  line-height: 1.4 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
   position: static !important;
   display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
-/* 5. Patient Detail: static banner all widths, wrapped timeline headers, Start Consultation fix */
+/* 5. Patient Detail: static banner, wrapped timeline headers, Start Consultation all widths */
 html body #HideShowMenu.PatientDetailtitlerow {
   position: static !important;
   width: 100% !important;
@@ -4230,23 +4253,39 @@ html body #mobileTimelineFilter .navbar-toggler {
   padding: var(--ui-s1) var(--ui-s2) !important;
 }
 
-@media (min-width: 992px) {
-  html body #ListItemStartConsultation img,
-  html body .innerListviewLinkGroup .sidebar-list-item img {
-    position: static !important;
-    margin: 0 !important;
-    left: auto !important;
-    top: auto !important;
-    flex: 0 0 auto !important;
-  }
-  html body #ListItemStartConsultation .listItemtxt,
-  html body .innerListviewLinkGroup .sidebar-list-item .listItemtxt {
-    position: static !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    left: auto !important;
-    flex: 1 1 auto !important;
-  }
+html body .innerListviewLinkGroup,
+html body .innerListviewLinkGroup.list-group {
+  box-shadow: none !important;
+}
+
+html body #ListItemStartConsultation,
+html body .innerListviewLinkGroup .sidebar-list-item {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: var(--ui-s2) !important;
+  min-height: var(--ui-tap) !important;
+}
+
+html body #ListItemStartConsultation img,
+html body .innerListviewLinkGroup .sidebar-list-item img {
+  position: static !important;
+  float: none !important;
+  margin: 0 !important;
+  left: auto !important;
+  top: auto !important;
+  flex: 0 0 auto !important;
+}
+
+html body #ListItemStartConsultation .listItemtxt,
+html body .innerListviewLinkGroup .sidebar-list-item .listItemtxt {
+  position: static !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  left: auto !important;
+  width: auto !important;
+  flex: 1 1 auto !important;
 }
 
 @media (min-width: 1200px) {
@@ -4259,7 +4298,36 @@ html body #mobileTimelineFilter .navbar-toggler {
   }
 }
 
-/* 6. Dental Consultation mobile condition grid & Calendar event readability */
+/* 6. Dental Consultation & Calendar readability */
+html body #topbuttonGroup {
+  position: static !important;
+  left: auto !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  gap: var(--ui-s2) !important;
+}
+
+html body #topbuttonGroup .btn {
+  margin-left: 0 !important;
+}
+
+html body #mobileCompleteConsultation,
+html body #completeConsultation,
+html body #followupdateMobile {
+  position: static !important;
+  left: auto !important;
+}
+
+html body input#consultationDated,
+html body input#followDate {
+  min-width: 116px !important;
+  width: auto !important;
+  z-index: var(--ui-z-base) !important;
+}
+
 @media (max-width: 767px) {
   html body .ConditionList .list-group-item {
     height: auto !important;
@@ -4272,12 +4340,32 @@ html body #mobileTimelineFilter .navbar-toggler {
     white-space: normal !important;
     line-height: 1.3 !important;
   }
+  html body #calendar .fc-agendaWeek-view,
+  html body #calendar .fc-month-view {
+    min-width: 640px !important;
+  }
 }
 
 @media (max-width: 480px) {
   html body .ConditionList {
     grid-template-columns: minmax(0, 1fr) !important;
   }
+}
+
+html body #calendar .fc-view-container {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+html body #calendar .fc-time-grid-event {
+  padding: var(--ui-s1) var(--ui-s1) !important;
+  min-height: 28px !important;
+  z-index: var(--ui-z-base) !important;
+}
+
+html body #calendar .fc-time-grid-event .fc-content {
+  white-space: normal !important;
+  overflow: visible !important;
 }
 
 html body .fc-event,
@@ -4289,12 +4377,43 @@ html body .fc-event .fc-time {
   overflow-wrap: anywhere !important;
 }
 
-/* 7. Patient Connect mobile SOL touch target & Laboratory borderless card table */
+html body .fc-button {
+  z-index: auto !important;
+}
+
+/* 7. Dashboard Optional Details, outline button, teal dots, scrollable day strip */
+html body details:not([open]) > *:not(summary) {
+  display: none !important;
+}
+
+html body #quickAdd .btn-outline-primary,
+html body .btn-outline-primary {
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  box-shadow: none !important;
+}
+
+html body #quickAdd .btn-outline-primary:hover,
+html body .btn-outline-primary:hover {
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal) !important;
+}
+
+html body .AppointmentDot,
+html body [class*="BookedAppointmentColor"],
+html body .BookedAppointmentTransparent {
+  color: var(--ui-teal) !important;
+  font-size: var(--ui-text-md) !important;
+}
+
 @media (max-width: 1024px) {
   html body .sol-container,
   html body .sol-inner-container,
   html body .sol-input-container,
-  html body .sol-input-container input {
+  html body .sol-input-container input,
+  html body .sol-container .sol-input-container input[type="text"] {
     height: auto !important;
     min-height: var(--ui-tap) !important;
   }
@@ -4305,18 +4424,58 @@ html body .card .table-responsive > table.table {
   margin-bottom: 0 !important;
 }
 
-/* 8. Final V4 Computed Style Budgets (6 sizes, 4 radii, 2 shadows, 6 z-index layers) */
+/* 8. Final V4 Computed Style Budgets (<=7 sizes, <=4 radii, <=3 shadows, <=6 z-index layers, single accent) */
+html body h1,
+html body h1.pagetitle,
+html body .pagetitle,
+html body h2.login-heading {
+  font-size: var(--ui-text-xl) !important;
+}
+
+html body h2,
+html body h2.supportHeading {
+  font-size: var(--ui-text-lg) !important;
+}
+
+html body h3,
+html body h4,
+html body h5,
+html body h6,
 html body .cardHeadingText,
 html body #accordion h3,
-html body .card-header h3 {
+html body .card-header h3,
+html body .videoContainer h3.title,
+html body .vidDetails h3.title,
+html body #faq h3,
+html body .timeline-badge,
+html body a.btn.IconButtons,
+html body .IconButtons,
+html body .navbarMenuItemIcon,
+html body a.heading_today,
+html body a.AlPatientName,
+html body a.recentPatientName {
   font-size: var(--ui-text-md) !important;
 }
 
 html body summary,
-html body summary.text-muted {
+html body summary.text-muted,
+html body .RecentPatientMobileNumber,
+html body small,
+html body .small,
+html body .yourMoneyText {
   font-size: var(--ui-text-xs) !important;
 }
 
+html body button,
+html body .btn,
+html body .btn-sm,
+html body #AppointmentTimingsdiv span,
+html body #MorningTimeBox span,
+html body #EveningTimeBox span,
+html body #uiClinicalSafetyBar,
+html body #uiClinicalSafetyBar *,
+html body #slider-3,
+html body #slider-3 .ui-slider-range,
 html body #caries,
 html body .ConditionList .list-group-item,
 html body .ConditionList .title,
@@ -4330,6 +4489,10 @@ html body .loadingImage,
 html body .round,
 html body .addImageContainer,
 html body .addImageContainer img,
+html body .SettingActionCardCircle,
+html body .SettingActionCardCircle img,
+html body .timeline-badge,
+html body .rounded-circle,
 html body .btn-circle,
 html body .small_btn {
   border-radius: var(--ui-r-pill) !important;
@@ -4340,6 +4503,10 @@ html body .splitBtnGroup > .btn,
 html body .splitBtnGroup > a,
 html body .btn-group > .btn,
 html body .btn-group > a,
+html body .innerListviewLinkGroup .list-group-item,
+html body a#patientDetail.list-group-item,
+html body #uiClinicalSafetyBar,
+html body .rounded,
 html body .pagination,
 html body .pagination .page-link,
 html body .page-link,
@@ -4395,20 +4562,23 @@ html body #chartDiv3 svg {
   }
   html body #appointmentDayScroll .dayScrollLeft,
   html body #appointmentDayScroll .dayScrollRight {
-    width: 18px !important;
+    width: 20px !important;
   }
   html body #appointmentDayScroll > div.d-flex {
     padding: var(--ui-s2) var(--ui-s1) !important;
-    gap: 2px !important;
+    gap: var(--ui-s1) !important;
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    flex-wrap: nowrap !important;
   }
   html body #appointmentDayScroll .DayScrollItem {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
-    min-height: 44px !important;
-    padding: 4px 1px !important;
+    flex: 0 0 44px !important;
+    min-width: 44px !important;
+    min-height: var(--ui-tap) !important;
+    padding: var(--ui-s1) !important;
   }
   html body #appointmentDayScroll .DayScrollItem .daySpan,
   html body #appointmentDayScroll .DayScrollItem .dateSpan {
-    font-size: 12px !important;
+    font-size: var(--ui-text-xs) !important;
   }
 }
