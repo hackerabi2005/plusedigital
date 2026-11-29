@@ -1768,7 +1768,7 @@
 
             },
 
-            defaultView: 'agendaWeek',
+            defaultView: $(window).width() < 768 ? 'agendaDay' : 'agendaWeek',
             defaultDate: '2026-10-24',
             editable: true,
             allDaySlot: false,

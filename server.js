@@ -146,7 +146,7 @@ const state = {
   users: [
     { id: '17472', name: 'Dr. Naveena Ramnath', role: 'Doctor / Clinic Admin', email: 'drnaveenaramnath@gmail.com', mobile: '9842210451', status: 'Active' },
     { id: '17473', name: 'Dr. K. Ramadas (Consultant)', role: 'Endodontist', email: 'ramadas@mydigitalclinic.net', mobile: '9442155678', status: 'Active' },
-    { id: '17474', name: 'Mrs. Priya S.', role: 'Dental Assistant / Receptionist', email: 'priya@mydigitalclinic.net', mobile: '9789412365', status: 'Active' }
+    { id: '17474', name: 'Mrs. Priya Suresh', role: 'Dental Assistant / Receptionist', email: 'priya@mydigitalclinic.net', mobile: '9789412365', status: 'Active' }
   ],
   locationsList: [
     { id: '1395', code: 'LOC-01', name: 'Vaiyapuri Nagar, Kurumbpalayam', city: 'Coimbatore', phone: '+91 98422 10451', status: 'Primary Active' },

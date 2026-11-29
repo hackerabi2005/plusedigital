@@ -4155,14 +4155,41 @@ html body #appointmentDayScroll > div.d-flex {
   overflow: visible !important;
 }
 
-@media (max-width: 640px) {
-  html body #quickAdd .row > .col-xs-5 {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    flex-wrap: wrap !important;
-    gap: var(--ui-s2) !important;
-  }
+html body #quickAdd .row > .col-xs-5 {
+  flex: 0 0 100% !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  flex-wrap: wrap !important;
+  gap: var(--ui-s2) !important;
+}
+
+html body #recentActivityPanel td > .row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--ui-s2) !important;
+  max-width: 100% !important;
+}
+
+html body #recentActivityPanel td > .row > .w-75 {
+  flex: 1 1 180px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+html body #recentActivityPanel td > .row > .w-25,
+html body #recentActivityPanel #RAPButtons,
+html body #recentActivityPanel #RAPButtons .btn-group {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+html body #recentActivityPanel #RAPButtons .btn-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--ui-s1) !important;
 }
 
 @media (max-width: 420px) {
@@ -4233,6 +4260,7 @@ html body #AppointmentListTable .btn-group > a {
 /* 5. Patient Detail: static banner, wrapped timeline headers, Start Consultation all widths */
 html body #HideShowMenu.PatientDetailtitlerow {
   position: static !important;
+  z-index: auto !important;
   width: 100% !important;
   max-width: 100% !important;
   top: auto !important;
@@ -4342,7 +4370,7 @@ html body input#followDate {
   }
   html body #calendar .fc-agendaWeek-view,
   html body #calendar .fc-month-view {
-    min-width: 640px !important;
+    min-width: 0 !important;
   }
 }
 
@@ -4366,6 +4394,7 @@ html body #calendar .fc-time-grid-event {
 html body #calendar .fc-time-grid-event .fc-content {
   white-space: normal !important;
   overflow: visible !important;
+  z-index: auto !important;
 }
 
 html body .fc-event,
@@ -4377,7 +4406,9 @@ html body .fc-event .fc-time {
   overflow-wrap: anywhere !important;
 }
 
-html body .fc-button {
+html body .fc-button,
+html body .fc-button-group .fc-button,
+html body #calendar .fc-content {
   z-index: auto !important;
 }
 
@@ -4454,6 +4485,10 @@ html body .timeline-badge,
 html body a.btn.IconButtons,
 html body .IconButtons,
 html body .navbarMenuItemIcon,
+html body #todayPatients a.heading_today.AlPatientName,
+html body #recentActivityPanel a.heading_today.AlPatientName,
+html body a.heading_today.AlPatientName,
+html body .heading_today.AlPatientName,
 html body a.heading_today,
 html body a.AlPatientName,
 html body a.recentPatientName {
@@ -4506,7 +4541,16 @@ html body .splitBtnGroup > .btn,
 html body .splitBtnGroup > a,
 html body .btn-group > .btn,
 html body .btn-group > a,
+html body .list-group-item,
+html body .list-group-item:first-child,
+html body .list-group-item:last-child,
+html body a.list-group-item,
+html body a.list-group-item:first-child,
+html body a.list-group-item:last-child,
 html body .innerListviewLinkGroup .list-group-item,
+html body .innerListviewLinkGroup a.list-group-item,
+html body .innerListviewLinkGroup a.list-group-item:first-child,
+html body .innerListviewLinkGroup a.list-group-item:last-child,
 html body a#patientDetail.list-group-item,
 html body #uiClinicalSafetyBar,
 html body .rounded,
@@ -4528,12 +4572,15 @@ html body #consultationNotes,
 html body textarea.form-control,
 html body input.form-control,
 html body .searchfield,
-html body .fc-content-skeleton {
+html body .fc-slats,
+html body #calendar .fc-slats {
   z-index: var(--ui-z-base) !important;
 }
 
 html body #PulseNavLogo,
-html body nav.top-nav {
+html body nav.top-nav,
+html body .fc-content-skeleton,
+html body #calendar .fc-content-skeleton {
   z-index: var(--ui-z-sticky) !important;
 }
 
