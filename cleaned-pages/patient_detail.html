@@ -1447,7 +1447,7 @@
         padding-top: 105px !important;
     }
 
-    /* ponytail: Modern UI Tokens Integration for Patient Detail */
+    /* UI Tokens Integration for Patient Detail */
     .SerchPos {
         background: var(--ui-color-bg-app, #f8fafc) !important;
     }
@@ -1487,71 +1487,71 @@
                 <div class="fixedColumnSize-15">
                     <div class="list-group innerListviewLinkGroup">
 
-                        <a id="patientDetail" href="#" class="list-group-item list-group-item-action sidebar-list-item">
-                            <img id="patientDetailImg" style="" class="" src="../../Content/images/svg/patient.svg" title="Patient Details">
+                        <a id="patientDetail" href="#" aria-label="Patient Details" class="list-group-item list-group-item-action sidebar-list-item">
+                            <img id="patientDetailImg" alt="" aria-hidden="true" src="../../Content/images/svg/patient.svg" title="Patient Details">
                             <span class="listItemtxt">Patient Details</span>
                         </a>
 
-                                    <a id="ListItemStartConsultation" href="/dental/consultation?patientid=2223997" class="list-group-item list-group-item-action sidebar-list-item active">
-                                        <img id="ConsultationIcon" style="" class="" src="../../Content/images/svg/consultation.svg" title="consultation">
+                                    <a id="ListItemStartConsultation" href="/dental/consultation?patientid=2223997" aria-label="Start Consultation" class="list-group-item list-group-item-action sidebar-list-item active">
+                                        <img id="ConsultationIcon" alt="" aria-hidden="true" src="../../Content/images/svg/consultation.svg" title="consultation">
                                         <span class="listItemtxt">Start Consultation</span>
                                     </a>
-                                                        <a href="#" onclick="GetClinicalExamination();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                        <img id="AddClinicalExaminationIcon" style="" class="" src="../../Content/images/svg/ClinicalExamination.svg" title="Add Prescription">
+                                                        <a href="#" onclick="GetClinicalExamination();" aria-label="Clinical Examination" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
+                                        <img id="AddClinicalExaminationIcon" alt="" aria-hidden="true" src="../../Content/images/svg/ClinicalExamination.svg" title="Clinical Examination">
                                         <span class="listItemtxt">Clinical Examination</span>
                                     </a>
-                                    <a href="#" onclick="GetAddProcedure();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                        <img id="AddProcedureIcon" style="" class="" src="../../Content/images/svg/Procedures.svg" title="Add Procedure">
+                                    <a href="#" onclick="GetAddProcedure();" aria-label="Procedures" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
+                                        <img id="AddProcedureIcon" alt="" aria-hidden="true" src="../../Content/images/svg/Procedures.svg" title="Procedures">
                                         <span class="listItemtxt">Procedures</span>
                                     </a>
-                                <a href="#" onclick="GetAddPrescription();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                    <img id="AddPrescriptionIcon" style="" class="" src="../../Content/images/svg/PrescriptionIcon.svg" title="Add Prescription">
+                                <a href="#" onclick="GetAddPrescription();" aria-label="Add Prescription" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
+                                    <img id="AddPrescriptionIcon" alt="" aria-hidden="true" src="../../Content/images/svg/PrescriptionIcon.svg" title="Add Prescription">
                                     <span class="listItemtxt">Add Prescription</span>
                                 </a>
-                                <a href="#" onclick="GetAddBill();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                    <img id="AddBillIcon" style="" class="" src="../../Content/images/svg/BillingIcon.svg" title="Add Bill">
+                                <a href="#" onclick="GetAddBill();" aria-label="Add Bill" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
+                                    <img id="AddBillIcon" alt="" aria-hidden="true" src="../../Content/images/svg/BillingIcon.svg" title="Add Bill">
                                     <span class="listItemtxt">Add Bill</span>
                                 </a>
 
 
 
-                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item d-none" data-toggle="modal" data-target="#popupsendmessage" onclick="SendMessage(2223997)">
-                                <img id="SendSMSIcon" style="" class="" src="../../Content/images/svg/SendSMSIcon.svg" title="Send SMS">
+                            <a href="#" aria-label="Send SMS" class="list-group-item list-group-item-action sidebar-list-item d-none" data-toggle="modal" data-target="#popupsendmessage" onclick="SendMessage(2223997)">
+                                <img id="SendSMSIcon" alt="" aria-hidden="true" src="../../Content/images/svg/SendSMSIcon.svg" title="Send SMS">
                                 <span class="listItemtxt">Send SMS</span>
                             </a>
                             <input class="form-control" name="PatientID" id="patientFullName" placeholder="PatientID" type="text" style="display:none; height:0px;" value="Ms.  Yalini">
                             <input class="form-control" name="PatientID" id="patientCellPhone" placeholder="PatientID" type="text" style="display:none; height:0px;" value="7548801024">
                             <input class="form-control" name="PatientID" id="patientEmail" placeholder="PatientID" type="text" style="display:none; height:0px;" value="">
-                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form') }}); return false;">
-                                <img id="ScheduleAppointmentIcon" style="" class="" src="../../Content/images/svg/ScheduleAppointment-icon.svg" title="Schedule Appointment">
+                            <a href="#" aria-label="Schedule Appointment" class="list-group-item list-group-item-action sidebar-list-item" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form') }}); return false;">
+                                <img id="ScheduleAppointmentIcon" alt="" aria-hidden="true" src="../../Content/images/svg/ScheduleAppointment-icon.svg" title="Schedule Appointment">
                                 <span class="listItemtxt">Schedule Appointment</span>
                             </a>
 
-                                                    <a href="#" id="checkins" class="list-group-item list-group-item-action sidebar-list-item" onclick="Getdoctor(2223997)">
-                                <img id="CheckInsIcon" style="" class="" src="../../Content/images/svg/checkin.svg" title="Check Ins">
+                                                    <a href="#" id="checkins" aria-label="Check Ins" class="list-group-item list-group-item-action sidebar-list-item" onclick="Getdoctor(2223997)">
+                                <img id="CheckInsIcon" alt="" aria-hidden="true" src="../../Content/images/svg/checkin.svg" title="Check Ins">
                                 <span class="listItemtxt">Check Ins</span>
-                            </a><a href="#" onclick="GetPatientNotes();" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                <img id="AddPatientNotesIcon" style="" class="" src="../../Content/images/svg/AddPatientNote.svg" title="Add Bill">
+                            </a><a href="#" onclick="GetPatientNotes();" aria-label="Add Patient Notes" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
+                                <img id="AddPatientNotesIcon" alt="" aria-hidden="true" src="../../Content/images/svg/AddPatientNote.svg" title="Add Patient Notes">
                                 <span class="listItemtxt">Add Patient Notes</span>
                             </a>
-                            <a href="#" id="detailAddLabOrder" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#popupOrderadd" onclick="AddLabOrder(2223997) ">
-                                <img id=" AddLabReportsIcon" style="" class="" src="../../Content/images/svg/LabReportsIcon.svg" title="Add Lab Reports">
+                            <a href="#" id="detailAddLabOrder" aria-label="Add Lab Order" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#popupOrderadd" onclick="AddLabOrder(2223997) ">
+                                <img id=" AddLabReportsIcon" alt="" aria-hidden="true" src="../../Content/images/svg/LabReportsIcon.svg" title="Add Lab Order">
                                 <span class="listItemtxt">Add Lab Order</span>
                             </a>
 
 
 
-                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item" onclick="opendeactivatemodal()">
-                                <img id="DeactivateIcon" style="" class="" src="../../Content/images/svg/DeactivateIcon.svg" title="Deactivate">
+                            <a href="#" aria-label="Deactivate" class="list-group-item list-group-item-action sidebar-list-item" onclick="opendeactivatemodal()">
+                                <img id="DeactivateIcon" alt="" aria-hidden="true" src="../../Content/images/svg/DeactivateIcon.svg" title="Deactivate">
                                 <span class="listItemtxt">Deactivate</span>
                             </a>
-                                                    <a href="/patient/patientcommunication?PatientID=2223997&amp;Bill=0" class="list-group-item list-group-item-action sidebar-list-item">
-                                <img id="PatientCommunicationIcon" style="" class="" src="../../Content/images/svg/PatientCommunicationIcon.svg" title="Patient Communication">
+                                                    <a href="/patient/patientcommunication?PatientID=2223997&amp;Bill=0" aria-label="Patient Communication" class="list-group-item list-group-item-action sidebar-list-item">
+                                <img id="PatientCommunicationIcon" alt="" aria-hidden="true" src="../../Content/images/svg/PatientCommunicationIcon.svg" title="Patient Communication">
                                 <span class="listItemtxt">Patient Communication</span>
                             </a>
 
-                            <a href="#" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#estimate">
-                                <img id="EstimateIcon" style="" class="" src="../../Content/images/svg/EstimateIcon.svg" title="Estimate">
+                            <a href="#" aria-label="Estimate" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#estimate">
+                                <img id="EstimateIcon" alt="" aria-hidden="true" src="../../Content/images/svg/EstimateIcon.svg" title="Estimate">
                                 <span class="listItemtxt">Estimate</span>
                             </a>
 
@@ -1571,23 +1571,17 @@
 
                         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 p-0">
                             <div class="container-fluid">
-                                <div class="row" style="border-bottom:1px solid var(--ui-line);">
-                                    <div class="col-lg-9 col-md-12 col-sm-8 col-xs-12" style="padding:8px 0" id="divpatienttitle">
-                                        <div class="addImageContainer" id="personalInformationImage">
-                                            <img id="showPatientImage" alt="Patient profile photo" src="../Content/images/profile-pic-big.png?1792864990684" class="Imgaddimage">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between" style="border-bottom:1px solid var(--ui-line);padding-bottom:8px;gap:12px;">
+                                    <div class="d-flex flex-wrap align-items-center" style="padding:4px 0;min-width:0;flex:1 1 auto;gap:8px;" id="divpatienttitle">
+                                        <div class="addImageContainer flex-shrink-0" id="personalInformationImage">
+                                            <img id="showPatientImage" alt="" aria-hidden="true" src="../Content/images/profile-pic-big.png?1792864990684" class="Imgaddimage">
                                             <span class="bmd-form-group is-filled"><input type="text" id="patientID" name="patientID" style="display:none" value="2223997."></span>
                                         </div>
-                                        <h1 class="PDpatientName" style="margin-bottom:4px !important; display: inline !important;padding-left:8px;font-weight:500 !important;color:var(--ui-ink) !important;font-size:1.5rem;"><span id="PatientFirstName">Ms.  </span><span id="PatientLastName">Yalini </span><span id="PatientFileNumber" style="color: var(--ui-muted) !important;font-weight:400;">- 223997</span> </h1>
-
-
-                                        
+                                        <h1 class="PDpatientName m-0" style="font-weight:500 !important;color:var(--ui-ink) !important;font-size:24px;min-width:0;"><span id="PatientFirstName">Ms. </span><span id="PatientLastName">Yalini </span><span id="PatientFileNumber" style="color: var(--ui-muted) !important;font-weight:400;">- 223997</span></h1>
                                     </div>
-                                    <div class="col-lg-3 col-md-3 col-sm-4 col-xs-12 pr-0">
-                                        <a href="#" id="PatientCasePaper" class="pull-right mR5" title="Print Case Paper" onclick="window.open('../Patient/PrintPatientCasePaper?&amp;patientID=2223997')">Print Case Paper</a>
-
+                                    <div class="flex-shrink-0">
+                                        <a href="#" id="PatientCasePaper" title="Print Case Paper" onclick="window.open('../Patient/PrintPatientCasePaper?&amp;patientID=2223997')">Print Case Paper</a>
                                     </div>
-
-                                    
                                 </div>
 
                             </div>
@@ -1652,26 +1646,26 @@
                                                                     </button>
                                                                     <div class="dropdown-menu">
                                                                         <a id="TabBtnClinicalExamination" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="#">
-                                                                            <img src="/Content/images/svg/ClinicalExamination.svg  ">
+                                                                            <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                             Clinical Examination
                                                                         </a>
                                                                             <a id="TabBtnProcedure" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="#">
-                                                                                <img src="/Content/images/svg/Procedures.svg">
+                                                                                <img src="/Content/images/svg/Procedures.svg" alt="" aria-hidden="true">
                                                                                 Procedure
                                                                             </a>
                                                                                                                                                     <a id="TabBtnPrescription" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="#">
-                                                                                <img src="/Content/images/svg/PrescriptionIcon.svg">
+                                                                                <img src="/Content/images/svg/PrescriptionIcon.svg" alt="" aria-hidden="true">
                                                                                 Prescription
                                                                             </a>
 
                                                                         <a id="TabBtnPatientNotes" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="#">
-                                                                            <img src="/Content/images/svg/AddPatientNote.svg">
+                                                                            <img src="/Content/images/svg/AddPatientNote.svg" alt="" aria-hidden="true">
                                                                             Patient Notes
                                                                         </a>
                                                                         
                                                                         <a id="TabBtnLabOrderList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="#" style="display: none;">
                                                                             
-                                                                            <i class="fas fa-flask sidebarIcons" style="font-size:18px;"></i>
+                                                                            <i class="fas fa-flask sidebarIcons" style="font-size:16px;" aria-hidden="true"></i>
                                                                             Lab Order List
                                                                         </a>
                                                                     </div>
@@ -1685,11 +1679,11 @@
                                                                     </button>
                                                                     <div class="dropdown-menu">
                                                                         <a id="TabBtnBillingList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="#">
-                                                                            <img src="/Content/images/svg/BillingIcon.svg">
+                                                                            <img src="/Content/images/svg/BillingIcon.svg" alt="" aria-hidden="true">
                                                                             Bill
                                                                         </a>
                                                                             <a id="TabBtnEstimateList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetEstimateListTimelineData();">
-                                                                                <img src="/Content/images/svg/EstimateIcon.svg">
+                                                                                <img src="/Content/images/svg/EstimateIcon.svg" alt="" aria-hidden="true">
                                                                                 Estimate
                                                                             </a>
                                                                                                                                                 
@@ -1704,11 +1698,11 @@
                                                                 </button>
                                                                 <div class="dropdown-menu">
                                                                     <a id="TabBtnRequestLabReports" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="#">
-                                                                        <img src="/Content/images/svg/LabReportsIcon.svg">
+                                                                        <img src="/Content/images/svg/LabReportsIcon.svg" alt="" aria-hidden="true">
                                                                         Lab Reports
                                                                     </a>
                                                                     <a id="TabBtnRequestPatientFiles" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="#">
-                                                                        <img src="/Content/images/svg/PatientFiles.svg">
+                                                                        <img src="/Content/images/svg/PatientFiles.svg" alt="" aria-hidden="true">
                                                                         Patient Files
                                                                     </a>
                                                                 </div>
@@ -1722,11 +1716,11 @@
                                                                 </button>
                                                                 <div class="dropdown-menu">
                                                                     <a id="TabBtnSendSMS" class="dropdown-item TabStyleButtonSplitDropdownListItem d-none" href="javascript:void(0)" role="button">
-                                                                        <img src="/Content/images/svg/SendSMSIcon.svg" alt="">
+                                                                        <img src="/Content/images/svg/SendSMSIcon.svg" alt="" aria-hidden="true">
                                                                         Send SMS
                                                                     </a>
                                                                     <a id="TabBtnPatientCommunication" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" role="button">
-                                                                        <img src="/Content/images/svg/PatientCommunicationIcon.svg" alt="">
+                                                                        <img src="/Content/images/svg/PatientCommunicationIcon.svg" alt="" aria-hidden="true">
                                                                         Patient Communication
                                                                     </a>
 
@@ -1758,30 +1752,30 @@
                                                                         <a class="nav-link dropdown-toggle TabStyleButtonSplit" href="javascript:void(0)" id="dropdown01" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Consultation History</a>
                                                                         <div class="dropdown-menu" aria-labelledby="dropdown01">
                                                                             <a id="TabBtnClinicalExamination" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetClinicalExaminationTimelineData();">
-                                                                                <img src="/Content/images/svg/ClinicalExamination.svg  ">
+                                                                                <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                                 Clinical Examination
                                                                             </a>
                                                                                 <a id="TabBtnProcedure" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetProcedureTimelineData();">
-                                                                                    <img src="/Content/images/svg/Procedures.svg">
+                                                                                    <img src="/Content/images/svg/Procedures.svg" alt="" aria-hidden="true">
                                                                                     Procedure
                                                                                 </a>
                                                                             <a id="TabBtnPrescription" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetPrescriptionTimelineData();">
-                                                                                <img src="/Content/images/svg/PrescriptionIcon.svg">
+                                                                                <img src="/Content/images/svg/PrescriptionIcon.svg" alt="" aria-hidden="true">
                                                                                 Prescription
                                                                             </a>
                                                                             
 
                                                                             <a id="TabBtnPatientNotes" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetPatientNotesTimelineData();">
-                                                                                <img src="/Content/images/svg/AddPatientNote.svg">
+                                                                                <img src="/Content/images/svg/AddPatientNote.svg" alt="" aria-hidden="true">
                                                                                 Patient Notes
                                                                             </a>
 
                                                                             <a id="MobileTabBtnLabOrderList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetLaborderTableData();" style="display: none;">
-                                                                                <i class="fas fa-flask sidebarIcons" style="font-size:18px;"></i>
+                                                                                <i class="fas fa-flask sidebarIcons" style="font-size:16px;" aria-hidden="true"></i>
                                                                                 Lab Order List
                                                                             </a>
                                                                             <a id="TabBtnConsultation" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetConsultationAllTimelineData();">
-                                                                                <img src="/Content/images/svg/ClinicalExamination.svg  ">
+                                                                                <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                                 Show all
                                                                             </a>
                                                                         </div>
@@ -1794,16 +1788,16 @@
                                                                         <a class="nav-link dropdown-toggle TabStyleButtonSplit" href="javascript:void(0)" id="dropdown02" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Billing</a>
                                                                         <div class="dropdown-menu" aria-labelledby="dropdown02">
                                                                             <a id="TabBtnBillingList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetBillTimelineData();">
-                                                                                <img src="/Content/images/svg/BillingIcon.svg">
+                                                                                <img src="/Content/images/svg/BillingIcon.svg" alt="" aria-hidden="true">
                                                                                 Bill
                                                                             </a>
                                                                                 <a id="TabBtnEstimateList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetEstimateListTimelineData();">
-                                                                                    <img src="/Content/images/svg/EstimateIcon.svg">
+                                                                                    <img src="/Content/images/svg/EstimateIcon.svg" alt="" aria-hidden="true">
                                                                                     Estimate
                                                                                 </a>
                                                                                                                                                         
                                                                             <a id="TabBtnBilling" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetBillingAllTimelineData();">
-                                                                                <img src="/Content/images/svg/ClinicalExamination.svg  ">
+                                                                                <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                                 Show all
                                                                             </a>
                                                                         </div>
@@ -1815,15 +1809,15 @@
                                                                     <a class="nav-link dropdown-toggle TabStyleButtonSplit" href="javascript:void(0)" id="dropdown03" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Files</a>
                                                                     <div class="dropdown-menu" aria-labelledby="dropdown03">
                                                                         <a id="TabBtnRequestLabReports" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetRequestLabReportsTimelineData();">
-                                                                            <img src="/Content/images/svg/LabReportsIcon.svg">
+                                                                            <img src="/Content/images/svg/LabReportsIcon.svg" alt="" aria-hidden="true">
                                                                             Lab Reports
                                                                         </a>
                                                                         <a id="TabBtnRequestPatientFiles" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetRequestPatientFilesTimelineData();">
-                                                                            <img src="/Content/images/svg/PatientFiles.svg">
+                                                                            <img src="/Content/images/svg/PatientFiles.svg" alt="" aria-hidden="true">
                                                                             Patient Files
                                                                         </a>
                                                                         <a id="TabBtnFiles" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetFilesAllTimelineData();">
-                                                                            <img src="/Content/images/svg/ClinicalExamination.svg">
+                                                                            <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                             Show all
                                                                         </a>
                                                                     </div>
@@ -4236,7 +4230,6 @@
         }
         setTimelineLastChild();
     });
-    // ponytail: Bind both desktop and mobile patient communication buttons and prevent default anchor event to eliminate hash traps
     $('#TabBtnPatientCommunication, #TabBtnPatientCommunicationMobile').click(function (e) {
         if (e && e.preventDefault) e.preventDefault();
         flagS = 1;

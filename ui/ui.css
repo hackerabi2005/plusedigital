@@ -7,8 +7,6 @@
   src: url("/ui/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 500; font-style: normal; font-display: swap;
   src: url("/ui/fonts/atkinson-hyperlegible-next-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-style: normal; font-display: swap;
-  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2"); }
 
 .ui-icon { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.2em; }
 
@@ -31,14 +29,20 @@ html body .hold-transition {
 }
 
 html body main.content-wrapper,
-html body #contentPadding {
-  padding: 88px var(--ui-s5) var(--ui-s6) !important;
+html body .content-wrapper,
+html body #contentPadding,
+html body .right-side {
+  padding: 80px var(--ui-s6) var(--ui-s6) !important;
+  margin-left: 56px !important;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 991px) {
   html body main.content-wrapper,
-  html body #contentPadding {
-    padding: 120px var(--ui-s4) var(--ui-s5) !important;
+  html body .content-wrapper,
+  html body #contentPadding,
+  html body .right-side {
+    margin-left: 0 !important;
+    padding: 132px var(--ui-s4) var(--ui-s5) !important;
   }
 }
 
@@ -281,17 +285,70 @@ html body .ui-btn-warning {
 /* Info buttons */
 html body .btn-info,
 html body .ui-btn-info {
-  background-color: var(--ui-info) !important;
+  background-color: var(--ui-teal) !important;
   background-image: none !important;
-  border-color: var(--ui-info) !important;
+  border-color: var(--ui-teal) !important;
   color: var(--ui-surface) !important;
 }
 
+html body .text-success {
+  color: var(--ui-ok) !important;
+}
+
+html body .text-danger {
+  color: var(--ui-danger) !important;
+}
+
+html body .text-warning {
+  color: var(--ui-saffron-ink) !important;
+}
+
+html body .btn.CustomButton,
+html body button.CustomButton,
+html body input.CustomButton {
+  width: auto !important;
+  min-width: 88px !important;
+  height: auto !important;
+  min-height: 36px !important;
+  line-height: var(--ui-leading-tight) !important;
+  padding: var(--ui-s2) var(--ui-s4) !important;
+  font-size: var(--ui-text-sm) !important;
+  white-space: nowrap !important;
+}
+
+html body .font-weight-bold,
+html body strong,
+html body b {
+  font-weight: 500 !important;
+}
+
+html body .rounded-circle {
+  border-radius: var(--ui-r-pill) !important;
+}
 
 /* ===== Tier A: inputs and labels ===== */
 html body label,
 html body .control-label {
   font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 500 !important;
+  color: var(--ui-ink) !important;
+  margin-bottom: var(--ui-s1) !important;
+  display: inline-block !important;
+}
+
+html body .bmd-form-group {
+  padding-top: 0 !important;
+}
+
+html body .bmd-form-group label,
+html body .bmd-form-group .bmd-label-floating,
+html body .bmd-form-group .bmd-label-static,
+html body .bmd-form-group.is-focused .bmd-label-floating {
+  position: static !important;
+  transform: none !important;
+  top: auto !important;
+  left: auto !important;
   font-size: var(--ui-text-sm) !important;
   font-weight: 500 !important;
   color: var(--ui-ink) !important;
@@ -361,14 +418,28 @@ html body nav.navbar .navbar-inner {
   border: none !important;
 }
 
-/* Logo removal: no logo per explicit design direction */
-html body #desktopLogo,
-html body #mobileLogo,
-html body .logocontainer,
-html body .logo img,
-html body a.logo img,
-html body .logocontainer img,
+/* Brand mark: crisp flat wordmark on top-left header across breakpoints */
 html body #PulseNavLogo {
+  display: flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  float: none !important;
+}
+
+html body #PulseNavLogo > a:first-child,
+html body #desktopLogo {
+  display: inline-flex !important;
+  align-items: center !important;
+  visibility: visible !important;
+  width: auto !important;
+  height: 28px !important;
+  opacity: 1 !important;
+}
+
+html body #mobileLogo,
+html body .logocontainer {
   display: none !important;
   visibility: hidden !important;
   width: 0 !important;
@@ -376,11 +447,12 @@ html body #PulseNavLogo {
   opacity: 0 !important;
 }
 
-/* Header layout & search bar positioning */
+/* Header layout & unified responsive search/sidebar breakpoints */
 html body header.main-header {
   display: flex !important;
   align-items: center !important;
-  justify-content: flex-end !important;
+  justify-content: space-between !important;
+  gap: var(--ui-s4) !important;
   height: 64px !important;
   padding: 0 var(--ui-s5) !important;
   overflow: visible !important;
@@ -389,8 +461,8 @@ html body header.main-header {
 html body header.main-header #DesktopNavbarMenuSerachCol {
   flex: 1 1 auto !important;
   max-width: none !important;
-  width: 100% !important;
-  margin: 0 !important;
+  width: auto !important;
+  margin: 0 0 0 auto !important;
   display: flex !important;
   align-items: center !important;
   justify-content: flex-end !important;
@@ -410,7 +482,11 @@ html body header.main-header #DesktopNavbarMenuSerachCol .pull-right.d-flex {
   float: none !important;
 }
 
-@media (max-width: 767px) {
+html body #ipadSearch {
+  display: none !important;
+}
+
+@media (max-width: 991px) {
   html body header.main-header {
     padding: 0 var(--ui-s4) !important;
   }
@@ -422,10 +498,49 @@ html body header.main-header #DesktopNavbarMenuSerachCol .pull-right.d-flex {
     margin-left: auto !important;
     width: auto !important;
   }
+  html body #mobSearch {
+    display: block !important;
+    position: fixed !important;
+    top: 64px !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: var(--ui-s2) var(--ui-s4) !important;
+    background-color: var(--ui-surface) !important;
+    border-bottom: 1px solid var(--ui-line) !important;
+    z-index: var(--ui-z-sticky) !important;
+  }
+  html body #mobSearch .SerchPosMob {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    gap: var(--ui-s2) !important;
+    box-shadow: none !important;
+  }
+  html body #mobSearch .input-group-prepend {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    display: flex !important;
+  }
+  html body #mobSearch .SerchPosMob .searchfield1 {
+    flex: 1 1 auto !important;
+    width: 1% !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    border: 1px solid var(--ui-line-strong) !important;
+    border-radius: var(--ui-r-control) !important;
+    padding: 0 var(--ui-s3) !important;
+    font-family: var(--ui-font) !important;
+    font-size: var(--ui-text-sm) !important;
+    color: var(--ui-ink) !important;
+    background-color: var(--ui-surface) !important;
+  }
 }
 
-@media (min-width: 768px) {
-  html body header.main-header #MobileNavbarMenuSearchCol {
+@media (min-width: 992px) {
+  html body header.main-header #MobileNavbarMenuSearchCol,
+  html body #mobSearch {
     display: none !important;
   }
 }
@@ -511,8 +626,8 @@ html body header.main-header #desktopSearch .btnAdvace-searchIcon {
   top: 50% !important;
   transform: translateY(-50%) !important;
   color: var(--ui-muted) !important;
-  z-index: 2 !important;
-  font-size: 16px !important;
+  z-index: var(--ui-z-base) !important;
+  font-size: var(--ui-text-md) !important;
   margin: 0 !important;
   float: none !important;
 }
@@ -522,7 +637,7 @@ html body header.main-header #desktopSearch .btnAdvace-search {
   right: var(--ui-s3) !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
-  z-index: 2 !important;
+  z-index: var(--ui-z-base) !important;
   font-size: var(--ui-text-xs) !important;
   font-weight: 500 !important;
   color: var(--ui-teal) !important;
@@ -573,7 +688,7 @@ html body header.main-header #UserdropdownMenuButtonMobile {
 }
 
 html body header.main-header .navbarMenuItemIcon {
-  font-size: 18px !important;
+  font-size: var(--ui-text-md) !important;
   color: var(--ui-surface) !important;
   opacity: 0.92 !important;
 }
@@ -587,7 +702,8 @@ html body header.main-header .navbarUserImage {
 
 html body #dekstopMenuIcon {
   background-color: var(--ui-surface) !important;
-  border-bottom: 1px solid var(--ui-line) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-control) !important;
 }
 
 html body #dekstopMenuIcon .fa-navicon,
@@ -599,7 +715,76 @@ html body aside#dekstopmenu,
 html body .main-sidebar {
   background-color: var(--ui-surface) !important;
   border-right: 1px solid var(--ui-line) !important;
-  box-shadow: 1px 0 3px rgba(18, 33, 31, .03) !important;
+  box-shadow: none !important;
+  width: 56px !important;
+  z-index: var(--ui-z-sticky) !important;
+}
+
+@media (max-width: 991px) {
+  html body #dekstopMenuIcon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 44px !important;
+    width: 44px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    float: none !important;
+  }
+
+  html body aside#dekstopmenu,
+  html body .main-sidebar {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 240px !important;
+    height: 100vh !important;
+    padding-top: var(--ui-s16) !important;
+    transform: translateX(-100%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform var(--ui-fast) var(--ui-ease), visibility var(--ui-fast) var(--ui-ease) !important;
+    z-index: var(--ui-z-drawer) !important;
+    overflow-y: auto !important;
+  }
+
+  html body.sidebar-open aside#dekstopmenu,
+  html body.sidebar-open .main-sidebar {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    box-shadow: var(--ui-shadow-2) !important;
+  }
+
+  html body.sidebar-open aside#dekstopmenu .sidebar-menu > li {
+    height: auto !important;
+    min-height: var(--ui-tap) !important;
+    justify-content: flex-start !important;
+  }
+
+  html body.sidebar-open aside#dekstopmenu .sidebar-menu > li > a {
+    justify-content: flex-start !important;
+    gap: var(--ui-s3) !important;
+    padding: var(--ui-s2) var(--ui-s4) !important;
+    text-align: left !important;
+  }
+
+  html body.sidebar-open aside#dekstopmenu .sidebar-menu > li > a .ui-sr-only {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+    white-space: nowrap !important;
+    color: inherit !important;
+    font-size: var(--ui-text-sm) !important;
+    font-weight: 500 !important;
+  }
 }
 
 html body aside#dekstopmenu .sidebar-menu {
@@ -695,12 +880,12 @@ html body .ui-chip {
   font-size: var(--ui-text-xs) !important;
   font-weight: 500 !important;
   border-radius: var(--ui-r-inner) !important;
-  padding: 2px var(--ui-s2) !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
-  line-height: var(--ui-leading-tight) !important;
+  gap: var(--ui-s1) !important;
+  line-height: var(--ui-leading-snug) !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
   box-shadow: none !important;
@@ -717,14 +902,14 @@ html body .label-danger::before,
 html body .badge-danger:not(.BaToday):not(.todaysSchedule):not(.todayCheckInCount)::before,
 html body .ui-chip-danger::before,
 html body .label-info::before,
-html body .badge-info::before,
+html body .badge-info:not(.no-dot)::before,
 html body .badge-primary::before,
 html body .ui-chip-info::before,
 html body .ui-chip-mint::before {
   content: "" !important;
-  width: 6px !important;
-  height: 6px !important;
-  border-radius: 50% !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: var(--ui-r-pill) !important;
   background-color: currentColor !important;
   flex: none !important;
 }
@@ -744,15 +929,16 @@ html body .todayCheckInCount {
   color: var(--ui-ink-secondary) !important;
   border: 1px solid var(--ui-line) !important;
   border-radius: var(--ui-r-inner) !important;
-  font-size: 12px !important;
+  font-size: var(--ui-text-xs) !important;
 }
 
-html body .card-header .badge::before,
-html body .card-title .badge::before,
-html body #recentActivityPanel .badge::before,
+html body .card-header .badge:not(.ui-chip):not(.badge-success):not(.badge-warning):not(.badge-danger):not(.badge-info):not(.badge-primary)::before,
+html body .card-title .badge:not(.ui-chip):not(.badge-success):not(.badge-warning):not(.badge-danger):not(.badge-info):not(.badge-primary)::before,
+html body #recentActivityPanel .badge:not(.ui-chip):not(.badge-success):not(.badge-warning):not(.badge-danger):not(.badge-info):not(.badge-primary)::before,
 html body .BaToday::before,
 html body .todaysSchedule::before,
-html body .todayCheckInCount::before {
+html body .todayCheckInCount::before,
+html body .badge.no-dot::before {
   display: none !important;
 }
 
@@ -828,7 +1014,7 @@ html body .alert-warning {
 html body .alert-info {
   background-color: var(--ui-info-soft) !important;
   color: var(--ui-info) !important;
-  border-color: rgba(29, 95, 196, 0.25) !important;
+  border-color: rgba(11, 100, 102, 0.22) !important;
 }
 
 
@@ -901,7 +1087,7 @@ html body .dataTables_paginate .paginate_button {
   font-size: var(--ui-text-sm) !important;
   color: var(--ui-ink) !important;
   padding: var(--ui-s1) var(--ui-s3) !important;
-  margin: 0 2px !important;
+  margin: 0 var(--ui-s1) !important;
   background: var(--ui-surface) !important;
 }
 
@@ -959,7 +1145,7 @@ html body #todayPatients .TabsAppointmentCheckin a.nav-link {
 html body #todayPatients .TabsAppointmentCheckin a.nav-link.active {
   background-color: var(--ui-surface) !important;
   color: var(--ui-teal) !important;
-  box-shadow: 0 1px 3px rgba(18, 33, 31, .06) !important;
+  box-shadow: var(--ui-shadow-1) !important;
 }
 
 html body #todayPatients table.AppointmentListTable {
@@ -1217,6 +1403,14 @@ html body #HideShowMenu.PatientDetailtitlerow {
   padding: var(--ui-s3) var(--ui-s4) !important;
   margin-bottom: var(--ui-s4) !important;
   box-sizing: border-box !important;
+  overflow: visible !important;
+}
+
+html body #HideShowMenu .col-lg-3.pr-0 {
+  padding-right: var(--ui-s3) !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
 }
 
 html body #PatientCasePaper {
@@ -1230,6 +1424,9 @@ html body #PatientCasePaper {
   padding: var(--ui-s2) var(--ui-s3) !important;
   display: inline-flex !important;
   align-items: center !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+  margin-left: auto !important;
   text-decoration: none !important;
   box-shadow: var(--ui-shadow-1) !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease) !important;
@@ -1326,7 +1523,7 @@ html body .timeline-date {
 html body .timeline-badge {
   background-color: var(--ui-surface) !important;
   border: 2px solid var(--ui-teal) !important;
-  border-radius: 50% !important;
+  border-radius: var(--ui-r-pill) !important;
   width: 32px !important;
   height: 32px !important;
   display: flex !important;
@@ -1335,9 +1532,26 @@ html body .timeline-badge {
   position: absolute !important;
   left: -24px !important;
   top: 24px !important;
-  z-index: 1 !important;
+  z-index: var(--ui-z-base) !important;
   box-shadow: var(--ui-shadow-1) !important;
   color: var(--ui-teal) !important;
+}
+
+@media (max-width: 991px) {
+  html body ul.timeline {
+    padding-left: var(--ui-s10) !important;
+    margin-top: var(--ui-s4) !important;
+  }
+  html body ul.timeline:before {
+    left: var(--ui-s4) !important;
+  }
+  html body .timeline-badge {
+    left: 0 !important;
+    top: var(--ui-s5) !important;
+  }
+  html body .timeline-panel.card {
+    margin-left: var(--ui-s4) !important;
+  }
 }
 
 html body .timeline-panel.card {
@@ -1452,7 +1666,29 @@ html body .TabStyleButton-group .splitBtnGroup {
 html body #mobileTimelineFilter {
   margin-bottom: var(--ui-s4) !important;
   position: relative !important;
-  z-index: 2 !important;
+  z-index: var(--ui-z-base) !important;
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-card) !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+}
+
+html body #mobileTimelineFilter nav,
+html body #mobileTimelineFilter .navbar {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 0 !important;
+  color: var(--ui-ink) !important;
+}
+
+html body #mobileTimelineFilter .navbar-brand {
+  color: var(--ui-ink) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: 500 !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 html body .TabStyleButton,
@@ -1464,7 +1700,7 @@ html body .TabStyleButtonSplit {
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-xs) !important;
   font-weight: 500 !important;
-  padding: 6px 8px !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
   white-space: nowrap !important;
   box-shadow: none !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease) !important;
@@ -1577,8 +1813,8 @@ html body .desktopipadconsultation .page-title.recentPatientHeading a {
 }
 
 html body #followDate {
-  width: 125px !important;
-  min-width: 120px !important;
+  width: 136px !important;
+  min-width: 136px !important;
   border: 1px solid var(--ui-line-strong) !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s1) var(--ui-s2) !important;
@@ -1611,11 +1847,23 @@ html body #topbuttonGroup .btn:hover {
 /* Consultation Navigation Tabs */
 html body .borderCard.dental-consultation {
   border: 1px solid var(--ui-line) !important;
-  border-top: 2px solid var(--ui-teal) !important;
   border-radius: var(--ui-r-card) !important;
   background-color: var(--ui-surface) !important;
   box-shadow: var(--ui-shadow-1) !important;
   padding: var(--ui-s3) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+html body .borderCard.dental-consultation::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 2px !important;
+  background-color: var(--ui-teal) !important;
+  pointer-events: none !important;
 }
 
 html body #tabs1.nav-tabs {
@@ -1692,6 +1940,20 @@ html body .conditionMenuButton.btn:hover {
   background-color: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
   color: var(--ui-teal-dark) !important;
+}
+
+html body .conditionMenuButton.btn-danger,
+html body #removeConditions.btn-danger {
+  background-color: var(--ui-danger-soft) !important;
+  color: var(--ui-danger) !important;
+  border: 1px solid rgba(180, 35, 24, 0.35) !important;
+}
+
+html body .conditionMenuButton.btn-danger:hover,
+html body #removeConditions.btn-danger:hover {
+  background-color: var(--ui-danger) !important;
+  color: var(--ui-surface) !important;
+  border-color: var(--ui-danger) !important;
 }
 
 /* Condition Sidebar Items */
@@ -1797,7 +2059,7 @@ html body #AppointmentListTable .define-Appointment-circle {
   padding: 0 !important;
   border-radius: var(--ui-r-pill) !important;
   border: none !important;
-  box-shadow: 0 0 0 2px var(--ui-surface), 0 0 0 3px var(--ui-line-strong) !important;
+  box-shadow: none !important;
 }
 
 html body #AppointmentListTable .color1 { background-color: var(--ui-teal) !important; }
@@ -1903,14 +2165,23 @@ html body #AppointmentListTable .IconButtons {
 /* ===== Calendar: Sidebar Controls & Scheduling Grid ===== */
 
 /* Tablet & Mobile responsive width fixes */
-@media (min-width: 768px) and (max-width: 1100px) {
+@media (max-width: 991px) {
+  html body #content > .col-md-2,
+  html body #content > .col-md-10 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1199px) {
   html body #content > .col-md-2 {
-    flex: 0 0 25% !important;
-    max-width: 25% !important;
+    flex: 0 0 232px !important;
+    max-width: 232px !important;
   }
   html body #content > .col-md-10 {
-    flex: 0 0 75% !important;
-    max-width: 75% !important;
+    flex: 1 1 0% !important;
+    max-width: calc(100% - 232px) !important;
   }
 }
 
@@ -1926,13 +2197,14 @@ html body #content > div > .card.mt-0 {
 html body #btnBlockApp {
   background-color: var(--ui-teal) !important;
   border-color: var(--ui-teal) !important;
-  color: #ffffff !important;
+  color: var(--ui-surface) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
   font-weight: 500 !important;
   border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s2) var(--ui-s3) !important;
   box-shadow: none !important;
+  white-space: nowrap !important;
 }
 
 html body #btnBlockApp:hover {
@@ -1977,10 +2249,10 @@ html body #doctorLi h4 {
 
 html body .doctorlist .define-circle,
 html body .doctorlist button.define_btn {
-  width: 10px !important;
-  height: 10px !important;
-  min-width: 10px !important;
-  min-height: 10px !important;
+  width: 8px !important;
+  height: 8px !important;
+  min-width: 8px !important;
+  min-height: 8px !important;
   padding: 0 !important;
   border-radius: var(--ui-r-pill) !important;
   background-color: var(--ui-teal) !important;
@@ -1992,10 +2264,28 @@ html body .doctorlist button.define_btn {
 html body #calendarPanel.card {
   border-radius: var(--ui-r-card) !important;
   border: 1px solid var(--ui-line) !important;
-  border-top: 2px solid var(--ui-teal) !important;
   background-color: var(--ui-surface) !important;
   box-shadow: var(--ui-shadow-1) !important;
   padding: var(--ui-s4) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+html body #calendarPanel.card::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 2px !important;
+  background-color: var(--ui-teal) !important;
+  pointer-events: none !important;
+}
+
+html body #calendarPanel .fc-col-header-cell-cushion,
+html body #calendarPanel .fc-day-header {
+  white-space: normal !important;
+  font-size: var(--ui-text-xs) !important;
 }
 
 html body .fc-toolbar h2 {
@@ -2104,7 +2394,7 @@ html body .top-nav .nav-links a:hover {
 html body .login-box {
   border-radius: var(--ui-r-card) !important;
   border: 1px solid var(--ui-line) !important;
-  box-shadow: 0 12px 32px rgba(18, 33, 31, .08) !important;
+  box-shadow: var(--ui-shadow-2) !important;
   background-color: var(--ui-surface) !important;
   overflow: hidden !important;
   font-family: var(--ui-font) !important;
@@ -2177,7 +2467,7 @@ html body .login-right .btn-login {
   min-height: var(--ui-tap) !important;
   padding: var(--ui-s2) var(--ui-s4) !important;
   cursor: pointer !important;
-  box-shadow: 0 1px 3px rgba(18, 33, 31, .12) !important;
+  box-shadow: var(--ui-shadow-1) !important;
 }
 
 html body .login-right .btn-login:hover {
@@ -2325,14 +2615,17 @@ html body #addlabOrder:hover {
 
 html body .desktopviewgetlab .CustomButton {
   background-color: var(--ui-teal) !important;
-  color: #ffffff !important;
+  color: var(--ui-surface) !important;
   border: 1px solid var(--ui-teal-dark) !important;
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-weight: 500 !important;
   font-size: var(--ui-text-xs) !important;
-  min-height: 32px !important;
-  padding: 4px 12px !important;
+  min-height: 36px !important;
+  width: auto !important;
+  height: auto !important;
+  line-height: var(--ui-leading-tight) !important;
+  padding: var(--ui-s1) var(--ui-s3) !important;
   box-shadow: none !important;
 }
 
@@ -2365,7 +2658,7 @@ html body #popupOrderadd .modal-content,
 html body #popuporderedit .modal-content {
   border-radius: var(--ui-r-card) !important;
   border: 1px solid var(--ui-line) !important;
-  box-shadow: 0 16px 40px rgba(18, 33, 31, .15) !important;
+  box-shadow: var(--ui-shadow-2) !important;
   font-family: var(--ui-font) !important;
 }
 
@@ -2582,7 +2875,19 @@ html body #checkinList a:hover .IconButtons {
 
 /* Signature 2px teal rule across primary chart cards */
 html body #dailyCount.card {
-  border-top: 2px solid var(--ui-teal) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+html body #dailyCount.card::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 2px !important;
+  background-color: var(--ui-teal) !important;
+  pointer-events: none !important;
 }
 
 /* Crisp table headers, hover states, selected row indicator, and DataTables pagination */
@@ -2610,7 +2915,7 @@ html body .dataTables_wrapper .dataTables_paginate .paginate_button {
   box-shadow: none !important;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 991px) {
   html body #ConditionDesktopView,
   html body #desktopDentalChart {
     display: block !important;
@@ -2625,6 +2930,7 @@ html body .dataTables_wrapper .dataTables_paginate .paginate_button {
   html body #MobileCompleteConsultationDiv #followupdateMobile,
   html body #MobileCompleteConsultationDiv #mobileCompleteConsultation {
     flex: 1 1 auto !important;
+    min-width: 136px !important;
     max-width: 100% !important;
   }
 }
@@ -2653,7 +2959,7 @@ html body .AlIcons,
 html body .recentPatientMobileIcon {
   width: var(--ui-s4) !important;
   min-width: var(--ui-s4) !important;
-  font-size: 14px !important;
+  font-size: var(--ui-text-sm) !important;
   text-align: center !important;
   color: var(--ui-muted) !important;
   display: inline-flex !important;
@@ -2662,8 +2968,8 @@ html body .recentPatientMobileIcon {
 }
 
 html body #bulkSMSIcon {
-  width: 18px !important;
-  height: 18px !important;
+  width: 20px !important;
+  height: 20px !important;
 }
 
 html body #bulkSMSIcon path {
@@ -2791,20 +3097,20 @@ html body .vidThumbContainer .overlay {
 html body .vidThumbContainer .playcontainer {
   width: 44px !important;
   height: 44px !important;
-  border-radius: 50% !important;
+  border-radius: var(--ui-r-pill) !important;
   background-color: rgba(255, 255, 255, 0.94) !important;
   border: 1px solid var(--ui-line) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   color: var(--ui-teal) !important;
-  margin-top: -16px !important;
+  margin-top: 0 !important;
 }
 
 html body .vidThumbContainer .playcontainer i {
-  font-size: 16px !important;
+  font-size: var(--ui-text-md) !important;
   color: var(--ui-teal) !important;
-  margin-left: 2px !important;
+  margin-left: 0 !important;
 }
 
 html body .btn-social-fb,
@@ -2833,7 +3139,7 @@ html body .btn-social-mail i,
 html body #gridrow .fab,
 html body #gridrow .fas {
   color: var(--ui-ink-secondary) !important;
-  font-size: 14px !important;
+  font-size: var(--ui-text-sm) !important;
 }
 
 html body .btn-social-fb:hover,
@@ -2847,6 +3153,105 @@ html body .btn-social-fb:hover i,
 html body .btn-social-twitter:hover i,
 html body .btn-social-mail:hover i {
   color: var(--ui-teal) !important;
+}
+
+/* SearchableOptionList (Patient Connect Groups & Medical Conditions) */
+html body .sol-container .sol-inner-container {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  height: auto !important;
+  min-height: 36px !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-r-control) !important;
+  background-color: var(--ui-surface) !important;
+  box-shadow: none !important;
+  padding: 0 var(--ui-s2) !important;
+}
+
+html body .sol-container.sol-active .sol-inner-container {
+  z-index: var(--ui-z-dropdown) !important;
+  box-shadow: var(--ui-focus) !important;
+  border-color: var(--ui-teal) !important;
+}
+
+html body .sol-container .sol-input-container {
+  position: static !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+html body .sol-container .sol-input-container input[type="text"] {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  min-height: 36px !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
+  margin: 0 !important;
+}
+
+html body .sol-container .sol-caret-container {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 24px !important;
+  flex: 0 0 auto !important;
+}
+
+html body .sol-container.sol-active .sol-selection-container {
+  z-index: var(--ui-z-dropdown) !important;
+  border-radius: var(--ui-r-control) !important;
+  box-shadow: var(--ui-shadow-2) !important;
+}
+
+html body .sol-loading-data {
+  animation: none !important;
+}
+
+/* FAQ Accordion: flex heading + non-overlapping chevron and quiet single border */
+html body #accordion .card {
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-card) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  margin-bottom: var(--ui-s3) !important;
+}
+
+html body #accordion .card-header {
+  border-bottom: none !important;
+}
+
+html body #accordion .card-header a.btn-block {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: var(--ui-s3) !important;
+  white-space: normal !important;
+  text-align: left !important;
+  padding: var(--ui-s2) var(--ui-s1) !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+
+html body #accordion .card-header a.btn-block::after,
+html body #accordion .card-header a.btn-block:after {
+  position: static !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+}
+
+html body #accordion .panel-collapse,
+html body #accordion .panel-body {
+  border: none !important;
+  padding: var(--ui-s4) !important;
+}
+
+html body .vidThumbImg {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  object-fit: cover !important;
+  display: block !important;
 }
 
 /* Patient Connect inline language select and wallet input spacing */
@@ -3004,6 +3409,16 @@ html body .yourMoneyText {
     justify-content: center !important;
   }
 
+  html body label.form-check-label,
+  html body label.radio-inline,
+  html body .custom-control-label,
+  html body .form-check-label {
+    min-height: var(--ui-tap) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: var(--ui-s2) !important;
+  }
+
   html body #todayPatients button.define-Appointment-circle,
   html body #todayPatients button.define_btn,
   html body #AppointmentListTable .define-Appointment-circle,
@@ -3024,13 +3439,13 @@ html body .yourMoneyText {
   html body #slider-3 .ui-slider-handle {
     width: var(--ui-tap) !important;
     height: var(--ui-tap) !important;
-    margin-left: -22px !important;
-    top: -14px !important;
-    padding: 13px !important;
+    margin-left: -24px !important;
+    top: -16px !important;
+    padding: 12px !important;
     background-clip: content-box !important;
     background-color: var(--ui-teal) !important;
     border: none !important;
-    border-radius: 50% !important;
+    border-radius: var(--ui-r-pill) !important;
     box-sizing: border-box !important;
   }
 }

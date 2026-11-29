@@ -55,7 +55,6 @@
     
     <script src="/Content/assets/bootstrap-timepicker.js"></script>
     <script src="../../Content/assets/avatar.js"></script>
-    <!-- Material Design fonts (ponytail: deduplicated redundant font link tags) -->
     <link rel="stylesheet" href="/Content/assets/local-fonts.css">
     <!-- Bootstrap Material Design -->
     <link href="../../Content/assets/bootstrap-material-design.min.css" rel="stylesheet">
@@ -1265,22 +1264,28 @@
 <style type="text/css">
     .videodiv {
         font-size: 14px !important;
-        color: #333 !important;
+        color: var(--ui-ink) !important;
         font-weight: 500 !important;
         text-align: center;
-        padding: 25px;
+        padding: 12px;
         font-family: var(--ui-font);
         display: none;
     }
 
     .title {
-        white-space: pre;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        /*margin-top: 5px;*/
+        white-space: normal;
+        line-height: 1.4;
         font-family: var(--ui-font);
         margin-bottom: 4px;
-        color: #6a6c6f !important
+        color: var(--ui-ink) !important;
+    }
+
+    .vidThumbImg {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        height: auto;
+        object-fit: cover;
+        display: block;
     }
 
     .socialIconResponsive {
@@ -1712,7 +1717,7 @@
     <!--video card sample code start-->
     <div class="card ">
             
-            <div class="vidThumbContainer playvideo" style="" data-href="https://www.youtube.com/embed/8Slr6U6AZp4?autoplay=1" data-title="What Is A Marylandbridge?">
+            <div class="vidThumbContainer playvideo" style="" data-href="https://www.youtube.com/embed/8Slr6U6AZp4?autoplay=1" data-title="What Is A Maryland Bridge?">
               <div class="overlay">
                 <div class="playcontainer" style="">
                     <i class="fas fa-play" style=""></i>
@@ -1723,7 +1728,7 @@
         <div class="card-footer">
             <div class="row">
                 <div class="col-12">
-                    <h3 class="title" title="What Is A Marylandbridge?">What Is A Marylandbridge?</h3>
+                    <h3 class="title" title="What Is A Maryland Bridge?">What Is A Maryland Bridge?</h3>
                 </div>
                 </div>
                 <div class="row">
@@ -1735,13 +1740,13 @@
                             </a>
 
                             <!-- Twitter -->
-                            <a class="btn IconButtons mb-0 btn-social-twitter" href="https://twitter.com/share?url=https://www.youtube.com/embed/8Slr6U6AZp4?autoplay=1&amp;text=What Is A Marylandbridge?&amp;hashtags=What Is A Marylandbridge?" target="_blank" title="Twitter">
+                            <a class="btn IconButtons mb-0 btn-social-twitter" href="https://twitter.com/share?url=https://www.youtube.com/embed/8Slr6U6AZp4?autoplay=1&amp;text=What Is A Maryland Bridge?&amp;hashtags=What Is A Maryland Bridge?" target="_blank" title="Twitter">
                                 
                                 <i class="fab fa-twitter-square"></i>
                             </a>
 
                             <!-- Email -->
-                            <a class="btn IconButtons mb-0 btn-social-mail" href="mailto:?Subject=What Is A Marylandbridge? Share Buttons&amp;Body=I%20saw%20this%20and%20thought%20of%20you!%20 https://www.youtube.com/embed/8Slr6U6AZp4?autoplay=1" title="Email">
+                            <a class="btn IconButtons mb-0 btn-social-mail" href="mailto:?Subject=What Is A Maryland Bridge? Share Buttons&amp;Body=I%20saw%20this%20and%20thought%20of%20you!%20 https://www.youtube.com/embed/8Slr6U6AZp4?autoplay=1" title="Email">
                                 
                                 <i class="fas fa-envelope"></i>
                             </a>

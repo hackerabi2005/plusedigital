@@ -467,13 +467,13 @@
 
 
   <style>
-    #recentActivity, #recentActivityTable { height: 395px !important; max-height: 395px !important; overflow-y: auto !important; overflow-x: hidden !important; }
-    #recentActivityPanel { margin-bottom: 30px !important; min-height: 440px; }
-    .card { overflow: visible; margin-bottom: 25px; }
+    #recentActivity, #recentActivityTable { height: auto !important; max-height: none !important; overflow-y: visible !important; overflow-x: hidden !important; }
+    #recentActivityPanel { margin-bottom: 24px !important; }
+    .card { overflow: visible; margin-bottom: 24px; }
     @media (max-width: 768px) {
-      #recentActivity, #recentActivityTable { height: 320px !important; max-height: 320px !important; }
-      #recentActivityPanel { margin-bottom: 35px !important; }
-      .col-md-6 { margin-bottom: 25px !important; }
+      #recentActivity, #recentActivityTable { height: auto !important; max-height: none !important; }
+      #recentActivityPanel { margin-bottom: 24px !important; }
+      .col-md-6 { margin-bottom: 24px !important; }
     }
   </style>
 
@@ -1031,7 +1031,7 @@
     body {background-color: #f2f3f6 !important;}
 
      /*color Styling start*/
-    .color1 {color: #9b6ce8 !important;background-color: #9b6ce8 !important;}
+    .color1 {color: #0B6466 !important;background-color: #0B6466 !important;}
     .color2 {color: #fe3c60 !important;background-color: #fe3c60 !important;}
     .color3 {color: #fd9030 !important;background-color: #fd9030 !important;}
     .color4 {color: #98b505 !important;background-color: #98b505 !important;}
@@ -1441,52 +1441,30 @@
                 <div class="row">
                     <div class="card w-100">
                         <div id="appointmentDayScroll">
-                            <div class="d-flex" style="padding:8px 12px;background-color:#ffffff;border-bottom: 1px solid var(--ui-line) !important;">
-                                <div class="mr-auto dayScrollLeft" style="width:4%;cursor:pointer;" onclick="previousDate()">
-                                    <span class="fa fa-chevron-left text-left "></span>
+                            <div class="d-flex align-items-center" style="padding:8px 12px;background-color:var(--ui-surface);border-bottom: 1px solid var(--ui-line) !important;gap:8px;">
+                                <div class="dayScrollLeft flex-shrink-0" style="width:28px;cursor:pointer;text-align:center;" onclick="previousDate()">
+                                    <span class="fa fa-chevron-left" aria-hidden="true"></span>
                                 </div>
-                                <div class="d-flex row text-center DayScrollContainer" style="width:96%; overflow-x: auto;">
-    <div class="col-2 DayScrollItem" data-appointmentdate="24/10/2026" onclick="GetAppointmentTimings(('24/10/2026'),this)" style="border-bottom: 2px solid var(--ui-teal);"><span class="daySpan">Saturday</span> <span class="dateSpan badge badge-pill badge-danger BaToday">24</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="25/10/2026" onclick="GetAppointmentTimings(('25/10/2026'),this)"><span class="daySpan">Sunday</span> <span class="dateSpan">25</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="26/10/2026" onclick="GetAppointmentTimings(('26/10/2026'),this)"><span class="daySpan">Monday</span> <span class="dateSpan">26</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="27/10/2026" onclick="GetAppointmentTimings(('27/10/2026'),this)"><span class="daySpan">Tuesday</span> <span class="dateSpan">27</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="28/10/2026" onclick="GetAppointmentTimings(('28/10/2026'),this)"><span class="daySpan">Wednesday</span> <span class="dateSpan">28</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="29/10/2026" onclick="GetAppointmentTimings(('29/10/2026'),this)"><span class="daySpan">Thursday</span> <span class="dateSpan">29</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="30/10/2026" onclick="GetAppointmentTimings(('30/10/2026'),this)"><span class="daySpan">Friday</span> <span class="dateSpan">30</span></div>
+                                <div class="d-flex flex-nowrap text-center DayScrollContainer" style="flex:1 1 auto;min-width:0;overflow-x:auto;gap:4px;">
+    <div class="DayScrollItem selectedDayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom: 2px solid var(--ui-teal);" data-appointmentdate="24/10/2026" onclick="GetAppointmentTimings(('24/10/2026'),this)"><span class="daySpan">Sat</span> <span class="dateSpan badge badge-pill BaToday">24</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="25/10/2026" onclick="GetAppointmentTimings(('25/10/2026'),this)"><span class="daySpan">Sun</span> <span class="dateSpan">25</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="26/10/2026" onclick="GetAppointmentTimings(('26/10/2026'),this)"><span class="daySpan">Mon</span> <span class="dateSpan">26</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="27/10/2026" onclick="GetAppointmentTimings(('27/10/2026'),this)"><span class="daySpan">Tue</span> <span class="dateSpan">27</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="28/10/2026" onclick="GetAppointmentTimings(('28/10/2026'),this)"><span class="daySpan">Wed</span> <span class="dateSpan">28</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="29/10/2026" onclick="GetAppointmentTimings(('29/10/2026'),this)"><span class="daySpan">Thu</span> <span class="dateSpan">29</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="30/10/2026" onclick="GetAppointmentTimings(('30/10/2026'),this)"><span class="daySpan">Fri</span> <span class="dateSpan">30</span></div>
 <script>
     $(document).ready(function (e) {
-
-       
-        var date = $(".DayScrollItem").attr("data-appointmentDate").valueOf(0);
-        //console.log(date);
-        
-          ////pulse 3.0 script to replace first alphabet with day name in dashboard appointment widget
         $(".DayScrollItem").each(function (e) {
-                //    debugger;
-                    var text = $(this).text();
-                    var res = text.split(" ");
-                    var day = res[0];
-                    var date = res[1];
-
-                   
+            var date = $(this).find('.dateSpan').text().trim();
             if (date == "24") {
-
-              //  $((this).find($('.daySpan'))).html("Today");
-             
-                        $(this).find($('.dateSpan')).addClass("badge");
-                        $(this).find($('.dateSpan')).addClass("badge-pill");
-                        $(this).find($('.dateSpan')).addClass("badge-danger");
-                $(this).find($('.dateSpan')).addClass("BaToday");
-                //$(this).addClass('selectedDayScrollItem');
-                        $(this).css('border-bottom', '2px solid var(--ui-teal)');
-                    }
-                   
-                });
-
-                // //pulse 3.0 end script to replace first alphabet with day name in dashboard appointment widget
+                $(this).find($('.dateSpan')).addClass("badge badge-pill BaToday");
+                $(this).css('border-bottom', '2px solid var(--ui-teal)');
+            }
+        });
     });
     </script></div>
-                                <div class="ml-auto text-right dayScrollRight" style="width:4%;cursor:pointer;" onclick="nextDate()"><span class="fa fa-chevron-right"></span></div>
+                                <div class="dayScrollRight flex-shrink-0" style="width:28px;cursor:pointer;text-align:center;" onclick="nextDate()"><span class="fa fa-chevron-right" aria-hidden="true"></span></div>
                             </div>
                             <span class="bmd-form-group is-filled"><input style="display: none" type="text" id="number" value="0"></span>
                             <span class="bmd-form-group is-filled"><input style="display: none" type="text" id="number1" value="7"></span>
@@ -1607,7 +1585,7 @@
                                             <div class="col-md-7 col-sm-7 col-xs-7 welcomeCheckContainer" id="messagediv" style="display: none;padding:0 10px;">
                                                 <div class="form-check">
                                                     <input class="form-check-input chkboxconsent" type="checkbox" value="" id="welcome">
-                                                    <label class="form-check-label" for="defaultCheck1">
+                                                    <label class="form-check-label" for="welcome">
                                                         Send a welcome message
                                                     </label>
                                                 </div>
@@ -1632,11 +1610,11 @@
                         <div class="card" id="recentActivityPanel" style="">
                             <div class="card-header pt-2 pb-2 pr-3 pl-3">
                                 <div class="cardHeadingText">
-                                    Recently Added Patients<div class="pull-right"><span class="badge badge-pill badge-danger">10</span> </div>
+                                    Recently Added Patients<div class="pull-right"><span class="badge badge-pill badge-secondary no-dot">10</span> </div>
                                 </div>
                             </div>
-                            <div class="" id="recentActivity" style="height: 395px !important; max-height: 395px !important; overflow-y: auto !important; overflow-x: hidden !important;">
-                                    <div class="table-responsive table-editable " style="height: 395px !important; max-height: 395px !important; overflow-y: auto !important; overflow-x: hidden !important;" id="recentActivityTable">
+                            <div class="" id="recentActivity" style="overflow-x: hidden;">
+                                    <div class="table-responsive table-editable" tabindex="0" style="overflow-x: hidden;" id="recentActivityTable">
                                         <table class="table" style="">
                                             <thead>
                                                 <tr></tr>
@@ -2024,7 +2002,7 @@
                         <div class="card-header pt-2 pb-2 pr-3 pl-3 ">
                             <div class="cardHeadingText">
                                 Today's Schedule
-                                <div class="pull-right"><span class="badge badge-pill badge-danger todaysSchedule">0</span> </div>
+                                <div class="pull-right"><span class="badge badge-pill todaysSchedule">0</span> </div>
                             </div>
                         </div>
                         <div class="accordion" id="DoctorsAccordion">
@@ -2037,7 +2015,7 @@
                                     <!--Doctor name list start-->
                                     <div class="row ml-3 mr-3 mt-2 mb-2 doctorNameList" style="">
 <div class="col-lg-4 col-md-4 col-sm-6 col-xs-6 col-6 p-0 TsDoctorNameDiv" style="">
-                                                <button type="button" class=" btn define_btn define-circle  " style="background:#9b6ce8;"></button>
+                                                <button type="button" class=" btn define_btn define-circle  " style="background:var(--ui-teal);"></button>
                                                 <span class="TsDoctorName" style="/*padding: 0px 20px 5px 5px;*/">Dr. Naveena Ramnath</span>
                                             </div>
                                     </div>
@@ -2054,7 +2032,7 @@
                                     <a class="nav-item nav-link tsTabs active w-50 p-2" href="#todayAppointment" data-url="/home/todayappointments" aria-controls="todayAppointment" role="tab" data-toggle="tab" aria-selected="true">Appointments</a>
                                     <a class="nav-item nav-link tsTabs w-50 p-2" href="#todayCheckin" data-url="/home/todaycheckins" aria-controls="todayCheckin" role="tab" data-toggle="tab" aria-selected="false">
                                         Check Ins
-                                        <div class="pull-right"><span class="badge badge-pill badge-danger todayCheckInCount">0</span> </div>
+                                        <div class="pull-right"><span class="badge badge-pill todayCheckInCount">0</span> </div>
                                     </a>
                                     </nav>
                                 <div class="tab-content" id="myTabContent">
@@ -3507,7 +3485,7 @@
         <!--Quick add patient loading placeholder end-->
         <!--Recently added patient loading placeholder start-->
         <div id="RecentlyAddedPatientPlaceholder">
-            <div class="table-responsive table-editable " style="height: 395px !important; max-height: 395px !important; overflow-y: auto !important; overflow-x: hidden !important;" id="recentActivityTable">
+            <div class="table-responsive table-editable" tabindex="0" style="overflow-x: hidden;" id="recentActivityTable">
                 <table class="table" style="">
                     <thead>
                         <tr></tr>
@@ -4407,9 +4385,6 @@
         {
 
             $("#messagediv").show();
-           // $("#recentActivityTable").css("height", "450px"); //changed to show max 5 list item as per the pulse 3.0 design
-
-            $("#recentActivityTable").css("height", "395px");
         }
         if (smslanguage == "True") {
             $("#smslanguagediv").show();

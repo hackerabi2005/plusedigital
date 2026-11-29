@@ -146,6 +146,10 @@
     if (handles.length) {
       var labels = ['Minimum patient age', 'Maximum patient age'];
       handles.forEach(function (h, idx) {
+        if (h.tagName === 'A' && h.hasAttribute('href')) {
+          h.removeAttribute('href');
+          if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '0');
+        }
         h.setAttribute('role', 'slider');
         h.setAttribute('aria-label', labels[idx] || 'Age bound');
         h.setAttribute('aria-valuemin', '0');
@@ -158,6 +162,31 @@
         }
       });
     }
+
+    document.querySelectorAll('.innerListviewLinkGroup .sidebar-list-item').forEach(function (el) {
+      var txt = el.querySelector('.listItemtxt');
+      var label = txt ? txt.textContent.trim() : (el.getAttribute('aria-label') || '');
+      if (!label) {
+        var img = el.querySelector('img[title]');
+        if (img) label = img.getAttribute('title') || '';
+      }
+      if (label && !el.getAttribute('aria-label')) {
+        el.setAttribute('aria-label', label);
+      }
+      var iconImg = el.querySelector('img');
+      if (iconImg) {
+        iconImg.setAttribute('alt', '');
+        iconImg.setAttribute('aria-hidden', 'true');
+      }
+    });
+
+    document.querySelectorAll('.table-responsive').forEach(function (el) {
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    });
+
+    document.querySelectorAll('[id$="-text-ruler"]').forEach(function (el) {
+      el.setAttribute('aria-hidden', 'true');
+    });
 
     document.querySelectorAll('.form-group .form-control, .form-control').forEach(function (inp) {
       var invalid = inp.closest('.has-error') !== null;
@@ -179,6 +208,11 @@
           if (f) try { f.focus(); } catch (err) {}
         }
       }, 60);
+    } else if (document.body.classList.contains('sidebar-open') && window.innerWidth <= 991) {
+      var sb = document.getElementById('dekstopmenu') || document.querySelector('.main-sidebar');
+      if (sb && !sb.contains(e.target) && !e.target.closest('#dekstopMenuIcon')) {
+        closeDrawer();
+      }
     }
   }, true);
 

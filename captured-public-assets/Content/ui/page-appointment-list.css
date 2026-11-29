@@ -1,11 +1,5 @@
 /**
- * Pulse Dental PMS — Modern Appointment List Stylesheet
- * File: captured-public-assets/Content/ui/page-appointment-list.css
- * Mapped to --ui-* tokens in tokens.css
- * Fully hermetic, WCAG 2.2 AA compliant, responsive across 390px, 768px, 1440px
- *
- * ponytail: Clean surgical styling for appointment list register and expand drawers.
- * Upgrade path: Modularize appointment drawer component in loop 8.
+ * Pulse Dental PMS — Appointment List Stylesheet
  */
 
 /* ==========================================================================
@@ -29,61 +23,39 @@ body.skin-black {
 .ui-skip-link {
   position: absolute;
   top: -100px;
-  left: 1rem;
-  padding: 0.5rem 1rem;
-  background: var(--ui-color-brand-primary, #0B6466);
-  color: #ffffff !important;
+  left: 16px;
+  padding: 8px 16px;
+  background: var(--ui-teal);
+  color: #FFFFFF !important;
   font-weight: 500;
-  border-radius: 6px;
-  z-index: 99999;
+  border-radius: 8px;
+  z-index: var(--ui-z-toast, 50);
   text-decoration: none;
   transition: opacity 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.ui-skip-link:focus {
-  top: 1rem;
-  outline: 3px solid #ffffff;
-  outline-offset: 2px;
-}
-
-.ui-sr-only {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
-}
-
-/* ==========================================================================
-   2. APPOINTMENT REGISTER CARD & CONTAINER
-   ========================================================================== */
-
 .card {
-  background: var(--ui-color-bg-surface, #ffffff) !important;
-  border: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
-  border-radius: var(--ui-radius-lg, 10px) !important;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05) !important;
-  margin-bottom: 1.5rem;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  margin-bottom: 24px;
   overflow: hidden;
 }
 
 .card-header {
-  background: var(--ui-color-bg-surface, #ffffff) !important;
-  border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
-  padding: 1rem 1.25rem !important;
+  background: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: 16px 20px !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .cardHeadingText {
-  font-size: 1.125rem !important;
-  font-weight: 600 !important;
-  color: var(--ui-color-neutral-800, #1e293b) !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  color: var(--ui-ink) !important;
   margin: 0 !important;
 }
 
@@ -176,21 +148,21 @@ body.skin-black {
    ========================================================================== */
 
 .modal-content {
-  border-radius: var(--ui-radius-lg, 10px) !important;
-  border: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: var(--ui-shadow-2) !important;
 }
 
 .modal-header {
-  border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
-  background-color: var(--ui-color-bg-surface, #ffffff) !important;
-  padding: 1rem 1.25rem !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  background-color: var(--ui-surface) !important;
+  padding: 16px 20px !important;
 }
 
 .modal-title {
-  color: var(--ui-color-neutral-800, #1e293b) !important;
-  font-weight: 600 !important;
-  font-size: 1.125rem !important;
+  color: var(--ui-ink) !important;
+  font-weight: 500 !important;
+  font-size: 16px !important;
 }
 
 .modal-footer {

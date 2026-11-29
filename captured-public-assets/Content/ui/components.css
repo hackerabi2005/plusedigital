@@ -30,12 +30,12 @@
   padding: var(--ui-space-2) var(--ui-space-4);
   background: var(--ui-color-brand-primary);
   color: var(--ui-color-text-on-brand);
-  font-weight: var(--ui-font-weight-semibold);
+  font-weight: var(--ui-font-weight-medium);
   font-size: var(--ui-font-size-sm);
   border-radius: var(--ui-radius-md);
   z-index: var(--ui-z-max);
   text-decoration: none;
-  box-shadow: var(--ui-shadow-lg);
+  box-shadow: var(--ui-shadow-sm);
   transition: opacity 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -586,7 +586,6 @@
 
 .ui-tooth-btn:hover {
   border-color: var(--ui-color-teal-500);
-  transform: translateY(-2px);
 }
 
 .ui-tooth-btn:focus-visible {
@@ -634,7 +633,7 @@
 .dropdownjsInline::after {
   content: "\25BE" !important;
   font-family: var(--ui-font-sans) !important;
-  font-size: 1.125rem !important;
+  font-size: var(--ui-font-size-md) !important;
   line-height: 1 !important;
 }
 

@@ -1254,10 +1254,10 @@
     }
 </style>
 <div class="desktopviewlab">
-    <div class="row">
+    <div class="d-flex flex-wrap align-items-end justify-content-between" style="gap:12px;margin-bottom:16px;">
 
-        <div class="col-lg-3 col-md-6 col-sm-3 col-xs-3 col-8 p-0 ">
-            <div class="form-group label-static is-empty">
+        <div style="flex:1 1 240px;max-width:320px;">
+            <div class="form-group label-static is-empty mb-0">
                 <label for="Labs" class="control-label">Labs</label>
                 <div class="dropdownjs">
                     <select name="Labs" id="Labs" class="form-control" data-dropdownjs="true" style="">
@@ -1267,8 +1267,8 @@
                 </div>
             </div>
         </div>
-        <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2 col-4 p-0 pull-right">
-            <button id="addlabOrder" class="btn btn-md btn-primary" data-toggle="modal" data-target="#popupOrderadd">Add Order</button>
+        <div class="flex-shrink-0">
+            <button id="addlabOrder" class="btn btn-md btn-primary CustomButton m-0" data-toggle="modal" data-target="#popupOrderadd">Add Order</button>
         </div>
     </div>
 
@@ -1584,7 +1584,7 @@
 
                     error: function (response) {
                         
-                        DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd);
+                        DisplayMessage(ErrorCross + SpanStart + "Unable to save lab details. Please try again." + SpanEnd);
                     }
                 });
 

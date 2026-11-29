@@ -1,10 +1,6 @@
 /**
  * Pulse Dental PMS — Print & PDF Layout Stylesheet
  * Location: captured-public-assets/Content/ui/print.css
- * Standard: Clean High-Resolution Clinical Documents (Receipts, Clinical Notes, Treatment Charts)
- *
- * ponytail: Pure CSS print media styles optimizing invoices, treatment sheets,
- * and clinical summaries for thermal/A4 printers and PDF export.
  */
 
 @media print {

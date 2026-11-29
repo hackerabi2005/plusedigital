@@ -1,50 +1,28 @@
 
-                            <div class="d-flex" style="padding:8px 12px;background-color:#ffffff;border-bottom: 1px solid var(--ui-line) !important;">
-                                <div class="mr-auto dayScrollLeft" style="width:4%;cursor:pointer;" onclick="previousDate()" role="button" tabindex="0" aria-label="Previous week dates" onkeydown="if(event.key==='Enter'||event.key===' '){previousDate();event.preventDefault();}">
-                                    <span class="fa fa-chevron-left text-left "></span>
+                            <div class="d-flex align-items-center" style="padding:8px 12px;background-color:var(--ui-surface);border-bottom: 1px solid var(--ui-line) !important;gap:8px;">
+                                <div class="dayScrollLeft flex-shrink-0" style="width:28px;cursor:pointer;text-align:center;" onclick="previousDate()" role="button" tabindex="0" aria-label="Previous week dates" onkeydown="if(event.key==='Enter'||event.key===' '){previousDate();event.preventDefault();}">
+                                    <span class="fa fa-chevron-left" aria-hidden="true"></span>
                                 </div>
-                                <div class="d-flex row text-center DayScrollContainer" style="width:96%; overflow-x: auto;">
-    <div class="col-2 DayScrollItem" data-appointmentdate="24/10/2026" onclick="GetAppointmentTimings(('24/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}" style="border-bottom: 2px solid var(--ui-teal);"><span class="daySpan">Saturday</span> <span class="dateSpan badge badge-pill badge-danger BaToday">24</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="25/10/2026" onclick="GetAppointmentTimings(('25/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Sunday</span> <span class="dateSpan">25</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="26/10/2026" onclick="GetAppointmentTimings(('26/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Monday</span> <span class="dateSpan">26</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="27/10/2026" onclick="GetAppointmentTimings(('27/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Tuesday</span> <span class="dateSpan">27</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="28/10/2026" onclick="GetAppointmentTimings(('28/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Wednesday</span> <span class="dateSpan">28</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="29/10/2026" onclick="GetAppointmentTimings(('29/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Thursday</span> <span class="dateSpan">29</span></div>
-    <div class="col-2 DayScrollItem" data-appointmentdate="30/10/2026" onclick="GetAppointmentTimings(('30/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Friday</span> <span class="dateSpan">30</span></div>
+                                <div class="d-flex flex-nowrap text-center DayScrollContainer" style="flex:1 1 auto;min-width:0;overflow-x:auto;gap:4px;">
+    <div class="DayScrollItem selectedDayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom: 2px solid var(--ui-teal);" data-appointmentdate="24/10/2026" onclick="GetAppointmentTimings(('24/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Sat</span> <span class="dateSpan badge badge-pill BaToday">24</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="25/10/2026" onclick="GetAppointmentTimings(('25/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Sun</span> <span class="dateSpan">25</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="26/10/2026" onclick="GetAppointmentTimings(('26/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Mon</span> <span class="dateSpan">26</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="27/10/2026" onclick="GetAppointmentTimings(('27/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Tue</span> <span class="dateSpan">27</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="28/10/2026" onclick="GetAppointmentTimings(('28/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Wed</span> <span class="dateSpan">28</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="29/10/2026" onclick="GetAppointmentTimings(('29/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Thu</span> <span class="dateSpan">29</span></div>
+    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="30/10/2026" onclick="GetAppointmentTimings(('30/10/2026'),this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}"><span class="daySpan">Fri</span> <span class="dateSpan">30</span></div>
 <script>
-    $(document).ready(function (e) {
-
-       
-        var date = $(".DayScrollItem").attr("data-appointmentDate").valueOf(0);
-        //console.log(date);
-        
-          ////pulse 3.0 script to replace first alphabet with day name in dashboard appointment widget
-        $(".DayScrollItem").each(function (e) {
-                //    debugger;
-                    var text = $(this).text();
-                    var res = text.split(" ");
-                    var day = res[0];
-                    var date = res[1];
-
-                   
+    $(document).ready(function () {
+        $(".DayScrollItem").each(function () {
+            var date = $(this).find('.dateSpan').text().trim();
             if (date == "24") {
-
-              //  $((this).find($('.daySpan'))).html("Today");
-             
-                        $(this).find($('.dateSpan')).addClass("badge");
-                        $(this).find($('.dateSpan')).addClass("badge-pill");
-                        $(this).find($('.dateSpan')).addClass("badge-danger");
-                $(this).find($('.dateSpan')).addClass("BaToday");
-                //$(this).addClass('selectedDayScrollItem');
-                        $(this).css('border-bottom', '2px solid var(--ui-teal)');
-                    }
-                   
-                });
-
-                // //pulse 3.0 end script to replace first alphabet with day name in dashboard appointment widget
+                $(this).find('.dateSpan').addClass("badge badge-pill BaToday");
+                $(this).addClass('selectedDayScrollItem').css('border-bottom', '2px solid var(--ui-teal)');
+            }
+        });
     });
     </script></div>
-                                <div class="ml-auto text-right dayScrollRight" style="width:4%;cursor:pointer;" onclick="nextDate()" role="button" tabindex="0" aria-label="Next week dates" onkeydown="if(event.key==='Enter'||event.key===' '){nextDate();event.preventDefault();}"><span class="fa fa-chevron-right"></span></div>
+                                <div class="dayScrollRight flex-shrink-0" style="width:28px;cursor:pointer;text-align:center;" onclick="nextDate()" role="button" tabindex="0" aria-label="Next week dates" onkeydown="if(event.key==='Enter'||event.key===' '){nextDate();event.preventDefault();}"><span class="fa fa-chevron-right" aria-hidden="true"></span></div>
                             </div>
                             <span class="bmd-form-group is-filled"><input style="display: none" type="text" id="number" value="0"></span>
                             <span class="bmd-form-group is-filled"><input style="display: none" type="text" id="number1" value="7"></span>

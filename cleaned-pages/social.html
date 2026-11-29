@@ -7,7 +7,7 @@
     <meta name="description" content="PMS System">
     <meta name="author" content="Ashish Durve">
     
-    <!-- Modern UI Design System Tokens, Shell & Components (ponytail: reusable tokens without external build pipeline) -->
+    <!-- Design System Tokens, Shell & Components -->
     <link rel="stylesheet" href="/Content/ui/tokens.css">
     <link rel="stylesheet" href="/Content/ui/shell.css">
     <link rel="stylesheet" href="/Content/ui/components.css">
@@ -465,11 +465,12 @@
     
 
   <style>
-    #myimage { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; padding-bottom: 5px; }
-    #myimage li { width: auto !important; min-width: max-content !important; flex: 0 0 auto !important; margin-right: 8px !important; }
-    #myimage li a { padding: 6px 14px !important; white-space: nowrap !important; display: inline-block !important; }
-    .masonary-shadow { margin-bottom: 25px !important; min-height: 280px; }
-    .card-title { white-space: normal !important; overflow: hidden; text-overflow: ellipsis; }
+    #myimage { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; padding-bottom: 4px; gap: 8px; }
+    #myimage li { width: auto !important; min-width: max-content !important; flex: 0 0 auto !important; margin-right: 0 !important; }
+    #myimage li a { padding: 4px 12px !important; white-space: nowrap !important; display: inline-block !important; text-transform: none !important; }
+    .masonary-shadow { margin-bottom: 24px !important; }
+    .card-footer h2 { text-transform: none !important; }
+    .card-title { white-space: normal !important; overflow: visible; }
   </style>
 
 
@@ -1327,11 +1328,10 @@
             <div id="topbar" class="col-lg-12 col-md-12 col-sm-12 col-xs-12 MasonaryTopbar" style="">
                 
                   <button class="btn" id="ScrollLeft" style="display:none;"><i class="fas fa-angle-left"></i></button>
-                <ul class="nav nav-pills nav-stacked " style="margin: 0px 35px 0px 0px;" id="myimage">
+                <ul class="nav nav-pills nav-stacked " style="margin: 0px 44px 0px 0px;" id="myimage">
                     <li id="all" class="active-pill" onclick="window.location.href='/social/index';"><a href="javascript:void(0)" style="" class="pillsActive">All</a></li>
 
 
-                            <!-- ponytail: replaced href="#" with href="javascript:void(0)" to prevent invalid querySelector('#') DOMException -->
                             <li id="1-Diwali"><a href="javascript:void(0)">Diwali</a></li>
                             <li id="2-Christmas"><a href="javascript:void(0)">Christmas</a></li>
                             <li id="3-Republic Day"><a href="javascript:void(0)">Republic Day</a></li>
@@ -1562,7 +1562,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Shivratri</h2>
 
                                     </div>
                                 </div>
@@ -1600,7 +1600,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">World Environment Day</h2>
 
                                     </div>
                                 </div>
@@ -1638,7 +1638,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Ganesh Chaturthi</h2>
 
                                     </div>
                                 </div>
@@ -1676,7 +1676,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Akshay Tritiya</h2>
 
                                     </div>
                                 </div>
@@ -1714,7 +1714,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Eid Mubarak</h2>
 
                                     </div>
                                 </div>
@@ -1752,7 +1752,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Pongal</h2>
 
                                     </div>
                                 </div>
@@ -1790,7 +1790,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Janmashtami</h2>
 
                                     </div>
                                 </div>
@@ -1828,7 +1828,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Uttarayan</h2>
 
                                     </div>
                                 </div>
@@ -1866,7 +1866,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Ugadi</h2>
 
                                     </div>
                                 </div>
@@ -1904,7 +1904,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Navratri</h2>
 
                                     </div>
                                 </div>
@@ -1942,7 +1942,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">Onam</h2>
 
                                     </div>
                                 </div>
@@ -1980,7 +1980,7 @@
                             <div class="card-footer">
                                 <div class="row ">
                                     <div class="w-100">
-                                        <span style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:#555555!important;margin-left:5px;margin-right:5px"></span>
+                                        <h2 style="font-family: var(--ui-font);font-size:16px;display:inline-block;font-weight:400;color:var(--ui-ink)!important;margin:0">World Health Day</h2>
 
                                     </div>
                                 </div>

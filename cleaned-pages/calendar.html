@@ -3,7 +3,6 @@
     <title>DentalCare Clinical Management - Calendar</title>
     <meta charset="utf-8">
     <link href="/favicon.ico" rel="shortcut icon" type="image/x-icon">
-    <!-- ponytail: enable user zoom for WCAG 2.2 AA compliance -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="PMS System">
     <meta name="author" content="Ashish Durve">
@@ -719,7 +718,6 @@
 
 
 <body class="skin-black sidebar-mini sidebar-collapse">
-    <!-- ponytail: skip link for keyboard navigation WCAG 2.2 AA -->
     <a href="#main-content" class="ui-skip-link">Skip to main content</a>
     <aside class="main-sidebar MiniSideMenu affix" data-spy="affix" id="dekstopmenu">
         <section class="sidebar">
@@ -1787,13 +1785,16 @@
             views: {
 
                 week: {
-                    columnFormat: 'ddd D/M'
+                    columnFormat: $(window).width() < 768 ? 'ddd D' : 'ddd D/M'
                    
                 },
                 agenda: {
-                    eventLimit: 2 // adjust to 6 only for agendaWeek/agendaDay
+                    eventLimit: 2
                 }
 
+            },
+            viewRender: function () {
+                $('.fc-axis.fc-widget-header').html('<span class="ui-sr-only">Time</span>');
             },
             eventRender: function eventRender(event, element, view) {
                 
@@ -2603,8 +2604,7 @@
     <a id="main-content" class="sr-only"></a>
     <div class="container-fluid">
         <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="padding:10px;">
-                <!-- ponytail: single visible h1 heading with --ui-* styling -->
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="padding:12px;">
                 <h1 class="pagetitle ui-page-title">Appointment Scheduling</h1>
             </div>
         </div>
@@ -2614,28 +2614,28 @@
             <div class="col-lg-2 col-md-2 col-sm-12 col-xs-12 p-0">
                 <div class="card mt-0">
                     <div class="">
-                        <div style="/*padding: 5px*/">
+                        <div>
                             <ul class="list-group" style="margin: 0;padding:0">
-                                <li class="list-group-item" style="padding: 10px 10px 10px 10px;">
+                                <li class="list-group-item" style="padding: 12px;">
                                     <button type="button" id="btnBlockApp" class="btn btn-lg btn-block btn-primary mr-0" data-toggle="modal" data-target="#appointmentblock">Block Appointment</button>
-                                    <hr style="margin-top: 10px !important; margin-bottom: 5px !important; border-top: 1px solid #cccccc !important; width:100%;">
+                                    <hr style="margin-top: 12px !important; margin-bottom: 4px !important; border-top: 1px solid var(--ui-line) !important; width:100%;">
                                 </li>
 
-                                <li class="list-group-item" style="padding: 0 10px 5px 10px;">
+                                <li class="list-group-item" style="padding: 0 12px 4px 12px;">
                                     <button type="button" id="btnGotoDate" class="btn btn-lg btn-block btn-primary mr-0" data-toggle="modal" data-target="#modalGotodate" data-backdrop="true">
                                         Go to date
                                     </button>
-                                    <hr style="margin-top: 10px !important; margin-bottom: 5px !important; border-top: 1px solid #cccccc !important;">
+                                    <hr style="margin-top: 12px !important; margin-bottom: 4px !important; border-top: 1px solid var(--ui-line) !important;">
                                 </li>
 
-                                <li class="listItemnohover" style="padding: 0 10px 5px 10px;">
+                                <li class="listItemnohover" style="padding: 0 12px 4px 12px;">
                                     <div class="form-group label-static is-empty is-filled">
                                         <label for="LnameC" class="control-label">Location</label>
                                         <div class="dropdownjs">
                                             <select class="form-control" id="LnameC">
                                                 <option value="">All</option>
-                                                    <option value="1396">Band lane, ooty</option>
-                                                    <option value="1395"> Vaiyapuri Nagar,Kurumbpalayam</option>
+                                                    <option value="1396">Band Lane, Ooty</option>
+                                                    <option value="1395">Vaiyapuri Nagar, Kurumbpalayam</option>
                                             </select>
                                         </div>
                                     </div>
@@ -2652,16 +2652,16 @@
 
 
                             <ul id="doctorListUL" class="list-group" style="margin: 0;padding-top:0;padding-bottom:0">
-                                <li id="doctorLi" class="list-group-item doctorlist" style="padding: 10px 18px;font-family: var(--ui-font);font-weight:500; /*border: 1px solid #ccc; */background-color: #f2f2f2; color: #525252; margin-bottom: 5px">
-                                    <h2 class="text-center" style="margin: 0  ; font-size: 18px;">All doctors</h2>
-                                    <i class="fa fa-chevron-up pull-right" data-toggle="collapse" data-target="#collapsible"></i>
+                                <li id="doctorLi" class="list-group-item doctorlist" style="padding: 12px 16px;font-family: var(--ui-font);font-weight:500;background-color: var(--ui-surface-subtle); color: var(--ui-ink); margin-bottom: 4px">
+                                    <h2 class="text-center" style="margin: 0; font-size: 16px;">All doctors</h2>
+                                    <i class="fa fa-chevron-up pull-right" data-toggle="collapse" data-target="#collapsible" aria-hidden="true"></i>
                                 </li>
                                 <li class="list-group-item" style="padding: 0 !important;">
                                     <ul class="list-group collapse in" style="margin: 0;padding-top:0;padding-bottom:0" id="collapsible">
 
-                                                <li class="list-group-item doctorlist" id="color1" style="padding: 6px 10px; border-bottom: 1px solid #ccc; margin:0 5px; display: flex!important;flex-wrap:nowrap !important;" title="Dr. Naveena Ramnath">
+                                                <li class="list-group-item doctorlist" id="color1" style="padding: 8px 12px; border-bottom: 1px solid var(--ui-line); margin:0 4px; display: flex!important;align-items:center !important;gap:8px !important;flex-wrap:nowrap !important;" title="Dr. Naveena Ramnath">
                                                     <div class="define_btn define-circle"></div>
-                                                    <div style="padding: 8px 6px 8px 6px; display: inline-block !important;font-family: var(--ui-font);font-weight:500;color:#525252;white-space: nowrap;text-overflow: ellipsis;max-width: 250px;white-space: nowrap; overflow: hidden;">Dr. Naveena Ramnath</div>
+                                                    <div style="padding: 4px 0; display: block !important;font-family: var(--ui-font);font-weight:500;color:var(--ui-ink);white-space: normal;min-width:0;">Dr. Naveena Ramnath</div>
                                                 </li>
 
                                     </ul>

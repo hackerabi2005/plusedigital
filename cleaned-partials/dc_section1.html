@@ -33,26 +33,26 @@
     <div class="col-lg-10 col-md-12 col-sm-12 col-xs-12 teethchartContainer">
         <div class="row">
 
-                <div class="col-lg-4 col-md-12 col-sm-6 col-xs-12 d-flex SelectConsultationDate">
-                    <div class="input-group" style="gap: var(--ui-s2); align-items: center;">
-                        <div class="input-group-prepend">
+                <div class="col-lg-5 col-md-12 col-sm-12 col-xs-12 d-flex SelectConsultationDate mb-2">
+                    <div class="input-group w-100" style="gap: var(--ui-s2); align-items: center; flex-wrap: nowrap;">
+                        <div class="input-group-prepend flex-shrink-0">
                             <span class="input-group-text custom-inline-label">Consultation:</span>
                         </div>
-                        <input class="form-control onFocus " type="text" name="consultationDated" id="consultationDated" aria-label="Consultation Date" style="margin-left:0 !important" value="24/10/2026">
+                        <input class="form-control onFocus" type="text" name="consultationDated" id="consultationDated" aria-label="Consultation Date" style="margin-left:0 !important;flex:1 1 112px;min-width:112px;" value="24/10/2026">
                         <div class="dropdownjsInline">
 
                         </div>
                     </div>
                 </div>
 
-            <div class="col-lg-5 col-md-12 col-sm-6 col-xs-12">
+            <div class="col-lg-7 col-md-12 col-sm-12 col-xs-12 mb-2">
                 <!--dental chart menu start-->
 
-                <div class="input-group" style="gap: var(--ui-s2); align-items: center;">
-                    <div class="input-group-prepend">
+                <div class="input-group w-100" style="gap: var(--ui-s2); align-items: center; flex-wrap: nowrap;">
+                    <div class="input-group-prepend flex-shrink-0">
                         <span class="input-group-text custom-inline-label">Dental chart:</span>
                     </div>
-                    <select class="form-control" id="selectChart" name="selectChart" aria-label="Select Dental Chart" onchange="GetChartforSelectedValue(this)" data-dropdownjs="true">
+                    <select class="form-control" id="selectChart" name="selectChart" aria-label="Select Dental Chart" onchange="GetChartforSelectedValue(this)" data-dropdownjs="true" style="flex:1 1 144px;min-width:144px;">
 
                         <option value="DC">Dental Chart</option>
                         <option value="PDC">Pediatric Dental Chart</option>
@@ -682,39 +682,39 @@
         <div class="desktopConditionbutton" style="padding:12px" id="diseasebutton">
             <div class="list-group ConditionList" role="group" aria-label="Clinical Conditions Palette">
                 <a href="javascript:void(0)" id="caries" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Caries condition" style="">
-                    <img id="cariesIcon" style="" class="" src="/Content/images/svg/Conditionicons/caries.svg" title="Caries" alt="Caries">
+                    <img id="cariesIcon" style="" class="" src="/Content/images/svg/Conditionicons/caries.svg" title="Caries" alt="" aria-hidden="true">
                     <div class="title">Caries</div>
                 </a>
                 <a href="javascript:void(0)" id="fracture" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Fracture condition" style="">
-                    <img id="fractureIcon" style="" class="" src="/Content/images/svg/Conditionicons/fracture.svg" title="Fracture" alt="Fracture">
+                    <img id="fractureIcon" style="" class="" src="/Content/images/svg/Conditionicons/fracture.svg" title="Fracture" alt="" aria-hidden="true">
 
                     <div class="title">Fracture</div>
                 </a>
                 <a href="javascript:void(0)" id="mobility" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Mobility condition" style="">
-                    <img id="mobilityIcon" style="" class="" src="/Content/images/svg/Conditionicons/mobility.svg" title="Mobility" alt="Mobility">
+                    <img id="mobilityIcon" style="" class="" src="/Content/images/svg/Conditionicons/mobility.svg" title="Mobility" alt="" aria-hidden="true">
                     <div class="title">Mobility</div>
                 </a>
                 <a href="javascript:void(0)" id="rootStump" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Root Stump condition" style="">
-                    <img id="rootStumpIcon" style="" class="" src="/Content/images/svg/Conditionicons/rootstump.svg" title="Root Stump" alt="Root Stump">
+                    <img id="rootStumpIcon" style="" class="" src="/Content/images/svg/Conditionicons/rootstump.svg" title="Root Stump" alt="" aria-hidden="true">
                     <div class="title">Root Stump</div>
                 </a>
                 <a href="javascript:void(0)" id="missingTooth" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Missing Tooth condition" style="">
-                    <img id="missingToothIcon" style="" class="" src="/Content/images/svg/Conditionicons/missing.svg" title="Missing Tooth" alt="Missing Tooth">
+                    <img id="missingToothIcon" style="" class="" src="/Content/images/svg/Conditionicons/missing.svg" title="Missing Tooth" alt="" aria-hidden="true">
                     <div class="title">Missing Tooth</div>
                 </a>
                 <a href="javascript:void(0)" style="display: none" id="abrasion" class=" list-group-item-action action" aria-hidden="true">Abrasion</a>
                 <a href="javascript:void(0)" style="display: none" id="attrition" class=" list-group-item-action action" aria-hidden="true">Attrition</a>
                 <a href="javascript:void(0)" id="impacted" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Impacted condition" style="">
-                    <img id="impactedIcon" style="" class="" src="/Content/images/svg/Conditionicons/impacted.svg" title="Impacted" alt="Impacted">
+                    <img id="impactedIcon" style="" class="" src="/Content/images/svg/Conditionicons/impacted.svg" title="Impacted" alt="" aria-hidden="true">
                     <div class="title">Impacted</div>
                 </a>
                 <a href="javascript:void(0)" id="supraErupted" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Supra Erupted condition" style="">
-                    <img id="supraEruptedIcon" style="" class="" src="/Content/images/svg/Conditionicons/supraerupted.svg" title="Supra Erupted" alt="Supra Erupted">
+                    <img id="supraEruptedIcon" style="" class="" src="/Content/images/svg/Conditionicons/supraerupted.svg" title="Supra Erupted" alt="" aria-hidden="true">
                     <div class="title">Supra Erupted</div>
                 </a>
-                <a href="javascript:void(0)" id="periapicalAbscess" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Periapical Abscess condition" style="">
+                <a href="javascript:void(0)" id="periapicalAbscess" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Periapical Abscess condition" style="white-space:normal;">
 
-                    <img id="periapicalAbscessIcon" style="" class="" src="/Content/images/svg/Conditionicons/periapicalabscess.svg" title="Periapical Abscess" alt="Periapical Abscess">
+                    <img id="periapicalAbscessIcon" style="" class="" src="/Content/images/svg/Conditionicons/periapicalabscess.svg" title="Periapical Abscess" alt="" aria-hidden="true">
                     <div class="title">Periapical Abscess</div>
                 </a>
             </div>
@@ -924,7 +924,7 @@
         initToothAccessibility();
     });
 
-    // ponytail: full keyboard navigation for odontogram (Tab, Space, Enter, Arrow keys)
+    // Full keyboard navigation for odontogram (Tab, Space, Enter, Arrow keys)
     $(document).off('keydown.tooth').on('keydown.tooth', '.tooth', function (e) {
         if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
             e.preventDefault();

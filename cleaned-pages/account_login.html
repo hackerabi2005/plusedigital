@@ -9,7 +9,7 @@
     <meta name="description" content="PMS System">
     <meta name="author" content="Ashish Durve">
 
-    <!-- Modern UI Design System Tokens & Components (ponytail: reusable tokens without external pipeline) -->
+    <!-- Design System Tokens & Components -->
     <link rel="stylesheet" href="/Content/ui/tokens.css">
     <link rel="stylesheet" href="/Content/ui/shell.css">
     <link rel="stylesheet" href="/Content/ui/components.css">
@@ -539,10 +539,14 @@
 
 <!-- Navbar -->
 <nav class="top-nav">
-    <a class="brand" href="https://pulsedigitalclinic.com/home" target="_blank">
-        <img src="/Content/ui/icons/clinic-logo.svg" alt="DentalCare Clinical Management">
+    <a class="brand d-inline-flex align-items-center" href="https://pulsedigitalclinic.com/home" target="_blank" style="gap:8px;color:var(--ui-teal);font-weight:500;font-size:16px;text-decoration:none;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="0" y="0" width="28" height="28" rx="6" fill="#0B6466"/>
+            <path d="M10.4 7.5c-2.2 0-3.7 1.6-3.7 4.4 0 3.4.7 5.9 1.7 7.4.4.7 1.3.7 1.7 0l1.4-2.4c.5-.8 1.5-1.3 2.5-1.3s2 .5 2.5 1.3l1.4 2.4c.4.7 1.3.7 1.7 0 1-1.5 1.7-4 1.7-7.4 0-2.8-1.5-4.4-3.7-4.4-1.2 0-2.5.6-3.6 1.2-1.1-.6-2.4-1.2-3.6-1.2z" fill="#FFFFFF"/>
+        </svg>
+        <span>Pulse</span>
     </a>
-    <button class="nav-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">&#9776;</button>
+    <button type="button" class="nav-toggle" aria-label="Toggle navigation menu" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;" onclick="document.getElementById('mainNav').classList.toggle('open')">&#9776;</button>
     <div class="nav-links" id="mainNav">
         <a href="https://pulsedigitalclinic.com/home" target="_blank">Home</a>
         <a href="https://pulsedigitalclinic.com/about" target="_blank">About</a>
@@ -681,8 +685,6 @@
 
 
         </div>
-
-        <footer></footer>
     </div>
 
     

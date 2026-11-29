@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
   <rect width="320" height="180" fill="#182927"/>
-  <rect x="0" y="0" width="320" height="3" fill="#0B6466"/>
-  <rect x="16" y="16" width="288" height="148" rx="6" fill="none" stroke="#2D4542" stroke-width="1"/>
-  <text x="160" y="148" text-anchor="middle" fill="#B6C6C3" font-family="system-ui, sans-serif" font-size="12" font-weight="500">Clinical Guide</text>
+  <rect x="0" y="0" width="320" height="4" fill="#0B6466"/>
+  <rect x="16" y="16" width="288" height="148" rx="8" fill="none" stroke="#2D4542" stroke-width="1"/>
+  <path d="M40 132 L112 132 L126 112 L138 144 L152 122 L164 132 L280 132" fill="none" stroke="#2D4542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

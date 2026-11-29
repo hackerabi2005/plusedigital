@@ -44,19 +44,18 @@
     .edit-btn {
         cursor: pointer !important;
     }
-    /* ponytail: Design system tokens for clinical accordions & focus rings */
     .cardHeadingText {
-        font-weight: 600 !important;
-        color: var(--ui-color-text-primary, #1e293b) !important;
+        font-weight: 500 !important;
+        color: var(--ui-ink) !important;
     }
     .card-header {
-        background-color: var(--ui-color-bg-subtle, #f1f5f9) !important;
-        border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
+        background-color: var(--ui-surface-subtle) !important;
+        border-bottom: 1px solid var(--ui-line) !important;
     }
     .editable[tabindex="0"]:focus-visible {
-        outline: 2px solid var(--ui-color-teal-600, #0B6466) !important;
+        outline: 2px solid var(--ui-teal) !important;
         outline-offset: 2px !important;
-        border-radius: var(--ui-radius-sm, 3px) !important;
+        border-radius: var(--ui-r-inner) !important;
     }
 </style>
 
@@ -64,7 +63,7 @@
     <div id="PatientMedicalConditionAccordion">
         <div class="card-header pt-2 pb-2 pr-3 pl-3" style="cursor:pointer" role="button" tabindex="0" data-toggle="collapse" data-target="#PatientMedicalConditionDiv" aria-expanded="false" aria-controls="PatientMedicalConditionDiv">
             <div class="cardHeadingText d-inline">Medical Conditions </div>
-            <i class="fas fa-angle-up d-inline pull-right p-1 " style="font-size:16px;"></i>
+            <i class="fas fa-angle-up d-inline pull-right p-1 " style="font-size:16px;" aria-hidden="true"></i>
         </div>
         <div id="PatientMedicalConditionDiv" class="collapse show pt-2 pb-2 pr-3 pl-3" aria-labelledby="PatientMedicalConditionDiv" data-parent="#accordion">
             <div id="MedicalCondition">
@@ -74,8 +73,8 @@
                 <div id="medicalConditionList" class="row">
 
                     
-                        <div class="ermsg" style="background-color: #f2f2f2 !important; color: #6a6a6a !important;width:100%;margin-top: -5px !important;margin-bottom:10px !important;">
-                            <span style="padding:0 14px;">No medical conditions recorded</span>
+                        <div class="ermsg" style="background-color: var(--ui-enamel) !important; color: var(--ui-ink-secondary) !important;width:100%;margin-top: 0 !important;margin-bottom:8px !important;">
+                            <span style="padding:0 12px;">No medical conditions recorded</span>
                         </div>
                 </div>
 
@@ -365,8 +364,8 @@
             <div id="consent">
                 
                 <div class="row">
-                        <div class="ermsg" style="background-color: #f2f2f2 !important; color: #6a6a6a !important;width:100%;margin-top: -5px !important;margin-bottom:10px !important;">
-                            <span style="padding:0 14px;">No consent records found</span>
+                        <div class="ermsg" style="background-color: var(--ui-enamel) !important; color: var(--ui-ink-secondary) !important;width:100%;margin-top: 0 !important;margin-bottom:8px !important;">
+                            <span style="padding:0 12px;">No consent records found</span>
                         </div>
                 </div>
                 <div id="desktopActionButtons" class="row d-flex" style="padding-left:12px;padding-right:12px;">
@@ -1463,7 +1462,7 @@
         $("#PatientconsentDetailAccordion .card-header").find($("#PatientconsentDetailAccordion .card-header>i")).addClass("fa-angle-down");
     });
 
-    // ponytail: Keyboard activation for X-Editable spans (Enter / Space) to satisfy WCAG 2.1.1
+    // Keyboard activation for X-Editable spans (Enter / Space) to satisfy WCAG 2.1.1
     $(document).on('keydown', '.editable[tabindex="0"]', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();

@@ -1,11 +1,5 @@
 /**
- * Pulse Dental PMS — Modern Dashboard Stylesheet
- * File: captured-public-assets/Content/ui/page-dashboard.css
- * Mapped to --ui-* tokens in tokens.css
- * Fully hermetic, WCAG 2.2 AA compliant, responsive across 390px, 768px, 1440px
- *
- * ponytail: Overrides legacy Aqua/AdminLTE styles cleanly without rewriting backend-coupled DOM.
- * Upgrade path: Decommission legacy Bootstrap 3/AdminLTE classes in loop 9 once all pages are isolated.
+ * Pulse Dental PMS — Dashboard Stylesheet
  */
 
 /* ==========================================================================
@@ -29,13 +23,13 @@ body.skin-black {
 .ui-skip-link {
   position: absolute;
   top: -100px;
-  left: 1rem;
-  padding: 0.5rem 1rem;
-  background: var(--ui-color-brand-primary, #0B6466);
-  color: #ffffff !important;
+  left: 16px;
+  padding: 8px 16px;
+  background: var(--ui-teal);
+  color: #FFFFFF !important;
   font-weight: 500;
-  border-radius: 6px;
-  z-index: 99999;
+  border-radius: 8px;
+  z-index: var(--ui-z-toast, 50);
   text-decoration: none;
   transition: opacity 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -67,26 +61,26 @@ body.skin-black {
 #recentActivityPanel,
 #dailyCount,
 #todayPatients {
-  background: var(--ui-color-bg-surface, #ffffff) !important;
-  border: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
-  border-radius: var(--ui-radius-lg, 10px) !important;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05) !important;
-  margin-bottom: 1.25rem;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  margin-bottom: 20px;
   overflow: hidden;
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .card-header {
-  background: var(--ui-color-bg-surface, #ffffff) !important;
-  border-bottom: 1px solid var(--ui-color-border-subtle, #e2e8f0) !important;
-  padding: 0.875rem 1.25rem !important;
+  background: var(--ui-surface) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  padding: 12px 16px !important;
 }
 
 .cardHeadingText {
-  font-family: var(--ui-font-sans, inherit);
-  font-size: 1rem !important;
-  font-weight: 600 !important;
-  color: var(--ui-color-neutral-800, #1e293b) !important;
+  font-family: var(--ui-font);
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  color: var(--ui-ink) !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -173,23 +167,31 @@ body.skin-black {
 }
 
 .TabsAppointmentCheckinRow .nav-pills .nav-link.active {
-  background-color: var(--ui-color-bg-surface, #ffffff) !important;
-  color: var(--ui-color-teal-700, #095254) !important;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
-  font-weight: 600;
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-teal-dark) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  font-weight: 500;
 }
 
-/* High contrast badges */
-.badge-danger,
+/* Neutral count badges & semantic danger badge */
 .BaToday,
 .todaysSchedule,
 .todayCheckInCount {
-  background-color: var(--ui-color-error-600, #dc2626) !important;
-  color: #ffffff !important;
-  font-weight: 600 !important;
-  padding: 0.25rem 0.5rem !important;
-  border-radius: 9999px !important;
-  font-size: 0.75rem !important;
+  background-color: var(--ui-surface-subtle) !important;
+  color: var(--ui-ink-secondary) !important;
+  font-weight: 500 !important;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+}
+
+.badge-danger {
+  background-color: var(--ui-danger-soft) !important;
+  color: var(--ui-danger) !important;
+  font-weight: 500 !important;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
 }
 
 /* ==========================================================================
@@ -282,24 +284,25 @@ body.skin-black {
 }
 
 #quickAdd .form-control:focus {
-  border-color: var(--ui-color-teal-600, #0B6466) !important;
-  box-shadow: 0 0 0 3px rgba(11, 100, 102, 0.15) !important;
+  border-color: var(--ui-teal) !important;
+  box-shadow: var(--ui-focus) !important;
   outline: none !important;
 }
 
 .CustomButton,
 #btnSave {
-  background-color: var(--ui-color-teal-600, #0B6466) !important;
-  color: #ffffff !important;
-  border: none !important;
-  border-radius: var(--ui-radius-md, 6px) !important;
+  background-color: var(--ui-teal) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--ui-teal-dark) !important;
+  border-radius: 8px !important;
   font-weight: 500 !important;
-  padding: 0.5rem 1.25rem !important;
+  padding: 8px 16px !important;
   min-height: 40px !important;
-  min-width: 80px;
+  width: auto !important;
+  min-width: 88px;
   cursor: pointer;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  transition: background-color 0.15s ease;
+  box-shadow: none;
+  transition: background-color 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .CustomButton:hover,

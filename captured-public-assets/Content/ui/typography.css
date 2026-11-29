@@ -1,35 +1,14 @@
-/**
- * Pulse Dental PMS — Hermetic Local Typography & i18n (Tamil & Latin)
- * Location: captured-public-assets/Content/ui/typography.css
- * Standard: WCAG 2.2 AA / AAA Legibility & Diacritic Integrity
- *
- * All font files are stored locally under /Content/ui/fonts/ with OFL licenses.
- * ZERO external network calls or CDN dependencies.
- *
- * ponytail: Atkinson Hyperlegible + Noto Sans Tamil local font-face definitions.
- */
-
-/* ==========================================================================
-   1. LOCAL FONT-FACE DEFINITIONS (ATKINSON HYPERLEGIBLE - BRAILLE INSTITUTE)
-   ========================================================================== */
+/* captured-public-assets/Content/ui/typography.css - Hermetic local Atkinson Hyperlegible Next & Noto Sans Tamil */
 @font-face {
-  font-family: 'Atkinson Hyperlegible';
+  font-family: 'Atkinson Hyperlegible Next';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/Content/ui/fonts/AtkinsonHyperlegible-Regular.ttf') format('truetype');
+  src: url('/ui/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Atkinson Hyperlegible';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/Content/ui/fonts/AtkinsonHyperlegible-Italic.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Atkinson Hyperlegible';
+  font-family: 'Atkinson Hyperlegible Next';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
@@ -37,35 +16,21 @@
 }
 
 @font-face {
-  font-family: 'Atkinson Hyperlegible';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/ui/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2') format('woff2');
-}
-
-/* ==========================================================================
-   2. LOCAL FONT-FACE DEFINITIONS (NOTO SANS TAMIL - GOOGLE OFL)
-   ========================================================================== */
-@font-face {
   font-family: 'Noto Sans Tamil';
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400 500;
   font-display: swap;
   src: url('/Content/ui/fonts/NotoSansTamil-Variable.ttf') format('truetype');
 }
 
-/* ==========================================================================
-   3. GLOBAL TYPOGRAPHY APPLICATION
-   ========================================================================== */
 :root {
-  --ui-font-sans: 'Atkinson Hyperlegible', 'Noto Sans Tamil', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --ui-font-sans: "Atkinson Hyperlegible Next", "Nirmala UI", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font-mono: var(--ui-font-sans);
   --ui-line-height-tight: 1.25;
-  --ui-line-height-snug: 1.375;
+  --ui-line-height-snug: 1.4;
   --ui-line-height-base: 1.5;
-  --ui-line-height-relaxed: 1.625;
-  --ui-line-height-tamil: 1.75;
+  --ui-line-height-relaxed: 1.5;
+  --ui-line-height-tamil: 1.6;
 }
 
 body, html, input, button, select, textarea {
@@ -75,20 +40,15 @@ body, html, input, button, select, textarea {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ==========================================================================
-   4. TAMIL DIACRITIC INTEGRITY & SIZING RULES
-   Prevents clipping of upper pulli dots (்) and vowel markers (ீ / ூ)
-   ========================================================================== */
 :lang(ta),
 [lang="ta"],
 .tamil-text,
 .ui-tamil-content {
-  font-family: 'Noto Sans Tamil', 'Atkinson Hyperlegible', sans-serif !important;
-  line-height: var(--ui-line-height-tamil, 1.75) !important;
-  font-size: max(0.875rem, 14px); /* Ensure Tamil text does not degrade below 14px */
+  font-family: 'Noto Sans Tamil', 'Atkinson Hyperlegible Next', sans-serif !important;
+  line-height: var(--ui-line-height-tamil, 1.6) !important;
+  font-size: 14px;
 }
 
-/* Tabular figures for financial tables, billing, and odontogram tooth numbering */
 .tabular-nums,
 .table-financial,
 .ui-tooth-number,
