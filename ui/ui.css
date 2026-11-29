@@ -4155,12 +4155,21 @@ html body #appointmentDayScroll > div.d-flex {
   overflow: visible !important;
 }
 
-html body #quickAdd .row > .col-xs-5 {
-  flex: 0 0 100% !important;
-  max-width: 100% !important;
-  width: 100% !important;
+html body #quickAdd .d-flex {
   flex-wrap: wrap !important;
   gap: var(--ui-s2) !important;
+}
+
+@media (max-width: 1199px) {
+  html body #quickAdd .row > [class*="col-"] {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+}
+
+html body #quickAddOptional summary {
+  padding: var(--ui-s2) 0 !important;
 }
 
 html body #recentActivityPanel td > .row {
