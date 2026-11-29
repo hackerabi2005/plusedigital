@@ -515,7 +515,7 @@
         }
       });
 
-      $title.on('input', function () {
+      $title.off('input.uiQuickBook').on('input.uiQuickBook', function () {
         if ($pid.val() && $title.val().trim() !== '') {
           $pid.val('');
           $body.find('#uiQuickBookSafety').hide().empty();

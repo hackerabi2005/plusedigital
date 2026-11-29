@@ -66,6 +66,17 @@ const state = {
     { id: '2223389', title: 'Mr.', firstName: 'Ramesh', lastName: '', fullName: 'Mr. Ramesh', gender: '1', mobile: '9894011223', email: '', fileNumber: '7233', locationId: '1395', locationName: ' Vaiyapuri Nagar,Kurumbpalayam', addedDate: '16/10/2026', avatar: 'R', color: 'rgb(245, 96, 145)' },
     { id: '2223310', title: 'Mr.', firstName: 'Ramadas. K', lastName: '', fullName: 'Mr. Ramadas. K', gender: '1', mobile: '9442155678', email: '', fileNumber: '7232', locationId: '1395', locationName: ' Vaiyapuri Nagar,Kurumbpalayam', addedDate: '15/10/2026', avatar: 'R', color: 'rgb(245, 96, 145)' }
   ],
+  legacyPatientIdMap: {
+    '2223994': '2223851',
+    '2223989': '2223790',
+    '2221629': '2223712',
+    '2221623': '2223645',
+    '2221621': '2223598',
+    '2221614': '2223510',
+    '2219027': '2223442',
+    '2218986': '2223389',
+    '2218574': '2223310'
+  },
   checkins: [
     {
       checkInId: '1281426',
@@ -2016,13 +2027,18 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/calendar/bookpatientappointment' || pathname === '/calendar/bookappointment') {
-    const pid = query.patientid || query.patientID || '';
+    const rawPid = String(query.patientid || query.patientID || '').trim();
+    const pid = (rawPid && state.legacyPatientIdMap[rawPid]) || rawPid;
+    const rawName = String(query.patientName || '').replace(/\s+/g, ' ').trim().toLowerCase();
     const eid = query.eventID || query.eventId || '0';
     const existing = eid && eid !== '0' ? state.appointments.find(a => a.id === String(eid)) : null;
-    const p = existing
+    let p = existing
       ? (state.patients.find(x => x.id === existing.patientId) || state.patients[0])
-      : (pid ? state.patients.find(x => x.id === String(pid).trim()) : null);
-    const isSelectPatient = !p;
+      : (pid && pid !== '0' ? state.patients.find(x => x.id === pid) : null);
+    if (!p && rawName) {
+      p = state.patients.find(x => x.fullName.replace(/\s+/g, ' ').trim().toLowerCase() === rawName) || null;
+    }
+    const displayName = p ? p.fullName.replace(/\s+/g, ' ').trim() : '';
     const selectedLoc = (existing && existing.locationId) || (p && p.locationId) || '1395';
     return sendHtml(res, `<div class="p-3 ui-quick-book-body">
       <input type="hidden" id="bookEventId" value="${existing ? existing.id : (eid || '0')}">
@@ -2030,7 +2046,7 @@ const server = http.createServer(async (req, res) => {
       <div id="uiQuickBookError" class="alert alert-danger mb-3" role="alert" style="display:none;"></div>
       <div id="uiQuickBookSafety" class="alert alert-info mb-3" style="${p ? '' : 'display:none;'}">Loading patient safety summary...</div>
       <div class="row">
-        <div class="col-md-6"><div class="form-group"><label class="control-label" for="eventTitle">Patient Name</label><input class="form-control" type="text" id="eventTitle" value="${p ? p.fullName : ''}" placeholder="Search by name, mobile, or file #" autocomplete="off" ${p ? 'readonly' : ''}></div></div>
+        <div class="col-md-6"><div class="form-group"><label class="control-label" for="eventTitle">Patient Name</label><input class="form-control" type="text" id="eventTitle" value="${displayName}" placeholder="Search by name, mobile, or file #" autocomplete="off" ${p ? 'readonly' : ''}></div></div>
         <div class="col-md-6"><div class="form-group"><label class="control-label" for="mobile">Mobile Number</label><input class="form-control" type="tel" id="mobile" value="${p ? p.mobile : ''}" placeholder="10-digit mobile" ${p ? 'readonly' : ''}></div></div>
       </div>
       <div class="row mt-2">
