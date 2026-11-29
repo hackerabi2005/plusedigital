@@ -781,7 +781,7 @@
         </section>
         <!-- /.sidebar -->
     </aside>
-    <nav class="navbar fixed-top navbar-static-top Noboxsdow">
+    <nav class="navbar fixed-top navbar-static-top Noboxsdow" aria-label="Primary navigation">
 
         <div class="NotifStrpCls d-none" id="SmalStrip">
             <div class="container-fluid">
@@ -804,8 +804,8 @@
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
                             <div id="PulseNavLogo" class="pull-left pT5">
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  ">
+                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
+                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  " alt="Pulse Dental Clinic">
 
                                     
                                     
@@ -813,10 +813,7 @@
 
                                 
 
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="mobileLogo" style="margin-left: -10px; height: 55px; display: none;">
-                                    
-                                </a>
+                                
                             </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
@@ -1522,7 +1519,7 @@
                             <input class="form-control" name="PatientID" id="patientFullName" placeholder="PatientID" type="text" style="display:none; height:0px;" value="Ms.  Yalini">
                             <input class="form-control" name="PatientID" id="patientCellPhone" placeholder="PatientID" type="text" style="display:none; height:0px;" value="7548801024">
                             <input class="form-control" name="PatientID" id="patientEmail" placeholder="PatientID" type="text" style="display:none; height:0px;" value="">
-                            <a href="#" aria-label="Schedule Appointment" class="list-group-item list-group-item-action sidebar-list-item" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form') }}); return false;">
+                            <a href="#" aria-label="Schedule Appointment" class="list-group-item list-group-item-action sidebar-list-item" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID=2223997',' Ms. Yalini ' ,{error: function() { DisplayMessage(ErrorCross + SpanStart + 'Could not load booking form' + SpanEnd); }}); return false;">
                                 <img id="ScheduleAppointmentIcon" alt="" aria-hidden="true" src="../../Content/images/svg/ScheduleAppointment-icon.svg" title="Schedule Appointment">
                                 <span class="listItemtxt">Schedule Appointment</span>
                             </a>
@@ -1541,10 +1538,6 @@
 
 
 
-                            <a href="#" aria-label="Deactivate" class="list-group-item list-group-item-action sidebar-list-item" onclick="opendeactivatemodal()">
-                                <img id="DeactivateIcon" alt="" aria-hidden="true" src="../../Content/images/svg/DeactivateIcon.svg" title="Deactivate">
-                                <span class="listItemtxt">Deactivate</span>
-                            </a>
                                                     <a href="/patient/patientcommunication?PatientID=2223997&amp;Bill=0" aria-label="Patient Communication" class="list-group-item list-group-item-action sidebar-list-item">
                                 <img id="PatientCommunicationIcon" alt="" aria-hidden="true" src="../../Content/images/svg/PatientCommunicationIcon.svg" title="Patient Communication">
                                 <span class="listItemtxt">Patient Communication</span>
@@ -1553,6 +1546,13 @@
                             <a href="#" aria-label="Estimate" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#estimate">
                                 <img id="EstimateIcon" alt="" aria-hidden="true" src="../../Content/images/svg/EstimateIcon.svg" title="Estimate">
                                 <span class="listItemtxt">Estimate</span>
+                            </a>
+
+                            <hr class="my-1">
+
+                            <a href="#" aria-label="Deactivate Patient" class="list-group-item list-group-item-action sidebar-list-item text-danger" onclick="opendeactivatemodal()">
+                                <img id="DeactivateIcon" alt="" aria-hidden="true" src="../../Content/images/svg/DeactivateIcon.svg" title="Deactivate Patient">
+                                <span class="listItemtxt text-danger">Deactivate Patient</span>
                             </a>
 
 
@@ -1731,7 +1731,7 @@
                                                     </div>
                                                     <!--Tab Buttons code end-->
                                                     <!--tab buttons for mobile view start-->
-                                                    <nav class="navbar navbar-light bg-light TabStyleButtonsContainer mobileTimelineFilter" id="mobileTimelineFilter" style="">
+                                                    <nav class="navbar navbar-light bg-light TabStyleButtonsContainer mobileTimelineFilter" id="mobileTimelineFilter" aria-label="Timeline filters" style="">
                                                         <div class="pr-2 pl-2" style="">
                                                             <div class="navbar-brand">Filter</div>
                                                             <button class="navbar-toggler float-right border-0" type="button" data-toggle="collapse" data-target="#navbarTogglerDemo03" aria-controls="navbarTogglerDemo03" aria-expanded="false" aria-label="Toggle navigation">
@@ -2052,7 +2052,7 @@
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" style="text-align: left;">
-                                <a href="#" class="link" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form') }}); return false;"></a>
+                                <a href="#" class="link" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID=2223997',' Ms. Yalini ' ,{error: function() { DisplayMessage(ErrorCross + SpanStart + 'Could not load booking form' + SpanEnd); }}); return false;"></a>
                             </h5>
                             <button type="button" id="btnPopupCancelVital" class="close" data-dismiss="modal" aria-label="Close">
                                 <span aria-hidden="true">×</span>
@@ -2225,7 +2225,7 @@
                     
 
                     <div class="col-md-2 col-sm-2 col-xs-2  modal-title heading_modal" style="width: 11%  !important; padding-left: 10px;">
-                        <a href="#" class="link" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form') }}); return false;">
+                        <a href="#" class="link" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID=2223997',' Ms. Yalini ' ,{error: function() { DisplayMessage(ErrorCross + SpanStart + 'Could not load booking form' + SpanEnd); }}); return false;">
                             <img src="/Content/images/Schedule-Appointment-normal.png" width="200px" class="img-responsive" id="scheduleappointment">
 
                         </a>
@@ -2236,7 +2236,7 @@
                                 <div class="modal-content">
                                     <div class="modal-header">
                                         <h3 class="modal-title heading_modal" style="text-align: left;">
-                                            <a href="#" class="link" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form') }}); return false;"></a>
+                                            <a href="#" class="link" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID=2223997',' Ms. Yalini ' ,{error: function() { DisplayMessage(ErrorCross + SpanStart + 'Could not load booking form' + SpanEnd); }}); return false;"></a>
                                             <button type="button" id="btnPopupCancelVital" data-dismiss="modal" class="btn btn-sm pull-right btn-primary">
                                                 <span class="fa fa-times"></span>
                                             </button>

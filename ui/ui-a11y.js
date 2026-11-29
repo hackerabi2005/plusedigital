@@ -180,6 +180,41 @@
       }
     });
 
+    var brandLogo = document.getElementById('desktopLogo');
+    if (brandLogo && !brandLogo.getAttribute('alt')) {
+      brandLogo.setAttribute('alt', 'Pulse Dental Clinic');
+    }
+    var logoLinks = document.querySelectorAll('#PulseNavLogo > a');
+    logoLinks.forEach(function (lnk, idx) {
+      if (idx === 0) {
+        if (!lnk.getAttribute('aria-label')) lnk.setAttribute('aria-label', 'Pulse Dental Clinic Dashboard');
+      } else {
+        lnk.setAttribute('aria-hidden', 'true');
+        lnk.setAttribute('tabindex', '-1');
+        lnk.style.display = 'none';
+      }
+    });
+
+    document.querySelectorAll('nav.fixed-top').forEach(function (nav) {
+      if (!nav.getAttribute('aria-label')) nav.setAttribute('aria-label', 'Primary navigation');
+    });
+    var tlNav = document.getElementById('mobileTimelineFilter');
+    if (tlNav && !tlNav.getAttribute('aria-label')) {
+      tlNav.setAttribute('aria-label', 'Timeline filters');
+    }
+    document.querySelectorAll('.fc thead th').forEach(function (th) {
+      if (!th.textContent.trim() && !th.querySelector('.ui-sr-only')) {
+        var sr = document.createElement('span');
+        sr.className = 'ui-sr-only';
+        sr.textContent = th.classList.contains('fc-axis') ? 'Time' : 'Day';
+        th.appendChild(sr);
+      }
+    });
+    document.querySelectorAll('.btncheckin:not([href]), .apptPay:not([href]), .btnConsultation:not([href])').forEach(function (a) {
+      if (!a.getAttribute('role')) a.setAttribute('role', 'button');
+      if (!a.hasAttribute('tabindex')) a.setAttribute('tabindex', '0');
+    });
+
     document.querySelectorAll('.table-responsive').forEach(function (el) {
       if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
     });

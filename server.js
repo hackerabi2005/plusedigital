@@ -212,8 +212,44 @@ const state = {
     { id: 1, date: '24 Oct 2026 10:35 AM', type: 'SMS', recipient: 'Ms. Yalini (7548801024)', message: 'Dear Yalini, your appointment with Dr. Naveena Ramnath is confirmed for 24 Oct 2026 at 10:30 AM.', status: 'Delivered' },
     { id: 2, date: '24 Oct 2026 11:45 AM', type: 'SMS', recipient: 'Ms. Yalini (7548801024)', message: 'Dear Yalini, bill #INV-7241 for ₹4,500 has been generated. Thank you for visiting Dr. Naveena Ramnath Clinic.', status: 'Delivered' },
     { id: 3, date: '23 Oct 2026 04:32 PM', type: 'SMS', recipient: 'Mr. Abrahamthomas (9842210451)', message: 'Dear Abrahamthomas, your appointment reminder for 24 Oct 2026 at 04:30 PM.', status: 'Delivered' }
-  ]
+  ],
+  labOrders: [
+    { id: '101', labId: '3422', labName: 'Dentcare', date: '24/10/2026', patientName: 'Ms. Yalini', title: 'Zirconia Crown - Upper Right #16', status: 'Pending', message: 'Shade A2, standard margin fit' },
+    { id: '102', labId: '3422', labName: 'Dentcare', date: '22/10/2026', patientName: 'Mr. Abrahamthomas', title: 'Complete Acrylic Denture (Upper & Lower)', status: 'Received', message: 'Gingival shade 2, medium tooth mold' },
+    { id: '103', labId: '3422', labName: 'Dentcare', date: '23/10/2026', patientName: 'Mr. Ramkumar S', title: 'PFM Bridge (3-unit #24-#26)', status: 'Pending', message: 'Porcelain fused to metal, shade B1' },
+    { id: '104', labId: '3422', labName: 'Dentcare', date: '24/10/2026', patientName: 'Ms. Yalini', title: 'Night Guard / Occlusal Splint', status: 'New', message: 'Soft-hard dual laminate upper arch' }
+  ],
+  patientBills: {},
+  patientConditions: {}
 };
+
+function normalizePhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  return digits;
+}
+
+function normalizeDateDDMMYYYY(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '24/10/2026';
+  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`;
+  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (m) return `${m[3].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[1]}`;
+  return s;
+}
+
+function resolveLocationName(locIdOrName) {
+  const s = String(locIdOrName || '').trim();
+  if (s === '1396' || s.toLowerCase().includes('ooty')) return 'Band lane, ooty';
+  return 'Vaiyapuri Nagar, Kurumbpalayam';
+}
+
+function getPatientPendingAmount(patientId) {
+  const bills = state.patientBills[String(patientId)] || [];
+  return bills.reduce((sum, b) => sum + Math.max(0, Number(b.balance || 0)), 0);
+}
 
 function formatDisplayDate(d) {
   if (!d || typeof d !== 'string') return d || '';
@@ -361,7 +397,7 @@ function isRouteMigrated(reqUrl) {
   return MIGRATED_ROUTES.has(cleanPath);
 }
 
-const UI_HEAD = '<link rel="stylesheet" href="/ui/ui.css?v=' + Date.now() + '"><script src="/ui/ui-a11y.js" defer></script>';
+const UI_HEAD = '<link rel="stylesheet" href="/ui/ui.css?v=' + Date.now() + '"><script src="/ui/ui-a11y.js" defer></script><script src="/ui/ui-flows.js" defer></script>';
 
 function sendHtml(res, html, statusCode = 200) {
   let output = html;
@@ -430,22 +466,19 @@ function buildDayScrollHtml(startOffset = 0) {
 
 function buildAppointmentTimingsHtml(dateStr) {
   let baseHtml = readPartial('appointment_timings.html');
-  const targetDate = dateStr || '24/10/2026';
+  const targetDate = normalizeDateDDMMYYYY(dateStr || '24/10/2026');
   const bookedTimes = new Set(
     state.appointments
-      .filter(a => a.date === targetDate || (!dateStr && a.date === '24/10/2026'))
-      .map(a => a.time.replace(/^0/, '').trim())
+      .filter(a => normalizeDateDDMMYYYY(a.date) === targetDate)
+      .map(a => a.time.replace(/^0/, '').trim().toUpperCase())
   );
 
   baseHtml = baseHtml.replace(
     /<a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•<\/span>\s*([0-9]{2}:[0-9]{2}\s*[AP]M)<\/a>/g,
     (full, timeRaw) => {
-      const normalized = timeRaw.replace(/^0/, '').trim();
-      if (bookedTimes.has(normalized) || bookedTimes.has(timeRaw.trim())) {
+      const normalized = timeRaw.replace(/^0/, '').trim().toUpperCase();
+      if (bookedTimes.has(normalized) || bookedTimes.has(timeRaw.trim().toUpperCase())) {
         return `<a tabindex="0" class="AppointmentTime bookedAppointment d-flex" data-toggle="popover" style="cursor:pointer;"><span class="AppointmentDot BookedAppointmentColor1">•</span>  ${timeRaw}</a>`;
-      }
-      if (timeRaw === '09:00 AM' || timeRaw === '09:15 AM') {
-        return full;
       }
       return `<a class="AppointmentTime NoAppointment d-flex" style="cursor:pointer;"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  ${timeRaw}</a>`;
     }
@@ -454,38 +487,34 @@ function buildAppointmentTimingsHtml(dateStr) {
 }
 
 function buildPopoverHtml(dateStr, timeStr) {
-  const normTime = (timeStr || '').replace(/^0/, '').trim();
-  const appt = state.appointments.find(a => a.time.replace(/^0/, '').trim() === normTime) || (normTime.includes('10:30') ? {
+  const targetDate = normalizeDateDDMMYYYY(dateStr || '24/10/2026');
+  const normTime = (timeStr || '').replace(/^0/, '').trim().toUpperCase();
+  const appt = state.appointments.find(a =>
+    normalizeDateDDMMYYYY(a.date) === targetDate && a.time.replace(/^0/, '').trim().toUpperCase() === normTime
+  ) || state.appointments.find(a => a.time.replace(/^0/, '').trim().toUpperCase() === normTime) || {
     id: '900101',
     patientId: '2223997',
-    title: 'Ms.  Yalini',
+    title: 'Ms. Yalini',
     mobile: '7548801024',
     doctorName: 'Dr. Naveena Ramnath',
-    locationName: ' Vaiyapuri Nagar,Kurumbpalayam',
-    date: dateStr || '24/10/2026',
-    time: '10:30 AM',
-    treatment: 'Root Canal Treatment (RCT), Scaling'
-  } : state.appointments[0]) || {
-    id: '900101',
-    patientId: '2223997',
-    title: 'Ms.  Yalini',
-    mobile: '7548801024',
-    doctorName: 'Dr. Naveena Ramnath',
-    locationName: ' Vaiyapuri Nagar,Kurumbpalayam',
-    date: dateStr || '24/10/2026',
+    locationId: '1395',
+    locationName: 'Vaiyapuri Nagar, Kurumbpalayam',
+    date: targetDate,
     time: timeStr || '10:30 AM',
-    treatment: 'Root Canal Treatment (RCT)'
+    treatment: 'Root Canal Treatment (RCT), Scaling'
   };
-  return `<div style="padding:12px;width:280px;font-family:var(--ui-font);">
+  const safeTitle = String(appt.title || '').replace(/'/g, "\\'");
+  return `<div style="padding:12px;width:290px;font-family:var(--ui-font);">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ui-line);padding-bottom:8px;margin-bottom:8px;">
       <a href="/patient/detail?patientid=${appt.patientId}" style="font-weight:500;color:var(--ui-teal);font-size:15px;">${appt.title}</a>
-      <span style="font-size:12px;color:var(--ui-muted);"><i class="far fa-clock"></i> ${appt.time}</span>
+      <span style="font-size:12px;color:var(--ui-muted);"><i class="far fa-clock" aria-hidden="true"></i> ${appt.time}</span>
     </div>
-    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:4px;"><i class="fas fa-mobile-alt" style="width:16px;"></i> ${appt.mobile}</div>
+    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:4px;"><i class="fas fa-mobile-alt" style="width:16px;" aria-hidden="true"></i> ${appt.mobile}</div>
     <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:4px;"><img src="/Content/images/svg/doctor.svg" alt="" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;"> ${appt.doctorName}</div>
-    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:8px;"><i class="fas fa-stethoscope" style="width:16px;"></i> ${appt.treatment || 'Consultation'}</div>
-    <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--ui-line);">
+    <div style="font-size:13px;color:var(--ui-ink-secondary);margin-bottom:8px;"><i class="fas fa-stethoscope" style="width:16px;" aria-hidden="true"></i> ${appt.treatment || 'Consultation'}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--ui-line);">
       <a href="/dental/consultation?patientid=${appt.patientId}" class="btn btn-sm btn-primary CustomButton" style="font-size:12px;padding:4px 8px;">Start Consultation</a>
+      <button type="button" class="btn btn-sm btn-secondary CustomButton" style="font-size:12px;padding:4px 8px;" onclick="if(window.uiOpenReschedule){window.uiOpenReschedule('${appt.id}','${appt.patientId}','${safeTitle}','${appt.mobile}','${appt.date}','${appt.time}','${appt.duration || 15}','${appt.locationId || '1395'}','${String(appt.treatment || 'Consultation').replace(/'/g, "\\'")}');}">Reschedule</button>
       <a href="/patient/detail?patientid=${appt.patientId}" class="btn btn-sm btn-default CustomButton" style="font-size:12px;padding:4px 8px;">View Profile</a>
     </div>
   </div>`;
@@ -521,7 +550,7 @@ function buildTodayAppointmentsHtml() {
               </div>
               <div class="mt-2">
                 <div class="btn-group m-0" role="group">
-                  <a class="btncheckin" data-patientID="${a.patientId}" data-userID="${a.doctorId}" title="Patient Check In" aria-label="Check In ${a.title}" style="cursor:pointer;">
+                  <a class="btncheckin" role="button" tabindex="0" data-patientID="${a.patientId}" data-userID="${a.doctorId}" title="Patient Check In" aria-label="Check In ${a.title}" style="cursor:pointer;">
                     <img class="IconButtons" src="../../Content/images/svg/CheckIn.svg" alt="" aria-hidden="true">
                   </a>
                   <a class="btnConsultation" href="/dental/consultation?patientid=${a.patientId}" title="Start Consultation" aria-label="Start Consultation for ${a.title}" style="cursor:pointer;">
@@ -585,13 +614,16 @@ function renderAppointmentListRows() {
                 </div>
                 <div class="mt-2">
                   <div class="btn-group m-0" role="group">
-                    <a class="btncheckin" data-patientid="${pid}" data-userid="${docId}" title="Patient Check In" aria-label="Check In ${title}" style="cursor:pointer; margin-right:8px;">
+                    <a class="btncheckin" role="button" tabindex="0" data-patientid="${pid}" data-userid="${docId}" title="Check In" aria-label="Check In ${title}" style="cursor:pointer; margin-right:8px;">
                       <img class="IconButtons" src="../../Content/images/svg/CheckIn.svg" alt="" aria-hidden="true">
                     </a>
                     <a class="btnConsultation" href="/${ccode}/consultation?patientid=${pid}" title="Start Consultation" aria-label="Start Consultation for ${title}" style="cursor:pointer; margin-right:8px;">
                       <img class="IconButtons" src="../../Content/images/svg/consultation.svg" alt="" aria-hidden="true">
                     </a>
-                    <a class="apptPay" title="Collect Payment" aria-label="Collect Payment for ${title}" style="cursor:pointer; margin-right:8px;">
+                    <a class="btnReschedule" role="button" tabindex="0" title="Reschedule Appointment" aria-label="Reschedule ${title}" style="cursor:pointer; margin-right:8px;">
+                      <img class="IconButtons" src="../../Content/images/svg/calendar.svg" alt="" aria-hidden="true">
+                    </a>
+                    <a class="apptPay" role="button" tabindex="0" title="Collect Payment" aria-label="Collect Payment for ${title}" style="cursor:pointer; margin-right:8px;">
                       <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" alt="" aria-hidden="true">
                     </a>
                     <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
@@ -606,6 +638,9 @@ function renderAppointmentListRows() {
                     <input type="hidden" class="todayApptEventDate" value="${evDate}">
                     <input type="hidden" class="todayApptEventTime" value="${evTime}">
                     <input type="hidden" class="todayApptLocation" value="${locName}">
+                    <input type="hidden" class="todayApptLocationId" value="${a.locationId || '1395'}">
+                    <input type="hidden" class="todayApptDuration" value="${a.duration || 15}">
+                    <input type="hidden" class="todayApptTreatment" value="${a.treatment || 'Consultation'}">
                   </div>
                 </div>
               </div>
@@ -679,8 +714,12 @@ function customizePatientPage(html, patientId) {
   if (!patientId || patientId === '2223997') return html;
   const p = state.patients.find(x => x.id === String(patientId));
   if (!p) return html;
+  const initial = encodeURIComponent((p.avatar || (p.firstName || 'P').charAt(0)).toUpperCase());
   return html
+    .replace(/<span id="PatientFirstName">[^<]*<\/span>/g, `<span id="PatientFirstName">${p.title || ''} </span>`)
+    .replace(/%3EY%3C%2Ftext%3E/g, `%3E${initial}%3C%2Ftext%3E`)
     .replace(/2223997/g, p.id)
+    .replace(/223997/g, p.fileNumber)
     .replace(/Ms\.\s+Yalini/g, p.fullName)
     .replace(/Yalini/g, p.firstName)
     .replace(/7548801024/g, p.mobile)
@@ -710,8 +749,8 @@ function buildProceduresHtml() {
     <div id="addProcForm" style="display:none;background:var(--ui-surface-subtle);padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid var(--ui-line);">
       <h6>New Procedure Entry</h6>
       <div class="row">
-        <div class="col-md-3"><div class="form-group"><label>Tooth #</label><input type="text" id="newProcTooth" class="form-control" value="16"></div></div>
-        <div class="col-md-5"><div class="form-group"><label>Procedure</label>
+        <div class="col-md-3"><div class="form-group"><label for="newProcTooth">Tooth #</label><input type="text" id="newProcTooth" class="form-control" value="16"></div></div>
+        <div class="col-md-5"><div class="form-group"><label for="newProcName">Procedure</label>
           <select id="newProcName" class="form-control">
             <option>Root Canal Treatment (RCT)</option>
             <option>Tooth Extraction (Simple)</option>
@@ -721,7 +760,7 @@ function buildProceduresHtml() {
             <option>Dental Implant Stage-1</option>
           </select>
         </div></div>
-        <div class="col-md-2"><div class="form-group"><label>Fee (₹)</label><input type="number" id="newProcFee" class="form-control" value="3500"></div></div>
+        <div class="col-md-2"><div class="form-group"><label for="newProcFee">Fee (₹)</label><input type="number" id="newProcFee" class="form-control" value="3500"></div></div>
         <div class="col-md-2"><div class="form-group"><label>&nbsp;</label><button class="btn btn-sm btn-success btn-block" onclick="saveNewProcedure()">Save</button></div></div>
       </div>
     </div>
@@ -738,10 +777,13 @@ function buildProceduresHtml() {
       const name = $('#newProcName').val();
       const feeNum = Number($('#newProcFee').val() || 1000);
       const feeFmt = '₹' + (Number.isFinite(feeNum) ? feeNum.toLocaleString('en-IN') : '1,000');
-      $.post('/dental/patientdentaldetailconditions', { dentalConditionID: '1', teethNumbers: tooth, CreateDateTime: '24/10/2026' }, function() {
+      const pid = $('#patientID').val() || '2223997';
+      $.post('/dental/addprocedure', { patientId: pid, teeth: tooth, name: name, cost: feeNum }, function() {
         $('#procTableBody').append('<tr><td><strong>Tooth #' + tooth + '</strong></td><td>' + name + '</td><td>' + feeFmt + '</td><td>₹0</td><td><strong>' + feeFmt + '</strong></td><td><span class=\"badge badge-info\">In-Progress</span> Added 24 Oct 2026</td></tr>');
         $('#addProcForm').slideUp();
-        if (typeof DisplayMessage === 'function') DisplayMessage(SuccessCheck + SpanStart + "Procedure added to treatment plan." + SpanEnd);
+        $.get('/dental/billing?patientid=' + encodeURIComponent(pid), function(h){ $('#section4').html(h); });
+        $.get('/dental/previewandprint?patientid=' + encodeURIComponent(pid), function(h){ $('#section5').html(h); });
+        if (typeof DisplayMessage === 'function') DisplayMessage(SuccessCheck + SpanStart + "Procedure added to treatment plan" + SpanEnd);
       });
     }
   </script>`;
@@ -767,7 +809,7 @@ function buildPrescriptionsHtml() {
     <div id="addRxForm" style="display:none;background:var(--ui-surface-subtle);padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid var(--ui-line);">
       <h6>Prescribe Medication</h6>
       <div class="row">
-        <div class="col-md-4"><div class="form-group"><label>Medicine</label>
+        <div class="col-md-4"><div class="form-group"><label for="newRxMed">Medicine</label>
           <select id="newRxMed" class="form-control">
             <option>Tab. Amoxicillin 500mg</option>
             <option>Tab. Zerodol-SP</option>
@@ -777,8 +819,8 @@ function buildPrescriptionsHtml() {
             <option>Hexidine Mouthwash (0.2%)</option>
           </select>
         </div></div>
-        <div class="col-md-3"><div class="form-group"><label>Dosage</label><input type="text" id="newRxDosage" class="form-control" value="1-0-1"></div></div>
-        <div class="col-md-2"><div class="form-group"><label>Duration</label><input type="text" id="newRxDuration" class="form-control" value="5 Days"></div></div>
+        <div class="col-md-3"><div class="form-group"><label for="newRxDosage">Dosage</label><input type="text" id="newRxDosage" class="form-control" value="1-0-1"></div></div>
+        <div class="col-md-2"><div class="form-group"><label for="newRxDuration">Duration</label><input type="text" id="newRxDuration" class="form-control" value="5 Days"></div></div>
         <div class="col-md-3"><div class="form-group"><label>&nbsp;</label><button class="btn btn-sm btn-success btn-block" onclick="saveNewRx()">Add to Rx</button></div></div>
       </div>
     </div>
@@ -794,18 +836,28 @@ function buildPrescriptionsHtml() {
       const med = $('#newRxMed').val();
       const dose = $('#newRxDosage').val() || '1-0-1';
       const dur = $('#newRxDuration').val() || '5 Days';
-      $('#rxTableBody').append('<tr><td><strong>' + med + '</strong></td><td><span class=\"badge badge-secondary no-dot\">' + dose + '</span></td><td>' + dur + '</td><td><span class=\"badge badge-secondary no-dot\">After Food</span></td></tr>');
-      $('#addRxForm').slideUp();
-      if (typeof DisplayMessage === 'function') DisplayMessage(SuccessCheck + SpanStart + "Medication added to prescription." + SpanEnd);
+      const pid = $('#patientID').val() || '2223997';
+      $.post('/dental/addprescription', { patientId: pid, medicine: med, dosage: dose, duration: dur, instruction: 'After Food' }, function() {
+        $('#rxTableBody').append('<tr><td><strong>' + med + '</strong></td><td><span class=\"badge badge-secondary no-dot\">' + dose + '</span></td><td>' + dur + '</td><td><span class=\"badge badge-secondary no-dot\">After Food</span></td></tr>');
+        $('#addRxForm').slideUp();
+        $.get('/dental/previewandprint?patientid=' + encodeURIComponent(pid), function(h){ $('#section5').html(h); });
+        if (typeof DisplayMessage === 'function') DisplayMessage(SuccessCheck + SpanStart + "Medication added to prescription" + SpanEnd);
+      });
     }
   </script>`;
 }
 
-function buildBillingHtml() {
+function buildBillingHtml(patientId) {
+  const pid = String(patientId || '2223997');
   const total = state.dentalProcedures.reduce((sum, p) => sum + (p.total || 0), 0);
+  const pending = getPatientPendingAmount(pid);
+  const paid = Math.max(0, total - pending);
   const procRows = state.dentalProcedures.length
     ? state.dentalProcedures.map(p => `<tr><td>${p.name} (Tooth #${p.teeth})</td><td data-amount="${p.cost}">${formatINR(p.cost)}</td><td>1</td><td data-amount="${p.discount}">${formatINR(p.discount)}</td><td data-amount="${p.total}">${formatINR(p.total)}</td></tr>`).join('')
     : '<tr><td colspan="5" class="text-center text-muted p-4">No billable procedures recorded yet.</td></tr>';
+  const statusBanner = pending > 0
+    ? `<div class="alert alert-warning d-flex align-items-center justify-content-between"><span><i class="fas fa-exclamation-circle mr-2" aria-hidden="true"></i> Pending Balance Due: <strong>${formatINR(pending)}</strong></span></div>`
+    : `<div class="alert alert-success d-flex align-items-center"><i class="fas fa-check-circle mr-2" aria-hidden="true"></i> Invoice Settled in Full via UPI Payment</div>`;
   return `<div class="card p-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 border-bottom pb-2" style="gap:8px;">
       <h5 class="m-0" style="color:var(--ui-ink);"><i class="fas fa-file-invoice-dollar mr-2" aria-hidden="true"></i>Consultation Invoice & Billing</h5>
@@ -822,20 +874,22 @@ function buildBillingHtml() {
           </tr>
           <tr style="color:var(--ui-ok);font-weight:500;">
             <td colspan="4" class="text-right">Amount Paid:</td>
-            <td>${formatINR(total)}</td>
+            <td>${formatINR(paid)}</td>
           </tr>
           <tr style="font-weight:500;">
             <td colspan="4" class="text-right">Balance Due:</td>
-            <td>₹0</td>
+            <td>${formatINR(pending)}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <div class="alert alert-success d-flex align-items-center"><i class="fas fa-check-circle mr-2" aria-hidden="true"></i> Invoice Settled in Full via UPI Payment.</div>
+    ${statusBanner}
   </div>`;
 }
 
-function buildPreviewAndPrintHtml() {
+function buildPreviewAndPrintHtml(patientId) {
+  const p = state.patients.find(x => x.id === String(patientId)) || state.patients[0];
+  const genderLabel = p.gender === '2' ? 'Female' : 'Male';
   return `<div class="card p-4" id="printableCaseSummary">
     <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-3" style="gap:8px;">
       <div>
@@ -845,19 +899,19 @@ function buildPreviewAndPrintHtml() {
       <button class="btn btn-primary CustomButton no-print" onclick="window.print()"><i class="fas fa-print mr-1" aria-hidden="true"></i> Print Case Sheet</button>
     </div>
     <div class="row mb-3 p-3" style="background:var(--ui-surface-subtle);border-radius:8px;">
-      <div class="col-md-6"><strong>Patient Name:</strong> Ms. Yalini (Age: 28 / Female)</div>
-      <div class="col-md-3"><strong>File No:</strong> 7241</div>
+      <div class="col-md-6"><strong>Patient Name:</strong> ${p.fullName} (${genderLabel})</div>
+      <div class="col-md-3"><strong>File No:</strong> ${p.fileNumber}</div>
       <div class="col-md-3"><strong>Date:</strong> 24 Oct 2026</div>
     </div>
     <h5 style="color:var(--ui-ink);border-bottom:1px solid var(--ui-line);padding-bottom:4px;">1. Odontogram & Clinical Examination</h5>
     <p>${state.dentalConditions.map(c => `Tooth #${c.teeth}: <strong>${c.conditionName}</strong> (${formatDisplayDate(c.date)})`).join('; ') || 'Normal dentition without active decay.'}</p>
     <h5 style="color:var(--ui-ink);border-bottom:1px solid var(--ui-line);padding-bottom:4px;margin-top:20px;">2. Procedures & Treatment Performed</h5>
     <ul>
-      ${state.dentalProcedures.map(p => `<li><strong>${p.name}</strong> (Tooth #${p.teeth}) — ${formatINR(p.total)}</li>`).join('')}
+      ${state.dentalProcedures.map(pr => `<li><strong>${pr.name}</strong> (Tooth #${pr.teeth}) — ${formatINR(pr.total)}</li>`).join('')}
     </ul>
     <h5 style="color:var(--ui-ink);border-bottom:1px solid var(--ui-line);padding-bottom:4px;margin-top:20px;">3. Rx Medication Prescriptions</h5>
     <ul>
-      ${state.prescriptions.map(p => `<li><strong>${p.medicine}</strong>: ${p.dosage} for ${p.duration} (${p.instruction})</li>`).join('')}
+      ${state.prescriptions.map(rx => `<li><strong>${rx.medicine}</strong>: ${rx.dosage} for ${rx.duration} (${rx.instruction})</li>`).join('')}
     </ul>
     <div class="mt-4 pt-4 border-top d-flex flex-wrap justify-content-between" style="gap:8px;">
       <span class="text-muted" style="font-size:12px;">Computer-generated case record • Verified by Pulse PMS</span>
@@ -866,26 +920,35 @@ function buildPreviewAndPrintHtml() {
   </div>`;
 }
 
-function formatSocialTitle(raw) {
+function formatSocialTitle(raw, category) {
+  const cat = String(category || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (cat === 'akshay tritiya') return 'Akshay Tritiya';
+  if (cat === 'world environment day') return 'World Environment Day';
+  if (cat === "dentist's day") return "Happy Dentist's Day";
+  if (cat === 'happy new year') return 'Happy New Year';
+  if (cat === 'independence day') return 'Independence Day';
+  if (cat === 'world health day') return 'World Health Day';
   const key = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const map = {
     '18': 'Independence Day',
-    '22': 'Onam',
+    '22': 'World Environment Day',
     'eid mubark': 'Eid Mubarak',
     'uttaryan': 'Uttarayan',
     'janma': 'Janmashtami',
     'ganesh': 'Ganesh Chaturthi',
     'diwali 3': 'Happy Diwali',
-    'health day': 'World Health Day'
+    'health day': 'World Health Day',
+    "happy dentist's day": "Happy Dentist's Day",
+    'happy new year 2': 'Happy New Year'
   };
   if (map[key]) return map[key];
   if (!key) return 'Clinic Poster';
-  return key.replace(/\b[a-z]/g, c => c.toUpperCase());
+  return key.replace(/(?:^|\s)[a-z]/g, c => c.toUpperCase());
 }
 
 // Generate an SVG poster card for social/index so zero external images break
-function generateSocialImageSvg(title) {
-  const label = formatSocialTitle(title);
+function generateSocialImageSvg(title, category) {
+  const label = formatSocialTitle(title, category);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
     <rect width="300" height="200" rx="8" fill="#F2F6F5" />
     <rect x="0" y="0" width="300" height="3" fill="#0B6466" />
@@ -1280,7 +1343,8 @@ function buildPatientCommunicationHtml(patientId) {
             <label for="commMsg" class="small text-muted d-block">Message Content</label>
             <textarea class="form-control form-control-sm" id="commMsg" rows="4" placeholder="Type SMS message..."></textarea>
           </div>
-          <button class="btn btn-sm btn-primary CustomButton btn-block" onclick="sendDirectCommunication('${patient.fullName}', '${patient.mobile}')"><i class="fas fa-paper-plane mr-1" aria-hidden="true"></i> Send SMS</button>
+          <button id="sendDirectSmsBtn" type="button" class="btn btn-sm btn-primary CustomButton btn-block" onclick="sendDirectCommunication('${patient.fullName.replace(/'/g, "\\'")}', '${patient.mobile}')"><i class="fas fa-paper-plane mr-1" aria-hidden="true"></i> Send SMS</button>
+          <div id="commStatusMsg" class="mt-2" role="status" aria-live="polite" style="display:none;"></div>
         </div>
       </div>
       <div class="col-md-8">
@@ -1298,15 +1362,28 @@ function buildPatientCommunicationHtml(patientId) {
     <script>
       function sendDirectCommunication(name, mobile) {
         var msg = $('#commMsg').val().trim();
-        if (!msg) { alert('Please enter a message to send.'); return; }
+        var $status = $('#commStatusMsg');
+        if (!msg) {
+          $status.attr('class', 'alert alert-danger mt-2').text('Enter a message before sending').show();
+          $('#commMsg').focus();
+          return;
+        }
+        var $btn = $('#sendDirectSmsBtn').prop('disabled', true);
         $.ajax({
           url: '/patient/sendcommunication',
           type: 'POST',
           contentType: 'application/json',
           data: JSON.stringify({ name: name, mobile: mobile, message: msg }),
-          success: function(res) {
-            alert('SMS queued and delivered to ' + mobile);
-            location.reload();
+          success: function() {
+            $status.attr('class', 'alert alert-success mt-2').text('SMS queued for ' + mobile).show();
+            $('#commLogsTable').prepend('<tr><td>24 Oct 2026</td><td><span class="badge badge-info no-dot">SMS</span></td><td>' + $('<div>').text(name + ' (' + mobile + ')').html() + '</td><td>' + $('<div>').text(msg).html() + '</td><td><span class="badge badge-success">Delivered</span></td></tr>');
+            $('#commMsg').val('');
+            $('#commTemplateSelect').val('');
+            $btn.prop('disabled', false);
+          },
+          error: function() {
+            $status.attr('class', 'alert alert-danger mt-2').text('Unable to send SMS. Try again').show();
+            $btn.prop('disabled', false);
           }
         });
       }
@@ -1329,10 +1406,13 @@ const server = http.createServer(async (req, res) => {
 
   // 1. Social uploads fallback so all posters load without 404
   if (pathname.includes('/uploads/imagecategories/') || pathname.includes('/uploads/')) {
+    const parts = decodeURIComponent(pathname).split('/').filter(Boolean);
+    const catIdx = parts.findIndex(p => p.toLowerCase() === 'imagecategories');
+    const category = catIdx >= 0 && parts[catIdx + 1] ? parts[catIdx + 1] : '';
     const filename = path.basename(pathname);
     const title = decodeURIComponent(filename.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '));
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' });
-    res.end(generateSocialImageSvg(title));
+    res.end(generateSocialImageSvg(title, category));
     return;
   }
 
@@ -1557,8 +1637,8 @@ const server = http.createServer(async (req, res) => {
     const sec1 = readPartial('dc_section1.html');
     const sec2 = buildProceduresHtml();
     const sec3 = buildPrescriptionsHtml();
-    const sec4 = buildBillingHtml();
-    const sec5 = buildPreviewAndPrintHtml();
+    const sec4 = buildBillingHtml(pid);
+    const sec5 = buildPreviewAndPrintHtml(pid);
     const sec6 = readPartial('dc_section6.html');
 
     html = html.replace(/<div id="section1"[^>]*>\s*<\/div>/, `<div id="section1" class="tab-pane active" style="padding: 12px !important;">${sec1}</div>`);
@@ -1676,8 +1756,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/home/patientcheckout' || pathname === '/home/patientremovecheckin') {
-    const cid = query.patientCheckInID;
-    if (cid && state.checkins.length > 1) {
+    const cid = query.patientCheckInID || query.patientCheckinID;
+    if (cid) {
       state.checkins = state.checkins.filter(c => c.checkInId !== String(cid));
     }
     return sendHtml(res, 'True');
@@ -1688,12 +1768,20 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/home/quickaddpatient') {
+    if (req.method !== 'POST') {
+      return sendJson(res, state.patients[0] ? state.patients[0].id : '2223997');
+    }
     const body = await parseBody(req);
-    const fn = body.FirstName || query.FirstName || 'New';
-    const ln = body.LastName || query.LastName || 'Patient';
-    const title = body.Title || 'Mr.';
-    const mobile = body.CellPhone || '9876543210';
-    const fileNo = body.FileNumber || String(7242 + state.patients.length);
+    const fn = String(body.FirstName || query.FirstName || '').trim();
+    const ln = String(body.LastName || query.LastName || '').trim();
+    const title = body.Title || (body.Gender === '2' ? 'Ms.' : 'Mr.');
+    const mobile = normalizePhone(body.CellPhone || query.CellPhone || '');
+    if (!fn || mobile.length !== 10) {
+      return sendJson(res, { error: 'Enter first name and a 10-digit mobile number' }, 400);
+    }
+    const locRaw = body.Location || body.LocationID || query.Location || '1395';
+    const locId = String(locRaw).toLowerCase().includes('ooty') || String(locRaw) === '1396' ? '1396' : '1395';
+    const fileNo = String(body.FileNumber || '').trim() || String(7242 + state.patients.length);
     const newId = String(2224000 + state.patients.length);
     state.patients.unshift({
       id: newId,
@@ -1705,8 +1793,8 @@ const server = http.createServer(async (req, res) => {
       mobile,
       email: body.Email || '',
       fileNumber: fileNo,
-      locationId: body.LocationID || '1395',
-      locationName: ' Vaiyapuri Nagar,Kurumbpalayam',
+      locationId: locId,
+      locationName: resolveLocationName(locId),
       addedDate: '24/10/2026',
       avatar: fn.charAt(0).toUpperCase(),
       color: 'rgb(165, 118, 224)'
@@ -1714,8 +1802,19 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, newId);
   }
 
-  if (pathname === '/home/checkduplicatepatient' || pathname === '/home/checkduplicatefilenumber') {
-    return sendJson(res, '');
+  if (pathname === '/home/checkduplicatepatient') {
+    const fn = String(query.firstname || '').trim().toLowerCase();
+    const mob = normalizePhone(query.cellPhone || '');
+    const dup = fn && mob && state.patients.some(p =>
+      normalizePhone(p.mobile) === mob && p.firstName.toLowerCase() === fn
+    );
+    return sendJson(res, dup ? 'True' : '');
+  }
+
+  if (pathname === '/home/checkduplicatefilenumber') {
+    const fno = String(query.FileNumber || '').trim();
+    const dup = fno && state.patients.find(p => String(p.fileNumber).toLowerCase() === fno.toLowerCase());
+    return sendJson(res, dup ? String(dup.fileNumber) : '');
   }
 
   if (pathname === '/home/getpatientpendingbill') {
@@ -1723,15 +1822,20 @@ const server = http.createServer(async (req, res) => {
     const rawName = query.name || (typeof body === 'string' ? body : (body && (body.name || body.userName))) || '';
     const name = String(rawName).toLowerCase().trim();
     const p = state.patients.find(x => name && (x.fullName.toLowerCase().includes(name) || x.id === name || x.firstName.toLowerCase().includes(name))) || state.patients[0];
-    return sendJson(res, `${p.id}-${p.mobile}-${p.email || 'patient@pulseclinic.com'}-0.00`);
+    const pending = getPatientPendingAmount(p.id).toFixed(2);
+    return sendJson(res, `${p.id}-${p.mobile}-${p.email || 'patient@pulseclinic.com'}-${pending}`);
   }
 
   if (pathname === '/home/patientsearch' || pathname === '/calendar/patientnameautocomplete') {
-    const term = (query.term || '').toLowerCase().trim();
+    const rawTerm = String(query.term || '').trim();
+    const term = rawTerm.toLowerCase();
+    const normDigits = normalizePhone(rawTerm);
     const matches = state.patients.filter(p =>
       !term ||
       p.fullName.toLowerCase().includes(term) ||
+      p.firstName.toLowerCase().includes(term) ||
       p.mobile.includes(term) ||
+      (normDigits.length >= 3 && p.mobile.includes(normDigits)) ||
       p.fileNumber.includes(term)
     );
     const formatted = matches.map(p => `${p.id} - ${p.fullName} - ${p.mobile} - ${p.fileNumber}`);
@@ -1770,21 +1874,90 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/calendar/saveevent') {
     const body = await parseBody(req);
-    const rawTitle = body.Title || body.FirstName || 'Ms.  Yalini';
-    const p = state.patients.find(x => rawTitle.includes(x.firstName)) || state.patients[0];
+    const eventId = String(body.EventID || '').trim();
+    const normDate = normalizeDateDDMMYYYY(body.NewEventDate || '24/10/2026');
+    const locId = String(body.Location || '1395') === '1396' ? '1396' : '1395';
+    const locName = resolveLocationName(locId);
+    const normMobile = normalizePhone(body.Mobile || '');
+    const fn = String(body.FirstName || '').trim();
+    const ln = String(body.LastName || '').trim();
+
+    // Reschedule / edit existing appointment in-place
+    if (eventId && eventId !== '0') {
+      const existingAppt = state.appointments.find(a => a.id === eventId);
+      if (existingAppt) {
+        existingAppt.date = normDate || existingAppt.date;
+        existingAppt.time = body.NewEventTime || existingAppt.time;
+        existingAppt.duration = parseInt(body.NewEventDuration || existingAppt.duration || '15', 10);
+        existingAppt.locationId = locId;
+        existingAppt.locationName = locName;
+        existingAppt.doctorId = body.UserID || existingAppt.doctorId;
+        existingAppt.treatment = body.Treatment || existingAppt.treatment;
+        if (normMobile.length === 10) existingAppt.mobile = normMobile;
+        return sendHtml(res, 'True');
+      }
+    }
+
+    let p = null;
+    if (body.PatientID) {
+      p = state.patients.find(x => x.id === String(body.PatientID).trim());
+    }
+    if (!p && fn) {
+      if (normMobile.length !== 10) {
+        return sendHtml(res, 'Invalid mobile number');
+      }
+      p = state.patients.find(x => normalizePhone(x.mobile) === normMobile && x.firstName.toLowerCase() === fn.toLowerCase());
+      if (!p) {
+        const title = body.Gender === '2' ? 'Ms.' : 'Mr.';
+        const fileNo = String(body.FileNumber || '').trim() || String(7242 + state.patients.length);
+        const newId = String(2224000 + state.patients.length);
+        p = {
+          id: newId,
+          title,
+          firstName: fn,
+          lastName: ln,
+          fullName: `${title} ${fn} ${ln}`.trim(),
+          gender: body.Gender || '1',
+          mobile: normMobile,
+          email: '',
+          fileNumber: fileNo,
+          locationId: locId,
+          locationName: locName,
+          addedDate: '24/10/2026',
+          avatar: fn.charAt(0).toUpperCase(),
+          color: 'rgb(165, 118, 224)'
+        };
+        state.patients.unshift(p);
+      }
+    }
+    if (!p) {
+      const rawTitle = String(body.Title || '').trim();
+      const firstToken = rawTitle.split(' - ')[0].trim();
+      p = state.patients.find(x =>
+        x.id === firstToken ||
+        rawTitle.toLowerCase().includes(x.fullName.toLowerCase()) ||
+        rawTitle.toLowerCase().includes(x.firstName.toLowerCase()) ||
+        (normMobile.length === 10 && normalizePhone(x.mobile) === normMobile)
+      );
+    }
+    if (!p) {
+      return sendHtml(res, 'Select an existing patient or use New Patient');
+    }
     const newAppt = {
       id: String(900100 + state.appointments.length + 1),
       patientId: p.id,
       title: p.fullName,
-      mobile: body.Mobile || p.mobile,
+      mobile: normMobile.length === 10 ? normMobile : p.mobile,
       doctorId: body.UserID || '17472',
       doctorName: 'Dr. Naveena Ramnath',
-      locationId: body.Location || '1395',
-      locationName: ' Vaiyapuri Nagar,Kurumbpalayam',
-      date: body.NewEventDate || '24/10/2026',
+      locationId: locId,
+      locationName: locName,
+      date: normDate,
       time: body.NewEventTime || '11:00 AM',
       duration: parseInt(body.NewEventDuration || '15', 10),
-      treatment: body.Treatment || 'Consultation'
+      status: 'Confirmed',
+      treatment: body.Treatment || 'Consultation',
+      consultationCode: 'dental'
     };
     state.appointments.push(newAppt);
     return sendHtml(res, 'True');
@@ -1839,20 +2012,34 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/calendar/bookpatientappointment' || pathname === '/calendar/bookappointment') {
-    const pid = query.patientid || query.patientID || '2223997';
-    const p = state.patients.find(x => x.id === String(pid)) || state.patients[0];
-    return sendHtml(res, `<div class="p-3">
+    const pid = query.patientid || query.patientID || '';
+    const eid = query.eventID || query.eventId || '0';
+    const existing = eid && eid !== '0' ? state.appointments.find(a => a.id === String(eid)) : null;
+    const p = existing
+      ? (state.patients.find(x => x.id === existing.patientId) || state.patients[0])
+      : (pid ? state.patients.find(x => x.id === String(pid).trim()) : null);
+    const isSelectPatient = !p;
+    const selectedLoc = (existing && existing.locationId) || (p && p.locationId) || '1395';
+    return sendHtml(res, `<div class="p-3 ui-quick-book-body">
+      <input type="hidden" id="bookEventId" value="${existing ? existing.id : (eid || '0')}">
+      <input type="hidden" id="bookPatientId" value="${p ? p.id : ''}">
+      <div id="uiQuickBookError" class="alert alert-danger mb-3" role="alert" style="display:none;"></div>
+      <div id="uiQuickBookSafety" class="alert alert-info mb-3" style="${p ? '' : 'display:none;'}">Loading patient safety summary...</div>
       <div class="row">
-        <div class="col-md-6"><div class="form-group"><label class="control-label">Patient</label><input class="form-control" type="text" id="eventTitle" value="${p.fullName}" readonly></div></div>
-        <div class="col-md-6"><div class="form-group"><label class="control-label">Mobile</label><input class="form-control" type="text" id="mobile" value="${p.mobile}" readonly></div></div>
+        <div class="col-md-6"><div class="form-group"><label class="control-label" for="eventTitle">Patient Name</label><input class="form-control" type="text" id="eventTitle" value="${p ? p.fullName : ''}" placeholder="Search by name, mobile, or file #" autocomplete="off" ${p ? 'readonly' : ''}></div></div>
+        <div class="col-md-6"><div class="form-group"><label class="control-label" for="mobile">Mobile Number</label><input class="form-control" type="tel" id="mobile" value="${p ? p.mobile : ''}" placeholder="10-digit mobile" ${p ? 'readonly' : ''}></div></div>
       </div>
       <div class="row mt-2">
-        <div class="col-md-4"><div class="form-group"><label class="control-label">Date</label><input class="form-control" type="text" id="eventDate" value="24/10/2026"></div></div>
-        <div class="col-md-4"><div class="form-group"><label class="control-label">Time</label><input class="form-control" type="text" id="eventTime" value="11:00 AM"></div></div>
-        <div class="col-md-4"><div class="form-group"><label class="control-label">Duration (Min)</label><input class="form-control" type="text" id="eventDuration" value="15"></div></div>
+        <div class="col-md-6"><div class="form-group"><label class="control-label" for="Dname">Doctor</label><select class="form-control" id="Dname"><option value="17472" selected>Dr. Naveena Ramnath</option></select></div></div>
+        <div class="col-md-6"><div class="form-group"><label class="control-label" for="Lname">Location</label><select class="form-control" id="Lname"><option value="1395" ${selectedLoc === '1395' ? 'selected' : ''}>Vaiyapuri Nagar, Kurumbpalayam</option><option value="1396" ${selectedLoc === '1396' ? 'selected' : ''}>Band lane, ooty</option></select></div></div>
       </div>
       <div class="row mt-2">
-        <div class="col-md-12"><div class="form-group"><label class="control-label">Treatment</label><input class="form-control" type="text" id="treatment" value="Consultation"></div></div>
+        <div class="col-md-4"><div class="form-group"><label class="control-label" for="eventDate">Date</label><input class="form-control" type="text" id="eventDate" value="${existing ? existing.date : '24/10/2026'}" placeholder="DD/MM/YYYY"></div></div>
+        <div class="col-md-4"><div class="form-group"><label class="control-label" for="eventTime">Time</label><input class="form-control" type="text" id="eventTime" value="${existing ? existing.time : '09:00 AM'}" placeholder="HH:MM AM/PM"></div></div>
+        <div class="col-md-4"><div class="form-group"><label class="control-label" for="eventDuration">Duration (Min)</label><input class="form-control" type="number" id="eventDuration" value="${existing ? existing.duration : 15}" min="5" step="5"></div></div>
+      </div>
+      <div class="row mt-2">
+        <div class="col-md-12"><div class="form-group"><label class="control-label" for="treatment">Treatment</label><input class="form-control" type="text" id="treatment" value="${existing ? (existing.treatment || 'Consultation') : 'Consultation'}"></div></div>
       </div>
     </div>`);
   }
@@ -1877,14 +2064,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getaddprocedure') {
+    const pid = query.patientID || query.patientid || '2223997';
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
         <h5 class="m-0" style="color:var(--ui-ink);">Record Clinical Procedure</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
-        <div class="col-md-3"><div class="form-group"><label>Tooth Number</label><input type="text" id="inpProcTooth" class="form-control" value="16"></div></div>
-        <div class="col-md-5"><div class="form-group"><label>Procedure</label>
+        <div class="col-md-3"><div class="form-group"><label for="inpProcTooth">Tooth Number</label><input type="text" id="inpProcTooth" class="form-control" value="16"></div></div>
+        <div class="col-md-5"><div class="form-group"><label for="inpProcName">Procedure</label>
           <select id="inpProcName" class="form-control">
             <option>Root Canal Treatment (RCT)</option>
             <option>Composite Filling</option>
@@ -1892,17 +2080,17 @@ const server = http.createServer(async (req, res) => {
             <option>Crown Placement (Zirconia)</option>
           </select>
         </div></div>
-        <div class="col-md-2"><div class="form-group"><label>Cost (₹)</label><input type="number" id="inpProcCost" class="form-control" value="3500"></div></div>
-        <div class="col-md-2"><div class="form-group"><label>&nbsp;</label><button class="btn btn-sm btn-success btn-block" onclick="saveDirectProcedure()">Save</button></div></div>
+        <div class="col-md-2"><div class="form-group"><label for="inpProcCost">Cost (₹)</label><input type="number" id="inpProcCost" class="form-control" value="3500"></div></div>
+        <div class="col-md-2"><div class="form-group"><label>&nbsp;</label><button type="button" class="btn btn-sm btn-success btn-block" onclick="saveDirectProcedure()">Save</button></div></div>
       </div>
     </div>
     <script>
       function saveDirectProcedure() {
-        const tooth = $('#inpProcTooth').val();
+        const tooth = $('#inpProcTooth').val() || '16';
         const proc = $('#inpProcName').val();
-        const cost = $('#inpProcCost').val();
-        $.post('/dental/patientdentaldetailconditions', { dentalConditionID: '1', teethNumbers: tooth, CreateDateTime: '24/10/2026' }, function() {
-          alert('Procedure saved: ' + proc + ' for Tooth #' + tooth);
+        const cost = Number($('#inpProcCost').val() || 3500);
+        $.post('/dental/addprocedure', { patientId: '${pid}', teeth: tooth, name: proc, cost: cost }, function() {
+          if (typeof DisplayMessage === 'function') DisplayMessage(SuccessCheck + SpanStart + "Procedure saved for Tooth #" + tooth + SpanEnd);
           $('#LoadForms').html('');
           $('#AccordianContainer').addClass('fixedColumnSize-24');
         });
@@ -1911,13 +2099,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getaddprescription') {
+    const pid = query.patientID || query.patientid || '2223997';
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
         <h5 class="m-0" style="color:var(--ui-ink);">Write Prescription</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
-        <div class="col-md-4"><div class="form-group"><label>Medicine</label>
+        <div class="col-md-4"><div class="form-group"><label for="inpMedName">Medicine</label>
           <select id="inpMedName" class="form-control">
             <option>Tab. Amoxicillin 500mg</option>
             <option>Tab. Zerodol-SP</option>
@@ -1925,51 +2114,111 @@ const server = http.createServer(async (req, res) => {
             <option>Hexidine Mouthwash (0.2%)</option>
           </select>
         </div></div>
-        <div class="col-md-3"><div class="form-group"><label>Dosage</label><input type="text" id="inpMedDose" class="form-control" value="1-0-1"></div></div>
-        <div class="col-md-3"><div class="form-group"><label>Duration</label><input type="text" id="inpMedDur" class="form-control" value="5 Days"></div></div>
-        <div class="col-md-2"><div class="form-group"><label>&nbsp;</label><button class="btn btn-sm btn-success btn-block" onclick="saveDirectRx()">Save Rx</button></div></div>
+        <div class="col-md-3"><div class="form-group"><label for="inpMedDose">Dosage</label><input type="text" id="inpMedDose" class="form-control" value="1-0-1"></div></div>
+        <div class="col-md-3"><div class="form-group"><label for="inpMedDur">Duration</label><input type="text" id="inpMedDur" class="form-control" value="5 Days"></div></div>
+        <div class="col-md-2"><div class="form-group"><label>&nbsp;</label><button type="button" class="btn btn-sm btn-success btn-block" onclick="saveDirectRx()">Save Rx</button></div></div>
       </div>
     </div>
     <script>
       function saveDirectRx() {
-        alert('Prescription saved: ' + $('#inpMedName').val());
-        $('#LoadForms').html('');
-        $('#AccordianContainer').addClass('fixedColumnSize-24');
+        const med = $('#inpMedName').val();
+        const dose = $('#inpMedDose').val() || '1-0-1';
+        const dur = $('#inpMedDur').val() || '5 Days';
+        $.post('/dental/addprescription', { patientId: '${pid}', medicine: med, dosage: dose, duration: dur, instruction: 'After Food' }, function() {
+          if (typeof DisplayMessage === 'function') DisplayMessage(SuccessCheck + SpanStart + "Prescription saved: " + med + SpanEnd);
+          $('#LoadForms').html('');
+          $('#AccordianContainer').addClass('fixedColumnSize-24');
+        });
       }
     </script>`);
   }
 
   if (pathname === '/patient/getaddbill' || pathname === '/patient/getaddindoorbill') {
+    const pid = query.patientID || query.patientid || '2223997';
+    const defaultAmt = getPatientPendingAmount(pid) || 4500;
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
         <h5 class="m-0" style="color:var(--ui-ink);">Generate Patient Invoice</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="row">
-        <div class="col-md-6"><div class="form-group"><label>Treatment</label><input type="text" class="form-control" value="Root Canal Treatment (RCT) + Scaling" readonly></div></div>
-        <div class="col-md-3"><div class="form-group"><label>Amount (₹)</label><input type="text" class="form-control" value="4500.00" readonly></div></div>
-        <div class="col-md-3"><div class="form-group"><label>Payment Mode</label>
-          <select class="form-control"><option>UPI / GPay</option><option>Cash</option><option>Credit Card</option></select>
+        <div class="col-md-6"><div class="form-group"><label for="inpBillTitle">Treatment</label><input id="inpBillTitle" type="text" class="form-control" value="Root Canal Treatment (RCT) + Scaling"></div></div>
+        <div class="col-md-3"><div class="form-group"><label for="inpBillAmount">Amount (₹)</label><input id="inpBillAmount" type="number" class="form-control" value="${defaultAmt}"></div></div>
+        <div class="col-md-3"><div class="form-group"><label for="inpBillMode">Payment Mode</label>
+          <select id="inpBillMode" class="form-control"><option>UPI / GPay</option><option>Cash</option><option>Credit Card</option><option>Unpaid / Balance Due</option></select>
         </div></div>
       </div>
       <div class="mt-2 text-right">
-        <button class="btn btn-sm btn-primary CustomButton" onclick="alert('Invoice generated and marked paid.');$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Save & Settle Invoice</button>
+        <button type="button" class="btn btn-sm btn-primary CustomButton" onclick="saveDirectBill()">Save Invoice</button>
       </div>
-    </div>`);
+    </div>
+    <script>
+      function saveDirectBill() {
+        var amt = Number($('#inpBillAmount').val() || 0);
+        var mode = $('#inpBillMode').val();
+        $.post('/patient/savebill', { patientId: '${pid}', title: $('#inpBillTitle').val(), amount: amt, mode: mode }, function() {
+          if (typeof GetBillingDetail === 'function') GetBillingDetail('${pid}');
+          if (typeof GetPendingAmount === 'function') GetPendingAmount('${pid}');
+          if (typeof DisplayMessage === 'function') DisplayMessage(SuccessCheck + SpanStart + "Invoice saved (" + mode + ")" + SpanEnd);
+          $('#LoadForms').html('');
+          $('#AccordianContainer').addClass('fixedColumnSize-24');
+        });
+      }
+    </script>`);
   }
 
   if (pathname === '/patient/getpatientnotes') {
+    const pid = query.patientID || query.patientid || '2223997';
     return sendHtml(res, `<div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
         <h5 class="m-0" style="color:var(--ui-ink);">Clinical Patient Notes</h5>
         <button class="btn btn-sm btn-secondary" onclick="$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Close</button>
       </div>
       <div class="form-group">
-        <label>Observations & Clinical Instructions:</label>
+        <label for="patientNoteText">Observations & Clinical Instructions:</label>
         <textarea class="form-control" rows="3" id="patientNoteText">${state.notes[0] ? state.notes[0].note : 'Patient doing well.'}</textarea>
       </div>
-      <button class="btn btn-sm btn-success" onclick="alert('Note updated successfully');$('#LoadForms').html('');$('#AccordianContainer').addClass('fixedColumnSize-24');">Save Note</button>
-    </div>`);
+      <button type="button" class="btn btn-sm btn-success" onclick="saveDirectNote()">Save Note</button>
+    </div>
+    <script>
+      function saveDirectNote() {
+        var noteText = $('#patientNoteText').val().trim();
+        if (!noteText) return;
+        $.post('/patient/savepatientnote', { patientId: '${pid}', note: noteText }, function() {
+          if (typeof DisplayMessage === 'function') DisplayMessage(SuccessCheck + SpanStart + "Clinical note saved" + SpanEnd);
+          $('#LoadForms').html('');
+          $('#AccordianContainer').addClass('fixedColumnSize-24');
+        });
+      }
+    </script>`);
+  }
+
+  if (pathname === '/patient/savepatientnote') {
+    const body = await parseBody(req);
+    const note = String(body.note || '').trim();
+    if (note) {
+      state.notes.unshift({ id: state.notes.length + 1, date: '24/10/2026', note });
+    }
+    return sendJson(res, true);
+  }
+
+  if (pathname === '/patient/savebill') {
+    const body = await parseBody(req);
+    const pid = String(body.patientId || '2223997');
+    const amt = Math.max(0, Number(body.amount || 0));
+    const mode = String(body.mode || 'UPI / GPay');
+    const unpaid = mode.toLowerCase().includes('unpaid') || mode.toLowerCase().includes('due');
+    if (!state.patientBills[pid]) state.patientBills[pid] = [];
+    state.patientBills[pid].unshift({
+      id: Date.now(),
+      date: '24 Oct 2026',
+      title: String(body.title || 'Dental Procedure'),
+      amount: amt,
+      paid: unpaid ? 0 : amt,
+      balance: unpaid ? amt : 0,
+      mode
+    });
+    return sendJson(res, true);
   }
 
   // 7. Patient Timeline Endpoints
@@ -1983,7 +2232,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getbillinginformation') {
-    return sendHtml(res, readPartial('pd_billingDetail.html'));
+    const pid = String(query.patientID || query.patientid || '2223997');
+    const bills = state.patientBills[pid] || [];
+    if (!bills.length) return sendHtml(res, readPartial('pd_billingDetail.html'));
+    const rows = bills.slice(0, 3).map(b => `<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><div><strong>${b.title}</strong><div class="small text-muted">${b.date} · ${b.mode}</div></div><span class="badge ${b.balance > 0 ? 'badge-warning' : 'badge-success'}">${b.balance > 0 ? 'Due ' + formatINR(b.balance) : 'Paid ' + formatINR(b.paid)}</span></div>`).join('');
+    return sendHtml(res, `<div class="p-2">${rows}</div>`);
   }
 
   if (pathname === '/patient/getindoorbillinginformation') {
@@ -2007,7 +2260,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getmedicalconditionlist') {
-    return sendHtml(res, readPartial('pd_MedicalCondition.html'));
+    const pid = String(query.patientID || query.patientid || '2223997');
+    const conds = state.patientConditions[pid] || [];
+    if (!conds.length) return sendHtml(res, readPartial('pd_MedicalCondition.html'));
+    const chips = conds.map(c => `<span class="badge badge-danger mr-1 mb-1">${c}</span>`).join('');
+    return sendHtml(res, `<div class="p-2">${chips}</div>`);
   }
 
   if (pathname === '/patient/printpatientcasepaper') {
@@ -2088,10 +2345,25 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/patient/getpendingamount') {
-    return sendJson(res, 0);
+    const pid = String(query.patientID || query.patientid || '2223997');
+    return sendJson(res, getPatientPendingAmount(pid));
   }
 
   if (pathname === '/patient/payment' || pathname === '/patient/saveestimate') {
+    const pid = String(query.patientID || query.patientid || '');
+    const amt = Number(query.amount || 0);
+    if (pathname === '/patient/payment' && pid && amt > 0) {
+      const bills = state.patientBills[pid] || [];
+      let rem = amt;
+      for (const b of bills) {
+        if (b.balance > 0 && rem > 0) {
+          const take = Math.min(b.balance, rem);
+          b.balance -= take;
+          b.paid += take;
+          rem -= take;
+        }
+      }
+    }
     return sendJson(res, true);
   }
 
@@ -2161,6 +2433,38 @@ const server = http.createServer(async (req, res) => {
     return sendHtml(res, readPartial('dc_section6.html'));
   }
 
+  if (pathname === '/dental/addprocedure') {
+    const body = await parseBody(req);
+    const teeth = String(body.teeth || '16').trim() || '16';
+    const name = String(body.name || 'Consultation').trim();
+    const cost = Math.max(0, Number(body.cost || 1000));
+    state.dentalProcedures.push({
+      id: state.dentalProcedures.length + 1,
+      teeth,
+      name,
+      cost,
+      discount: 0,
+      total: cost,
+      notes: 'Added 24 Oct 2026'
+    });
+    return sendJson(res, { ok: true, count: state.dentalProcedures.length });
+  }
+
+  if (pathname === '/dental/addprescription') {
+    const body = await parseBody(req);
+    const medicine = String(body.medicine || '').trim();
+    if (medicine) {
+      state.prescriptions.push({
+        id: state.prescriptions.length + 1,
+        medicine,
+        dosage: String(body.dosage || '1-0-1'),
+        duration: String(body.duration || '5 Days'),
+        instruction: String(body.instruction || 'After Food')
+      });
+    }
+    return sendJson(res, { ok: true, count: state.prescriptions.length });
+  }
+
   if (pathname === '/dental/procedures') {
     return sendHtml(res, buildProceduresHtml());
   }
@@ -2170,11 +2474,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/dental/billing') {
-    return sendHtml(res, buildBillingHtml());
+    return sendHtml(res, buildBillingHtml(query.patientid || query.patientID));
   }
 
   if (pathname === '/dental/previewandprint') {
-    return sendHtml(res, buildPreviewAndPrintHtml());
+    return sendHtml(res, buildPreviewAndPrintHtml(query.patientid || query.patientID));
   }
 
   if (pathname === '/dental/completeconsultation') {
@@ -2187,7 +2491,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/lab/laborders') {
-    return sendHtml(res, readPartial('lab_divlaborder.html'));
+    let html = readPartial('lab_divlaborder.html');
+    const extraOrders = state.labOrders.slice(4);
+    if (extraOrders.length) {
+      const extraRows = extraOrders.map(o => `<tr role="row"><td style="display: none;">${o.labId}</td><td style="display: none;">${o.id}</td><td>${formatDisplayDate(o.date)}</td><td><strong>${o.patientName}</strong></td><td>${o.labName}</td><td>${o.title}</td><td><span class="badge badge-info">${o.status}</span></td><td style="display: none;">${o.message}</td><td style="text-align: center;"><a href="javascript:void(0)" title="Edit Order" aria-label="Edit Order"><i class="fas fa-pencil-alt" style="color: var(--ui-color-teal-600, #0B6466);"></i></a></td></tr>`).join('');
+      html = html.replace('<tbody>', `<tbody>${extraRows}`);
+    }
+    return sendHtml(res, html);
   }
 
   if (pathname === '/lab/getlabs') {
@@ -2203,7 +2513,20 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/lab/addlab' || pathname === '/lab/addlaborder') {
-    await parseBody(req);
+    const body = await parseBody(req);
+    if (pathname === '/lab/addlaborder') {
+      const pName = String(body.PatientName || 'Ms. Yalini').split(' - ').slice(1, 2)[0] || String(body.PatientName || 'Ms. Yalini');
+      state.labOrders.push({
+        id: String(100 + state.labOrders.length + 1),
+        labId: String(body.LabID || '3422'),
+        labName: String(body.LabName || 'Dentcare'),
+        date: normalizeDateDDMMYYYY(body.OrderDate || '24/10/2026'),
+        patientName: pName.trim(),
+        title: String(body.Title || 'Dental Crown'),
+        status: String(body.OrderStatus || 'New'),
+        message: String(body.Message || '')
+      });
+    }
     return sendHtml(res, '<div class="alert alert-success">Lab order saved successfully</div>');
   }
 

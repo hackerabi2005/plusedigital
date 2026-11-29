@@ -665,13 +665,11 @@
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
                             <div id="PulseNavLogo" class="pull-left pT5">
-                                <a href="/home/index">
+                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
                                     <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" alt="DentalCare Clinic Management System - Dashboard" style=" display: inline-block !important;  ">
                                 </a>
 
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="mobileLogo" alt="DentalCare Clinic Management System - Dashboard" style="margin-left: -10px; height: 55px; display: none;">
-                                </a>
+                                
                             </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
@@ -1440,6 +1438,10 @@
                 <!--Pulse 3.0 New Design Book Appoinment section code-->
                 <div class="row">
                     <div class="card w-100">
+                        <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex flex-wrap align-items-center justify-content-between" style="gap:8px;">
+                            <div class="cardHeadingText mb-0">Appointment Slots</div>
+                            <button type="button" id="homeBookNextSlotBtn" class="btn btn-sm btn-primary" onclick="uiOpenQuickBook({ date: $('.selectedDayScrollItem').attr('data-appointmentdate') || '24/10/2026' })">Book Next Slot</button>
+                        </div>
                         <div id="appointmentDayScroll">
                             <div class="d-flex align-items-center" style="padding:8px 12px;background-color:var(--ui-surface);border-bottom: 1px solid var(--ui-line) !important;gap:8px;">
                                 <div class="dayScrollLeft flex-shrink-0" style="width:28px;cursor:pointer;text-align:center;" onclick="previousDate()">
@@ -1486,117 +1488,104 @@
                             </div>
                             <div class="pl-3 pr-3">
                                 <form class="form" name="quickAdd" action="#" method="post" id="fmborder" style="margin-bottom:0 !important;">
+                                    <div id="quickAddError" class="alert alert-danger mb-2" role="alert" style="display:none;"></div>
                                     <div class="row">
                                         <div class=" col-md-6 col-sm-6 col-xs-12">
                                             <div class="form-group label-static is-empty">
-                                                <label for="firstName2" class="control-label">First Name </label>
-                                                <input class="form-control onFocus smart" id="firstName2" type="text" name="firstName2" value="">
+                                                <label for="firstName2" class="control-label">First Name *</label>
+                                                <input class="form-control onFocus smart" id="firstName2" type="text" name="firstName2" placeholder="Required" value="">
                                                 <span style="display:none;font-size:12px;position:absolute;color:red!important;" class="form-group" id="errorFirstname">First name is too long</span>
                                             </div>
                                         </div>
                                         <div class="col-md-6 col-sm-6 col-xs-12">
                                             <div class="form-group label-static is-empty">
-                                                <label for="lastName2" class="control-label">Last Name </label>
-                                                <input class="form-control smart" id="lastName2" name="lastName2" type="text" value="">
-                                                <span style="display:none;font-size:12px;position:absolute;color:red!important;" class="form-group" id="errorLastname">Last name is too long</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6 col-sm-6 col-xs-6">
-                                            <div class="form-group label-static is-empty">
-                                                <label for="cellPhone2" class="control-label">Mobile </label>
-                                                <input class="form-control" name="cellPhone2" id="cellPhone2" type="text" placeholder="" value="">
+                                                <label for="cellPhone2" class="control-label">Mobile *</label>
+                                                <input class="form-control" name="cellPhone2" id="cellPhone2" type="tel" placeholder="10-digit mobile" value="">
                                                 <span class="form-text text-muted" id="errormobile">Enter a 10 digit mobile</span>
                                             </div>
                                         </div>
-                                        <div class="col-md-6 col-sm-6 col-xs-6">
-                                            <div class="form-group label-static is-empty">
-                                                <label for="fileNumber2" class="control-label">
-                                                    File Number
-                                                </label>
-                                                <input class="form-control" name="fileNumber2" id="fileNumber2" type="text" value="" onkeypress="return event.charCode != 32">
-                                                <span class="form-text text-muted" id="prevfilenumber">Previous File Number 223997</span>
-                                                <span class="form-text text-muted" id="fileerror" style="display: none;">File number already exists</span>
-                                            </div>
-                                        </div>
                                     </div>
                                     <div class="row">
-                                            <div class="col-md-6 col-xs-6 col-sm-6">
-                                                <div class="form-group label-static is-empty is-filled">
-                                                    <label for="Lname2" class="control-label">Location</label>
-                                                    <div class="dropdownjs">
-                                                        <select class="form-control " id="Lname2" data-dropdownjs="true">
-
-                                                            <option value="">Select</option>
-                                                                <option value="Band lane, ooty">Band lane, ooty</option>
-                                                                <option value=" Vaiyapuri Nagar,Kurumbpalayam"> Vaiyapuri Nagar,Kurumbpalayam</option>
-                                                        </select>
-
-
-                                                    </div>
-                                                </div>
-
-                                            </div>
-                                        
-                                    </div>
-                                    <div class="row" style="padding-left: 0px;">
-                                        <div class="col-md-4 col-sm-4 col-xs-4">
-                                            <div class="form-group label-static is-empty" id="dobControl">
-                                                <label for="DateOfBirth2" class="control-label" style="padding-left: 0px;">Date Of Birth</label>
-                                                <input class="form-control DateOfBirth2" name="DateOfBirth2" id="DateOfBirth2" type="tel" value="">
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4 col-sm-4 col-xs-4">
-                                            <div class="form-group label-static is-empty">
-                                                <label for="age" class="control-label">Age</label>
-                                                <input class="form-control" name="age" id="age" type="number" min="0" max="100" value="">
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4 col-sm-4 col-xs-4 " id="languageoption">
-                                            <div class="form-group label-static is-empty is-filled" style="display:none" id="smslanguagediv">
-                                                <label for="LanguageSelect" class="control-label">SMS Languages</label>
+                                        <div class="col-md-6 col-xs-12 col-sm-6">
+                                            <div class="form-group label-static is-empty is-filled">
+                                                <label for="Lname2" class="control-label">Location</label>
                                                 <div class="dropdownjs">
-                                                    <select name="LanguageSelect" class="form-control" data-dropdownjs="true" style="height:33px;">
-                                                        <option value="ENU" selected="">English</option>
-                                                        <option value="GUJ">Gujarati</option>
-                                                        <option value="HIN">Hindi</option>
-                                                        <option value="MAR">Marathi</option>
+                                                    <select class="form-control " id="Lname2" data-dropdownjs="true">
+                                                        <option value="">Select</option>
+                                                        <option value="Band lane, ooty">Band lane, ooty</option>
+                                                        <option value=" Vaiyapuri Nagar,Kurumbpalayam" selected> Vaiyapuri Nagar,Kurumbpalayam</option>
                                                     </select>
                                                 </div>
                                             </div>
                                         </div>
-
-                                        <div class="row" style="padding:0 14px;">
-                                            <div class="col-md-5 col-sm-5 col-xs-5 d-flex" style="">
-                                                <div class="form-check ">
-                                                    <input class="form-check-input" type="radio" name="Gender2" id="male" value="1" checked="">
-                                                    <label class="form-check-label" for="male">
-                                                        Male
-                                                    </label>
-                                                </div>
-                                                <div class="form-check ml-2 mr-2 ipad-pl-50">
-                                                    <input class="form-check-input" type="radio" name="Gender2" id="female" value="2">
-                                                    <label class="form-check-label" for="female">
-                                                        Female
-                                                    </label>
-                                                </div>
+                                        <div class="col-md-6 col-xs-12 col-sm-6 d-flex align-items-center" style="min-height:44px;">
+                                            <div class="form-check mr-3">
+                                                <label class="form-check-label" for="male">
+                                                    <input class="form-check-input" type="radio" name="Gender2" id="male" value="1" checked=""> Male
+                                                </label>
                                             </div>
-                                            <div class="col-md-7 col-sm-7 col-xs-7 welcomeCheckContainer" id="messagediv" style="display: none;padding:0 10px;">
-                                                <div class="form-check">
-                                                    <input class="form-check-input chkboxconsent" type="checkbox" value="" id="welcome">
-                                                    <label class="form-check-label" for="welcome">
-                                                        Send a welcome message
-                                                    </label>
-                                                </div>
+                                            <div class="form-check">
+                                                <label class="form-check-label" for="female">
+                                                    <input class="form-check-input" type="radio" name="Gender2" id="female" value="2"> Female
+                                                </label>
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="row" style="margin-top:16px;">
-                                        <div class="col-12 pull-right">
-                                            <div id="btnSavediv" style="">
-                                                <input type="button" class="btn btn-primary CustomButton pull-right mb-3 mt-1" id="btnSave" value="Save">
+                                    <details id="quickAddOptional" class="mb-2 mt-1">
+                                        <summary class="text-muted" style="cursor:pointer;font-size:13px;padding:6px 0;">Optional Details (Last Name, File #, DOB / Age)</summary>
+                                        <div class="row pt-2">
+                                            <div class="col-md-6 col-sm-6 col-xs-12">
+                                                <div class="form-group label-static is-empty">
+                                                    <label for="lastName2" class="control-label">Last Name</label>
+                                                    <input class="form-control smart" id="lastName2" name="lastName2" type="text" placeholder="Optional" value="">
+                                                    <span style="display:none;font-size:12px;position:absolute;color:red!important;" class="form-group" id="errorLastname">Last name is too long</span>
+                                                </div>
                                             </div>
+                                            <div class="col-md-6 col-sm-6 col-xs-12">
+                                                <div class="form-group label-static is-empty">
+                                                    <label for="fileNumber2" class="control-label">File Number</label>
+                                                    <input class="form-control" name="fileNumber2" id="fileNumber2" type="text" value="223998" onkeypress="return event.charCode != 32">
+                                                    <span class="form-text text-muted" id="prevfilenumber">Previous File Number 223997</span>
+                                                    <span class="form-text text-muted" id="fileerror" style="display: none;">File number already exists</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6 col-sm-6 col-xs-6">
+                                                <div class="form-group label-static is-empty" id="dobControl">
+                                                    <label for="DateOfBirth2" class="control-label" style="padding-left: 0px;">Date Of Birth</label>
+                                                    <input class="form-control DateOfBirth2" name="DateOfBirth2" id="DateOfBirth2" type="tel" placeholder="DD/MM/YYYY" value="">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6 col-sm-6 col-xs-6">
+                                                <div class="form-group label-static is-empty">
+                                                    <label for="age" class="control-label">Age</label>
+                                                    <input class="form-control" name="age" id="age" type="number" min="0" max="100" placeholder="Optional" value="">
+                                                </div>
+                                            </div>
+                                            <div class="col-12" id="languageoption">
+                                                <div class="form-group label-static is-empty is-filled" style="display:none" id="smslanguagediv">
+                                                    <label for="LanguageSelect" class="control-label">SMS Languages</label>
+                                                    <div class="dropdownjs">
+                                                        <select name="LanguageSelect" class="form-control" data-dropdownjs="true" style="height:33px;">
+                                                            <option value="ENU" selected="">English</option>
+                                                            <option value="GUJ">Gujarati</option>
+                                                            <option value="HIN">Hindi</option>
+                                                            <option value="MAR">Marathi</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="welcomeCheckContainer" id="messagediv" style="display: none;">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input chkboxconsent" type="checkbox" value="" id="welcome">
+                                                        <label class="form-check-label" for="welcome">Send a welcome message</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </details>
+                                    <div class="row" style="margin-top:8px;">
+                                        <div class="col-12 d-flex flex-wrap justify-content-end mb-3" id="btnSavediv" style="gap:8px;">
+                                            <button type="button" class="btn btn-outline-primary" id="btnSaveAndBook">Save &amp; Book</button>
+                                            <input type="button" class="btn btn-primary CustomButton" id="btnSave" value="Save Patient">
                                         </div>
                                     </div>
 
@@ -3896,77 +3885,30 @@
         {
             nextchange = 0;
         }
-        var rmtoday;
-
-        var today = new Date();
-        var dd = today.getDate();
-        var mm = today.getMonth() + 1; //January is 0!
+        var rmtoday = '24/10/2026';
         refreshwidgetdate = date;
-        var yyyy = today.getFullYear();
-        if (dd < 10) {
-            dd = '0' + dd;
-        }
-        if (mm < 10) {
-            mm = '0' + mm;
-        }
-        rmtoday = dd + '/' + mm + '/' + yyyy;
 
         $('.selectedDayScrollItem').removeClass('selectedDayScrollItem');
         $('.BaToday').parent().css('border-bottom', 'none');
 
-
         $(selectedDiv).addClass('selectedDayScrollItem');
 
-
-
-        //console.log('beore ' +date+'<-');
         if (date == '') {
             $('.selectedDayScrollItem').removeClass('selectedDayScrollItem');
-            var today = new Date();
-            var dd = today.getDate();
-            var mm = today.getMonth() + 1; //January is 0!
-
-            var yyyy = today.getFullYear();
-            if (dd < 10) {
-                dd = '0' + dd;
-            }
-            if (mm < 10) {
-                mm = '0' + mm;
-            }
-            today = dd + '/' + mm + '/' + yyyy;
-            date = today;
+            date = '24/10/2026';
             refreshwidgetdate = date;
-            //refreshnewdate = date;
             $('.selectedDayScrollItem').addClass('selectedDayScrollItem');
-            //  $('.selectedDayScrollItem').css('border-bottom','2px solid #1d7fff');
-
-            // $(selectedDiv).addClass('selectedDayScrollItem');
         }
-        //console.log('after ' + date);
-        //debugger;
         if (selectedDiv == undefined) {
-            // console.log('new not null -' + refreshwidgetdate);
             $('div.DayScrollItem').each(function (e) {
                 var selecteddate = $(this).attr("data-appointmentdate");
-                //  console.log('test dates of div - ' + selecteddate + 'test ' + e);
-                //var spseldate = selecteddate.splitselecteddate ");
-                //   console.log('new date matched' + selecteddate);
                 if (selecteddate === refreshwidgetdate) {
-                    //    console.log('new date matched' + refreshwidgetdate);
                     $(this).addClass("selectedDayScrollItem");
-
                 }
-
             });
         }
-        if (date == rmtoday) {      // for removing the color on today
-            //  $('.selectedDayScrollItem').removeClass('selectedDayScrollItem');
-            // refreshwidgetFlag = 1;
-            $('.selectedDayScrollItem').find($('.daySpan')).css('color', '#6a6c6f !important');
-            $('.selectedDayScrollItem').find($('.dateSpan')).css('color', '#ffffff !important');
-            // $('.selectedDayScrollItem').find($('.dateSpan')).parent().css('border-bottom', '2px solid #1d7fff');
-            $('.BaToday').parent().css('border-bottom', '2px solid #1d7fff');
-
+        if (date == rmtoday) {
+            $('.BaToday').parent().css('border-bottom', '2px solid var(--ui-teal)');
         }
         if (nextchange == 1 && date != rmtoday) {
             // refreshwidgetFlag = 0;
@@ -4066,7 +4008,7 @@
                                     break;
 
                                 default:
-                                    text = text.text(" ");
+                                    text = day || text;
                                     break;
                             }
 
@@ -4164,7 +4106,7 @@
                                 break;
 
                             default:
-                                text = text.text(" ");
+                                text = day || text;
                                 break;
                         }
 
@@ -4275,7 +4217,7 @@
                                 break;
 
                             default:
-                                text = text.text(" ");
+                                text = day || text;
                                 break;
                         }
 
@@ -4572,205 +4514,128 @@
         });
     }
 
-    var dobValidate = true;
-    var filealready = true;
-    $('#btnSave').unbind().click(function () {                      // for single click of the button- prvents the double click until one is completed
-        
-        var welcome = false;
-      //  debugger;
-        var smsappointment = false;
-       
+    function saveQuickPatient(openBookAfter) {
+        $('#quickAddError').hide().text('');
+        $('#fmborder .form-group').removeClass('has-error');
+        $('#errorFirstname, #errorLastname, #fileerror').hide();
 
-        $('#btnSave').prop('disabled', true);
-        var Dob = getAge($("#DateOfBirth2").val());
-        if (!isNaN(Dob)) {
-            $('#age').val(getAge($("#DateOfBirth2").val()));
-        }
-        var srcAll = $('.thumbnail img').attr('src');
-        //$('#DateOfBirth2').val($('#dobday').val() + "/" + $('#dobmonth').val() + "/" + $('#dobyear').val());
-        var x = $('#DateOfBirth2').val();
-        var validDate = true;
-        var re = /^\d{1,2}\/\d{1,2}\/\d{4}$/
-       // var re = /^([0-2][0-9]|(3)[0-1])(\/)(((0)[0-9])|((1)[0-2]))(\/)\d{4}$/
-        var date = Date.parse($('#DateOfBirth2').val());
-        //console.log($('#DateOfBirth2').val($('#dobday').val() + "/" + $('#dobmonth').val() + "/" + $('#dobyear').val()));
-        if (!x.match(re)) {
-            $('#DateOfBirth2').val("");
-            // if ($('#dobday').val().trim().length > 0 || $('#dobmonth').val().trim().length > 0 || $('#dobyear').val().trim().length > 0)
+        var firstName = ($('#firstName2').val() || '').trim();
+        var lastName = ($('#lastName2').val() || '').trim();
+        var rawPhone = ($('#cellPhone2').val() || '').trim();
+        var cleanPhone = window.uiNormalizePhone ? window.uiNormalizePhone(rawPhone) : rawPhone.replace(/\D/g, '');
+        $('#cellPhone2').val(cleanPhone);
 
-            validDate = false;
-        }
-        else if ($('#age').val() < 0 || $('#age').val() > 100) {
+        var fileNumber = ($('#fileNumber2').val() || '').trim();
+        var dob = ($('#DateOfBirth2').val() || '').trim();
+        var ageVal = ($('#age').val() || '').trim();
 
-            validDate = false;
+        if (!firstName) {
+            $('#firstName2').closest('.form-group').addClass('has-error');
+            $('#quickAddError').text('Please enter the patient First Name.').show();
+            $('#firstName2').focus();
+            return;
         }
-        else if (dateValidate() == false) {
-            validDate = false;
+        if (firstName.length > 50) {
+            $('#firstName2').closest('.form-group').addClass('has-error');
+            $('#errorFirstname').show();
+            $('#firstName2').focus();
+            return;
         }
-
-        var validfile = true;
-
-        if (CheckDuplicateFileNumberAddPatient() == false) {
-            filealready = false;
-            $('#fileNumber2').parent().addClass("has-error");
-            validfile = false;
-            $("#fileerror").show();
+        if (lastName.length > 50) {
+            $('#lastName2').closest('.form-group').addClass('has-error');
+            $('#errorLastname').show();
+            $('#lastName2').focus();
+            return;
         }
-        else {
-            $('#fileNumber2').parent().removeClass("has-error");
-            $("#fileerror").hide();
-        }
-        
-
-        if ($("#welcome").is(':checked')) {
-            welcome = true;
-        }
-        //console.log($('#cellPhone2').val().length + ' test length of cellphone');
-        if ($('#cellPhone2').val().length < 10) {
-            $('#cellPhone2').parent().addClass("has-error");
+        if (cleanPhone.length !== 10) {
+            $('#cellPhone2').closest('.form-group').addClass('has-error');
             $('#errormobile').show();
+            $('#quickAddError').text('Please enter a valid 10-digit mobile number (e.g., 9876543210).').show();
+            $('#cellPhone2').focus();
+            return;
+        }
+        if (dob && window.uiParseDateDDMMYYYY) {
+            var parsedDob = window.uiParseDateDDMMYYYY(dob);
+            if (!parsedDob) {
+                $('#dobControl').addClass('has-error');
+                $('#quickAddError').text('Please enter Date of Birth as DD/MM/YYYY or leave it blank.').show();
+                $('#DateOfBirth2').focus();
+                return;
+            }
+            dob = parsedDob.formatted;
+            $('#DateOfBirth2').val(dob);
+        }
+        if (ageVal !== '' && (Number(ageVal) < 0 || Number(ageVal) > 100)) {
+            $('#age').closest('.form-group').addClass('has-error');
+            $('#quickAddError').text('Age must be between 0 and 100.').show();
+            $('#age').focus();
+            return;
+        }
+        if (fileNumber && CheckDuplicateFileNumberAddPatient() === false) {
+            $('#fileNumber2').closest('.form-group').addClass('has-error');
+            $('#fileerror').show();
+            $('#quickAddError').text('File number already exists. Leave blank to auto-assign or use another.').show();
+            $('#fileNumber2').focus();
+            return;
+        }
+        if (CheckDuplicateAddPatient() === false) {
+            $('#firstName2').closest('.form-group').addClass('has-error');
+            $('#cellPhone2').closest('.form-group').addClass('has-error');
+            $('#quickAddError').text('A patient with this name and mobile already exists. Search for them at the top bar.').show();
+            return;
         }
 
-        //Check weather patient exsits or not by checking the same firstname,lastname,Ph No
+        $('#btnSave, #btnSaveAndBook').prop('disabled', true);
+        var welcome = $("#welcome").is(':checked');
+        var smsappointment = $("#customlanguage").is(':checked');
+        var loc = $('#Lname2').val() || ' Vaiyapuri Nagar,Kurumbpalayam';
+        var Group = $('#Gname2').val() || '';
+        var formURL = "../../Home/QuickAddPatient?welcome=" + welcome + "&smsappointment=" + smsappointment + "&Location=" + encodeURIComponent(loc) + "&Group=" + encodeURIComponent(Group);
 
-        var validvalue = false;
-
-        
-        if (CheckDuplicateAddPatient() == false) {
-
-            validvalue = true;
-            $('#firstName2').parent().addClass("has-error");
-            $('#lastName2').parent().addClass("has-error");
-        }
-        else {
-
-            validvalue = false;
-            DisplayMessage(ErrorCross + SpanStart + "Patient already exists."+ SpanEnd);
-
-        }
-
-        // code for check duplicate patient start
-
-        if ($("#customlanguage").is(':checked')) {
-            smsappointment = true;
-        }
-        $('#firstName2').parent().removeClass("has-error");
-        $('#lastName2').parent().removeClass("has-error");
-        $('#cellPhone2').parent().removeClass("has-error");
-        $('#DateOfBirth2').parent().removeClass("has-error");
-        $('#gender2').parent().removeClass("has-error");
-        //$('#fileNumber2').parent().removeClass("has-error");
-        $('#dobControl').removeClass("has-error");
-        var data = new FormData();
-        data.append("image_data", srcAll)
-
-        var loc = $('#Lname2').val();
-        var Group = $('#Gname2').val();
-
-        var formURL = "../../Home/QuickAddPatient?source=" + srcAll + "&welcome=" + welcome + "&smsappointment=" + smsappointment + "&Location=" + loc + "&Group=" + Group;
-        if ($('#firstName2').val().trim().length > 0 && $('#firstName2').val().trim().length < 51 && $('#lastName2').val().trim().length > 0 && $('#lastName2').val().trim().length < 51 && $('#cellPhone2').val().trim().length > 0 && $('#cellPhone2').val().trim().length == 10 && (isNumeric($('#age').val()) || validDate) && validfile && validvalue && dobValidate) {
-            
-            $.ajax({
-                type: "POST",
-                url: formURL,
-                data: $("#fmborder").serialize(), // serializes the form's elements.
-                success: function (data) {                    
+        $.ajax({
+            type: "POST",
+            url: formURL,
+            data: $("#fmborder").serialize(),
+            success: function (data) {
+                $('#btnSave, #btnSaveAndBook').prop('disabled', false);
+                var savedName = lastName ? (firstName + ' ' + lastName) : firstName;
+                var newPid = (data && data.id) ? data.id : '';
+                GetRecentActivity();
+                $('#firstName2').val("");
+                $('#lastName2').val("");
+                $('#cellPhone2').val("");
+                $('#DateOfBirth2').val("");
+                $('#age').val("");
+                $.get('../Home/GetNextFileNumber', function (nextFn) {
+                    if (nextFn) $('#fileNumber2').val(String(nextFn).trim());
+                });
+                if (openBookAfter && window.uiOpenQuickBook) {
+                    window.uiOpenQuickBook({
+                        patientId: newPid,
+                        patientName: savedName,
+                        mobile: cleanPhone,
+                        date: $('.selectedDayScrollItem').attr('data-appointmentdate') || '24/10/2026'
+                    });
+                } else if (window.uiNotify) {
+                    window.uiNotify('Patient "' + savedName + '" added.', {
+                        actions: [
+                            { label: 'Book Appointment', primary: true, onClick: function () { window.uiOpenQuickBook({ patientId: newPid, patientName: savedName, mobile: cleanPhone }); } },
+                            newPid ? { label: 'Open Chart', href: '/patient/patientdetail?patientID=' + encodeURIComponent(newPid) } : null
+                        ].filter(Boolean)
+                    });
+                } else {
                     DisplayMessage(SuccessCheck + SpanStart + " New patient is added successfully." + SpanEnd);
-                    GetRecentActivity();
-                    GetQuickAddPatient();
-                    $('#firstName2').val("");
-                    $('#lastName2').val("");
-                    $('#cellPhone2').val("");
-                    $('#DateOfBirth2').val("");
-                    $('#fileNumber2').val("");
-                    $('#Lname2').val("");
-                    $('#Gname2').val("");
-                    $('#age').val("");
-
                 }
-            });
-
-            //$('form[name=quickAdd]').attr('action', formURL);
-            //$('form[name=quickAdd]').submit();
-
-
-
-        }
-        else {
-
-            if ($('#firstName2').val().trim().length == 0)
-                $('#firstName2').parent().addClass("has-error");
-
-            if ($('#firstName2').val().trim().length > 50) {
-                $('#firstName2').parent().addClass("has-error");
-                $('#errorFirstname').show();
-                //DisplayMessage(ErrorCross + SpanStart + "First name is too long" + SpanEnd);
+            },
+            error: function () {
+                $('#btnSave, #btnSaveAndBook').prop('disabled', false);
+                $('#quickAddError').text('Could not save patient. Your typed details have been preserved.').show();
             }
+        });
+    }
 
-            if ($('#lastName2').val().trim().length == 0) {
-                $('#lastName2').parent().addClass("has-error");
-            }
-
-            if ($('#lastName2').val().trim().length > 50) {
-                $('#lastName2').parent().addClass("has-error");
-                $('#errorLastname').show();
-                //DisplayMessage(ErrorCross + SpanStart + "Last name is too long" + SpanEnd);
-            }
-
-            if ($('#cellPhone2').val().trim().length == 0)
-                $('#cellPhone2').parent().addClass("has-error");
-
-            if ($('#cellPhone2').val().trim().length < 10)
-                $('#cellPhone2').parent().addClass("has-error");
-
-            if ($('#cellPhone2').val().trim().length > 10)
-                $('#cellPhone2').parent().addClass("has-error");
-
-
-
-            //for date error diplay
-
-            //if (!x.match(re)) {
-            //    $('#DateOfBirth2').parent().addClass("has-error");
-            //    // if ($('#dobday').val().trim().length > 0 || $('#dobmonth').val().trim().length > 0 || $('#dobyear').val().trim().length > 0)
-
-            //    //validDate = false;
-            //}
-
-            //if (!$("input[name='Gender2'").is(':checked'))
-            //    $('#gender2').parent().addClass("has-error");
-
-            //   console.log($('#age').val());
-            if (!isNumeric($('#age').val())) {
-                //  console.log($('#age').val())
-                $('#age').parent().addClass("has-error");
-            }
-            if ($('#DateOfBirth2').val().trim().length > 0) {
-                if (!validDate) {
-                    $('#dobControl').addClass("has-error");
-
-                }
-            }
-
-            if (validvalue == false) {
-                $('#firstName2').parent().addClass("has-error");
-                $('#lastName2').parent().addClass("has-error");
-                $('#cellPhone2').parent().addClass("has-error");
-            }
-
-        }
-        $('#btnSave').prop('disabled', false);
-    });
-
-    $('#cellPhone2').on('keypress', function (event) {
-
-        var regex = new RegExp("^[0-9]+$");
-        var key = String.fromCharCode(!event.charCode ? event.which : event.charCode);
-        if (!regex.test(key)) {
-            event.preventDefault();
-            return false;
-        }
-    });
+    $('#btnSave').unbind().on('click', function () { saveQuickPatient(false); });
+    $('#btnSaveAndBook').unbind().on('click', function () { saveQuickPatient(true); });
 
     $('#firstName2').focusout(function (e) {
         $('#errorFirstname').hide();
@@ -4855,43 +4720,27 @@
 
         //  var url = "../home/CheckDuplicatePatient?firstname=" + firstname + "&lastname=" + lastname + "&cellPhone=" + phonenumber + "&patientid=" + 0;
         var url = "../home/CheckDuplicatePatient?firstname=" + firstname + "&lastname=" + lastname + "&cellPhone=" + phonenumber + "&patientid=" + 0;
-        if ($("#firstName2").val().trim().length > 0 && $("#lastName2").val().trim().length > 0 && $("#cellPhone2").val().trim().length > 0 && $("#fileNumber2").val().trim().length > 0) {
-
-
-
-
+        if ($("#firstName2").val().trim().length > 0 && $("#cellPhone2").val().trim().length > 0) {
+            valid = true;
             $.ajax({
-
-                url: url,
+                url: "../home/CheckDuplicatePatient?firstname=" + encodeURIComponent(firstname) + "&lastname=" + encodeURIComponent(lastname) + "&cellPhone=" + encodeURIComponent(phonenumber) + "&patientid=0",
                 type: "GET",
                 data: {},
-
                 async: false,
                 success: function (result) {
-
-                    if (result == "True") {
-
-
-                        valid = true;
-
-                    }
-                    else {
+                    if (String(result).trim() === "True") {
                         valid = false;
-
+                    } else {
+                        valid = true;
                     }
-
                 },
-
-                error: function (result) {
-                    valid = false;
-                    // console.log(valid + "- valid value test check patient result");
-
+                error: function () {
+                    valid = true;
                 }
             });
-
-
-        }             // eof if
-        return valid;
+            return valid;
+        }
+        return true;
     }
 
 

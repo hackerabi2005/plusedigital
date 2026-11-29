@@ -804,8 +804,8 @@
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
                             <div id="PulseNavLogo" class="pull-left pT5">
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  ">
+                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
+                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  " alt="Pulse Dental Clinic">
 
                                     
                                     
@@ -813,10 +813,7 @@
 
                                 
 
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="mobileLogo" style="margin-left: -10px; height: 55px; display: none;">
-                                    
-                                </a>
+                                
                             </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
@@ -1267,7 +1264,8 @@
                 </div>
             </div>
         </div>
-        <div class="flex-shrink-0">
+        <div class="flex-shrink-0 d-flex flex-wrap align-items-center" style="gap:8px;">
+            <button id="addlab" class="btn btn-md btn-outline-primary m-0" data-toggle="modal" data-target="#popuplabadd">Add Lab</button>
             <button id="addlabOrder" class="btn btn-md btn-primary CustomButton m-0" data-toggle="modal" data-target="#popupOrderadd">Add Order</button>
         </div>
     </div>
@@ -1361,8 +1359,8 @@
 </div>
 
 
-                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 p-0">
-                    <button id="addlab" class="btn btn-md btn-primary pull-right " data-toggle="modal" data-target="#popuplabadd" style="/*margin-right:5px !important; display:inline;*/">Add Lab</button>
+                <div class="col-12 d-md-none mb-2 p-0">
+                    <span class="text-muted" style="font-size:12px;">Swipe horizontally inside tables to view all columns.</span>
                 </div>
 
 

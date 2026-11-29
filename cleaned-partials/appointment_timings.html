@@ -212,12 +212,14 @@
 
             </div>
             <div class="modal-body content_modal" style="padding: 0 5px;" id="wbookAppointment">
+                <div id="uiSlotBookError" class="alert alert-danger mb-2" role="alert" style="display:none;"></div>
+                <div id="uiSlotBookSafety" class="mb-2" style="display:none;"></div>
                 <div class="row" style="display:none;" id="errorDiv">
-                    <div id="errorPatientMessage" style="display:none;">
-                        Patient already exists.
+                    <div id="errorPatientMessage" class="alert alert-warning w-100 mb-2" style="display:none;">
+                        A patient with this name and mobile already exists. Switch to Existing Patient to select them.
                     </div>
-                    <div id="errorFileNumberMessage" style="display:none;">
-                        FileNumber already exists.
+                    <div id="errorFileNumberMessage" class="alert alert-warning w-100 mb-2" style="display:none;">
+                        File Number already exists. Please use a unique number.
                     </div>
                 </div>
                 <form class="form" id="AppointmentForm">
@@ -234,20 +236,21 @@
                         </div>
                         <div class="form-group">
                             <input type="hidden" id="eventID1">
+                            <input type="hidden" id="selectedPatientId1" value="">
                         </div>
                         <div class="patient2" id="patient2" style="display: none">
                             <div class="row">
                                 <div class="col-md-6 col-xs-6 col-sm-6">
                                     <div class="form-group label-static is-empty">
-                                        <label for="firstName1" class="control-label">First Name</label>
-                                        <input class="form-control smart" type="text" id="firstName1">
+                                        <label for="firstName1" class="control-label">First Name *</label>
+                                        <input class="form-control smart" type="text" id="firstName1" placeholder="Required">
                                     </div>
 
                                 </div>
                                 <div class="col-md-6 col-xs-6 col-sm-6">
                                     <div class="form-group label-static is-empty">
-                                        <label for="lastName1" class="control-label">Last Name</label>
-                                        <input class="form-control smart" type="text" id="lastName1">
+                                        <label for="lastName1" class="control-label">Last Name (Optional)</label>
+                                        <input class="form-control smart" type="text" id="lastName1" placeholder="Optional">
                                     </div>
 
                                 </div>
@@ -255,14 +258,14 @@
 
                                     <div class="form-check ">
                                         <input class="form-check-input" type="radio" name="Gender1" value="1" id="Male" checked="">
-                                        <label class="form-check-label" for="male">
+                                        <label class="form-check-label" for="Male">
                                             Male
                                         </label>
                                     </div>
 
                                     <div class="form-check ml-2 mr-2">
                                         <input class="form-check-input" type="radio" name="Gender1" value="2" id="Female">
-                                        <label class="form-check-label" for="female">
+                                        <label class="form-check-label" for="Female">
                                             Female
                                         </label>
                                     </div>
@@ -270,8 +273,8 @@
                                 </div>
                                 <div class="col-md-6 col-xs-6 col-sm-6">
                                     <div class="form-group label-static is-empty">
-                                        <label for="fileNumber1" class="control-label">File Number</label>
-                                        <input class="form-control" type="text" id="fileNumber1">
+                                        <label for="fileNumber1" class="control-label">File Number (Auto)</label>
+                                        <input class="form-control" type="text" id="fileNumber1" placeholder="Auto-generated if blank">
                                     </div>
 
                                 </div>
@@ -280,8 +283,8 @@
                         <div class="patient3 row" id="patient3" style="display: block">
                             <div class="col-lg-12 col-md-12 col-xs-12 col-sm-12">
                                 <div class="form-group label-static is-empty">
-                                    <label for="eventTitle1" class="control-label">Patient Name</label>
-                                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="form-control " type="text" id="eventTitle1" autofocus="true" autocomplete="off">
+                                    <label for="eventTitle1" class="control-label">Patient Name *</label>
+                                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="form-control " type="text" id="eventTitle1" placeholder="Search by patient name or mobile" autofocus="true" autocomplete="off">
                                     <input class="form-control" type="text" id="eventTitle2" style="display:none">
                                 </div>
                             </div>
@@ -290,30 +293,28 @@
                         <div class="row">
                             <div class="col-md-4 col-xs-12 col-sm-4">
                                 <div class="form-group label-static is-empty">
-                                    <label for="mobile1" class="control-label">Mobile Number</label>
-                                    <input class="form-control" type="text" id="mobile1">
+                                    <label for="mobile1" class="control-label">Mobile Number *</label>
+                                    <input class="form-control" type="tel" id="mobile1" placeholder="10-digit mobile">
                                 </div>
                             </div>
                             <div class="col-md-4 col-xs-6 col-sm-4">
                                 <div class="form-group label-static is-empty">
-                                    <label class="control-label">Doctor Name</label>
+                                    <label for="Dname1" class="control-label">Doctor Name</label>
                                     <div class="dropdownjs">
                                         <select class="form-control" id="Dname1" data-dropdownjs="true">
-                                            <option value="select">Select</option>
-
-                                                <option value="17472">Dr. Naveena Ramnath</option>
+                                            <option value="17472" selected>Dr. Naveena Ramnath</option>
                                         </select>
                                     </div>
                                 </div>
                             </div>
                             <div class="col-md-4 col-xs-6 col-sm-4">
                                 <div class="form-group label-static is-empty">
-                                    <label class="control-label">Location</label>
+                                    <label for="Lname1" class="control-label">Location</label>
                                     <div class="dropdownjs">
                                         <select class="form-control" id="Lname1">
                                             <option value="">Select</option>
                                                 <option value="1396">Band lane, ooty</option>
-                                                <option value="1395"> Vaiyapuri Nagar,Kurumbpalayam</option>
+                                                <option value="1395" selected> Vaiyapuri Nagar,Kurumbpalayam</option>
                                         </select>
                                     </div>
 
@@ -325,23 +326,23 @@
                         <div class="row">
                             <div class="col-md-4 col-xs-4 col-sm-4">
                                 <div class="form-group label-static is-empty">
-                                    <label class="control-label">Scheduled Date</label>
-                                    <input class="form-control input-small" type="text" id="eventDate1" autocomplete="off" readonly="readonly">
+                                    <label for="eventDate1" class="control-label">Scheduled Date</label>
+                                    <input class="form-control input-small" type="text" id="eventDate1" autocomplete="off" placeholder="DD/MM/YYYY">
                                 </div>
                             </div>
 
                             <div class="col-md-4 col-xs-4 col-sm-4">
                                 <div class="form-group label-static is-empty">
-                                    <label class="control-label">Scheduled Time</label>
+                                    <label for="eventTime1" class="control-label">Scheduled Time</label>
                                     <div class="" style="width: 100% !important">
-                                        <input class="form-control" type="text" id="eventTime1" autocomplete="off" readonly="readonly">
+                                        <input class="form-control" type="text" id="eventTime1" autocomplete="off" placeholder="HH:MM AM/PM">
                                     </div>
                                 </div>
                             </div>
                             <div class="col-md-4 col-xs-4 col-sm-4">
                                 <div class="form-group label-static is-empty">
                                     <label for="eventDuration1" class="control-label">Length (Minutes)</label>
-                                    <input class="form-control" type="text" id="eventDuration1" placeholder="15" value="">
+                                    <input class="form-control" type="number" min="5" step="5" id="eventDuration1" placeholder="15" value="15">
                                 </div>
                             </div>
                         </div>
@@ -352,8 +353,8 @@
                         <div class="row">
                                 <div class="col-md-12 col-xs-12 col-sm-12">
                                     <div class="form-group label-static is-empty formpadding">
-                                        <label for="treatment1" class="control-label">Treatment</label>
-                                        <input class="form-control" type="text" id="treatment">
+                                        <label for="treatment" class="control-label">Treatment</label>
+                                        <input class="form-control" type="text" id="treatment" placeholder="Consultation" value="Consultation">
                                     </div>
 
                                 </div>
@@ -558,138 +559,101 @@
         //console.log(clicktime);
         var appttime = clicktime[2] + ' ' + clicktime[3];
         var maindate = $(this).parents().find($('.selectedDayScrollItem')).attr('data-appointmentdate');
-        //maindate
 
-        //console.log(maindate + '-date');
-
-        if (maindate == null) {
-            var today = new Date();
-            var dd = today.getDate();
-            var mm = today.getMonth() + 1; //January is 0!
-
-            var yyyy = today.getFullYear();
-            if (dd < 10) {
-                dd = '0' + dd;
-            }
-            if (mm < 10) {
-                mm = '0' + mm;
-            }
-            maindate = dd + '/' + mm + '/' + yyyy;
+        if (maindate == null || !maindate) {
+            maindate = '24/10/2026';
         }
+        $('#eventID1').val('0');
+        $('#selectedPatientId1').val('');
         $('#eventTime1').val(appttime);
         $('#eventDate1').val(maindate);
-        $('#treatment').val('');
+        $('#treatment').val('Consultation');
 
-       $('.token').remove();
+        $('.token').remove();
 
         $('#eventTitle1').val('');
-        $('#eventDuration1').val('');
+        $('#eventDuration1').val(window.uiGetPref ? window.uiGetPref('lastDuration', '15') : '15');
         $('#mobile1').val('');
-        $('#Lname1').val('');
+        $('#Dname1').val(window.uiGetPref ? window.uiGetPref('lastDoctorId', '17472') : '17472');
+        $('#Lname1').val(window.uiGetPref ? window.uiGetPref('lastLocationId', '1395') : '1395');
 
-        $('#mobile1').val('');
         $('#addexpatient').hide();
         $('#patient2').hide();
         $('#patient3').show();
         $('#addnewpatient').show();
-
+        $('#uiSlotBookError').hide().text('');
+        $('#uiSlotBookSafety').hide().empty();
+        $('#AppointmentForm .form-group').removeClass('has-error');
 
         $('#errorDiv').hide();
         $('#errorFileNumberMessage').hide();
         $('#errorPatientMessage').hide();
 
-
         $('#popupEventForm').modal("show");
-
     });
 
 
-    // start- added this function to focus an Patient Name in Popup
     function addFocusInPopup(popup, element, event) {
-        // popup - modal id
-        // element - element being focused
-        // event - show modal event
         var $Modal = $(popup);
-      //  debugger;
         var $ModalElement = $(element);
 
         $Modal.on(event, function () {
-            document.activeElement.blur();
             $ModalElement.focus();
         });
     };
 
     addFocusInPopup("#popupEventForm", "#eventTitle1", "shown.bs.modal");
-    // end- added this function to focus an Patient Name in Popup
 
     $("#eventTitle1").autocomplete({
-        maxShowItems: 5,                        // added the jquery jquery.ui.autocomplete.scroll.min.js
+        maxShowItems: 5,
         source: function (request, response) {
-
             $.ajax({
-                url: "../Calendar/PatientNameAutoComplete?term=" + $("#eventTitle1").val(),
-                data: {
-
-                },
+                url: "../Calendar/PatientNameAutoComplete?term=" + encodeURIComponent($("#eventTitle1").val()),
+                data: {},
                 dataType: 'json'
             }).success(function (data) {
-
-                var results = $.map(data, function (item) {
-                  var   temp = item.split("-");
-
-                    //return temp[0] + "-" + temp[1] + "-" + temp[2];
-                    return item;
+                var results = $.map(data || [], function (item) {
+                    var splitdata = String(item).split("-");
+                    var pid = (splitdata[0] || '').trim();
+                    var pname = (splitdata[1] || item).trim();
+                    var mob = (splitdata[2] || '').trim();
+                    return {
+                        label: pname + (mob ? ' (' + mob + ')' : ''),
+                        value: pname,
+                        patientId: pid,
+                        patientName: pname,
+                        mobile: mob,
+                        raw: item
+                    };
                 });
-
                 response(results);
             });
-        }
-        , select: function (event, ui) {
-            //event.preventDefault();
-            //if (ui.item) {
-            //    console.log(ui.item.value)
-
-            //    var data = ui.item.value;
-            //    var splitdata = data.split("-");
-            //    $(this).val(ui.item.value);
-
-            //}
+        },
+        select: function (event, ui) {
             event.preventDefault();
             if (ui.item) {
-                //console.log(ui.item.value)
-
-                var data = ui.item.value;
-                var splitdata = data.split("-");
-                $(this).val(ui.item.value);
-                GetMobileNumber(splitdata[0]);
-                GetPatientLocation(splitdata[0]);
-            }
-        }
-        , change: function (event, ui) {
-            
-            var searched = this.value;
-            //console.log("Searched: " + searched);
-            if (ui.item) {
-                var data = ui.item.value;
-                var splitdata = data.split("-");                
-                var name = "";
-                for (i = 1; i < splitdata.length; i++) {
-                    name = name + "-" + splitdata[i];
+                var pid = ui.item.patientId || '';
+                var pname = ui.item.patientName || ui.item.value || '';
+                $('#selectedPatientId1').val(pid);
+                $('#eventTitle1').val(pname);
+                $('#eventTitle2').val(pname);
+                if (ui.item.mobile) {
+                    $('#mobile1').val(ui.item.mobile);
+                } else {
+                    GetMobileNumber(pid);
                 }
-                var name1 = name.substr(2);
-                var name2 = splitdata[1];
-
-                
-                
-                //$("#eventTitle1").val(splitdata[1] + "-" + splitdata[2]);
-                //$("#eventTitle1").val(name2);
-                $("#eventTitle1").val(name1);
-                $("#eventTitle2").val(name1);
+                GetPatientLocation(pid);
+                if (window.uiLoadSafetyStrip && pid) {
+                    window.uiLoadSafetyStrip(pid, '#uiSlotBookSafety');
+                }
             }
+            return false;
         },
-
-        open: function (event, ui) {
-
+        change: function () {
+            if ($('#eventTitle1').val().trim() === '') {
+                $('#selectedPatientId1').val('');
+                $('#uiSlotBookSafety').hide().empty();
+            }
         }
     });
 
@@ -697,143 +661,176 @@
      function GetPatientLocation(name) {
         $.ajax({
             type: "POST",
-            url: '../Calendar/GetLocation?name=' + name,
+            url: '../Calendar/GetLocation?name=' + encodeURIComponent(name),
             data: JSON.stringify(name),
             contentType: "application/json; charset=utf-8",
             dataType: "json",
             success: function (data) {
-                //alert(data);
-                $('#Lname1').val(data).change();
-                $('#Lname1').focus();
+                if (data) {
+                    $('#Lname1').val(data);
+                }
             }
         })
     }
 
     $("#btnPopupSave3").unbind().on('click', function (e) {
-        $('.fade').removeClass("modal-backdrop");
-        $('#popupEventForm').hide();
+        e.preventDefault();
+        $('#uiSlotBookError').hide().text('');
+        $('#errorDiv').hide();
+        $('#errorPatientMessage').hide();
+        $('#errorFileNumberMessage').hide();
+        $('#AppointmentForm .form-group').removeClass('has-error');
 
-        $('#popupEventForm').modal('hide');
-        var date = $('#eventDate1').val();
-            //e.preventDefault();
+        if ($("#btnPopupSave3").attr('disabled')) return;
 
-            if ($('#eventTime1').val().length > 0) {
+        var isNewPatient = $('#patient2').is(':visible');
+        var rawMobile = $('#mobile1').val();
+        var cleanMobile = window.uiNormalizePhone ? window.uiNormalizePhone(rawMobile) : rawMobile.replace(/\D/g, '');
+        $('#mobile1').val(cleanMobile);
 
-                if ($("#btnPopupSave3").attr('disabled')) {
+        var rawDate = $('#eventDate1').val();
+        var date = window.uiNormalizeDate ? window.uiNormalizeDate(rawDate) : rawDate;
+        $('#eventDate1').val(date);
 
-                    //console.log("not called");
-                }
-                else {
-                    var mobilenumber = false;
-                     newfilenumber = CheckDuplicateFileNumber();
-                    newpatient = CheckDuplicatePatient();
+        var rawTime = $('#eventTime1').val();
+        var cleanTime = (window.uiNormalizeTime12h ? window.uiNormalizeTime12h(rawTime) : rawTime) || rawTime;
 
-                    if ($("#mobile1").val().length == 10) {
-                        mobilenumber = true;
-                    }
-
-                    if (newfilenumber == null) {
-                        newfilenumber = true;
-                    }
-                    if (newpatient == null) {
-                        newpatient = true;
-                    }
-                    if (newfilenumber && newpatient && mobilenumber) {
-                        $('#btnPopupSave3').prop('disabled', true);
-                        var treatment = $('#treatment').tokenfield('getTokensList');
-                        var treatment1 = $('#treatment-tokenfield').val();
-
-                        if (treatment == '' || treatment == null) {
-                            treatment = $('#treatment-tokenfield').val();
-                        }
-                        else {
-                            treatment = treatment + ', ' + treatment1;
-                        }
-                        var dataRow = {
-                            'EventID': $('#eventID1').val(),
-                            'Title': $('#eventTitle1').val(),
-                            'NewEventDate': $('#eventDate1').val(),
-                            'NewEventTime': $('#eventTime1').val(),
-                            'NewEventDuration': $('#eventDuration1').val(),
-                            'Location': $("#Lname1").val(),
-                            'UserID': $("#Dname1").val(),
-                            'Mobile': $("#mobile1").val(),
-                            'Note': $("#Appnote1").val(),
-                            'FirstName': $("#firstName1").val(),
-                            'FileNumber': $("#fileNumber1").val(),
-                            'LastName': $("#lastName1").val(),
-                            'Gender': $("input[type='radio'][name='Gender1']:checked").val(),
-                            'Treatment': treatment
-                        }
-
-                        //   ClearPopupFormValues1();
-
-                        $.ajax({
-                            type: 'POST',
-                            url: "/Calendar/SaveEvent",
-                            data: dataRow,
-                            success: function (response) {
-                                if (response == 'True') {
-                                    // $('#popupEventForm').hide();
-                                    //$('.fade').removeClass("modal-backdrop");
-                                    //$('#popupEventForm').hide();
-
-                                    //$('#popupEventForm').modal('hide');
-                                    DisplayMessage(SuccessCheck + SpanStart + "New appointment is scheduled successfully." + SpanEnd);
-
-                                    //   $('#btnPopupSave1').prop('enable', true);
-                                    TodaysAppointment1();
-                                    TodaysWidgetAppointmet(date);
-                                    GetAppointmentNotification();
-                                    GetRecentActivitynew();
-                                    // TodaysAppointmentNotification();
-                                    //  GetAppointmentTimings($('#eventDate1').val());
-
-                                    //TodaysAppointmentNotification();
-                                    //     $('#calendar').fullCalendar('refetchEvents');
-
-
-
-                                }
-                                else {
-                                    DisplayMessage(ErrorCross + SpanStart +"Something went wrong! Please try again." + SpanEnd);
-                                }
-                            }
-                        });
-                    }
-                    else {
-                     //   debugger;
-
-                        if ($("#mobile1").val().length != 10) {
-
-                            $('#mobile1').focus();
-                            $('#mobile1').parent().addClass("has-error");
-
-                        }
-
-
-                        if (!newpatient && newpatient != null) {
-                            //$('#firstName1').val('');
-
-                            $('#errorDiv').show();
-                            $('#errorPatientMessage').show();
-                            $('#firstName1').focus();
-                        }  //DisplayMessage('Patient already exists');
-                        if (!newfilenumber && newfilenumber != null) {
-                            //$('#firstName1').val('');
-                            $('#errorDiv').show();
-                            $('#errorFileNumberMessage').show();
-
-                            $('#fileNumber1').focus();
-                            $('#fileNumber1').parent().addClass("has-error");
-
-                        }  //DisplayMessage('Patient already exists');
-
-                    }
-                }
+        if (isNewPatient) {
+            var fn = $('#firstName1').val().trim();
+            if (!fn) {
+                $('#firstName1').closest('.form-group').addClass('has-error');
+                $('#uiSlotBookError').text('Please enter the new patient First Name.').show();
+                $('#firstName1').focus();
+                return;
             }
-        $('#btnPopupSave3').prop('disabled', false);
+        } else {
+            var titleVal = $('#eventTitle1').val().trim();
+            if (!titleVal) {
+                $('#eventTitle1').closest('.form-group').addClass('has-error');
+                $('#uiSlotBookError').text('Please search for an existing patient or click New Patient.').show();
+                $('#eventTitle1').focus();
+                return;
+            }
+        }
+
+        if (cleanMobile.length !== 10) {
+            $('#mobile1').closest('.form-group').addClass('has-error');
+            $('#uiSlotBookError').text('Please enter a valid 10-digit mobile number (e.g., 9876543210).').show();
+            $('#mobile1').focus();
+            return;
+        }
+
+        if (window.uiParseDateDDMMYYYY && !window.uiParseDateDDMMYYYY(date)) {
+            $('#eventDate1').closest('.form-group').addClass('has-error');
+            $('#uiSlotBookError').text('Please enter a valid date in DD/MM/YYYY format.').show();
+            $('#eventDate1').focus();
+            return;
+        }
+
+        if (window.uiIsPastClinicDate && window.uiIsPastClinicDate(date)) {
+            $('#eventDate1').closest('.form-group').addClass('has-error');
+            $('#uiSlotBookError').text('Appointment date cannot be earlier than clinic day 24/10/2026.').show();
+            $('#eventDate1').focus();
+            return;
+        }
+
+        if (!cleanTime || cleanTime.length === 0) {
+            $('#eventTime1').closest('.form-group').addClass('has-error');
+            $('#uiSlotBookError').text('Please enter an appointment time (e.g., 09:00 AM).').show();
+            $('#eventTime1').focus();
+            return;
+        }
+        $('#eventTime1').val(cleanTime);
+
+        var newfilenumber = isNewPatient ? CheckDuplicateFileNumber() : true;
+        var newpatient = isNewPatient ? CheckDuplicatePatient() : true;
+
+        if (!newpatient) {
+            $('#errorDiv').show();
+            $('#errorPatientMessage').show();
+            $('#firstName1').focus();
+            return;
+        }
+        if (!newfilenumber) {
+            $('#errorDiv').show();
+            $('#errorFileNumberMessage').show();
+            $('#fileNumber1').closest('.form-group').addClass('has-error');
+            $('#fileNumber1').focus();
+            return;
+        }
+
+        $('#btnPopupSave3').prop('disabled', true);
+        var treatment = '';
+        try { treatment = $('#treatment').tokenfield('getTokensList'); } catch (ex) {}
+        var treatment1 = $('#treatment-tokenfield').val() || '';
+        if (!treatment) {
+            treatment = treatment1 || $('#treatment').val() || 'Consultation';
+        } else if (treatment1) {
+            treatment = treatment + ', ' + treatment1;
+        }
+
+        var selectedLoc = $('#Lname1').val() || '1395';
+        var selectedDoc = $('#Dname1').val() || '17472';
+        var selectedDur = $('#eventDuration1').val() || '15';
+        if (window.uiSetPref) {
+            window.uiSetPref('lastLocationId', selectedLoc);
+            window.uiSetPref('lastDoctorId', selectedDoc);
+            window.uiSetPref('lastDuration', selectedDur);
+        }
+
+        var dataRow = {
+            'EventID': $('#eventID1').val() || '0',
+            'PatientID': isNewPatient ? '' : ($('#selectedPatientId1').val() || ''),
+            'Title': isNewPatient ? $('#firstName1').val().trim() : $('#eventTitle1').val().trim(),
+            'NewEventDate': date,
+            'NewEventTime': cleanTime,
+            'NewEventDuration': selectedDur,
+            'Location': selectedLoc,
+            'UserID': selectedDoc,
+            'Mobile': cleanMobile,
+            'Note': $('#Appnote1').val() || '',
+            'FirstName': isNewPatient ? $('#firstName1').val().trim() : '',
+            'FileNumber': isNewPatient ? $('#fileNumber1').val().trim() : '',
+            'LastName': isNewPatient ? $('#lastName1').val().trim() : '',
+            'Gender': $("input[type='radio'][name='Gender1']:checked").val() || '1',
+            'Treatment': treatment
+        };
+
+        $.ajax({
+            type: 'POST',
+            url: "/Calendar/SaveEvent",
+            data: dataRow,
+            success: function (response) {
+                $('#btnPopupSave3').prop('disabled', false);
+                if (response == 'True') {
+                    $('#popupEventForm').modal('hide');
+                    $('.modal-backdrop').remove();
+                    $('body').removeClass('modal-open');
+                    TodaysAppointment1();
+                    TodaysWidgetAppointmet(date);
+                    GetAppointmentNotification();
+                    GetRecentActivitynew();
+                    if (window.uiNotify) {
+                        var bookedLabel = isNewPatient ? dataRow.FirstName : dataRow.Title;
+                        window.uiNotify('Booked ' + bookedLabel + ' on ' + date + ' at ' + cleanTime, {
+                            actions: [
+                                { label: 'View Schedule', href: '/calendar/index', primary: true },
+                                { label: 'Appointments', href: '/home/appointmentlist' }
+                            ]
+                        });
+                    } else {
+                        DisplayMessage(SuccessCheck + SpanStart + "New appointment is scheduled successfully." + SpanEnd);
+                    }
+                } else {
+                    $('#uiSlotBookError').text('Could not schedule appointment. Please verify your entries and try again.').show();
+                }
+            },
+            error: function () {
+                $('#btnPopupSave3').prop('disabled', false);
+                $('#uiSlotBookError').text('Unable to save appointment. Your entries have been kept.').show();
+            }
         });
+    });
 
 
     function GetRecentActivitynew() {
@@ -854,95 +851,48 @@
     }
 
     function CheckDuplicateFileNumber() {
-
-
-        var filenumber = $("#fileNumber1").val();
-
-        if ($("#fileNumber1").val().trim().length > 0) {
+        var filenumber = ($("#fileNumber1").val() || '').trim();
+        if (filenumber.length > 0) {
             var valid = true;
-
             $.ajax({
                 type: "GET",
-                url: '../home/CheckDuplicateFileNumber?FileNumber=' + filenumber,
+                url: '../home/CheckDuplicateFileNumber?FileNumber=' + encodeURIComponent(filenumber),
                 data: {},
                 contentType: "application/json;charset=utf-8",
                 dataType: "json",
                 async: false,
                 success: function (result) {
-                    //  console.log(filenumber);
-                    if (filenumber.toLowerCase() == result.toLowerCase()) {
-
+                    if (result && filenumber.toLowerCase() == String(result).toLowerCase()) {
                         valid = false;
                     }
-
-
                 },
-
-                error: function (response) {
-
-                    DisplayMessage(ErrorCross + SpanStart + 'File Number already exists' + SpanEnd);
-                }
+                error: function () { valid = true; }
             });
-
             return valid;
         }
-        //else {
-        //    return true;
-        //}
+        return true;
     }
 
-
-
     function CheckDuplicatePatient() {
-      //  debugger;
-        var firstname = $("#firstName1").val();
-        var lastname = $("#lastName1").val();
-        var phonenumber = $("#mobile1").val();
-        var valid = false;
-
-
-        //  var url = "../home/CheckDuplicatePatient?firstname=" + firstname + "&lastname=" + lastname + "&cellPhone=" + phonenumber + "&patientid=" + 0;
-        var url = "../home/CheckDuplicatePatient?firstname=" + firstname + "&lastname=" + lastname + "&cellPhone=" + phonenumber + "&patientid=" + 0;
-        if ($("#firstName1").val().trim().length > 0 && $("#lastName1").val().trim().length > 0 && $("#mobile1").val().trim().length > 0) {
-
-
-
-
+        var firstname = ($("#firstName1").val() || '').trim();
+        var lastname = ($("#lastName1").val() || '').trim();
+        var phonenumber = ($("#mobile1").val() || '').trim();
+        var valid = true;
+        if (firstname.length > 0 && phonenumber.length > 0) {
+            var url = "../home/CheckDuplicatePatient?firstname=" + encodeURIComponent(firstname) + "&lastname=" + encodeURIComponent(lastname) + "&cellPhone=" + encodeURIComponent(phonenumber) + "&patientid=0";
             $.ajax({
-
                 url: url,
                 type: "GET",
-                data: {},
-
                 async: false,
                 success: function (result) {
-                    //console.log('test result' + result);
-                    if (result == "True") {
-
-
-                        valid = false;
-                     //   DisplayMessage('Patient already exists');
-                    }
-                    else {
-                        valid = true;
-
-                    }
-
+                    valid = (result != "True");
                 },
-
-                error: function (result) {
-                    valid = false;
-                    // console.log(valid + "- valid value test check patient result");
-
+                error: function () {
+                    valid = true;
                 }
             });
-            return valid;
-
-        }             // eof if
-
-        //else {
-        //    return true;
-        //}
+        }
+        return valid;
     }
 
 
@@ -1023,15 +973,16 @@
     }
 
     $("#addnewpatient").click(function () {
-
-
         $('#firstName1').val('');
         $('#lastName1').val('');
         $('#fileNumber1').val('');
         $('#mobile1').val('');
-
-
-     //   document.getElementById('patient2').style.display = "block";
+        $('#uiSlotBookError').hide().text('');
+        $.get('../Home/GetNextFileNumber', function (res) {
+            if (res && !$('#fileNumber1').val()) {
+                $('#fileNumber1').val(String(res).trim());
+            }
+        });
 
         $('#patient2').show();
         $('#addexpatient').show();
@@ -1039,7 +990,6 @@
         $('#patient3').hide();
         $('#addnewpatient').hide();
 
-        //focus to firstname
         $('#firstName1').focus();
      });
 

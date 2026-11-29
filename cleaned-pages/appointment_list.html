@@ -821,13 +821,11 @@
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
                             <div id="PulseNavLogo" class="pull-left pT5">
-                                <a href="/home/index">
+                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
                                     <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" alt="DentalCare Clinic Management System - Appointment List" style=" display: inline-block !important;  ">
                                 </a>
 
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="mobileLogo" alt="DentalCare Clinic Management System - Appointment List" style="margin-left: -10px; height: 55px; display: none;">
-                                </a>
+                                
                             </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
@@ -1281,13 +1279,13 @@
                                                     </div>
                                                     <div class="mt-2">
                                                         <div class="btn-group m-0" role="group">
-                                                            <a class="btncheckin" title="Patient Check In" aria-label="Check In Ms. Yalini" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="btncheckin" role="button" tabindex="0" aria-label="Patient Check In" title="Patient Check In" aria-label="Check In Ms. Yalini" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/CheckIn.svg" alt="" aria-hidden="true">
                                                             </a>
-                                                            <a class="btnConsultation" title="Start Consultation" aria-label="Start Consultation for Ms. Yalini" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="btnConsultation" role="button" tabindex="0" aria-label="Start Consultation" title="Start Consultation" aria-label="Start Consultation for Ms. Yalini" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/consultation.svg" alt="" aria-hidden="true">
                                                             </a>
-                                                            <a class="apptPay" title="Collect Payment" aria-label="Collect Payment for Ms. Yalini" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="apptPay" role="button" tabindex="0" aria-label="Collect Payment" title="Collect Payment" aria-label="Collect Payment for Ms. Yalini" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" alt="" aria-hidden="true">
                                                             </a>
                                                             <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
@@ -1331,13 +1329,13 @@
                                                     </div>
                                                     <div class="mt-2">
                                                         <div class="btn-group m-0" role="group">
-                                                            <a class="btncheckin" title="Patient Check In" aria-label="Check In Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="btncheckin" role="button" tabindex="0" title="Patient Check In" aria-label="Check In Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/CheckIn.svg" alt="" aria-hidden="true">
                                                             </a>
-                                                            <a class="btnConsultation" title="Start Consultation" aria-label="Start Consultation for Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="btnConsultation" role="button" tabindex="0" title="Start Consultation" aria-label="Start Consultation for Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/consultation.svg" alt="" aria-hidden="true">
                                                             </a>
-                                                            <a class="apptPay" title="Collect Payment" aria-label="Collect Payment for Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="apptPay" role="button" tabindex="0" title="Collect Payment" aria-label="Collect Payment for Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" alt="" aria-hidden="true">
                                                             </a>
                                                             <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
@@ -1381,13 +1379,13 @@
                                                     </div>
                                                     <div class="pull-left mt-2">
                                                         <div class="btn-group m-0" role="group">
-                                                            <a class="btncheckin" title="Patient Check In" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="btncheckin" role="button" tabindex="0" title="Patient Check In" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/CheckIn.svg" title="Check In">
                                                             </a>
-                                                            <a class="btnConsultation" title="Start Consultation" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="btnConsultation" role="button" tabindex="0" title="Start Consultation" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/consultation.svg" title="Consultation">
                                                             </a>
-                                                            <a class="apptPay" title="Collect Payment" style="cursor:pointer; margin-right:8px;">
+                                                            <a class="apptPay" role="button" tabindex="0" title="Collect Payment" style="cursor:pointer; margin-right:8px;">
                                                                 <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" title="Payment">
                                                             </a>
                                                             <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
@@ -1448,7 +1446,9 @@
             </div>
             <div class="modal-body">
                 <div class="col-md-12 col-xs-12 col-sm-12">
+                    <div id="cancelApptSummary" class="alert alert-light border py-2 px-3 mb-2" style="display:none;font-size:13px;"></div>
                     <div class="form-group is-filled">
+                        <label for="selectreason" class="control-label">Cancellation Reason</label>
                         <select class="form-control" id="selectreason">
                             <option value="Patient No-show">Patient No-Show</option>
                             <option value="Cancelled by Doctor">Cancelled By Doctor</option>
@@ -1458,13 +1458,13 @@
                     </div>
                     <div class="col-md-12 col-xs-12 col-sm-12" id="divreason" style="display: none">
                         <div class="form-group">
-                            <input class="form-control" type="text" id="reason">
-                            <span id="errorreason" class="text-danger" style="display: none;">Please Enter Reason</span>
+                            <input class="form-control" type="text" id="reason" placeholder="Enter reason">
+                            <span id="errorreason" class="text-danger" style="display: none;">Please enter a cancellation reason</span>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer" style="overflow: hidden">
-                    <button type="button" id="deleteAppointment" class="btn btn-sm btn-primary mr-1 ml-1">Submit</button>
+                    <button type="button" id="deleteAppointment" class="btn btn-sm btn-danger mr-1 ml-1">Confirm Cancel</button>
                     <button type="button" data-dismiss="modal" class="btn btn-sm btn-secondary ml-1 ">Keep Appointment</button>
                 </div>
             </div>
@@ -1508,6 +1508,20 @@
                 });
                 var EventID, Title, UserID, Mobile, EventDate, EventTime;
 
+                $(document).on("click", ".btnReschedule", function (e) {
+                    e.preventDefault();
+                    var $row = $(this).closest('tr');
+                    var eid = $(this).attr('data-eventid') || $row.find('.todayApptID').val() || '';
+                    var pid = $row.find('.todayApptPatientID').val() || '';
+                    var pname = $row.find('.todayApptTitle').val() || '';
+                    var mobile = $row.find('.todayApptMobile').val() || '';
+                    var dt = $row.find('.todayApptEventDate').val() || '24/10/2026';
+                    var tm = $row.find('.todayApptEventTime').val() || '09:00 AM';
+                    if (window.uiOpenReschedule) {
+                        window.uiOpenReschedule({ eventId: eid, patientId: pid, patientName: pname, mobile: mobile, date: dt, time: tm });
+                    }
+                });
+
                 $(document).on("click", ".btnAppointment", function (e) {
                     var $row = $(this).closest('tr');
                     EventID = $row.find('.todayApptID').val() || $(this).parent().find('.todayApptID').val();
@@ -1519,6 +1533,9 @@
                     $("#divreason").css("display", "none");
                     $('#reason').val('Patient No-show');
                     $('#selectreason').val('Patient No-show');
+                    if (Title || EventDate || EventTime) {
+                        $('#cancelApptSummary').text('Cancel appointment for ' + (Title || 'patient') + (EventDate ? ' on ' + EventDate : '') + (EventTime ? ' at ' + EventTime : '') + '?').show();
+                    }
                     $('.bs-example-modal-sm').modal('show');
                 });
 

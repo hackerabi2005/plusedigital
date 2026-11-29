@@ -807,8 +807,8 @@
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
                             <div id="PulseNavLogo" class="pull-left pT5">
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  ">
+                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
+                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  " alt="Pulse Dental Clinic">
 
                                     
                                     
@@ -816,10 +816,7 @@
 
                                 
 
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="mobileLogo" style="margin-left: -10px; height: 55px; display: none;">
-                                    
-                                </a>
+                                
                             </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
@@ -1772,6 +1769,7 @@
             },
 
             defaultView: 'agendaWeek',
+            defaultDate: '2026-10-24',
             editable: true,
             allDaySlot: false,
             selectable: true,
@@ -2398,63 +2396,108 @@
 
   
     $(document).on("click", "#calbtnPopupSave", function (event) {
+        event.preventDefault();
+        $('#uiCalBookError').hide().text('');
 
-        //console.log('inside calendar appointment');
+        var isNewPatient = $('#patient').is(':visible');
+        var rawMobile = $('#mobile').val() || '';
+        var cleanMobile = window.uiNormalizePhone ? window.uiNormalizePhone(rawMobile) : rawMobile.replace(/\D/g, '');
+        $('#mobile').val(cleanMobile);
 
-        if ($('#eventTime').val().length > 0) {
-            $('#popupEventForm').hide();
+        var rawDate = $('#eventDate').val() || '24/10/2026';
+        var cleanDate = window.uiNormalizeDate ? window.uiNormalizeDate(rawDate) : rawDate;
+        $('#eventDate').val(cleanDate);
 
-            var treatment = $('#treatment').tokenfield('getTokensList');
-            var treatment1 = $('#treatment-tokenfield').val();
+        var rawTime = $('#eventTime').val() || '';
+        var cleanTime = (window.uiNormalizeTime12h ? window.uiNormalizeTime12h(rawTime) : rawTime) || rawTime;
 
+        if (isNewPatient && !$('#firstName').val().trim()) {
+            $('#uiCalBookError').text('Please enter First Name for the new patient.').show();
+            $('#firstName').focus();
+            return;
+        }
+        if (!isNewPatient && !$('#eventTitle').val().trim()) {
+            $('#uiCalBookError').text('Please select a patient or switch to New Patient.').show();
+            $('#eventTitle').focus();
+            return;
+        }
+        if (cleanMobile.length !== 10) {
+            $('#uiCalBookError').text('Please enter a valid 10-digit mobile number.').show();
+            $('#mobile').focus();
+            return;
+        }
+        if (window.uiParseDateDDMMYYYY && !window.uiParseDateDDMMYYYY(cleanDate)) {
+            $('#uiCalBookError').text('Please enter a valid date in DD/MM/YYYY format.').show();
+            $('#eventDate').focus();
+            return;
+        }
+        if (window.uiIsPastClinicDate && window.uiIsPastClinicDate(cleanDate) && (!$('#eventID').val() || $('#eventID').val() === '0')) {
+            $('#uiCalBookError').text('Appointment date cannot be earlier than clinic day 24/10/2026.').show();
+            $('#eventDate').focus();
+            return;
+        }
+        if (!cleanTime) {
+            $('#uiCalBookError').text('Please enter appointment time.').show();
+            $('#eventTime').focus();
+            return;
+        }
+        $('#eventTime').val(cleanTime);
 
-
-            if (treatment == '' || treatment == null) {
-                treatment = $('#treatment-tokenfield').val();
-            }
-            else {
-                treatment = treatment + ', ' + treatment1;
-            }
-
-            var dataRow = {
-                'EventID': $('#eventID').val(),
-                'Title': $('#eventTitle').val(),
-                'NewEventDate': $('#eventDate').val(),
-                'NewEventTime': $('#eventTime').val(),
-                'NewEventDuration': $('#eventDuration').val(),
-                'Location': $("#Lname").val(),
-                'UserID': $("#Dname").val(),
-                'Mobile': $("#mobile").val(),
-                'Note': $("#Appnote").val(),
-                'FirstName': $("#firstName").val(),
-                'FileNumber': $("#fileNumber").val(),
-                'LastName': $("#lastName").val(),
-                'Gender': $("input[type='radio'][name='Gender']:checked").val(),
-                'Treatment': treatment
-            }
-
-
-
-            ClearPopupFormValues();
-
-            $.ajax({
-                type: 'POST',
-                url: "/Calendar/SaveEvent",
-                data: dataRow,
-                success: function (response) {
-                    
-                    if (response == 'True') {
-                        DisplayMessage(SuccessCheck + SpanStart + "New appointment is scheduled successfully." + SpanEnd);
-                       
-                        $('#calendar').fullCalendar('refetchEvents');
-                    }
-                    else {
-                        DisplayMessage(ErrorCross + SpanStart +"Something went wrong! Please try again." + SpanEnd);
-                    }
-                }
-            });
+        var treatment = '';
+        try { treatment = $('#treatment').tokenfield('getTokensList'); } catch (ex) {}
+        var treatment1 = $('#treatment-tokenfield').val() || '';
+        if (!treatment) {
+            treatment = treatment1 || $('#treatment').val() || 'Consultation';
+        } else if (treatment1) {
+            treatment = treatment + ', ' + treatment1;
         }
 
+        var selectedLoc = $('#Lname').val() || (window.uiGetPref ? window.uiGetPref('lastLocationId', '1395') : '1395');
+        var selectedDoc = $('#Dname').val() || '17472';
+        var selectedDur = $('#eventDuration').val() || '15';
+        if (window.uiSetPref) {
+            window.uiSetPref('lastLocationId', selectedLoc);
+            window.uiSetPref('lastDoctorId', selectedDoc);
+            window.uiSetPref('lastDuration', selectedDur);
+        }
+
+        var dataRow = {
+            'EventID': $('#eventID').val() || '0',
+            'Title': isNewPatient ? $('#firstName').val().trim() : $('#eventTitle').val().trim(),
+            'NewEventDate': cleanDate,
+            'NewEventTime': cleanTime,
+            'NewEventDuration': selectedDur,
+            'Location': selectedLoc,
+            'UserID': selectedDoc,
+            'Mobile': cleanMobile,
+            'Note': $('#Appnote').val() || '',
+            'FirstName': isNewPatient ? $('#firstName').val().trim() : '',
+            'FileNumber': isNewPatient ? $('#fileNumber').val().trim() : '',
+            'LastName': isNewPatient ? $('#lastName').val().trim() : '',
+            'Gender': $("input[type='radio'][name='Gender']:checked").val() || '1',
+            'Treatment': treatment
+        };
+
+        $.ajax({
+            type: 'POST',
+            url: "/Calendar/SaveEvent",
+            data: dataRow,
+            success: function (response) {
+                if (response == 'True') {
+                    $('#popupEventForm').modal('hide');
+                    $('.modal-backdrop').remove();
+                    $('body').removeClass('modal-open');
+                    ClearPopupFormValues();
+                    DisplayMessage(SuccessCheck + SpanStart + "Appointment saved successfully." + SpanEnd);
+                    $('#calendar').fullCalendar('refetchEvents');
+                } else {
+                    $('#uiCalBookError').text('Could not save appointment. Please check fields and try again.').show();
+                }
+            },
+            error: function () {
+                $('#uiCalBookError').text('Unable to save appointment. Your entries have been kept.').show();
+            }
+        });
     });
     var eventTime;
     $(document).on("click", "#Delete", function (event) {
@@ -2616,13 +2659,16 @@
                     <div class="">
                         <div>
                             <ul class="list-group" style="margin: 0;padding:0">
-                                <li class="list-group-item" style="padding: 12px;">
-                                    <button type="button" id="btnBlockApp" class="btn btn-lg btn-block btn-primary mr-0" data-toggle="modal" data-target="#appointmentblock">Block Appointment</button>
-                                    <hr style="margin-top: 12px !important; margin-bottom: 4px !important; border-top: 1px solid var(--ui-line) !important; width:100%;">
+                                <li class="list-group-item" style="padding: 12px 12px 4px 12px;">
+                                    <button type="button" id="btnCalNewAppt" class="btn btn-lg btn-block btn-primary mr-0" onclick="uiOpenQuickBook({ date: '24/10/2026' })">New Appointment</button>
+                                </li>
+                                <li class="list-group-item" style="padding: 4px 12px;">
+                                    <button type="button" id="btnBlockApp" class="btn btn-md btn-block btn-secondary mr-0" data-toggle="modal" data-target="#appointmentblock">Block Time</button>
+                                    <hr style="margin-top: 10px !important; margin-bottom: 4px !important; border-top: 1px solid var(--ui-line) !important; width:100%;">
                                 </li>
 
                                 <li class="list-group-item" style="padding: 0 12px 4px 12px;">
-                                    <button type="button" id="btnGotoDate" class="btn btn-lg btn-block btn-primary mr-0" data-toggle="modal" data-target="#modalGotodate" data-backdrop="true">
+                                    <button type="button" id="btnGotoDate" class="btn btn-md btn-block btn-outline-primary mr-0" data-toggle="modal" data-target="#modalGotodate" data-backdrop="true">
                                         Go to date
                                     </button>
                                     <hr style="margin-top: 12px !important; margin-bottom: 4px !important; border-top: 1px solid var(--ui-line) !important;">
@@ -2775,6 +2821,8 @@
                         <!--New Design Code End-->
                         <!--Edit Appointment Form Start-->
                         <div id="divEditAppointment" style="display: none" class="container-fluid">
+                            <div id="uiCalBookError" class="alert alert-danger mt-2 mb-2" role="alert" style="display:none;"></div>
+                            <div id="uiCalBookSafety" class="mb-2" style="display:none;"></div>
                             <div class="row" style="padding: 0;">
                                 <div class="col-md-12 col-xs-12 col-sm-12">
 
@@ -2795,15 +2843,15 @@
                                 <div class="row">
                                     <div class="col-md-6 col-xs-12 col-sm-6">
                                         <div class="form-group label-static is-empty">
-                                            <label class="control-label">First Name</label>
-                                            <input class="form-control smart" type="text" id="firstName" placeholder="">
+                                            <label for="firstName" class="control-label">First Name *</label>
+                                            <input class="form-control smart" type="text" id="firstName" placeholder="Required">
                                         </div>
 
                                     </div>
                                     <div class="col-md-6 col-xs-12 col-sm-6">
                                         <div class="form-group label-static is-empty">
-                                            <label class="control-label">Last Name</label>
-                                            <input class="form-control smart" type="text" id="lastName" placeholder="">
+                                            <label for="lastName" class="control-label">Last Name (Optional)</label>
+                                            <input class="form-control smart" type="text" id="lastName" placeholder="Optional">
                                         </div>
 
                                     </div>
@@ -2815,13 +2863,13 @@
 
                                             <div class="form-check ">
                                                 <input class="form-check-input mt-1" type="radio" name="Gender" value="1" id="Male" checked="">
-                                                <label class="form-check-label" for="male">
+                                                <label class="form-check-label" for="Male">
                                                     Male
                                                 </label>
                                             </div>
                                             <div class="form-check ml-3 mr-2">
                                                 <input class="form-check-input mt-1" type="radio" name="Gender" value="2" id="Female">
-                                                <label class="form-check-label" for="female">
+                                                <label class="form-check-label" for="Female">
                                                     Female
                                                 </label>
                                             </div>
@@ -2831,8 +2879,8 @@
                                     </div>
                                     <div class="col-md-6 col-xs-12 col-sm-6">
                                         <div class="form-group label-static is-empty">
-                                            <label class="control-label">File Number</label>
-                                            <input class="form-control" type="text" id="fileNumber" placeholder="">
+                                            <label for="fileNumber" class="control-label">File Number (Auto)</label>
+                                            <input class="form-control" type="text" id="fileNumber" placeholder="Auto-generated if blank">
                                         </div>
 
                                     </div>
@@ -2843,40 +2891,38 @@
                             <div class="patient1 row" id="patient1" style="display: block">
                                 <div class="col-md-12 col-xs-12 col-sm-12">
                                     <div class="form-group label-static is-empty">
-                                        <label class="control-label">Patient Name</label>
-                                        <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="form-control " type="text" id="eventTitle" placeholder="" autocomplete="off">
+                                        <label for="eventTitle" class="control-label">Patient Name *</label>
+                                        <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="form-control " type="text" id="eventTitle" placeholder="Search by patient name or mobile" autocomplete="off">
                                     </div>
                                 </div>
                             </div>
                             <div class="row">
                                 <div class="col-md-4 col-xs-12 col-sm-4">
                                     <div class="form-group label-static is-empty">
-                                        <label class="control-label">Mobile</label>
-                                        <input class="form-control" type="text" id="mobile" placeholder="">
+                                        <label for="mobile" class="control-label">Mobile *</label>
+                                        <input class="form-control" type="tel" id="mobile" placeholder="10-digit mobile">
                                     </div>
                                 </div>
 
 
                                 <div class="col-md-4 col-xs-12 col-sm-4">
                                     <div class="form-group label-static is-empty is-filled">
-                                        <label class="control-label">Doctor Name</label>
+                                        <label for="Dname" class="control-label">Doctor Name</label>
                                         <div class="dropdownjs">
                                             <select class="form-control" id="Dname" data-dropdownjs="true">
-                                                <option value="select">Select</option>
-
-                                                    <option value="17472">Dr. Naveena Ramnath</option>
+                                                <option value="17472" selected>Dr. Naveena Ramnath</option>
                                             </select>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="col-md-4 col-xs-12 col-sm-4">
                                     <div class="form-group label-static is-empty is-filled">
-                                        <label class="control-label">Location</label>
+                                        <label for="Lname" class="control-label">Location</label>
                                         <div class="dropdownjs">
                                             <select class="form-control" id="Lname" data-dropdownjs="true">
                                                 <option value="">Select</option>
                                                     <option value="1396">Band lane, ooty</option>
-                                                    <option value="1395"> Vaiyapuri Nagar,Kurumbpalayam</option>
+                                                    <option value="1395" selected> Vaiyapuri Nagar,Kurumbpalayam</option>
                                             </select>
                                         </div>
 
@@ -2885,13 +2931,13 @@
 
                                 <div class="col-md-4 col-xs-12 col-sm-4">
                                     <div class="form-group label-static is-empty">
-                                        <label class="control-label">Scheduled Date</label>
-                                        <input class="form-control input-small " type="text" id="eventDate">
+                                        <label for="eventDate" class="control-label">Scheduled Date</label>
+                                        <input class="form-control input-small " type="text" id="eventDate" placeholder="DD/MM/YYYY">
                                     </div>
                                 </div>
                                 <div class="col-md-4 col-xs-12 col-sm-4">
                                     <div class="form-group label-static is-empty is-filled">
-                                        <label class="control-label">Scheduled Time</label>
+                                        <label for="eventTime" class="control-label">Scheduled Time</label>
                                         <div class="bootstrap-timepicker timepicker">
                                             <input class="form-control input-small" type="text" id="eventTime" value="09:00 AM">
                                         </div>
@@ -2899,8 +2945,8 @@
                                 </div>
                                 <div class="col-md-4 col-xs-12 col-sm-4">
                                     <div class="form-group label-static is-empty">
-                                        <label class="control-label">Length (Minutes)</label>
-                                        <input class="form-control" type="text" id="eventDuration" placeholder="15" value="">
+                                        <label for="eventDuration" class="control-label">Length (Minutes)</label>
+                                        <input class="form-control" type="number" min="5" step="5" id="eventDuration" placeholder="15" value="15">
                                     </div>
                                 </div>
 
@@ -2914,8 +2960,8 @@
                                 <div class="row">
                                     <div class="col-md-12 col-xs-12 col-sm-12">
                                         <div class="form-group label-static is-empty formpadding">
-                                            <label class="control-label">Treatment</label>
-                                            <input class="form-control" type="text" id="treatment">
+                                            <label for="treatment" class="control-label">Treatment</label>
+                                            <input class="form-control" type="text" id="treatment" value="Consultation">
                                         </div>
 
                                     </div>
@@ -3132,8 +3178,8 @@
                             <div class="row pull-right" style="padding: 10px 15px 10px 10px;">
 
                                 
-                                <button type="button" id="calbtnPopupSave" data-dismiss="modal" class="btn btn-sm btn-primary mr-1 ml-1" style="">Save</button>
-                                <button type="button" id="btnPopupCancel" data-dismiss="modal" class="btn btn-sm btn-primary  ml-1" style="">Cancel</button>
+                                <button type="button" id="calbtnPopupSave" class="btn btn-sm btn-primary mr-1 ml-1" style="">Save</button>
+                                <button type="button" id="btnPopupCancel" data-dismiss="modal" class="btn btn-sm btn-secondary ml-1" style="">Close</button>
 
                             </div>
                         </div>
@@ -3184,8 +3230,8 @@
                 </div>
 
                 <div class="modal-footer" style="padding: 10px 24px;">
-                    <button type="button" id="btnsubmit" class="btn btn-sm btn-primary mr-1 ml-1">Submit</button>
-                    <button type="button" id="" data-dismiss="modal" class="btn btn-sm btn-primary ml-1 ">Cancel</button>
+                    <button type="button" id="btnsubmit" class="btn btn-sm btn-danger mr-1 ml-1">Confirm Cancel</button>
+                    <button type="button" id="" data-dismiss="modal" class="btn btn-sm btn-secondary ml-1 ">Keep Appointment</button>
                 </div>
 
             </div>

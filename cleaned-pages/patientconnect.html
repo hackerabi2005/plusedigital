@@ -811,13 +811,11 @@
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
                             <div id="PulseNavLogo" class="pull-left pT5">
-                                <a href="/home/index">
+                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
                                     <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" alt="DentalCare Clinical Management" style=" display: inline-block !important;  ">
                                 </a>
 
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="mobileLogo" alt="DentalCare Clinical Management" style="margin-left: -10px; height: 55px; display: none;">
-                                </a>
+                                
                             </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
@@ -1975,28 +1973,16 @@
                                         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 pb-2">
 
                                             <div class="form-check">
-                                                <input class="form-check-input desktopradioviewgetvalue" type="radio" value="0" id="patient_0" name="patientsSelect" checked="">
-                                                <label class="form-check-label" for="patient_0">
-                                                    All Patients
-                                                </label>
+                                                <label class="form-check-label" for="patient_0"><input class="form-check-input desktopradioviewgetvalue" type="radio" value="0" id="patient_0" name="patientsSelect" checked=""> All Patients</label>
                                             </div>
                                             <div class="form-check ">
-                                                <input class="form-check-input desktopradioviewgetvalue" type="radio" value="1" id="patient_1" name="patientsSelect">
-                                                <label class="form-check-label" for="patient_1">
-                                                    1 Month
-                                                </label>
+                                                <label class="form-check-label" for="patient_1"><input class="form-check-input desktopradioviewgetvalue" type="radio" value="1" id="patient_1" name="patientsSelect"> 1 Month</label>
                                             </div>
                                             <div class="form-check ">
-                                                <input class="form-check-input desktopradioviewgetvalue" type="radio" value="2" id="patient_2" name="patientsSelect">
-                                                <label class="form-check-label" for="patient_2">
-                                                    3 Month
-                                                </label>
+                                                <label class="form-check-label" for="patient_2"><input class="form-check-input desktopradioviewgetvalue" type="radio" value="2" id="patient_2" name="patientsSelect"> 3 Month</label>
                                             </div>
                                             <div class="form-check ">
-                                                <input class="form-check-input desktopradioviewgetvalue" type="radio" value="3" id="patient_3" name="patientsSelect">
-                                                <label class="form-check-label" for="patient_3">
-                                                    12 Month
-                                                </label>
+                                                <label class="form-check-label" for="patient_3"><input class="form-check-input desktopradioviewgetvalue" type="radio" value="3" id="patient_3" name="patientsSelect"> 12 Month</label>
                                             </div>
 
 
@@ -2015,18 +2001,12 @@
                                         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 pt-2 pb-2">
 
                                             <div class="form-check labelx">
-                                                <input class="form-check-input" type="checkbox" value="1" id="male" name="gender" checked="">
-                                                <label class="form-check-label" for="male">
-                                                    Male
-                                                </label>
+                                                <label class="form-check-label" for="male"><input class="form-check-input" type="checkbox" value="1" id="male" name="gender" checked=""> Male</label>
                                             </div>
 
 
                                             <div class="form-check labelx">
-                                                <input class="form-check-input" type="checkbox" value="2" id="female" name="gender" checked="">
-                                                <label class="form-check-label" for="female">
-                                                    Female
-                                                </label>
+                                                <label class="form-check-label" for="female"><input class="form-check-input" type="checkbox" value="2" id="female" name="gender" checked=""> Female</label>
                                             </div>
 
                                             
@@ -3522,9 +3502,9 @@
                                                     <div>
                                                         <img src="../Content/images/svg/walletDark.svg" alt="" aria-hidden="true" style="height:45px;width:45px;">
                                                     </div>
-                                                    <div class="pl-2 ">
-                                                        <div class="yourMoneyText" style="color:var(--ui-ink-secondary, #3E504D) !important;font-size:15px;">Your SMS Credits</div>
-                                                        <div class="DisplayAmountText" style="color:#01000b !important;font-size:14px;"><b> <span id="Credit">0</span></b></div>
+                                                    <div class="pl-2 d-flex flex-column justify-content-center" style="gap:4px;">
+                                                        <div class="yourMoneyText" style="color:var(--ui-ink-secondary, #3E504D) !important;font-size:var(--ui-text-xs);">Your SMS Credits</div>
+                                                        <div class="DisplayAmountText" style="color:var(--ui-ink) !important;font-size:var(--ui-text-md);font-weight:500;"><span id="Credit">0</span></div>
                                                     </div>
                                                 </div>
                                             </div>

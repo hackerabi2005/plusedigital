@@ -808,8 +808,8 @@
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
                             <div id="PulseNavLogo" class="pull-left pT5">
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  ">
+                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
+                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  " alt="Pulse Dental Clinic">
 
                                     
                                     
@@ -817,10 +817,7 @@
 
                                 
 
-                                <a href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="mobileLogo" style="margin-left: -10px; height: 55px; display: none;">
-                                    
-                                </a>
+                                
                             </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
@@ -2078,7 +2075,7 @@
                         <div id="topbuttonGroup" class="btn-group" role="group" aria-label="Basic example">
                             <a href="#" id="medicalConditions" class="btn btn-sm btn-primary btnMaxHeight" style="margin-bottom: 8px;"><i class="fa fa-medkit mr-1" aria-hidden="true"></i>Medical Conditions</a>
                             <a href="#" id="addPatientFiles" class="ml-sm-2 btn btn-sm btn-primary btnMaxHeight" data-toggle="modal" data-target="#Addfile" onclick="Addfile(2223997)" style="margin-bottom:8px;display: none;"><i class="fa fa-user-plus mr-1" aria-hidden="true"></i>Add Patient Files</a>
-                            <a href="#" id="scheduleAppointmentTop" data-toggle="modal" class="ml-sm-2 btn btn-sm btn-primary btnMaxHeight" data-target="#dialogAppointment" style="margin-bottom:8px;" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID= + 2223997',' Ms.  Yalini ' ,{error: function() { alert('Could not load form 1') }}); return false;"><i class="fa fa-stethoscope mr-1" aria-hidden="true"></i>Schedule Appointment</a>
+                            <a href="#" id="scheduleAppointmentTop" data-toggle="modal" class="ml-sm-2 btn btn-sm btn-primary btnMaxHeight" data-target="#dialogAppointment" style="margin-bottom:8px;" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID=2223997',' Ms. Yalini ' ,{error: function() { DisplayMessage(ErrorCross + SpanStart + 'Could not load booking form' + SpanEnd); }}); return false;"><i class="fa fa-stethoscope mr-1" aria-hidden="true"></i>Schedule Appointment</a>
                         </div>
                     </div>
                     <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12 p-0">

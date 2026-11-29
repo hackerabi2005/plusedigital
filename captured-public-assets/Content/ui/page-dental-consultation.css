@@ -19,7 +19,7 @@
   font-weight: 500;
   font-size: 14px;
   text-decoration: none;
-  border-radius: 0 0 8px 8px;
+  border-radius: 8px;
   box-shadow: var(--ui-shadow-2);
   transition: opacity 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -54,7 +54,7 @@ main[role="main"] {
   text-decoration: underline;
   outline: 2px solid var(--ui-color-brand-primary, #0B6466);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 /* ==========================================================================
@@ -76,7 +76,7 @@ main[role="main"] {
   min-height: 48px;
   padding: 4px 2px;
   margin: 2px 1px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
   user-select: none;
@@ -128,7 +128,7 @@ main[role="main"] {
   right: 2px;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 999px;
   background-color: var(--ui-color-error-600, #DC2626);
 }
 
@@ -154,7 +154,7 @@ main[role="main"] {
   gap: 8px;
   padding: 8px 12px;
   margin-bottom: 4px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid var(--ui-color-neutral-200, #E2E8F0);
   background-color: var(--ui-color-neutral-0, #FFFFFF);
   color: var(--ui-color-neutral-800, #1E293B);

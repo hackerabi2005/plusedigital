@@ -175,7 +175,7 @@
                                 <div class="form-group label-static is-empty">
                                     <label for="patientname" class="control-label">Patient</label>
                                     <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="form-control " type="text" id="patientname" autocomplete="off">
-                                    <span class="help-block text-muted" id="errorpatientname">Please enter vaild patient name</span>
+                                    <span class="help-block text-muted" id="errorpatientname">Please enter a valid patient name</span>
                                 </div>
                             </div>
 
@@ -879,8 +879,9 @@
 
             });
             $("#labOrdersave").on("click", function () {
-
-                if (patientid > 0) {
+                var typedPatient = ($('#patientname').val() || '').trim();
+                var pidVal = $('#patientID').val() || patientid || '';
+                if (Number(pidVal) > 0 || typedPatient.length > 0) {
 
                     if (ValidatelabOrder()) {
                         $('#popupOrderadd').modal('hide');
@@ -890,9 +891,9 @@
                         addlabOrder.Message = $('#orderMessage').val();
                         addlabOrder.OrderStatus = $('#orderStatus').val();
                         addlabOrder.LabID = $('#Labs').val();
-                        addlabOrder.PatientName = $('#patientname').val();
-                        addlabOrder.PatientID = $('#patientID').val();
-                        addlabOrder.OrderDate = $('#Orderdate').val();
+                        addlabOrder.PatientName = typedPatient;
+                        addlabOrder.PatientID = pidVal;
+                        addlabOrder.OrderDate = $('#Orderdate').val() || '24/10/2026';
                         addlabOrder.LabContact = $('.labContact').val();
                         addlabOrder.LabEmail = $('.labEmail').val();
                         addlabOrder.LabName = $('.labname').val();
@@ -1138,11 +1139,13 @@
 
             $("#Orderdate").datepicker({
                 minDate: "-1Y",
-                maxDate: "0D",
                 changeMonth: true,
                 changeYear: true,
                 dateFormat: 'dd/mm/yy',
-                yearRange: "-100:+0"
+                yearRange: "-10:+5"
             });
+            if (!$("#Orderdate").val()) {
+                $("#Orderdate").val("24/10/2026");
+            }
         });
     </script>
