@@ -3576,19 +3576,17 @@
                                         </div>
                                         <div class="card-footer">
                                             <!--buttons below text area start-->
-                                            <div class="row" style="">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:12px;">
 
-                                                <div class="col-lg-10 col-sm-10 col-md-12 col-xs-12 pr-1 pl-1 pt-0 pb-0">
-                                                    <div class="pull-left">
-                                                        <div id="msgRecipentcnt" style="font-size:14px;">
-                                                            <span style="color:var(--ui-ink-muted); font-size:14px; font-weight:400;">Recipients: <span style="color:var(--ui-ink); font-size:14px; font-weight:500;" id="patientCount">0</span></span>
-                                                            <span style="color:var(--ui-ink-muted); font-size:14px; font-weight:400;">Credits: <span style="color:var(--ui-ink); font-size:14px; font-weight:500;" id="finalcredits">0</span></span>
-                                                            <span style="color:var(--ui-ink-muted); font-size:14px; font-weight:400;">Estimated Cost: <span style="color:var(--ui-ink); font-size:14px; font-weight:500;">₹<span id="finalCost">0</span></span></span>
-                                                        </div>
+                                                <div style="flex:1 1 200px;min-width:0;">
+                                                    <div id="msgRecipentcnt" class="d-flex flex-wrap" style="font-size:14px;gap:8px;">
+                                                        <span style="color:var(--ui-ink-muted); font-size:14px; font-weight:400;">Recipients: <span style="color:var(--ui-ink); font-size:14px; font-weight:500;" id="patientCount">0</span></span>
+                                                        <span style="color:var(--ui-ink-muted); font-size:14px; font-weight:400;">Credits: <span style="color:var(--ui-ink); font-size:14px; font-weight:500;" id="finalcredits">0</span></span>
+                                                        <span style="color:var(--ui-ink-muted); font-size:14px; font-weight:400;">Estimated Cost: <span style="color:var(--ui-ink); font-size:14px; font-weight:500;">₹<span id="finalCost">0</span></span></span>
                                                     </div>
                                                 </div>
 
-                                                <div class="col-lg-2 col-sm-2 col-md-12 col-xs-12 pr-1 pl-1 pt-0 pb-0">
+                                                <div class="flex-shrink-0">
                                                     <div class="btn-group msgButtoncontainer mt-0 mb-0" role="group">
 
                                                         
@@ -3597,7 +3595,7 @@
                                                     </div>
                                                 </div>
 
-                                                <div>
+                                                <div class="w-100">
                                                     <label id="errMessage"></label>
                                                 </div>
 

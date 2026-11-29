@@ -249,6 +249,8 @@
       var conClass = /On File/i.test(consentLabel) ? 'badge-success' : 'badge-secondary';
       var conHtml = '<span class="badge ' + conClass + ' p-2" style="font-size:12px;">' + escapeHtml(consentLabel) + '</span>';
 
+      var onDetailPage = window.location.pathname.toLowerCase().indexOf('/patient/detail') !== -1 ||
+        window.location.pathname.toLowerCase().indexOf('/patient/patientdetail') !== -1;
       $box.attr('class', 'border rounded bg-light px-3 py-2 mb-3 d-flex flex-wrap align-items-center justify-content-between')
         .css('gap', '6px')
         .html(
@@ -256,7 +258,7 @@
             '<strong class="mr-2" style="font-size:13px;color:var(--ui-ink);">Patient Safety:</strong>' +
             medHtml + balHtml + conHtml +
           '</div>' +
-          '<a href="/patient/patientdetail?patientID=' + encodeURIComponent(pid) + '" class="btn btn-link btn-sm p-0" style="font-size:12px;">Open Patient Chart</a>'
+          (onDetailPage ? '' : '<a href="/patient/detail?patientid=' + encodeURIComponent(pid) + '" class="btn btn-link btn-sm p-0" style="font-size:12px;">Open Patient Chart</a>')
         );
     }).fail(function () {
       $box.hide().empty();
@@ -313,16 +315,16 @@
 
     $('.searchfield, .searchfield1, .searchfield2').each(function () {
       var $input = $(this);
-      if ($input.data('uiSearchBound')) return;
-      $input.data('uiSearchBound', true);
+      var existing = $input.data('ui-autocomplete') || $input.data('uiAutocomplete') || $input.data('autocomplete');
+      if (existing && existing._uiFlowEnhanced) return;
 
       try {
-        if ($input.autocomplete('instance')) {
+        if (existing) {
           $input.autocomplete('destroy');
         }
       } catch (e) {}
 
-      var ac = $input.autocomplete({
+      $input.autocomplete({
         minLength: 2,
         delay: 150,
         source: function (request, response) {
@@ -349,19 +351,28 @@
           event.preventDefault();
           var parsed = ui && ui.item ? ui.item.parsed : null;
           if (parsed && parsed.id) {
-            window.location.href = '../Patient/PatientDetail?patientID=' + encodeURIComponent(parsed.id);
+            window.location.href = '/patient/detail?patientid=' + encodeURIComponent(parsed.id);
           }
           return false;
         }
-      }).autocomplete('instance');
+      });
 
+      var ac = $input.data('ui-autocomplete') || $input.data('uiAutocomplete') || $input.data('autocomplete');
       if (ac) {
+        ac._uiFlowEnhanced = true;
         ac._renderItem = function (ul, item) {
           var p = item.parsed || parseSearchLabel(item.label);
-          var $row = $('<div class="d-flex align-items-center justify-content-between px-2 py-1" style="gap:8px;min-height:40px;"></div>');
-          var $info = $('<div class="flex-grow-1" style="min-width:0;cursor:pointer;"></div>');
-          $info.append($('<div class="font-weight-bold text-truncate"></div>').text(p.name));
-          $info.append($('<small class="text-muted d-block text-truncate"></small>').text((p.mobile || 'No phone') + (p.fileNo ? ' · #' + p.fileNo : '')));
+          var detailHref = '/patient/detail?patientid=' + encodeURIComponent(p.id);
+          var $row = $('<div class="d-flex align-items-center justify-content-between px-2 py-1" style="gap:8px;min-height:44px;"></div>');
+          var $infoLink = $('<a class="flex-grow-1 ui-search-link" style="min-width:0;cursor:pointer;text-decoration:none;color:inherit;display:block;"></a>').attr('href', detailHref);
+          $infoLink.append($('<div class="font-weight-bold text-truncate"></div>').text(p.name));
+          $infoLink.append($('<small class="text-muted d-block text-truncate"></small>').text((p.mobile || 'No phone') + (p.fileNo ? ' · #' + p.fileNo : '')));
+          $infoLink.on('mousedown', function (ev) {
+            if (ev.which === 1) {
+              ev.preventDefault();
+              window.location.href = detailHref;
+            }
+          });
 
           var $acts = $('<div class="d-flex align-items-center flex-shrink-0" style="gap:4px;"></div>');
           var $btnBook = $('<button type="button" class="btn btn-sm btn-outline-primary SearchBookApp" title="Book Appointment" aria-label="Book appointment for ' + escapeHtml(p.name) + '">Book</button>');
@@ -388,8 +399,8 @@
           });
 
           $acts.append($btnBook, $btnCheckIn, $btnConsult);
-          $row.append($info, $acts);
-          return $('<li class="ui-menu-item"></li>').append($row).appendTo(ul);
+          $row.append($infoLink, $acts);
+          return $('<li class="ui-menu-item"></li>').data('ui-autocomplete-item', item).append($row).appendTo(ul);
         };
       }
 
@@ -406,7 +417,7 @@
           if (last.length === 1) {
             var only = parseSearchLabel(last[0]);
             if (only.id) {
-              window.location.href = '../Patient/PatientDetail?patientID=' + encodeURIComponent(only.id);
+              window.location.href = '/patient/detail?patientid=' + encodeURIComponent(only.id);
               return;
             }
           }
@@ -476,7 +487,9 @@
 
     if ($title.length && !$title.prop('readonly') && $.fn.autocomplete) {
       try {
-        if ($title.autocomplete('instance')) $title.autocomplete('destroy');
+        if ($title.data('ui-autocomplete') || $title.data('uiAutocomplete') || $title.data('autocomplete')) {
+          $title.autocomplete('destroy');
+        }
       } catch (e) {}
       $title.autocomplete({
         minLength: 1,
@@ -581,13 +594,14 @@
     var payload = {
       EventID: eventId,
       PatientID: patientId || '',
+      Title: patientName,
       FirstName: patientId ? '' : patientName,
-      MobileNumber: cleanMobile,
-      LocationID: locVal,
-      DoctorID: docVal,
-      NewAppointmentDate: dateVal,
-      NewAppointmentTime: timeVal,
-      AppointmentDuration: String(durVal),
+      Mobile: cleanMobile,
+      Location: locVal,
+      UserID: docVal,
+      NewEventDate: dateVal,
+      NewEventTime: timeVal,
+      NewEventDuration: String(durVal),
       Treatment: treatVal,
       IsNewPatient: patientId ? 'false' : 'true'
     };
@@ -858,9 +872,18 @@
   window.uiSetPref = setPref;
   window.uiRefreshSchedule = refreshCurrentScheduleViews;
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  function boot() {
+    if (window.jQuery) {
+      window.jQuery(function () {
+        setTimeout(init, 0);
+      });
+      window.jQuery(window).on('load', enhanceGlobalSearchInputs);
+    } else if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
   }
+
+  boot();
 })(window, document);

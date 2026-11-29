@@ -54,7 +54,7 @@ html body.sidebar-mini.sidebar-collapse .right-side {
   html body.sidebar-mini.sidebar-collapse #contentPadding,
   html body.sidebar-mini.sidebar-collapse .right-side {
     margin-left: 0 !important;
-    padding: 132px var(--ui-s4) var(--ui-s5) !important;
+    padding: 120px var(--ui-s2) var(--ui-s5) !important;
   }
 }
 
@@ -92,7 +92,7 @@ html body a {
 }
 
 html body a:hover {
-  color: var(--ui-teal-dark);
+  color: var(--ui-teal);
 }
 
 /* Neutralize legacy heading, link, pagination, and button colors */
@@ -129,7 +129,7 @@ html body .btn-primary-reverse:hover,
 html body .btn-outline-primary:hover {
   background-color: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 html body .pagination > .active > a,
@@ -210,7 +210,7 @@ html body a.btn[style*="display: none"] {
 html body .btn:focus-visible,
 html body button:focus-visible {
   outline: none !important;
-  box-shadow: var(--ui-focus) !important;
+  box-shadow: none !important; outline: 2px solid var(--ui-teal) !important;
 }
 
 /* Primary buttons: action teal */
@@ -228,8 +228,8 @@ html body .btn-primary:hover,
 html body .btn-teal:hover,
 html body button.btn-primary:hover,
 html body .ui-btn-primary:hover {
-  background-color: var(--ui-teal-dark) !important;
-  border-color: var(--ui-teal-dark) !important;
+  background-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
   color: var(--ui-surface) !important;
 }
 
@@ -401,7 +401,7 @@ html body input:focus,
 html body select:focus,
 html body textarea:focus {
   border-color: var(--ui-teal) !important;
-  box-shadow: var(--ui-focus) !important;
+  box-shadow: none !important; outline: 2px solid var(--ui-teal) !important;
   outline: none !important;
 }
 
@@ -422,7 +422,7 @@ html body #headerIcons,
 html body .ui-header {
   background-color: var(--ui-teal) !important;
   background-image: none !important;
-  border-bottom: 1px solid var(--ui-teal-dark) !important;
+  border-bottom: 1px solid var(--ui-teal) !important;
   box-shadow: none !important;
   color: var(--ui-surface) !important;
 }
@@ -749,7 +749,7 @@ html body header.main-header .navbarUserImage {
   width: 32px !important;
   height: 32px !important;
   border: 1px solid rgba(255, 255, 255, 0.35) !important;
-  background-color: var(--ui-teal-dark) !important;
+  background-color: var(--ui-teal) !important;
 }
 
 html body #dekstopMenuIcon {
@@ -899,7 +899,7 @@ html body aside#dekstopmenu .sidebar-menu > li:hover > a svg path {
 
 html body aside#dekstopmenu .sidebar-menu > li.active > a {
   background-color: var(--ui-mint) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
   border-left-color: var(--ui-teal) !important;
   font-weight: 500 !important;
 }
@@ -908,8 +908,8 @@ html body aside#dekstopmenu .sidebar-menu > li.active > a .sidebarIcons,
 html body aside#dekstopmenu .sidebar-menu > li.active > a i,
 html body aside#dekstopmenu .sidebar-menu > li.active > a svg,
 html body aside#dekstopmenu .sidebar-menu > li.active > a svg path {
-  color: var(--ui-teal-dark) !important;
-  fill: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
+  fill: var(--ui-teal) !important;
 }
 
 html body aside#dekstopmenu .sidebar-menu > li > a .ui-sr-only {
@@ -1372,6 +1372,14 @@ html body #AppointmentTimingsdiv .AppointmentTime {
 }
 
 @media (max-width: 640px) {
+  html body #appointmentDayScroll .dayScrollLeft,
+  html body #appointmentDayScroll .dayScrollRight {
+    width: 20px !important;
+  }
+  html body #appointmentDayScroll > div.d-flex {
+    padding: var(--ui-s2) var(--ui-s1) !important;
+    gap: 2px !important;
+  }
   html body #appointmentDayScroll .DayScrollContainer {
     flex-wrap: nowrap !important;
     justify-content: space-between !important;
@@ -1379,10 +1387,18 @@ html body #AppointmentTimingsdiv .AppointmentTime {
     gap: 2px !important;
   }
   html body #appointmentDayScroll .DayScrollItem {
-    flex: 1 0 42px !important;
-    min-width: 42px !important;
+    flex: 1 1 0 !important;
+    min-width: 34px !important;
     min-height: 44px !important;
-    padding: 4px 2px !important;
+    padding: 4px 1px !important;
+  }
+  html body .container-fluid {
+    padding-left: var(--ui-s2) !important;
+    padding-right: var(--ui-s2) !important;
+  }
+  html body [class*="col-"]:not(.p-0) {
+    padding-left: var(--ui-s1) !important;
+    padding-right: var(--ui-s1) !important;
   }
   html body #quickAdd .form-check {
     min-height: 44px !important;
@@ -1532,7 +1548,7 @@ html body #PatientCasePaper {
 html body #PatientCasePaper:hover {
   background-color: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 /* Board / Table View Segmented Toggle */
@@ -1582,7 +1598,7 @@ html body .innerListviewLinkGroup .sidebar-list-item:hover,
 html body .innerListviewLinkGroup .sidebar-list-item.active {
   border-color: var(--ui-teal) !important;
   background-color: var(--ui-mint-soft) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 /* Longitudinal Timeline */
@@ -1865,7 +1881,7 @@ html body .TabStyleButton:hover,
 html body .TabStyleButtonSplit:hover {
   background-color: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 html body .TabStyleButtonSplitDownArrow {
@@ -1873,7 +1889,7 @@ html body .TabStyleButtonSplitDownArrow {
   color: var(--ui-ink) !important;
   border: 1px solid var(--ui-line-strong) !important;
   border-left: none !important;
-  border-radius: 0 var(--ui-r-control) var(--ui-r-control) 0 !important;
+  border-radius: var(--ui-r-control) !important;
   padding: var(--ui-s1) var(--ui-s1) !important;
   min-width: 28px !important;
   box-shadow: none !important;
@@ -1947,7 +1963,7 @@ html body #AccordianContainer .edit-btn {
 }
 
 html body #AccordianContainer .edit-btn:hover {
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 /* ===== Dental Consultation: Patient Banner, Consultation Tabs & Tooth Chart ===== */
@@ -1989,7 +2005,7 @@ html body #topbuttonGroup .btn {
 html body #topbuttonGroup .btn:hover {
   background-color: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 /* Consultation Navigation Tabs */
@@ -2087,7 +2103,7 @@ html body .conditionMenuButton.btn {
 html body .conditionMenuButton.btn:hover {
   background-color: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 html body .conditionMenuButton.btn-danger,
@@ -2167,7 +2183,7 @@ html body #consultationNotes:focus,
 html body #consultationadvice:focus,
 html body #consultationonexamination:focus {
   border-color: var(--ui-teal) !important;
-  box-shadow: var(--ui-focus) !important;
+  box-shadow: none !important; outline: 2px solid var(--ui-teal) !important;
   outline: none !important;
 }
 
@@ -2226,7 +2242,7 @@ html body .AlPatientName {
 }
 
 html body .AlPatientName:hover {
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
   text-decoration: underline !important;
 }
 
@@ -2343,9 +2359,9 @@ html body #content > div > .card.mt-0 {
 }
 
 html body #btnBlockApp {
-  background-color: var(--ui-teal) !important;
-  border-color: var(--ui-teal) !important;
-  color: var(--ui-surface) !important;
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--ui-text-sm) !important;
   font-weight: 500 !important;
@@ -2356,7 +2372,9 @@ html body #btnBlockApp {
 }
 
 html body #btnBlockApp:hover {
-  background-color: var(--ui-teal-dark) !important;
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal) !important;
 }
 
 html body #btnGotoDate {
@@ -2375,7 +2393,7 @@ html body #btnGotoDate {
 html body #btnGotoDate:hover {
   background-color: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 /* Doctor List in Sidebar */
@@ -2465,7 +2483,7 @@ html body .fc-button {
 html body .fc-button:hover {
   background-color: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 html body .fc-button.fc-state-active {
@@ -2620,7 +2638,7 @@ html body .login-right .btn-login {
   font-weight: 500 !important;
   font-size: var(--ui-text-base) !important;
   background-color: var(--ui-teal) !important;
-  border: 1px solid var(--ui-teal-dark) !important;
+  border: 1px solid var(--ui-teal) !important;
   border-radius: var(--ui-r-control) !important;
   min-height: var(--ui-tap) !important;
   padding: var(--ui-s2) var(--ui-s4) !important;
@@ -2629,7 +2647,7 @@ html body .login-right .btn-login {
 }
 
 html body .login-right .btn-login:hover {
-  background-color: var(--ui-teal-dark) !important;
+  background-color: var(--ui-teal) !important;
 }
 
 html body .login-right .forgot-link a {
@@ -2756,7 +2774,7 @@ html body #addlab,
 html body #addlabOrder {
   background-color: var(--ui-teal) !important;
   color: var(--ui-surface) !important;
-  border: 1px solid var(--ui-teal-dark) !important;
+  border: 1px solid var(--ui-teal) !important;
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-weight: 500 !important;
@@ -2768,13 +2786,13 @@ html body #addlabOrder {
 
 html body #addlab:hover,
 html body #addlabOrder:hover {
-  background-color: var(--ui-teal-dark) !important;
+  background-color: var(--ui-teal) !important;
 }
 
 html body .desktopviewgetlab .CustomButton {
   background-color: var(--ui-teal) !important;
   color: var(--ui-surface) !important;
-  border: 1px solid var(--ui-teal-dark) !important;
+  border: 1px solid var(--ui-teal) !important;
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-weight: 500 !important;
@@ -2788,7 +2806,7 @@ html body .desktopviewgetlab .CustomButton {
 }
 
 html body .desktopviewgetlab .CustomButton:hover {
-  background-color: var(--ui-teal-dark) !important;
+  background-color: var(--ui-teal) !important;
 }
 
 html body .desktopviewgetlab a[data-target="#popupedit"],
@@ -2806,7 +2824,7 @@ html body table#ordertable a[data-target="#popuporderedit"] {
 html body .desktopviewgetlab a[data-target="#popupedit"]:hover,
 html body table#ordertable a[data-target="#popuporderedit"]:hover {
   background-color: var(--ui-mint-soft) !important;
-  color: var(--ui-teal-dark) !important;
+  color: var(--ui-teal) !important;
 }
 
 /* Modals */
@@ -2859,7 +2877,7 @@ html body #addCredit,
 html body #sendMessage {
   background-color: var(--ui-teal) !important;
   color: var(--ui-surface) !important;
-  border: 1px solid var(--ui-teal-dark) !important;
+  border: 1px solid var(--ui-teal) !important;
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-weight: 500 !important;
@@ -2874,7 +2892,7 @@ html body #sendMessage {
 
 html body #addCredit:hover,
 html body #sendMessage:hover {
-  background-color: var(--ui-teal-dark) !important;
+  background-color: var(--ui-teal) !important;
 }
 
 html body #EnglishMessage,
@@ -2931,7 +2949,7 @@ html body #PatientReport .cardHeadingText {
 html body #GenerateReport {
   background-color: var(--ui-teal) !important;
   color: var(--ui-surface) !important;
-  border: 1px solid var(--ui-teal-dark) !important;
+  border: 1px solid var(--ui-teal) !important;
   border-radius: var(--ui-r-control) !important;
   font-family: var(--ui-font) !important;
   font-weight: 500 !important;
@@ -2942,7 +2960,7 @@ html body #GenerateReport {
 }
 
 html body #GenerateReport:hover {
-  background-color: var(--ui-teal-dark) !important;
+  background-color: var(--ui-teal) !important;
 }
 
 html body #PatientReport table#example {
@@ -3364,7 +3382,7 @@ html body .sol-container .sol-inner-container {
 
 html body .sol-container.sol-active .sol-inner-container {
   z-index: var(--ui-z-dropdown) !important;
-  box-shadow: var(--ui-focus) !important;
+  box-shadow: none !important; outline: 2px solid var(--ui-teal) !important;
   border-color: var(--ui-teal) !important;
 }
 
@@ -3615,6 +3633,7 @@ html body .yourMoneyText {
   html body .custom-control-label,
   html body .form-check-label {
     min-height: var(--ui-tap) !important;
+    min-width: var(--ui-tap) !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: var(--ui-s2) !important;
@@ -3938,7 +3957,7 @@ html body .fixed-top {
 html body .dropdown-menu,
 html body .ui-autocomplete,
 html body .fc-popover {
-  z-index: var(--ui-z-drawer) !important;
+  z-index: 1080 !important;
 }
 
 html body a:hover,
@@ -4049,4 +4068,347 @@ html body .form-check-label > input[type="radio"],
 html body .form-check-label > input[type="checkbox"] {
   position: static !important;
   margin: 0 var(--ui-s2) 0 0 !important;
+}
+
+
+/* ===== Loop 3: Zero-Overlap & Global V4 Budget Lock ===== */
+/* 1. Social #topbar: flow naturally above poster grid (prevents fixed overlay) */
+html body #topbar {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 0 var(--ui-s4) 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: auto !important;
+}
+
+html body #topbar #myimage {
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: var(--ui-s2) !important;
+}
+
+html body #topbar #myimage li,
+html body #topbar #myimage li a {
+  border-radius: var(--ui-r-pill) !important;
+}
+
+/* 2. Desktop Search natural reading order (Icon -> Input -> Advanced Search) */
+html body header.main-header #desktopSearch .btnAdvace-searchIcon { order: 1 !important; }
+html body header.main-header #desktopSearch .bmd-form-group { order: 2 !important; }
+html body header.main-header #desktopSearch .btnAdvace-search {
+  order: 3 !important;
+  border-left: 1px solid var(--ui-line) !important;
+  border-right: none !important;
+}
+
+@media (max-width: 400px) {
+  html body header.main-header {
+    padding: 0 var(--ui-s2) !important;
+    gap: var(--ui-s1) !important;
+  }
+  html body #PulseNavLogo {
+    min-width: 0 !important;
+  }
+  html body #PulseNavLogo > a:first-child {
+    padding: var(--ui-s1) !important;
+  }
+  html body #desktopLogo {
+    height: 24px !important;
+  }
+  html body header.main-header #desktopNavMenu ul {
+    gap: var(--ui-s1) !important;
+  }
+  html body header.main-header .navbarMenuItem,
+  html body header.main-header .navbarMenuItemUser {
+    min-width: 36px !important;
+  }
+}
+
+/* 3. Dashboard: auto-height wrapped Day Scroller & 320px/stress row containment */
+html body #appointmentDayScroll {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+html body #appointmentDayScroll > div.d-flex {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+@media (max-width: 640px) {
+  html body #quickAdd .row > .col-xs-5 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: var(--ui-s2) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  html body #recentActivityPanel td > .row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: var(--ui-s2) !important;
+  }
+  html body #recentActivityPanel td > .row > .w-75,
+  html body #recentActivityPanel td > .row > .w-25 {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 0 !important;
+  }
+  html body a.recentPatientName {
+    min-width: 120px !important;
+    width: 100% !important;
+  }
+}
+
+html body #recentActivityPanel td a {
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* 4. Appointment List stress safety */
+html body #AppointmentListTable {
+  table-layout: auto !important;
+}
+
+html body #AppointmentListTable .collapse.show,
+html body #AppointmentListTable .btn-group {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+html body #AppointmentListTable .btn-group > a {
+  flex: 0 1 auto !important;
+  max-width: 100% !important;
+  min-width: 36px !important;
+  position: static !important;
+  display: inline-flex !important;
+}
+
+/* 5. Patient Detail: static banner all widths, wrapped timeline headers, Start Consultation fix */
+html body #HideShowMenu.PatientDetailtitlerow {
+  position: static !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+html body .timeline-panel.card .card-header {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--ui-s2) !important;
+}
+
+html body #mobileTimelineFilter .navbar-toggler {
+  margin: 0 !important;
+  padding: var(--ui-s1) var(--ui-s2) !important;
+}
+
+@media (min-width: 992px) {
+  html body #ListItemStartConsultation img,
+  html body .innerListviewLinkGroup .sidebar-list-item img {
+    position: static !important;
+    margin: 0 !important;
+    left: auto !important;
+    top: auto !important;
+    flex: 0 0 auto !important;
+  }
+  html body #ListItemStartConsultation .listItemtxt,
+  html body .innerListviewLinkGroup .sidebar-list-item .listItemtxt {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    left: auto !important;
+    flex: 1 1 auto !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  html body .TabStyleButton,
+  html body .TabStyleButtonSplit {
+    padding: var(--ui-s1) var(--ui-s2) !important;
+  }
+  html body .TabStyleButton-group {
+    gap: var(--ui-s1) !important;
+  }
+}
+
+/* 6. Dental Consultation mobile condition grid & Calendar event readability */
+@media (max-width: 767px) {
+  html body .ConditionList .list-group-item {
+    height: auto !important;
+    min-height: var(--ui-tap) !important;
+    white-space: normal !important;
+    padding: var(--ui-s2) !important;
+    overflow: visible !important;
+  }
+  html body .ConditionList .title {
+    white-space: normal !important;
+    line-height: 1.3 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  html body .ConditionList {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+html body .fc-event,
+html body .fc-event .fc-title,
+html body .fc-event .fc-time {
+  font-size: var(--ui-text-xs) !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* 7. Patient Connect mobile SOL touch target & Laboratory borderless card table */
+@media (max-width: 1024px) {
+  html body .sol-container,
+  html body .sol-inner-container,
+  html body .sol-input-container,
+  html body .sol-input-container input {
+    height: auto !important;
+    min-height: var(--ui-tap) !important;
+  }
+}
+
+html body .card .table-responsive > table.table {
+  border: none !important;
+  margin-bottom: 0 !important;
+}
+
+/* 8. Final V4 Computed Style Budgets (6 sizes, 4 radii, 2 shadows, 6 z-index layers) */
+html body .cardHeadingText,
+html body #accordion h3,
+html body .card-header h3 {
+  font-size: var(--ui-text-md) !important;
+}
+
+html body summary,
+html body summary.text-muted {
+  font-size: var(--ui-text-xs) !important;
+}
+
+html body #caries,
+html body .ConditionList .list-group-item,
+html body .ConditionList .title,
+html body .ui-sr-only,
+html body .sr-only {
+  font-size: var(--ui-text-sm) !important;
+}
+
+html body .animated-background,
+html body .loadingImage,
+html body .round,
+html body .addImageContainer,
+html body .addImageContainer img,
+html body .btn-circle,
+html body .small_btn {
+  border-radius: var(--ui-r-pill) !important;
+}
+
+html body .TabStyleButtonSplit,
+html body .splitBtnGroup > .btn,
+html body .splitBtnGroup > a,
+html body .btn-group > .btn,
+html body .btn-group > a,
+html body .pagination,
+html body .pagination .page-link,
+html body .page-link,
+html body .ActionCard {
+  border-radius: var(--ui-r-control) !important;
+}
+
+html body .card > .card-header,
+html body .card .card-header,
+html body :focus,
+html body :focus-visible {
+  box-shadow: none !important;
+}
+
+html body #consultationNotes,
+html body textarea.form-control,
+html body input.form-control,
+html body .searchfield,
+html body .fc-content-skeleton {
+  z-index: var(--ui-z-base) !important;
+}
+
+html body #PulseNavLogo,
+html body nav.top-nav {
+  z-index: var(--ui-z-sticky) !important;
+}
+
+html body .loadingImage {
+  z-index: var(--ui-z-modal) !important;
+}
+
+html body #chartDiv3 img,
+html body #chartDiv3 canvas,
+html body #chartDiv3 svg {
+  z-index: auto !important;
+}
+
+@media (max-width: 640px) {
+  html body main.content-wrapper,
+  html body .content-wrapper,
+  html body #contentPadding,
+  html body .right-side {
+    margin-top: 0 !important;
+    padding: 124px var(--ui-s2) var(--ui-s4) !important;
+  }
+  html body .container-fluid {
+    padding-left: var(--ui-s1) !important;
+    padding-right: var(--ui-s1) !important;
+  }
+  html body [class*="col-"]:not(.p-0) {
+    padding-left: var(--ui-s1) !important;
+    padding-right: var(--ui-s1) !important;
+  }
+  html body #appointmentDayScroll .dayScrollLeft,
+  html body #appointmentDayScroll .dayScrollRight {
+    width: 18px !important;
+  }
+  html body #appointmentDayScroll > div.d-flex {
+    padding: var(--ui-s2) var(--ui-s1) !important;
+    gap: 2px !important;
+  }
+  html body #appointmentDayScroll .DayScrollItem {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    padding: 4px 1px !important;
+  }
+  html body #appointmentDayScroll .DayScrollItem .daySpan,
+  html body #appointmentDayScroll .DayScrollItem .dateSpan {
+    font-size: 12px !important;
+  }
 }

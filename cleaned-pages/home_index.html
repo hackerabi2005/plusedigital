@@ -4599,7 +4599,7 @@
             success: function (data) {
                 $('#btnSave, #btnSaveAndBook').prop('disabled', false);
                 var savedName = lastName ? (firstName + ' ' + lastName) : firstName;
-                var newPid = (data && data.id) ? data.id : '';
+                var newPid = (data && data.id) ? data.id : (data != null ? String(data).replace(/"/g, '').trim() : '');
                 GetRecentActivity();
                 $('#firstName2').val("");
                 $('#lastName2').val("");

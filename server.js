@@ -1619,8 +1619,8 @@ const server = http.createServer(async (req, res) => {
     return sendHtml(res, readPage('faq.html'));
   }
 
-  if (pathname === '/patient/detail') {
-    const pid = query.patientid || query.PatientID || '2223997';
+  if (pathname === '/patient/detail' || pathname === '/patient/patientdetail') {
+    const pid = query.patientid || query.patientID || query.PatientID || '2223997';
     let html = readPage('patient_detail.html');
     const accordions = readPartial('pd_PatientDetailsAccordions.html');
     const divid = readPartial('pd_divid.html');
@@ -1632,7 +1632,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/dental/consultation') {
-    const pid = query.patientid || query.PatientID || '2223997';
+    const pid = query.patientid || query.patientID || query.PatientID || '2223997';
     let html = readPage('dental_consultation.html');
     const sec1 = readPartial('dc_section1.html');
     const sec2 = buildProceduresHtml();
@@ -1772,24 +1772,25 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, state.patients[0] ? state.patients[0].id : '2223997');
     }
     const body = await parseBody(req);
-    const fn = String(body.FirstName || query.FirstName || '').trim();
-    const ln = String(body.LastName || query.LastName || '').trim();
-    const title = body.Title || (body.Gender === '2' ? 'Ms.' : 'Mr.');
-    const mobile = normalizePhone(body.CellPhone || query.CellPhone || '');
+    const fn = String(body.FirstName || body.firstName2 || query.FirstName || '').trim();
+    const ln = String(body.LastName || body.lastName2 || query.LastName || '').trim();
+    const genderVal = body.Gender || body.Gender2 || '1';
+    const title = body.Title || (genderVal === '2' ? 'Ms.' : 'Mr.');
+    const mobile = normalizePhone(body.CellPhone || body.cellPhone2 || query.CellPhone || '');
     if (!fn || mobile.length !== 10) {
       return sendJson(res, { error: 'Enter first name and a 10-digit mobile number' }, 400);
     }
-    const locRaw = body.Location || body.LocationID || query.Location || '1395';
+    const locRaw = body.Location || body.LocationID || body.Lname2 || query.Location || '1395';
     const locId = String(locRaw).toLowerCase().includes('ooty') || String(locRaw) === '1396' ? '1396' : '1395';
-    const fileNo = String(body.FileNumber || '').trim() || String(7242 + state.patients.length);
+    const fileNo = String(body.FileNumber || body.fileNumber2 || '').trim() || String(7242 + state.patients.length);
     const newId = String(2224000 + state.patients.length);
     state.patients.unshift({
       id: newId,
       title,
       firstName: fn,
       lastName: ln,
-      fullName: `${title} ${fn} ${ln}`.trim(),
-      gender: body.Gender || '1',
+      fullName: `${title} ${fn} ${ln}`.replace(/\s+/g, ' ').trim(),
+      gender: genderVal,
       mobile,
       email: body.Email || '',
       fileNumber: fileNo,
@@ -1875,10 +1876,13 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/calendar/saveevent') {
     const body = await parseBody(req);
     const eventId = String(body.EventID || '').trim();
-    const normDate = normalizeDateDDMMYYYY(body.NewEventDate || '24/10/2026');
-    const locId = String(body.Location || '1395') === '1396' ? '1396' : '1395';
+    const normDate = normalizeDateDDMMYYYY(body.NewEventDate || body.NewAppointmentDate || '24/10/2026');
+    const eventTime = body.NewEventTime || body.NewAppointmentTime || '11:00 AM';
+    const eventDuration = parseInt(body.NewEventDuration || body.AppointmentDuration || '15', 10) || 15;
+    const locId = String(body.Location || body.LocationID || '1395') === '1396' ? '1396' : '1395';
+    const docId = body.UserID || body.DoctorID || '17472';
     const locName = resolveLocationName(locId);
-    const normMobile = normalizePhone(body.Mobile || '');
+    const normMobile = normalizePhone(body.Mobile || body.MobileNumber || '');
     const fn = String(body.FirstName || '').trim();
     const ln = String(body.LastName || '').trim();
 
@@ -1887,11 +1891,11 @@ const server = http.createServer(async (req, res) => {
       const existingAppt = state.appointments.find(a => a.id === eventId);
       if (existingAppt) {
         existingAppt.date = normDate || existingAppt.date;
-        existingAppt.time = body.NewEventTime || existingAppt.time;
-        existingAppt.duration = parseInt(body.NewEventDuration || existingAppt.duration || '15', 10);
+        existingAppt.time = eventTime || existingAppt.time;
+        existingAppt.duration = eventDuration || existingAppt.duration || 15;
         existingAppt.locationId = locId;
         existingAppt.locationName = locName;
-        existingAppt.doctorId = body.UserID || existingAppt.doctorId;
+        existingAppt.doctorId = docId;
         existingAppt.treatment = body.Treatment || existingAppt.treatment;
         if (normMobile.length === 10) existingAppt.mobile = normMobile;
         return sendHtml(res, 'True');
