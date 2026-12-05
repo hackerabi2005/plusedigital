@@ -1226,7 +1226,7 @@
      /*media query to set Font size and tab height in tablet view*/
     @media screen and (min-width:420px) and (max-width:768px) {
        .pagetitle {
-            margin-top:-40px !important;
+            margin-top:0 !important;
             
         }
     }
@@ -1234,7 +1234,7 @@
        /*media query to set margin in mobile view*/
     @media screen and (min-width:320px) and (max-width:500px) {
        .pagetitle {
-            margin-top:-40px !important;
+            margin-top:0 !important;
             
         }
        /*css to hide sms remider button in mobile view*/
@@ -1244,178 +1244,36 @@
     }
 </style>
 
-<main class="content-wrapper fxset" style="padding-top: 70px; height: 100%; min-height: 670px;" id="contentPadding">
+<main class="content-wrapper fxset" style="min-height: 670px;" id="contentPadding">
     <a id="main-content" class="sr-only"></a>
-    <h1 class="ui-page-title sr-only">Appointment List</h1>
     <div class="container-fluid">
-        <div class="row pt-2">
-            <div class="col-md-12 col-sm-12 col-xs-12 p-0">
-                
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap:12px;">
+            <div>
+                <h1 class="ui-page-title m-0" style="font-size:22px;">Appointment List</h1>
+                <p class="small text-muted mb-0">Check in patients, launch chairside consultations, or manage upcoming bookings.</p>
+            </div>
+            <button type="button" id="apptListBookBtn" class="btn btn-primary" onclick="if(window.uiOpenQuickBook){window.uiOpenQuickBook({date:'24/10/2026'});}else{window.location.href='/calendar/index';}">
+                <i class="fas fa-plus mr-1" aria-hidden="true"></i> Book Appointment
+            </button>
+        </div>
 
-                <div class="card">
-                    <div class="card-header pt-2 pb-2 pr-3 pl-3">
-                        <div class="cardHeadingText">Appointment List</div>
-                    </div>
-
-                    <div class="p-0">
-                        <table class="table AppointmentListTable" id="AppointmentListTable" style="margin-bottom: 0;">
-                            <tbody>
-                                <tr>
-                                    <td class="list-group-heading AppointmentListContainer" valign="middle" style="border-top:none!important;">
-                                        <div class="d-flex justify-content-between align-items-start pb-2 pt-2" style="gap:12px;border-bottom:1px solid var(--ui-line);">
-                                            <div style="flex:1 1 auto;min-width:0;">
-                                                <div class="d-flex flex-wrap align-items-center justify-content-between atDetails" style="gap:8px;">
-                                                    <a href="/patient/detail?patientid=2223997" class="heading_today AlPatientName" style="min-width:0;">Ms. Yalini</a>
-                                                    <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
-                                                        <span class="badge badge-success">Confirmed</span>
-                                                        <div class="AlTime d-flex align-items-center"><i class="far fa-clock AlIcons" aria-hidden="true"></i> <span class="pl-1">11:30 AM</span></div>
-                                                    </div>
-                                                </div>
-                                                <div class="collapse show" id="appt_900101" style="padding-top:8px;">
-                                                    <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:4px;"><i class="fas fa-mobile-alt AlIcons" style="width:16px;text-align:center;" aria-hidden="true"></i> <span class="pl-2">7548801024</span></div>
-                                                    <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:4px;">
-                                                        <img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;" alt="" aria-hidden="true">
-                                                        <span class="pl-2">Dr. Naveena Ramnath</span>
-                                                    </div>
-                                                    <div class="mt-2">
-                                                        <div class="btn-group m-0" role="group">
-                                                            <a class="btncheckin" role="button" tabindex="0" title="Patient Check In" aria-label="Check In Ms. Yalini" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/CheckIn.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="btnConsultation" role="button" tabindex="0" title="Start Consultation" aria-label="Start Consultation for Ms. Yalini" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/consultation.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="apptPay" role="button" tabindex="0" title="Collect Payment" aria-label="Collect Payment for Ms. Yalini" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <input type="hidden" class="todayApptPatientID" value="2223997">
-                                                            <input type="hidden" class="todayApptConsultationCode" value="dental">
-                                                            <input type="hidden" class="todayApptID" value="900101">
-                                                            <input type="hidden" class="todayApptTitle" value="Ms. Yalini">
-                                                            <input type="hidden" class="todayApptUserID" value="17472">
-                                                            <input type="hidden" class="todayApptMobile" value="7548801024">
-                                                            <input type="hidden" class="todayApptEventDate" value="24/10/2026">
-                                                            <input type="hidden" class="todayApptEventTime" value="11:30 AM">
-                                                            <input type="hidden" class="todayApptLocation" value="Vaiyapuri Nagar, Kurumbpalayam">
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="flex-shrink-0">
-                                                <img src="../../Content/images/svg/minus.svg" class="CollapseIcon" data-toggle="collapse" href="#appt_900101" title="Toggle Details" alt="Toggle appointment details" role="button" tabindex="0" style="cursor:pointer;min-width:24px;min-height:24px;">
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="list-group-heading AppointmentListContainer" valign="middle" style="border-top:none!important;">
-                                        <div class="d-flex justify-content-between align-items-start pb-2 pt-2" style="gap:12px;border-bottom:1px solid var(--ui-line);">
-                                            <div style="flex:1 1 auto;min-width:0;">
-                                                <div class="d-flex flex-wrap align-items-center justify-content-between atDetails" style="gap:8px;">
-                                                    <a href="/patient/detail?patientid=2223998" class="heading_today AlPatientName" style="min-width:0;">Mr. Abrahamthomas</a>
-                                                    <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
-                                                        <span class="badge badge-warning">Waiting</span>
-                                                        <div class="AlTime d-flex align-items-center"><i class="far fa-clock AlIcons" aria-hidden="true"></i> <span class="pl-1">02:15 PM</span></div>
-                                                    </div>
-                                                </div>
-                                                <div class="collapse show" id="appt_900102" style="padding-top:8px;">
-                                                    <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:4px;"><i class="fas fa-mobile-alt AlIcons" style="width:16px;text-align:center;" aria-hidden="true"></i> <span class="pl-2">9840123456</span></div>
-                                                    <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:4px;">
-                                                        <img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;" alt="" aria-hidden="true">
-                                                        <span class="pl-2">Dr. Naveena Ramnath</span>
-                                                    </div>
-                                                    <div class="mt-2">
-                                                        <div class="btn-group m-0" role="group">
-                                                            <a class="btncheckin" role="button" tabindex="0" title="Patient Check In" aria-label="Check In Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/CheckIn.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="btnConsultation" role="button" tabindex="0" title="Start Consultation" aria-label="Start Consultation for Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/consultation.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="apptPay" role="button" tabindex="0" title="Collect Payment" aria-label="Collect Payment for Mr. Abrahamthomas" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <input type="hidden" class="todayApptPatientID" value="2223998">
-                                                            <input type="hidden" class="todayApptConsultationCode" value="dental">
-                                                            <input type="hidden" class="todayApptID" value="900102">
-                                                            <input type="hidden" class="todayApptTitle" value="Mr. Abrahamthomas">
-                                                            <input type="hidden" class="todayApptUserID" value="17472">
-                                                            <input type="hidden" class="todayApptMobile" value="9840123456">
-                                                            <input type="hidden" class="todayApptEventDate" value="24/10/2026">
-                                                            <input type="hidden" class="todayApptEventTime" value="02:15 PM">
-                                                            <input type="hidden" class="todayApptLocation" value="Band Lane, Ooty">
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="flex-shrink-0">
-                                                <img src="../../Content/images/svg/minus.svg" class="CollapseIcon" data-toggle="collapse" href="#appt_900102" title="Toggle Details" alt="Toggle appointment details" role="button" tabindex="0" style="cursor:pointer;min-width:24px;min-height:24px;">
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="list-group-heading AppointmentListContainer lastopendiv" valign="middle" style="border-top:none!important;">
-                                        <div class="d-flex justify-content-between align-items-start pb-2 pt-2" style="gap:12px;border-bottom:1px solid var(--ui-line);">
-                                            <div style="flex:1 1 auto;min-width:0;">
-                                                <div class="d-flex flex-wrap align-items-center justify-content-between atDetails" style="gap:8px;">
-                                                    <a href="/patient/detail?patientid=2223999" class="heading_today AlPatientName" style="min-width:0;">Mr. Ramkumar S</a>
-                                                    <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
-                                                        <span class="badge badge-info">In Chair</span>
-                                                        <div class="AlTime d-flex align-items-center"><i class="far fa-clock AlIcons" aria-hidden="true"></i> <span class="pl-1">04:00 PM</span></div>
-                                                    </div>
-                                                </div>
-                                                <div class="collapse show" id="appt_900103" style="padding-top:5px;">
-                                                    <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:5px;"><i class="fas fa-mobile-alt AlIcons" style="padding-left:3px;padding-right:3px;"></i> <span class="pl-2">9443217890</span></div>
-                                                    <div class="subheading_today desktopMobileLink AlPatientMobile" style="padding-bottom:5px;">
-                                                        <img src="/Content/images/svg/doctor.svg" style="width:16px;height:16px;" alt="" aria-hidden="true">
-                                                        <span class="pl-2">Dr. Naveena Ramnath</span>
-                                                    </div>
-                                                    <div class="mt-2">
-                                                        <div class="btn-group m-0" role="group">
-                                                            <a class="btncheckin" role="button" tabindex="0" title="Patient Check In" aria-label="Check In Mr. Ramkumar S" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/CheckIn.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="btnConsultation" role="button" tabindex="0" title="Start Consultation" aria-label="Start Consultation for Mr. Ramkumar S" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/consultation.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="apptPay" role="button" tabindex="0" title="Collect Payment" aria-label="Collect Payment for Mr. Ramkumar S" style="cursor:pointer; margin-right:8px;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/PaymentRequest.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <a class="btnAppointment" role="button" tabindex="0" aria-label="Cancel Appointment" data-toggle="modal" data-target=".bs-example-modal-sm" title="Cancel Appointment" style="cursor:pointer;">
-                                                                <img class="IconButtons" src="../../Content/images/svg/closeDark.svg" alt="" aria-hidden="true">
-                                                            </a>
-                                                            <input type="hidden" class="todayApptPatientID" value="2223999">
-                                                            <input type="hidden" class="todayApptConsultationCode" value="dental">
-                                                            <input type="hidden" class="todayApptID" value="900103">
-                                                            <input type="hidden" class="todayApptTitle" value="Mr.  Ramkumar S">
-                                                            <input type="hidden" class="todayApptUserID" value="17472">
-                                                            <input type="hidden" class="todayApptMobile" value="9443217890">
-                                                            <input type="hidden" class="todayApptEventDate" value="24/10/2026">
-                                                            <input type="hidden" class="todayApptEventTime" value="04:00 PM">
-                                                            <input type="hidden" class="todayApptLocation" value="Band lane, ooty">
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="w-15" style="padding-right:16px;">
-                                                <img src="../../Content/images/svg/minus.svg" class="CollapseIcon" data-toggle="collapse" href="#appt_900103" title="collapse Details" style="cursor:pointer;">
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+        <div class="card p-3 mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:12px;">
+                <div class="flex-grow-1" style="min-width:220px;max-width:380px;">
+                    <label for="apptQuickSearch" class="sr-only">Filter appointments by patient, mobile, or treatment</label>
+                    <input type="search" id="apptQuickSearch" class="form-control form-control-sm" placeholder="Search patient, mobile, treatment...">
+                </div>
+                <div class="d-flex flex-wrap align-items-center" id="apptStatusFilters" role="group" aria-label="Filter appointments by status" style="gap:6px;">
+                    <button type="button" class="btn btn-sm btn-primary appt-status-pill active" data-status="all" aria-pressed="true">All</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="confirmed" aria-pressed="false">Confirmed</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="waiting" aria-pressed="false">Waiting</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="in chair" aria-pressed="false">In Chair</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="completed" aria-pressed="false">Completed</button>
                 </div>
             </div>
         </div>
+
+        <div id="AppointmentList"></div>
     </div>
 </main>
 
@@ -2928,5 +2786,113 @@
             });
         });
         </script>
+
+<script>
+(function () {
+    var activeStatus = 'all';
+
+    function enhanceAppointmentRows() {
+        var $table = $('#AppointmentListTable');
+        if (!$table.length) return;
+        // Hide duplicate inner "+ Book Appointment" header button from SSR fragment since page header already has primary CTA
+        $('#AppointmentList .card > .d-flex button[onclick*="uiOpenQuickBook"]').hide();
+
+        $table.find('tbody tr[data-appointmentid]').each(function () {
+            var $tr = $(this);
+            if ($tr.attr('data-enhanced') === '1') return;
+            var apptId = $tr.attr('data-appointmentid') || '';
+            var pid = $tr.attr('data-patientid') || '';
+            var patientName = ($tr.find('td:nth-child(2) a').first().text() || 'this patient').trim();
+            var $actionCell = $tr.find('td:last-child');
+            $actionCell.css('white-space', 'nowrap').html(
+                '<div class="d-flex flex-wrap align-items-center" style="gap:6px;">' +
+                '<button type="button" class="btn btn-xs btn-outline-secondary al-btn-checkin" data-patientid="' + pid + '" aria-label="Check in ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-user-check mr-1" aria-hidden="true"></i>Check In</button>' +
+                '<a href="/dental/consultation?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-primary" aria-label="Consult ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-stethoscope mr-1" aria-hidden="true"></i>Consult</a>' +
+                '<a href="/patient/detail?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-outline-secondary" aria-label="Profile for ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-user mr-1" aria-hidden="true"></i>Profile</a>' +
+                '<button type="button" class="btn btn-xs btn-outline-danger al-btn-cancel" data-appointmentid="' + apptId + '" data-ui-confirm="Cancel appointment for ' + patientName.replace(/"/g, '&quot;') + '?" aria-label="Cancel appointment for ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-times mr-1" aria-hidden="true"></i>Cancel</button>' +
+                '</div>'
+            );
+            $tr.attr('data-enhanced', '1');
+        });
+
+        applyAppointmentFilters();
+    }
+
+    function applyAppointmentFilters() {
+        var q = ($('#apptQuickSearch').val() || '').trim().toLowerCase();
+        var $rows = $('#AppointmentListTable tbody tr[data-appointmentid]');
+        var visible = 0;
+        $rows.each(function () {
+            var $tr = $(this);
+            var text = $tr.text().toLowerCase();
+            var statusText = ($tr.find('.ui-status').text() || '').trim().toLowerCase();
+            var matchStatus = activeStatus === 'all' || statusText === activeStatus;
+            var matchQuery = !q || text.indexOf(q) !== -1;
+            var show = matchStatus && matchQuery;
+            $tr.toggle(show);
+            if (show) visible++;
+        });
+        $('#apptFilterEmptyRow').remove();
+        if ($rows.length > 0 && visible === 0) {
+            $('#AppointmentListTable tbody').append(
+                '<tr id="apptFilterEmptyRow"><td colspan="7" class="p-4"><div class="ui-empty-state"><p class="ui-empty-state-title">No matching appointments</p><p class="ui-empty-state-desc">Try clearing your search or selecting a different status filter.</p><div class="ui-empty-state-actions"><button type="button" class="btn btn-sm btn-outline-secondary" id="resetApptFilters">Reset Filters</button></div></div></td></tr>'
+            );
+        }
+    }
+
+    $(document).ready(function () {
+        enhanceAppointmentRows();
+
+        $('#apptQuickSearch').on('input', applyAppointmentFilters);
+
+        $('#apptStatusFilters').on('click', '.appt-status-pill', function () {
+            activeStatus = $(this).attr('data-status') || 'all';
+            $('#apptStatusFilters .appt-status-pill').removeClass('btn-primary active').addClass('btn-outline-secondary').attr('aria-pressed', 'false');
+            $(this).removeClass('btn-outline-secondary').addClass('btn-primary active').attr('aria-pressed', 'true');
+            applyAppointmentFilters();
+        });
+
+        $(document).on('click', '#resetApptFilters', function () {
+            $('#apptQuickSearch').val('');
+            $('#apptStatusFilters .appt-status-pill[data-status="all"]').trigger('click');
+        });
+
+        $(document).on('click', '.al-btn-checkin', function () {
+            var pid = $(this).attr('data-patientid');
+            if (!pid) return;
+            $.get('/home/patientcheckin?patientID=' + encodeURIComponent(pid) + '&userID=17472', function (resp) {
+                if (window.uiNotify) window.uiNotify(String(resp).trim() === 'False' ? 'Patient is already checked in.' : 'Patient checked in.');
+            });
+        });
+
+        $(document).on('click', '.al-btn-cancel', function () {
+            var $btn = $(this);
+            var apptId = $btn.attr('data-appointmentid');
+            var msg = $btn.attr('data-ui-confirm') || 'Cancel this appointment?';
+            function doCancel() {
+                $.post('/calendar/deleteevent', { EventID: apptId }, function () {
+                    if (window.htmx) {
+                        window.htmx.ajax('GET', '/home/appointmentlist?partial=true', '#AppointmentList');
+                    } else {
+                        $.get('/home/appointmentlist?partial=true', function (htmlData) {
+                            $('#AppointmentList').html(htmlData);
+                            enhanceAppointmentRows();
+                        });
+                    }
+                    if (window.uiNotify) window.uiNotify('Appointment cancelled.');
+                });
+            }
+            if (window.uiConfirm) window.uiConfirm(msg, doCancel);
+            else if (window.confirm(msg)) doCancel();
+        });
+
+        document.body.addEventListener('htmx:afterSwap', function (evt) {
+            if (evt.detail && evt.detail.target && evt.detail.target.id === 'AppointmentList') {
+                enhanceAppointmentRows();
+            }
+        });
+    });
+})();
+</script>
 </body>
 </html>
