@@ -1243,3 +1243,355 @@ body.ui-scrolled-deep .ui-scroll-top {
   background: var(--ui-mint-soft);
   color: var(--ui-teal-dark);
 }
+
+/* ==========================================================================
+   7. RESPONSIVE DENTAL CONSULTATION ODONTOGRAM, CONDITION CHIPS & PATIENT EMR
+   ========================================================================== */
+
+/* Desktop Odontogram & Condition Chips Base */
+.teethchartContainer {
+  background: var(--ui-surface);
+  border-radius: var(--ui-r-control);
+}
+
+.tooth {
+  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 44px;
+  padding: var(--ui-s1) 2px;
+  margin: 2px 1px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid transparent;
+  user-select: none;
+  touch-action: manipulation;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.tooth:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal-border);
+}
+
+.tooth.selected {
+  background: var(--ui-ok-soft) !important;
+  border: 2px solid var(--ui-teal) !important;
+}
+
+.tooth img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.ConditionListContainer {
+  background: var(--ui-surface);
+  border-left: 1px solid var(--ui-line);
+}
+
+.ConditionList .list-group-item,
+.ConditionList .list-group-item-action {
+  display: flex !important;
+  align-items: center !important;
+  gap: var(--ui-s2) !important;
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  margin: 0 0 var(--ui-s2) 0 !important;
+  border: 1px solid var(--ui-line) !important;
+  border-right: 3px solid var(--ui-teal) !important;
+  border-radius: var(--ui-r-control) !important;
+  background: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  font-family: var(--ui-font) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: var(--ui-weight-medium) !important;
+  min-height: 40px;
+  line-height: 1.25 !important;
+  text-decoration: none !important;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
+}
+
+.ConditionList .list-group-item:hover,
+.ConditionList .list-group-item-action:hover {
+  background: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal-dark) !important;
+  transform: translateX(-2px);
+}
+
+.ConditionList .list-group-item-action img,
+.ConditionList .list-group-item img {
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 !important;
+  float: none !important;
+  flex-shrink: 0 !important;
+}
+
+.ConditionList .list-group-item-action .title,
+.ConditionList .list-group-item .title {
+  padding: 0 !important;
+  margin: 0 !important;
+  color: inherit !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+/* Mobile & Tablet Clinical Layouts (<= 991px) — Zero Amputation */
+@media (max-width: 991px) {
+  /* 1. Keep Consultation 32-tooth Odontogram visible as a crisp horizontal scroll strip */
+  #desktopDentalChart,
+  #ConditionDesktopView {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: var(--ui-s3) 0 !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--ui-s2);
+  }
+
+  #desktopDentalChart > div,
+  #desktopDentalChart .row {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    width: max-content !important;
+    min-width: 100% !important;
+  }
+
+  #desktopDentalChart .col-md-12 > div,
+  #desktopDentalChart .tooth-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: var(--ui-s1) !important;
+    width: max-content !important;
+  }
+
+  #desktopDentalChart span.tooth,
+  #desktopPediatricChart span.tooth,
+  .teethchartContainer span.tooth {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: var(--ui-tap) !important;
+    min-width: var(--ui-tap) !important;
+    min-height: var(--ui-tap) !important;
+    padding: var(--ui-s1) !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+
+  /* 2. Condition chips render as readable horizontal wrapping pill grid — NEVER 1-letter vertical stacks */
+  .ConditionListContainer,
+  .ConditionListContainer.col-sm-4,
+  .ConditionListContainer.col-lg-2 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    border-left: none !important;
+    border-top: 1px solid var(--ui-line) !important;
+    padding: var(--ui-s3) 0 0 0 !important;
+    margin-top: var(--ui-s3) !important;
+  }
+
+  .desktopConditionbutton,
+  #diseasebutton {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: var(--ui-s2) 0 !important;
+  }
+
+  .ConditionList {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: var(--ui-s2) !important;
+    width: 100% !important;
+  }
+
+  .ConditionList .list-group-item,
+  .ConditionList .list-group-item-action {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    max-width: 100% !important;
+    min-height: var(--ui-tap) !important;
+    margin: 0 !important;
+    padding: var(--ui-s2) var(--ui-s3) !important;
+    border-radius: var(--ui-r-pill) !important;
+    border-right: 1px solid var(--ui-line) !important;
+    border-left: 3px solid var(--ui-teal) !important;
+    white-space: nowrap !important;
+  }
+
+  .ConditionList .list-group-item:hover,
+  .ConditionList .list-group-item-action:hover {
+    transform: none !important;
+  }
+
+  /* 3. Stack Consultation Header (Follow Up date + Complete Consultation) with zero overlap */
+  #DesktopCompleteConsultationDiv > div,
+  #consultationCompleteContainer {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: var(--ui-s2) !important;
+    margin: var(--ui-s2) 0 0 0 !important;
+    padding: 0 !important;
+  }
+
+  #followupdateMobile,
+  #mobileCompleteConsultation {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  #followupdateMobile > div {
+    display: flex !important;
+    align-items: center !important;
+    gap: var(--ui-s2) !important;
+    width: 100% !important;
+  }
+
+  #followupdateMobile input,
+  #DesktopCompleteConsultationDiv input#followDate {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 120px !important;
+    min-height: var(--ui-tap) !important;
+  }
+
+  #mobileCompleteConsultation .pull-right,
+  #completeConsultation {
+    float: none !important;
+    width: 100% !important;
+    min-height: var(--ui-tap) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .SelectConsultationDate .input-group,
+  .teethchartContainer .input-group {
+    flex-wrap: wrap !important;
+  }
+
+  /* 4. Keep Patient Detail Right EMR Column (#AccordianContainer, #billingDetail, #PatientDetailsAccordions) visible and stacked */
+  #AccordianContainer,
+  #AccordianContainer.fixedColumnSize-24,
+  .fixedColumnSize-24 {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    right: auto !important;
+    margin-top: var(--ui-s4) !important;
+  }
+
+  #patienDetailContentMainContainer,
+  #patienDetailContentMainContainer .col-lg-8,
+  #patienDetailContentMainContainer .col-lg-4,
+  #patienDetailContentMainContainer .col-sm-8,
+  #patienDetailContentMainContainer .col-sm-4 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* Prevent Patient Detail action rail or .Filter from sitting fixed behind header/sidebar */
+  .fixedColumnSize-15 {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    margin-bottom: var(--ui-s3) !important;
+  }
+
+  .mobileTimelineFilter {
+    margin: var(--ui-s3) 0 !important;
+    border-top: 1px solid var(--ui-line) !important;
+    border-bottom: 1px solid var(--ui-line) !important;
+    border-radius: var(--ui-r-control) !important;
+    background: var(--ui-surface) !important;
+    padding: var(--ui-s2) var(--ui-s3) !important;
+  }
+}
+
+/* Mobile & Tablet Touch Targets (<= 768px): >= 44px interactive controls */
+@media (max-width: 768px) {
+  button,
+  .btn,
+  a.btn,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  select,
+  .form-control,
+  .ui-btn,
+  .ui-input,
+  .ui-select,
+  .AppointmentTime,
+  .fc-button,
+  .dayScrollLeft,
+  .dayScrollRight,
+  #topbuttonGroup .btn,
+  .dentalActionBtns .btn {
+    min-height: var(--ui-tap) !important;
+  }
+
+  button:not(.close),
+  .btn,
+  a.btn,
+  .dayScrollLeft,
+  .dayScrollRight,
+  .navbarMenuItem,
+  #dekstopMenuIcon {
+    min-width: var(--ui-tap) !important;
+  }
+
+  #topbuttonGroup,
+  .dentalActionBtns,
+  .btn-group {
+    flex-wrap: wrap !important;
+    gap: var(--ui-s2) !important;
+    max-width: 100% !important;
+  }
+
+  #appointmentDayScroll .DayScrollItem {
+    min-width: 56px;
+    height: auto !important;
+    padding: var(--ui-s2) var(--ui-s1) !important;
+    line-height: 1.25 !important;
+  }
+
+  #appointmentDayScroll .DayScrollItem.active .dateSpan {
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    margin: 2px auto;
+  }
+
+  /* Calendar mobile stacking */
+  #content > .col-lg-2,
+  #content > .col-lg-10 {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .fc-toolbar,
+  .fc-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-s2);
+    align-items: center;
+  }
+}
