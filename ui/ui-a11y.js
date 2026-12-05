@@ -45,6 +45,10 @@
       if (!grid.hasAttribute('tabindex')) grid.setAttribute('tabindex', '0');
       if (!grid.getAttribute('aria-label')) grid.setAttribute('aria-label', 'Appointment schedule grid');
     });
+    document.querySelectorAll('.d-flex.flex-nowrap.text-center, #appointmentDayScroll .appointmentDays').forEach(function (strip) {
+      if (!strip.hasAttribute('tabindex')) strip.setAttribute('tabindex', '0');
+      if (!strip.getAttribute('aria-label')) strip.setAttribute('aria-label', 'Appointment dates');
+    });
     document.querySelectorAll('th.fc-axis').forEach(function (th) {
       if (!(th.textContent || '').trim() && !th.querySelector('.sr-only')) {
         var span = document.createElement('span');

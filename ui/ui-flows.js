@@ -108,19 +108,30 @@
     var table = document.getElementById('searchTable');
     if (!table) return;
     var btn = document.getElementById('btnSearch');
+    var fieldIds = ['firstName', 'lastName', 'fileNumber', 'cellPhone', 'email'];
     function filterRows() {
-      var q = (document.getElementById('firstName')?.value || document.getElementById('cellPhone')?.value || document.getElementById('fileNumber')?.value || '').trim();
+      var parts = fieldIds.map(function (id) { return (document.getElementById(id)?.value || '').trim(); }).filter(Boolean);
+      var q = parts.join(' ').trim();
       var tbody = table.querySelector('tbody');
       if (!tbody) return;
       var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
-      var scored = rows.map(function (tr) { return { tr: tr, score: q ? scorePatientWasm(q, tr.textContent) : 100 }; });
+      var scored = rows.map(function (tr) {
+        if (!q) return { tr: tr, score: 100 };
+        var text = tr.textContent || '';
+        var allMatch = parts.every(function (p) { return scorePatientWasm(p, text) > 0; });
+        return { tr: tr, score: allMatch ? scorePatientWasm(parts[0], text) : 0 };
+      });
       scored.sort(function (a, b) { return b.score - a.score; });
       scored.forEach(function (item) {
         item.tr.style.display = item.score > 0 ? '' : 'none';
         tbody.appendChild(item.tr);
       });
     }
-    if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); filterRows(); });
+    fieldIds.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('input', filterRows);
+    });
+    if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); e.stopImmediatePropagation(); filterRows(); }, true);
   }
 
   function wireScrollMotion() {
