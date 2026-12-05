@@ -232,7 +232,7 @@ header.main-header a:hover i,
   position: relative !important;
   display: flex !important;
   align-items: center !important;
-  width: 440px !important;
+  width: 480px !important;
   max-width: 100% !important;
   height: 40px !important;
   margin: 0 auto 0 0 !important;
@@ -432,13 +432,26 @@ a.btnAdvace-searchLinkText {
   display: none !important;
 }
 
-/* Hide mobile nav bar & mobile search on desktop */
+/* Hide mobile nav bar & mobile search on desktop & lock 64px rail against AdminLTE hover expansion */
 @media (min-width: 992px) {
   .nav-toggle,
   #MobileNavbarMenuSearchCol,
   #mobSearch,
   #dekstopMenuIcon {
     display: none !important;
+  }
+
+  body #dekstopmenu,
+  body #dekstopmenu:hover,
+  body.sidebar-mini.sidebar-collapse #dekstopmenu,
+  body.sidebar-mini.sidebar-collapse #dekstopmenu:hover,
+  body.sidebar-mini.sidebar-collapse aside.main-sidebar,
+  body.sidebar-mini.sidebar-collapse aside.main-sidebar:hover {
+    width: var(--ui-sidebar-rail) !important;
+    min-width: var(--ui-sidebar-rail) !important;
+    max-width: var(--ui-sidebar-rail) !important;
+    top: var(--ui-header-h) !important;
+    margin-top: 0 !important;
   }
 }
 
@@ -496,6 +509,14 @@ aside.main-sidebar,
 #bulkMessage.d-none {
   display: list-item !important;
   visibility: visible !important;
+}
+
+#dekstopmenu .sidebar-menu > li,
+.ui-sidebar-item,
+.listItemnohover,
+#content ul,
+#content ul > li {
+  list-style: none !important;
 }
 
 #dekstopmenu .sidebar-menu > li,
@@ -702,6 +723,7 @@ main .main-content-area {
   }
 
   #mobSearch .search_input-group-btn,
+  #mobSearch .search_input-group-btn > span,
   #mobSearch .bmd-form-group,
   #mobSearch .SerchPosMob {
     display: flex !important;
@@ -1158,9 +1180,33 @@ li.active > a.tsTabs {
   font-size: var(--ui-text-xs) !important;
 }
 
+.fc-button,
+.fc-state-default,
+button.fc-button,
+.fc-toolbar .fc-button {
+  background-color: var(--ui-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+.fc-button:hover,
+.fc-state-hover {
+  background-color: var(--ui-mint-soft) !important;
+  background-image: none !important;
+  color: var(--ui-teal-dark) !important;
+  border-color: var(--ui-teal) !important;
+}
+
 .fc-button-active,
-.fc-state-active {
+.fc-state-active,
+button.fc-button.fc-state-active,
+.fc-toolbar .fc-state-active {
   background: var(--ui-teal) !important;
+  background-color: var(--ui-teal) !important;
+  background-image: none !important;
   color: var(--ui-on-accent) !important;
   border-color: var(--ui-teal) !important;
 }
@@ -1293,8 +1339,8 @@ body.ui-scrolled-deep .ui-scroll-top {
   border-left: 1px solid var(--ui-line);
 }
 
-.ConditionList .list-group-item,
-.ConditionList .list-group-item-action {
+.ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+.ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]) {
   display: flex !important;
   align-items: center !important;
   gap: var(--ui-s2) !important;
@@ -1322,13 +1368,18 @@ body.ui-scrolled-deep .ui-scroll-top {
   transform: translateX(-2px);
 }
 
+#diseasebutton .ConditionList .list-group-item-action img,
+.ConditionListContainer .ConditionList .list-group-item img,
 .ConditionList .list-group-item-action img,
 .ConditionList .list-group-item img {
   width: 20px !important;
   height: 20px !important;
+  max-width: 20px !important;
+  max-height: 20px !important;
   margin: 0 !important;
   float: none !important;
   flex-shrink: 0 !important;
+  object-fit: contain !important;
 }
 
 .ConditionList .list-group-item-action .title,
@@ -1416,12 +1467,16 @@ body.ui-scrolled-deep .ui-scroll-top {
     width: 100% !important;
   }
 
-  .ConditionList .list-group-item,
-  .ConditionList .list-group-item-action {
+  #diseasebutton .ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+  #diseasebutton .ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+  .ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+  .ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]) {
     flex: 0 1 auto !important;
     width: auto !important;
     max-width: 100% !important;
     min-height: var(--ui-tap) !important;
+    max-height: 52px !important;
+    height: auto !important;
     margin: 0 !important;
     padding: var(--ui-s2) var(--ui-s3) !important;
     border-radius: var(--ui-r-pill) !important;
@@ -1470,10 +1525,13 @@ body.ui-scrolled-deep .ui-scroll-top {
   }
 
   #mobileCompleteConsultation .pull-right,
+  #MobileCompleteConsultationDiv #completeConsultation,
+  #DesktopCompleteConsultationDiv #completeConsultation,
   #completeConsultation {
     float: none !important;
     width: 100% !important;
     min-height: var(--ui-tap) !important;
+    max-height: none !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -1530,9 +1588,8 @@ body.ui-scrolled-deep .ui-scroll-top {
   button,
   .btn,
   a.btn,
-  input[type="button"],
-  input[type="submit"],
-  input[type="reset"],
+  [role="button"],
+  input:not([type="checkbox"]):not([type="radio"]),
   select,
   .form-control,
   .ui-btn,
@@ -1542,6 +1599,10 @@ body.ui-scrolled-deep .ui-scroll-top {
   .fc-button,
   .dayScrollLeft,
   .dayScrollRight,
+  .sidebar-menu > li > a,
+  #recentActivityTable .btn-group > a,
+  #AppointmentListTable .btn-group > a,
+  #AppointmentListTable .btn-toolbar > a,
   #topbuttonGroup .btn,
   .dentalActionBtns .btn {
     min-height: var(--ui-tap) !important;
@@ -1553,7 +1614,10 @@ body.ui-scrolled-deep .ui-scroll-top {
   .dayScrollLeft,
   .dayScrollRight,
   .navbarMenuItem,
-  #dekstopMenuIcon {
+  #dekstopMenuIcon,
+  #recentActivityTable .btn-group > a,
+  #AppointmentListTable .btn-group > a,
+  #AppointmentListTable .btn-toolbar > a {
     min-width: var(--ui-tap) !important;
   }
 
@@ -1624,6 +1688,7 @@ span.caret,
 
 .dropdownjs select,
 select.form-control,
+select.custom-select,
 select.SelectPatientType,
 #Lname2,
 #LnameC,
@@ -1644,6 +1709,18 @@ select.SelectPatientType,
     calc(100% - 11px) 50% !important;
   background-size: 5px 5px, 5px 5px !important;
   background-repeat: no-repeat !important;
+}
+
+#selectLang {
+  min-width: 116px !important;
+}
+
+#btnSave,
+#quickAdd .CustomButton {
+  width: auto !important;
+  min-width: 112px !important;
+  padding: var(--ui-s2) var(--ui-s4) !important;
+  white-space: nowrap !important;
 }
 
 select[multiple],
