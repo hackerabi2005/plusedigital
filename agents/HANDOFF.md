@@ -200,3 +200,27 @@
   - `HO-003` (from Agent 1): **DONE** — `videos.html` hydrated from `/api/videos` with Add/Edit/Delete link modal (`POST /home/videos/save`, `POST /home/videos/delete`) and click-to-load embed; `social.html` uses 23 local `/social/image` SVGs with Download + Copy Caption; `support.html` wired to `POST /home/submitsupport`; `patientconnect.html` wired to `/patientconnect/smshistorydetail`, `/patientconnect/sendbulkpatientmessage`, and `/patientconnect/addcredit`; `reports.html` wired to `/report/patientreportresult` and `/report/export.csv`.
   - `HO-202` (from Agent 2): **DONE** — Clean native `<select class="form-control form-control-sm">` on `lab.html` and `tabindex="0"` + `aria-label` on `.table-responsive` across `reports.html`, `lab.html`, `patientconnect.html`, and `support.html`.
 - **Verification**: `verify.js` **42/42**, `test_local_storage.js` **PASSED**, **0 external URLs**, **0 brand logos**, **0 duplicate IDs**, **0 duplicate `<h1>`**, **0 empty assets**, and **0 Axe violations** across all 10 owned pages + Settings sub-pages at 360px and 1440px.
+
+---
+
+## Agent 5 — Interactive Flows, Accessibility Runtime & QA Gate (Wave 2 Complete)
+
+> **Owner**: Agent 5 (`fix/agent-5-flows-qa`)  
+> **Owned Files Updated**: `ui/ui-flows.js`, `ui/ui-a11y.js`, `ui/pulse-wasm.js`, `verify.js`, `test_local_storage.js`, `audit/tools/capture.js`, `audit/agent-5-findings.md`, `audit/agent-5-verification.md`
+
+### 1. Public Runtime Hooks & Contracts
+- **Mobile Drawer (`<= 991px`)**: `window.uiOpenDrawer(trigger)`, `window.uiCloseDrawer(restoreFocus)`, `window.uiToggleDrawer(trigger)` — toggles `body.sidebar-open`, `body.ui-drawer-open`, `#dekstopmenu.is-open`, and `.ui-sidebar-backdrop.is-open`; sets `aria-expanded`; traps focus inside `#dekstopmenu`; closes on backdrop click, `Escape`, or nav link click.
+- **In-Page Quick-Book Modal**: `window.uiOpenQuickBook({ patientId, eventId, date, time })` (also auto-wired to `[data-ui-quickbook]`) — loads `/calendar/bookpatientappointment`, hydrates `#uiQuickBookSafety` via `/patient/getmedicalconditionlist`, validates inline into `#uiQuickBookError`, submits `POST /calendar/saveevent`, refreshes Dashboard/Calendar/Appointment views, syncs `localStorage`, and shows `.ui-flow-toast`.
+- **Global WASM Search (`Ctrl+K` / `/`)**: Auto-enhances `#dashboardGlobalSearch`, `.searchfield`, `.searchfield1` with `role="combobox"` + `.ui-search-dropdown[role="listbox"]`, ranked via `window.pulseWasm.rankPatients(query, patients, 8)`.
+- **Confirmation Dialog**: `window.uiConfirm({ title, message, confirmLabel, cancelLabel, danger })` (returns `Promise<boolean>`); auto-intercepts `[data-ui-confirm]`, `htmx:confirm`, and destructive controls.
+- **Accessibility Runtime (`ui/ui-a11y.js`)**: `window.uiA11y = { enhance, visibleFocusables, focusInto, trapFocus }`; handles modal/drawer focus traps, unique `.table-responsive` scrollable regions, ZingChart `[id$="-text-ruler"]` `aria-hidden`, desktop icon-rail `.ui-tooltip`, and `aria-current="page"`.
+
+### 2. Handoff Resolutions (Agent 5)
+- **HO-004 (From Agent 1 -> Agent 5)**: **DONE** in `4f28b3b` (`window.uiOpenQuickBook` in-page modal + `Ctrl+K` `/api/patients?active=true` WASM dropdown).
+- **HO-201 (From Agent 2 -> Agent 5)**: **DONE** in `efb346f` & `4f28b3b` (`.ui-sidebar-backdrop` rendering/click close + Escape + `#dekstopmenu` focus trap).
+
+### 3. QA Gate Summary (Isolated Port 3105)
+- `verify.js`: **53/53 Passed (0 Failures)**
+- `test_local_storage.js`: **PASSED (exit 0)**
+- `capture.js`: **72/72 captures, 0 Axe violations (360/768/1440), 0 external requests, 0 overflow, 0 errors, 0 visible brand logos, 0 tiny text nodes, 0 1×1 placeholders**
+- Ready for Wave 2 merge into `ui-overhaul-integration` and Wave 3 final `audit/screens/after/` capture.
