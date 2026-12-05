@@ -51,11 +51,73 @@
         border-color: var(--ui-teal, #0B6466) !important;
     }
 
-    .AppointmentTime.bookedAppointment,
-    a.bookedAppointment {
-        background-color: var(--ui-surface-subtle, #F2F6F5) !important;
-        color: var(--ui-ink-secondary, #3E504D) !important;
-        border: 1px solid var(--ui-line, #E3EAE9) !important;
+    .AppointmentTime.HasAppointment,
+    .AppointmentTime[data-booked="true"] {
+        background-color: var(--ui-mint, #E0F0EE) !important;
+        color: var(--ui-teal-dark, #085153) !important;
+        border: 1.5px solid var(--ui-teal, #0B6466) !important;
+        font-weight: 600 !important;
+    }
+
+    .AppointmentTime.HasAppointment:hover,
+    .AppointmentTime[data-booked="true"]:hover {
+        background-color: var(--ui-teal, #0B6466) !important;
+        color: var(--ui-on-accent, #FFFFFF) !important;
+        border-color: var(--ui-teal-dark, #085153) !important;
+    }
+
+    .AppointmentDot {
+        margin-right: 4px;
+        font-size: 16px;
+        line-height: 1;
+    }
+
+    .AppointmentDot.BookedAppointmentDot {
+        color: var(--ui-teal, #0B6466) !important;
+    }
+
+    .AppointmentTime.HasAppointment:hover .AppointmentDot.BookedAppointmentDot {
+        color: var(--ui-on-accent, #FFFFFF) !important;
+    }
+
+    .AppointmentDot.BookedAppointmentTransparent {
+        color: transparent !important;
+    }
+
+    .ui-slot-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+        width: 100%;
+        padding: 0 15px 10px 15px;
+        font-size: 12px;
+        color: var(--ui-ink-secondary, #3E504D);
+    }
+
+    .ui-slot-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 500;
+    }
+
+    .ui-slot-swatch {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+    }
+
+    .ui-slot-swatch-open {
+        background: var(--ui-surface, #FFFFFF);
+        border: 1px solid var(--ui-line-strong, #B7C7C4);
+    }
+
+    .ui-slot-swatch-booked {
+        background: var(--ui-mint, #E0F0EE);
+        border: 1.5px solid var(--ui-teal, #0B6466);
     }
 
     @media (max-width: 768px) {
@@ -72,6 +134,10 @@
 <script type="text/javascript" src="../../Content/assets/typeahead.bundle.min.js"></script>
 <script type="text/javascript" src="../../Content/assets/bootstrap-tokenfield.min.js"></script>
 
+<div class="ui-slot-legend" aria-label="Appointment slot status legend">
+    <span class="ui-slot-legend-item"><span class="ui-slot-swatch ui-slot-swatch-open" aria-hidden="true"></span> Open Slot</span>
+    <span class="ui-slot-legend-item"><span class="ui-slot-swatch ui-slot-swatch-booked" aria-hidden="true"></span> Booked Slot</span>
+</div>
 <div id="MorningTimeBox" class="col-lg-6 col-md-6" role="region" aria-label="Morning appointment time slots">
     <div class="TimeTitleBox clearfix p-1 text-center">
         <span style="font-size:16px;color:var(--ui-teal-dark);font-weight:500;">Morning</span>
@@ -83,52 +149,52 @@
 
             
 
-                        <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  09:00 AM</a>
-                        <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  09:15 AM</a>
-                        <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  09:30 AM</a>
+                        <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  09:00 AM</a>
+                        <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  09:15 AM</a>
+                        <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  09:30 AM</a>
 
         </div>
                 <div class="flex-fill newAppointmentTimeColumn">
 
             
 
-                        <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  09:45 AM</a>
-                        <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  10:00 AM</a>
-                        <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  10:15 AM</a>
+                        <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  09:45 AM</a>
+                        <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  10:00 AM</a>
+                        <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  10:15 AM</a>
 
         </div>
                     <div class="flex-fill newAppointmentTimeColumn">
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  10:30 AM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  10:45 AM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  11:00 AM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  10:30 AM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  10:45 AM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  11:00 AM</a>
 
             </div>
                     <div class="flex-fill newAppointmentTimeColumn">
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  11:15 AM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  11:30 AM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  11:45 AM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  11:15 AM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  11:30 AM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  11:45 AM</a>
 
             </div>
                     <div class="flex-fill newAppointmentTimeColumn">
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  12:00 PM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  12:15 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  12:00 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  12:15 PM</a>
 
             </div>
                     <div class="flex-fill newAppointmentTimeColumn">
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  12:30 PM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  12:45 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  12:30 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  12:45 PM</a>
 
             </div>
     </div>
@@ -145,8 +211,8 @@
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  04:00 PM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  04:15 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  04:00 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  04:15 PM</a>
 
             </div>
 
@@ -154,8 +220,8 @@
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  04:30 PM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  04:45 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  04:30 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  04:45 PM</a>
 
             </div>
 
@@ -163,8 +229,8 @@
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  05:00 PM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  05:15 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  05:00 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  05:15 PM</a>
 
             </div>
 
@@ -172,8 +238,8 @@
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  05:30 PM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  05:45 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  05:30 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  05:45 PM</a>
 
             </div>
 
@@ -181,16 +247,16 @@
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  06:00 PM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  06:15 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  06:00 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  06:15 PM</a>
 
             </div>
                     <div class="flex-fill newAppointmentTimeColumn">
 
                 
 
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  06:30 PM</a>
-                            <a class="AppointmentTime bookedAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  06:45 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  06:30 PM</a>
+                            <a class="AppointmentTime NoAppointment d-flex"><span class="AppointmentDot BookedAppointmentTransparent">•</span>  06:45 PM</a>
 
             </div>
     </div>
@@ -201,11 +267,11 @@
 
 
 
-<div id="popupEventForm" class="modal fade modal2" role="dialog" aria-modal="true" aria-labelledby="AppointmentHeading" tabindex="-1">
-    <div id="popupEventFormModal-Dialog " class="modal-dialog modal-lg" role="document">
+<div id="slotPopupEventForm" class="modal fade modal2" role="dialog" aria-modal="true" aria-labelledby="slotAppointmentHeading" tabindex="-1">
+    <div id="slotPopupEventFormDialog" class="modal-dialog modal-lg" role="document">
         <div class="modal-content ">
             <div class="modal-header calendar-modal-header" style="margin-bottom: 0;">
-                <h5 id="AppointmentHeading" class="modal-title" style="display: inline;">Appointment </h5>
+                <h5 id="slotAppointmentHeading" class="modal-title" style="display: inline;">Appointment </h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
@@ -257,15 +323,15 @@
                                 <div class="col-md-6 col-xs-6 col-sm-6  d-flex">
 
                                     <div class="form-check ">
-                                        <input class="form-check-input" type="radio" name="Gender1" value="1" id="Male" checked="">
-                                        <label class="form-check-label" for="Male">
+                                        <input class="form-check-input" type="radio" name="Gender1" value="1" id="slotMale" checked="">
+                                        <label class="form-check-label" for="slotMale">
                                             Male
                                         </label>
                                     </div>
 
                                     <div class="form-check ml-2 mr-2">
-                                        <input class="form-check-input" type="radio" name="Gender1" value="2" id="Female">
-                                        <label class="form-check-label" for="Female">
+                                        <input class="form-check-input" type="radio" name="Gender1" value="2" id="slotFemale">
+                                        <label class="form-check-label" for="slotFemale">
                                             Female
                                         </label>
                                     </div>
@@ -353,8 +419,8 @@
                         <div class="row">
                                 <div class="col-md-12 col-xs-12 col-sm-12">
                                     <div class="form-group label-static is-empty formpadding">
-                                        <label for="treatment" class="control-label">Treatment</label>
-                                        <input class="form-control" type="text" id="treatment" placeholder="Consultation" value="Consultation">
+                                        <label for="slotTreatment" class="control-label">Treatment</label>
+                                        <input class="form-control" type="text" id="slotTreatment" placeholder="Consultation" value="Consultation">
                                     </div>
 
                                 </div>
@@ -496,7 +562,7 @@
             });
             engine.initialize();
 
-            $('#treatment').tokenfield({
+            $('#slotTreatment').tokenfield({
                 typeahead: [null, { source: engine.ttAdapter() }],
                 showAutocompleteOnFocus: true
             });
@@ -567,7 +633,7 @@
         $('#selectedPatientId1').val('');
         $('#eventTime1').val(appttime);
         $('#eventDate1').val(maindate);
-        $('#treatment').val('Consultation');
+        $('#slotTreatment').val('Consultation');
 
         $('.token').remove();
 
@@ -589,7 +655,7 @@
         $('#errorFileNumberMessage').hide();
         $('#errorPatientMessage').hide();
 
-        $('#popupEventForm').modal("show");
+        $('#slotPopupEventForm').modal("show");
     });
 
 
@@ -602,7 +668,7 @@
         });
     };
 
-    addFocusInPopup("#popupEventForm", "#eventTitle1", "shown.bs.modal");
+    addFocusInPopup("#slotPopupEventForm", "#eventTitle1", "shown.bs.modal");
 
     $("#eventTitle1").autocomplete({
         maxShowItems: 5,
@@ -761,10 +827,10 @@
 
         $('#btnPopupSave3').prop('disabled', true);
         var treatment = '';
-        try { treatment = $('#treatment').tokenfield('getTokensList'); } catch (ex) {}
+        try { treatment = $('#slotTreatment').tokenfield('getTokensList'); } catch (ex) {}
         var treatment1 = $('#treatment-tokenfield').val() || '';
         if (!treatment) {
-            treatment = treatment1 || $('#treatment').val() || 'Consultation';
+            treatment = treatment1 || $('#slotTreatment').val() || 'Consultation';
         } else if (treatment1) {
             treatment = treatment + ', ' + treatment1;
         }
@@ -803,7 +869,7 @@
             success: function (response) {
                 $('#btnPopupSave3').prop('disabled', false);
                 if (response == 'True') {
-                    $('#popupEventForm').modal('hide');
+                    $('#slotPopupEventForm').modal('hide');
                     $('.modal-backdrop').remove();
                     $('body').removeClass('modal-open');
                     TodaysAppointment1();

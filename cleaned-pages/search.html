@@ -27,9 +27,6 @@
     
     <!-- Ionicons -->
     <!-- HTML5 shim, for IE6-8 support of HTML5 elements -->
-    <!--[if lt IE 9]>
-            <script src="http://html5shim.googlecode.com/svn/trunk/html5.js"></script>
-        <![endif]-->
     <script src="../../Content/vendors/modernizr-2.6.2-respond-1.1.0.min.js"></script>
     <script src="../../Content/vendors/jquery-1.9.1.min.js"></script>
     <script src="../../Content/vendors/jquery-ui-1.10.3.js"></script>
@@ -705,9 +702,6 @@
   </style>
 
     <!-- Modern UI Design System, Typography, Accessibility & Print Styles -->
-    <link rel="stylesheet" href="/Content/ui/tokens.css">
-    <link rel="stylesheet" href="/Content/ui/typography.css">
-    <link rel="stylesheet" href="/Content/ui/a11y.css">
     <link rel="stylesheet" href="/Content/ui/print.css">
 </head>
 
@@ -715,86 +709,81 @@
 <body class="skin-black sidebar-mini sidebar-collapse">
     <!-- Skip to main content bypass link (WCAG 2.2 AA SC 2.4.1) -->
     <a href="#main-content" class="ui-skip-link">Skip to main content</a>
-    <aside class="main-sidebar MiniSideMenu" data-spy="affix" id="dekstopmenu">
+    <aside class="main-sidebar MiniSideMenu" data-spy="affix" id="dekstopmenu" aria-label="Clinic primary navigation">
         <section class="sidebar">
             <ul class="sidebar-menu">
                 <li class="" id="menuDashboard" title="Dashboard">
                     <a href="/home/index" aria-label="Dashboard">
-                        <i class="fas fa-tachometer-alt sidebarIcons"></i>
-                    <span class="ui-sr-only">Dashboard</span></a>
+                        <i class="fas fa-tachometer-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Dashboard</span>
+                    </a>
                 </li>
-                <li class="" id="menuAppointmentList" title="Appointment List">
-                    <a href="/home/appointmentlist" aria-label="Appointment List">
-                        <svg xmlns="http://www.w3.org/2000/svg" id="AppointmentList" enable-background="new 50 140 512 512" viewBox="50 140 512 512" x="0px" y="0px" width="20px" height="20px" xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:space="preserve" version="1.1">
-                        <path fill="#6a6c6f" d="M 110.037 199.098 V 140 h 58.938 v 59.098 H 110.037 L 110.037 199.098 Z M 345.869 199.098 V 140 h 58.938 v 59.098 H 345.869 L 345.869 199.098 Z M 50 238.524 v -59.098 h 40.419 v 59.098 H 50 L 50 238.524 Z M 424.424 238.524 v -59.098 h 39.319 v 59.098 H 424.424 L 424.424 238.524 Z M 188.676 238.524 v -59.098 h 137.575 v 59.098 H 188.676 L 188.676 238.524 Z M 50 238.524 v -19.671 h 413.743 v 19.671 H 50 L 50 238.524 Z M 110.037 356.72 v -39.427 h 39.319 v 39.427 H 110.037 L 110.037 356.72 Z M 188.676 356.72 v -39.427 h 39.236 v 39.427 H 188.676 L 188.676 356.72 Z M 267.231 356.72 v -39.427 h 39.319 v 39.427 H 267.231 L 267.231 356.72 Z M 345.869 356.72 v -39.427 h 39.319 v 39.427 H 345.869 L 345.869 356.72 Z M 110.037 415.817 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 415.817 Z M 208.294 396.146 v 19.671 h -19.618 v -39.426 h 39.236 v 19.085 L 208.294 396.146 L 208.294 396.146 Z M 267.231 396.146 v -19.671 h 39.319 v 19.671 H 267.231 L 267.231 396.146 Z M 345.869 396.146 v -19.671 h 39.319 v 19.671 H 345.869 L 345.869 396.146 Z M 110.037 474.999 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 474.999 Z M 188.676 474.999 v -39.426 h 19.618 v 39.426 H 188.676 L 188.676 474.999 Z M 50 297.622 v -39.426 h 413.743 v 39.426 H 50 L 50 297.622 Z M 424.424 396.146 V 277.95 h 39.319 v 118.196 H 424.424 L 424.424 396.146 Z M 50 553.769 V 277.95 h 40.419 v 275.818 H 50 L 50 553.769 Z M 70.718 553.769 v -39.427 h 137.576 v 39.427 H 70.718 L 70.718 553.769 Z M 247.613 474.999 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 474.999 Z M 326.168 474.999 v -39.426 H 562 v 39.426 H 326.168 L 326.168 474.999 Z M 247.613 534.097 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 534.097 Z M 326.168 534.097 v -39.426 H 562 v 39.426 H 326.168 L 326.168 534.097 Z M 247.613 593.195 v -39.427 h 39.319 v 39.427 H 247.613 L 247.613 593.195 Z M 326.168 593.195 v -39.427 H 562 v 39.427 H 326.168 L 326.168 593.195 Z M 247.613 652 v -39.133 h 39.319 V 652 H 247.613 L 247.613 652 Z M 326.168 652 v -39.133 H 562 V 652 H 326.168 L 326.168 652 Z"></path></svg>
-                    <span class="ui-sr-only">Appointment List</span></a>
+                <li class="" id="menuAppointmentList" title="Appointments">
+                    <a href="/home/appointmentlist" aria-label="Appointments">
+                        <i class="fas fa-clipboard-list sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Appointments</span>
+                    </a>
                 </li>
-                <li class="active" id="menuSearch" title="Search">
-                    <a href="/home/search" aria-label="Search Patients">
-                        <i class="fas fa-search sidebarIcons"></i>
-                    <span class="ui-sr-only">Search Patients</span></a>
+                <li class="active" id="menuSearch" title="Patients">
+                    <a href="/home/search" aria-label="Patients" aria-current="page">
+                        <i class="fas fa-search sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patients</span>
+                    </a>
                 </li>
-                <li id="menuCalendar" title="Calendar">
-                    <a href="/calendar/index" aria-label="Calendar"><i class="far fa-calendar-alt sidebarIcons"></i><span class="ui-sr-only">Calendar</span></a>
+                <li class="" id="menuCalendar" title="Calendar">
+                    <a href="/calendar/index" aria-label="Calendar">
+                        <i class="far fa-calendar-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Calendar</span>
+                    </a>
                 </li>
-                
-                        <li id="menuVideos" title="Videos">
-                            <a href="/home/videos" aria-label="Videos">
-                                <i class="fas fa-video sidebarIcons"></i>
-                            <span class="ui-sr-only">Videos</span></a>
-                        </li>
-                    <li class="" id="menuLab" title="Laboratory">
-                        <a href="/lab/laboratory" aria-label="Laboratory">
-                            <i class="fas fa-flask sidebarIcons"></i>
-                        <span class="ui-sr-only">Laboratory</span></a>
-                    </li>
-
-                                    <li class="" id="bulkMessage" style="" title="Bulk Message">
-                        <a href="/patientconnect/index" aria-label="Patient Connect">
-                            <svg version="1.1" id="bulkSMSIcon" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="20px" height="20px" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve"><g><path fill="#F9A01B" d="M492.915,0H206.491c-10.223,0-18.612,9.097-18.612,20.179v142.383h117.63 c22.756,0,41.266,20.07,41.266,44.74v34.323h23.278l74.256,80.506c5.883,6.379,15.913,1.879,15.913-7.108v-73.398h32.693 c10.319,0,18.612-9.098,18.612-20.179V20.179C511.527,8.993,503.137,0,492.915,0z M262.716,140.938 c-12.345,0-22.277-10.767-22.277-24.15c0-13.383,9.932-24.152,22.277-24.152c12.344,0,22.276,10.874,22.276,24.152 C284.992,130.169,274.963,140.938,262.716,140.938z M349.703,140.938c-12.248,0-22.278-10.767-22.278-24.15 c0-13.383,9.934-24.152,22.278-24.152c12.343,0,22.276,10.874,22.276,24.152C371.979,130.169,361.95,140.938,349.703,140.938z M436.789,140.938c-12.347,0-22.28-10.767-22.28-24.15c0-13.383,9.934-24.152,22.28-24.152c12.342,0,22.275,10.874,22.275,24.152 C459.064,130.169,449.035,140.938,436.789,140.938z"></path><path fill="#F9A01B" d="M305.509,187.121H19.086c-10.223,0-18.613,8.992-18.613,20.179v201.264c0,11.083,8.294,20.18,18.613,20.18 h32.692v73.397c0,8.988,10.03,13.487,15.914,7.108l74.257-80.506H305.51c10.224,0,18.612-8.993,18.612-20.18V207.301 C324.121,196.219,315.732,187.121,305.509,187.121z M75.212,328.06c-12.249,0-22.277-10.769-22.277-24.151 c0-13.279,9.933-24.151,22.277-24.151c12.345,0,22.278,10.767,22.278,24.151C97.49,317.291,87.557,328.06,75.212,328.06z M162.296,328.06c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151 c12.345,0,22.277,10.767,22.277,24.151C184.574,317.291,174.545,328.06,162.296,328.06z M249.285,328.06 c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151s22.276,10.767,22.276,24.151 C271.561,317.291,261.629,328.06,249.285,328.06z"></path></g></svg>
-                        <span class="ui-sr-only">Patient Connect</span></a>
-                    </li>
-                                    <li id="menuReports" title="Reports">
-                        <a href="/report/reports" aria-label="Reports">
-                            <i class="fas fa-chart-line sidebarIcons"></i>
-                        <span class="ui-sr-only">Reports</span></a>
-                    </li>
-                <li class="" id="social" style="" title="Social">
-                    <a href="/social/index" aria-label="Social">
-                        <i class="fas fa-share-alt sidebarIcons"></i>
-                    <span class="ui-sr-only">Social</span></a>
+                <li class="" id="menuVideos" title="Patient Guides">
+                    <a href="/home/videos" aria-label="Patient Guides">
+                        <i class="fas fa-video sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patient Guides</span>
+                    </a>
                 </li>
-                <li class="separator" style="border-bottom:1px solid #cccccc;">
+                <li class="" id="menuLab" title="Laboratory">
+                    <a href="/lab/laboratory" aria-label="Laboratory">
+                        <i class="fas fa-flask sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Laboratory</span>
+                    </a>
                 </li>
-                <li class="" id="btnsetting" style="" title="Settings">
+                <li class="" id="bulkMessage" title="Patient Connect">
+                    <a href="/patientconnect/index" aria-label="Patient Connect">
+                        <i class="fas fa-comments sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patient Connect</span>
+                    </a>
+                </li>
+                <li class="" id="menuReports" title="Reports">
+                    <a href="/report/reports" aria-label="Reports">
+                        <i class="fas fa-chart-line sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Reports</span>
+                    </a>
+                </li>
+                <li class="" id="social" title="Clinic Posters">
+                    <a href="/social/index" aria-label="Clinic Posters">
+                        <i class="fas fa-share-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Clinic Posters</span>
+                    </a>
+                </li>
+                <li class="separator" style="border-bottom:1px solid var(--ui-line, #E3EAE9);margin:4px 8px;" aria-hidden="true"></li>
+                <li class="" id="btnsetting" title="Settings">
                     <a href="/home/settings" aria-label="Settings">
-                        <i class="fas fa-cog sidebarIcons"></i>
-                    <span class="ui-sr-only">Settings</span></a>
+                        <i class="fas fa-cog sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Settings</span>
+                    </a>
                 </li>
-                <li class="" id="btnlogoff" style="" title="Sign Out">
+                <li class="" id="btnlogoff" title="Sign Out">
                     <a href="/account/logoff" aria-label="Sign Out">
-                        <i class="fas fa-power-off sidebarIcons"></i>
-                    <span class="ui-sr-only">Sign Out</span></a>
+                        <i class="fas fa-power-off sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Sign Out</span>
+                    </a>
                 </li>
             </ul>
         </section>
-        <!-- /.sidebar -->
     </aside>
+    <div class="ui-sidebar-backdrop" aria-hidden="true"></div>
     <nav class="navbar fixed-top navbar-static-top Noboxsdow">
-
-        <div class="NotifStrpCls d-none" id="SmalStrip">
-            <div class="container-fluid">
-                <div class="d-flex justify-content-between">
-                    <div class="StrpTxt">It's time to pay Annual Maintenance for the DentalCare Clinical Management Services. If you had not paid already <a href="https://rzp.io/i/2mrxUj7kf" target="_blank" style="color: #fff; font-weight: 800;">Click Here</a> to pay.</div>
-                    <div>
-                        <a href="https://rzp.io/i/2mrxUj7kf" target="_blank">
-                            
-                            <button class="CustmBtnPay MobViewBtn">Pay Now</button>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <div class="navbar-inner MobViwMenu">
             <div class="container-fluid">
@@ -802,13 +791,6 @@
                     <div class="" id="headerIcons">
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
-                            <div id="PulseNavLogo" class="pull-left pT5">
-                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" alt="DentalCare Clinical Management" style=" display: inline-block !important;  ">
-                                </a>
-
-                                
-                            </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
                                 <div class="col-12 col-lg-12 col-md-12 col-sm-12" style="padding:0">
@@ -866,13 +848,13 @@
                             <div class="" id="MobileNavbarMenuSearchCol">
 
                                 <div class="" style="padding:0">
-                                    <div id="desktopNavMenu">
-                                        <ul class="d-flex flex-row" style="list-style-type: none;padding:0 !important;">
+                                    <div id="mobileNavMenu" style="display:flex;align-items:center;justify-content:flex-end;width:100%;">
+                                        <ul class="d-flex flex-row align-items-center mb-0" style="list-style-type:none;padding:0 !important;gap:8px;">
                                             <li class="navbarMenuItem dropdown " id="mobilealertsDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                                 <i class="fas fa-bell navbarMenuItemIcon" style="color:#ffffff;"></i>
 
                                                 <!--notification dropdown code start-->
-                                                <div class="dropdown-menu" aria-labelledby="alertsDropdown" style="border:1px solid #cccccc;">
+                                                <div class="dropdown-menu" aria-labelledby="mobilealertsDropdown" style="border:1px solid #cccccc;">
                                                     <h6 class="dropdown-header">Notifications</h6>
                                                     <div class="dropdown-divider"></div>
                                                     <div class="notificationContent" id="newmobilenotificationdata"></div>
@@ -880,8 +862,8 @@
                                                 </div>
                                                 <!--code end-->
                                             </li>
-                                            <li class="navbarMenuItem" id="top-book-appointment">
-                                                <a id="dekstopappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
+                                            <li class="navbarMenuItem" id="mobile-book-appointment">
+                                                <a id="mobileappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
                                                     <i class="far fa-calendar-alt navbarMenuItemIcon" style="color:#ffffff;"></i>
                                                 <span class="ui-sr-only">Book An Appointment</span></a>
                                             </li>
@@ -891,7 +873,7 @@
                                                     <img class="rounded-circle navbarUserImage" src="/Content/images/UserImage/avatar.svg" alt="">
                                                 
 
-                                                <div id="UserdropdownMenuCard" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButton" style="display:none;">
+                                                <div id="UserdropdownMenuCardMobile" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButtonMobile" style="display:none;">
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" style="font-size:14px;color:#333333;"><i class="fas fa-user p-1"></i>Account Settings</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/Support" style="font-size:14px;color:#333333;"><i class="fas fa-phone p-1"></i>Contact Us</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Clinical User Guide</a>
@@ -917,12 +899,12 @@
             <span class="search_input-group-btn">
                 <span class="bmd-form-group"><div class="input-group SerchPosMob" style="box-shadow: 0 1px 3px rgba(0,0,0, 0.12);">
                     <div class="input-group-prepend " style="width:15%;">
-                        <a href="#" data-toggle="offcanvas" role="button" id="dekstopMenuIcon" style="float: left; padding: 7px 20px 7px 19px; background-color: rgb(245, 247, 249); border-bottom: 1px solid rgb(204, 204, 204); display: none;">
+                        <a href="#" data-toggle="offcanvas" role="button" id="dekstopMenuIcon" aria-label="Open navigation menu" aria-controls="dekstopmenu" aria-expanded="false" style="float: left; padding: 7px 20px 7px 19px; background-color: rgb(245, 247, 249); border-bottom: 1px solid rgb(204, 204, 204); display: none;">
                             
                             <span class="fa fa-navicon" style="color:#3f51b5;"></span>
                         </a>
                     </div>
-                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield1 " placeholder="Search " name="dental" id="srch-term" type="text" style="width:85%; height:40px; border-radius:0px !important;" autocomplete="off">
+                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield1 " placeholder="Search " name="dental" id="srch-term-mobile" aria-label="Search patients" type="text" style="width:85%; height:40px; border-radius:0px !important;" autocomplete="off">
                 </div></span>
             </span>
         </div>
@@ -932,7 +914,7 @@
     <div id="ipadSearch" style="margin-top: 70px; margin-left: 80px; display: none;">
         <span class="search_input-group-btn">
             <a href="/home/search" class="btn btn-link pull-right btnAdvace-search  ipadAdvaceSearch"></a>
-            <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield2 SerchPos " placeholder="Search " name="dental" id="srch-term" type="text" style="width:688px; height:40px; border-radius:0px !important;position:fixed !important;top:63px;left:0;z-index:1 !important;margin-left:80px !important;" autocomplete="off"></span>
+            <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield2 SerchPos " placeholder="Search " name="dental" id="srch-term-ipad" aria-label="Search patients" type="text" style="width:688px; height:40px; border-radius:0px !important;position:fixed !important;top:63px;left:0;z-index:1 !important;margin-left:80px !important;" autocomplete="off"></span>
         </span>
     </div>
     <!--ipad search bar end-->
@@ -978,14 +960,6 @@
 
         </div>
     </div>
-    <form action="https://deals.mydigitalclinic.net" method="POST" name="RedirectDeal" id="RedirectDeal" target="_blank" style="display:none">
-        <input type="hidden" name="referer" value="/">
-        <input type="hidden" name="FAIL_URL" value="http://www.domain.com/login_failed.html">
-        <input type="hidden" name="LOGOUT_URL" value="http://www.domain.com/logged_out.html">
-        <input type="hidden" id="EmailNop" name="Email" value="">
-        <input type="hidden" id="PasswordNop" name="Password" value="">
-
-    </form>
     <div id="paymentFormLayout" class="modal fade " tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog " role="document">
             <div class="modal-content ">
@@ -1178,1171 +1152,109 @@
         }
     }
 </style>
-<main class="content-wrapper" style="padding-top: 70px; height: 100%; min-height: 670px;" id="contentPadding">
+<main class="content-wrapper" style="min-height: 670px;" id="contentPadding">
     <a id="main-content" class="sr-only"></a>
-    <h1 class="ui-page-title sr-only">Patient Search Directory</h1>
     <div class="container-fluid">
-        <div class="row pt-3">
-            <div class="col-md-12 col-sm-12 col-xs-12 pr-2">
-
-                
-                
-
-                <input type="button" class="btn  btn-primary pull-right" id="btnActive" value="Show Deactivated Patients" style="margin-bottom: 10px;">
-
-                
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap:12px;">
+            <div>
+                <h1 class="ui-page-title m-0" style="font-size:22px;">Patient Directory &amp; Search</h1>
+                <p class="small text-muted mb-0">Find active or deactivated patients, open charts, or start a consultation.</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnActive" data-mode="active">Show Deactivated Patients</button>
+                <a href="/home/index#quickAdd" class="btn btn-sm btn-primary"><i class="fas fa-user-plus mr-1" aria-hidden="true"></i>Add Patient</a>
             </div>
         </div>
+
         <div class="row">
-        </div>
-        <div class="row p-2">
-            <div class="col-lg-4 col-md-12 col-sm-12 col-xs-12 p-0">
+            <div class="col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
                 <div class="card" id="fmborder2">
                     <div class="card-header pt-2 pb-2 pr-3 pl-3">
-                        <div class="cardHeadingText">
-                            Find Patient
-                        </div>
+                        <div class="cardHeadingText mb-0">Find Patient</div>
                     </div>
-                    <div class="pl-2 pr-2" style="">
-
-                        <form class="form content_modal" name="searchPatient" action="#" method="post" style="">
-                            <div class="row">
-                                <div class="col-lg-12 col-md-6 col-sm-6 col-xs-12 p-0">
-
-                                        <div class="form-group label-static is-empty">
-                                            <label for="firstName" class="control-label">First Name</label>
-                                            <input type="text" class="form-control" id="firstName" name="firstName" value="">
-                                        </div>
-                                </div>
-                                <div class="col-lg-12 col-md-6 col-sm-6 col-xs-12 p-0">
-
-                                        <div class="form-group label-static is-empty">
-                                            <label for="lastName" class="control-label">Last Name</label>
-                                            <input class="form-control" id="lastName" name="lastName" type="text" value="">
-                                        </div>
-
-                                </div>
-                                <div class="col-lg-12 col-md-6 col-sm-6 col-xs-12 p-0">
-
-                                        <div class="form-group label-static is-empty">
-                                            <label for="fileNumber" class="control-label">File Number</label>
-                                            <input class="form-control" name="fileNumber" id="fileNumber" type="text" value="">
-                                        </div>
-                                </div>
-
-                                <div class="col-lg-12 col-md-6 col-sm-6 col-xs-12 p-0">
-
-
-
-                                        <div class="form-group label-static is-empty">
-                                            <label for="cellPhone" class="control-label">Mobile</label>
-                                            <input class="form-control" name="cellPhone" id="cellPhone" type="text" value="">
-                                        </div>
-                                </div>
-
-                                <div class="col-lg-12 col-md-6 col-sm-6 col-xs-12 p-0">
-
-
-
-                                        <div class="form-group label-static is-empty">
-                                            <label for="email" class="control-label">Email</label>
-                                            <input class="form-control" name="email" id="email" type="text" value="">
-                                        </div>
-                                </div>
-                                
-
-                                
-                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 pr-1">
-                                    <div class="form-group label-floating is-empty">
-                                        <input type="button" class="btn  btn-primary pull-right" id="btnSearch" value="Search" style="margin-bottom: 10px; margin-right: -10px;">
-                                        <span id="errSearch" class="text-danger errLabel">Search Input Is Missing</span>
-                                    </div>
-                                </div>
+                    <div class="p-3">
+                        <form class="form content_modal" id="searchPatientForm" name="searchPatient" action="#" method="post">
+                            <div class="form-group mb-2">
+                                <label for="firstName" class="control-label small">First Name</label>
+                                <input type="text" class="form-control form-control-sm" id="firstName" name="firstName" placeholder="e.g. Yalini" value="">
                             </div>
+                            <div class="form-group mb-2">
+                                <label for="lastName" class="control-label small">Last Name</label>
+                                <input class="form-control form-control-sm" id="lastName" name="lastName" type="text" placeholder="Optional" value="">
+                            </div>
+                            <div class="form-group mb-2">
+                                <label for="fileNumber" class="control-label small">File Number</label>
+                                <input class="form-control form-control-sm tabular-nums" name="fileNumber" id="fileNumber" type="text" placeholder="e.g. 223997" value="">
+                            </div>
+                            <div class="form-group mb-2">
+                                <label for="cellPhone" class="control-label small">Mobile</label>
+                                <input class="form-control form-control-sm tabular-nums" name="cellPhone" id="cellPhone" type="tel" placeholder="10-digit mobile" value="">
+                            </div>
+                            <div class="form-group mb-3">
+                                <label for="email" class="control-label small">Email</label>
+                                <input class="form-control form-control-sm" name="email" id="email" type="email" placeholder="Optional" value="">
+                            </div>
+                            <div class="d-flex align-items-center justify-content-end" style="gap:8px;">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetSearch">Clear</button>
+                                <button type="submit" class="btn btn-sm btn-primary" id="btnSearch">Search</button>
+                            </div>
+                            <span id="errSearch" class="text-danger small mt-1" style="display:none;">Enter at least one search filter</span>
                         </form>
                     </div>
                 </div>
-
-                <div id="quickAdd" class="panel" style="display:none">
-
-
-
-
-<style>
-    .requiredColor {
-        border: 1px dotted #f00 !important;
-    }
-
-</style>
-
-<div class="card-header pt-2 pb-2 pr-3 pl-3">
-    <div class="cardHeadingText">Add Patient</div>
-</div>
-
-
-<div class="pl-3 pr-3">
-    <form class="form" name="quickAdd" action="#" method="post" id="fmborder" style="margin-bottom:0 !important;">
-        <div class="row">
-            <div class=" col-md-6 col-sm-6 col-xs-12">
-                <div class="form-group label-static is-empty">
-                    <label for="firstName2" class="control-label">First Name </label>
-                    <input class="form-control onFocus smart" id="firstName2" type="text" name="firstName2" value="">
-                    <span style="display:none;font-size:12px;position:absolute;color:red!important;" class="form-group" id="errorFirstname">First name is too long</span>
-                </div>
-            </div>
-            <div class="col-md-6 col-sm-6 col-xs-12">
-                <div class="form-group label-static is-empty">
-                    <label for="lastName2" class="control-label ">Last Name </label>
-                    <input class="form-control smart" id="lastName2" name="lastName2" type="text" value="">
-                    <span style="display:none;font-size:12px;position:absolute;color:red!important;" class="form-group" id="errorLastname">Last name is too long</span>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-6 col-sm-6 col-xs-6">
-                <div class="form-group label-static is-empty">
-                    <label for="cellPhone2" class="control-label">Mobile </label>
-                    <input class="form-control" name="cellPhone2" id="cellPhone2" type="number" placeholder="" value="">
-                    <span class="form-text text-muted" id="errormobile">Enter a 10 digit mobile</span>
-                </div>
-            </div>
-            <div class="col-md-6 col-sm-6 col-xs-6">
-                <div class="form-group label-static is-empty">
-                    <label for="fileNumber2" class="control-label">
-                        File Number
-                    </label>
-                    <input class="form-control" name="fileNumber2" id="fileNumber2" type="text" value="">
-                    <span class="form-text text-muted" id="prevfilenumber">Previous File Number 223997</span>
-                    <span class="form-text text-muted" id="fileerror" style="display: none;">File number is already exists</span>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-                <div class="col-md-6 col-xs-6 col-sm-6">
-                    <div class="form-group label-static is-empty">
-                        <label class="control-label">Location</label>
-                        <div class="dropdownjs">
-                            <select class="form-control " id="Lname2" data-dropdownjs="true">
-
-                                <option value="">Select</option>
-                                    <option value="Band lane, ooty">Band lane, ooty</option>
-                                    <option value=" Vaiyapuri Nagar,Kurumbpalayam"> Vaiyapuri Nagar,Kurumbpalayam</option>
-                            </select>
-
-
-                        </div>
-                    </div>
-
-                </div>
-                    </div>
-        <div class="row" style="padding-left: 0px;">
-            <div class="col-md-4 col-sm-4 col-xs-4">
-                <div class="form-group label-static is-empty" id="dobControl">
-                    <label for="DateOfBirth2" class="control-label" style="padding-left: 0px;">Date Of Birth</label>
-                    <input class="form-control DateOfBirth2" name="DateOfBirth2" id="DateOfBirth2" type="tel" value="">
-                </div>
-            </div>
-            <div class="col-md-4 col-sm-4 col-xs-4">
-                <div class="form-group label-static is-empty">
-                    <label for="age" class="control-label">Age</label>
-                    <input class="form-control" name="age" id="age" type="number" min="0" max="100" value="">
-                </div>
             </div>
 
-            <div class="col-md-4 col-sm-4 col-xs-4 " id="languageoption">
-                <div class="form-group label-static is-empty" style="display:none" id="smslanguagediv">
-                    <label for="LanguageSelect" class="control-label">SMS Languages</label>
-                    <div class="dropdownjs">
-                        <select name="LanguageSelect" class="form-control" data-dropdownjs="true" style="height:33px;">
-                            <option value="ENU" selected="">English</option>
-                            <option value="GUJ">Gujarati</option>
-                            <option value="HIN">Hindi</option>
-                            <option value="MAR">Marathi</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row" style="padding:0 14px;">
-                <div class="col-md-5 col-sm-5 col-xs-5 d-flex" style="">
-                    <div class="form-check ">
-                        <input class="form-check-input" type="radio" name="Gender2" id="male" value="1" checked="">
-                        <label class="form-check-label" for="male">
-                            Male
-                        </label>
-                    </div>
-                    <div class="form-check ml-2 mr-2">
-                        <input class="form-check-input" type="radio" name="Gender2" id="female" value="2">
-                        <label class="form-check-label" for="female">
-                            Female
-                        </label>
-                    </div>
-                </div>
-                <div class="col-md-7 col-sm-7 col-xs-7 welcomeCheckContainer" id="messagediv" style="display: none;">
-                    <div class="form-check">
-                        <input class="form-check-input chkboxconsent" type="checkbox" value="" id="welcome">
-                        <label class="form-check-label" for="defaultCheck1">
-                            Send a welcome message
-                        </label>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="row" style="margin-top:16px;">
-            <div class="col-12 pull-right">
-                <div id="btnSavediv" style="">
-                    <input type="button" class="btn btn-primary CustomButton pull-right mb-3 mt-1" id="btnSave" value="Save">
-                </div>
-            </div>
-        </div>
-
-    </form>
-</div>
-
-
-<div class="modal fade in" id="addImage" style="display: none;" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
-    <div role="document" class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="btn btn-sm pull-right btn-primary" data-dismiss="modal" aria-hidden="true">×</button>
-                <h3 id="patientNameLayout1">Capture Image</h3>
-            </div>
-            <div class="panel-body">
-                
-                <div class="col-md-12 col-sm-12 col-xs-12">
-                    <div class="row">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div class="thumbnail">
-                                <div id="Camera" class="col-md-12 col-sm-12 col-xs-12">
-                                </div>
-
-
-                            </div>
-
-                          
-                            
-                        </div>
-
-                    </div>
-                </div>
-
-            </div>
-              <div class="panel-footer" style="overflow: hidden">
-                  <div class="row pull-right">
-                                <button type="button" id="CaptureID" value="Capture" class="btn btn-sm btn-success" style="display:inline">Capture</button>
-                                <button type="button" class="btn btn-sm btn-primary  " id="camclose" data-dismiss="modal" style=" margin-right: -5px;display:inline">Close</button>
-                            </div>
-                  </div>
-        </div>
-
-    </div>
-
-</div>
-
-
-
-<script>
-
-    $(document).ready(function () {
-       
-       
-        var check = "False";
-        var smslanguage = "False";
-        if (check == "True")
-        {
-
-            $("#messagediv").show();
-           // $("#recentActivityTable").css("height", "450px"); //changed to show max 5 list item as per the pulse 3.0 design
-
-            $("#recentActivityTable").css("height", "395px");
-        }
-        if (smslanguage == "True") {
-            $("#smslanguagediv").show();
-        }
-
-        $("#fileerror").hide();
-
-        //$("#captureImage").attr("src", "");
-        //$("#captureImage").attr("src", "~/Content/images/profile-pic-small.png");
-        jQuery(function ($) {
-            $(".DateOfBirth2").mask("99/99/9999", { placeholder: "dd/mm/yyyy" });
-
-
-        });
-        $('#DateOfBirth2').on('propertychange keyup input paste', function (e) {
-
-
-            $('#age').val(getAge($("#DateOfBirth2").val()));
-        });
-
-
-
-        $('#showImage').click(function () {
-            $('#addImage').modal('show');
-            $("video").addClass('col-lg-12');
-
-            Webcam.set({
-                width: 320,
-                height: 240,
-                dest_width: 640,
-                dest_height: 480,
-                image_format: 'jpeg',
-                jpeg_quality: 90,
-                force_flash: false
-            });
-            Webcam.attach('#Camera');
-
-        });
-
-        if (screen.availWidth > 980) {
-
-        }
-            // Mobile View
-        else {
-             $("#showImage").hide();//jquery to hide patientimage div in mobile view
-            //$("#showImage").show();//jquery to show image div in mobile view for testing purpose.
-        }
-
-        if (isMobile.apple.tablet) {
-        }
-
-        if (isMobile.apple.phone || isMobile.android.phone || isMobile.seven_inch) {
-
-            //$("#showImage").show();//jquery to show image div in mobile view for testing purpose.
-            $("#showImage").hide();
-            $('#btnSavediv').addClass('formpadding');
-        }
-
-        $("#flip").click(function () {
-            $("#panel").slideToggle("slow");
-        });
-
-
-        function take_snapshot() {
-            Webcam.snap(function (data_uri) {
-               // document.getElementById('my_result').innerHTML = '<img src="' + data_uri + '"/>';
-
-              //  $("#captureImage").attr('src', data_uri);
-
-                CaptureImage(data_uri);
-
-                setTimeout(function () { UploadPic(); }, 1000);
-
-            });
-
-
-
-        }
-
-            
-
-
-        $('#CaptureID').click(function () {
-
-            take_snapshot();
-            $("#addImage").modal('hide');
-            Webcam.reset();
-         //  document.getElementById('XwebcamXobjectX').capture();
-        });
-
-
-        $('#camclose').click(function () {
-
-
-            Webcam.reset();
-
-        });
-
-
-
-
-        $('#fileNumber2').on("focusin", function (e) {
-            $('#prevfilenumber').show();
-            $('#prevfilenumber').val("223997");
-            //$("#fileerror").hide();
-        });
-
-
-        $('#fileNumber2').on("focusout", function (e) {
-            $('#prevfilenumber').hide();
-            
-
-        });
-
-
-        //if($("#customlanguage").is(":checked")){
-        //    $("#languageoption").show();
-        //}
-
-       function CheckDuplicateFileNumber() {
-
-          
-        var filenumber = $("#fileNumber2").val();
-
-        if ($("#fileNumber2").val().trim().length > 0) {
-            var valid = true;
-
-            $.ajax({
-                type: "GET",
-                url: '../home/CheckDuplicateFileNumber?FileNumber=' + filenumber,
-                data: {},
-                contentType: "application/json;charset=utf-8",
-                dataType: "json",
-                async: false,                
-                success: function (result) {                  
-                    if (filenumber.toLowerCase() == result.toLowerCase()) {
-                        valid = false;
-                    }
-                },
-                error: function (response) {
-
-                    DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd);
-                }
-            });
-
-            return valid;
-        }
-
-    }
-
-
-    });
-
-    $("#customlanguage").on("click", function (e) {
-        if ($("#customlanguage").is(":checked")) {
-            $("#languageoption").show();
-        }
-        else {
-            $("#languageoption").hide();
-        }
-
-    })
-
-    function CaptureImage(data_uri) {
-
-        var result=data_uri.split(',')[1];
-
-        $.ajax({
-            type: 'POST',
-            url: ("/home/capturepatientimage/"),
-            data:result,
-            success: function (data) {
-
-
-            }
-        });
-    }
-
-
-    function UploadPic() {
-
-        $.ajax({
-            type: 'POST',
-            url: ("/home/rebindpatientimage/"),
-            dataType: 'json',
-
-            success: function (data) {
-                $("#captureImage").attr("src", data);
-                // document.getElementById('Submit1').disabled = false;
-
-            }
-        });
-    }
-
-    var dobValidate = true;
-    var filealready = true;
-
-    $('#btnSave').unbind().click(function () {                      // for single click of the button- prvents the double click until one is completed
-        
-        var welcome = false;
-        //debugger;
-        var smsappointment = false;
-       
-
-        var validfile = true;
-       
-        if (CheckDuplicateFileNumber() == false) {
-            filealready = false;
-            $('#fileNumber2').parent().addClass("has-error");
-            validfile = false;
-            $("#fileerror").show();
-        }
-        else {
-            $('#fileNumber2').parent().removeClass("has-error");
-            $("#fileerror").hide();
-        }
-
-         $('#btnSave').prop('disabled', true);
-        var Dob = getAge($("#DateOfBirth2").val());
-        if (!isNaN(Dob)) {
-            $('#age').val(getAge($("#DateOfBirth2").val()));
-        }
-        var srcAll = $('.thumbnail img').attr('src');
-        //$('#DateOfBirth2').val($('#dobday').val() + "/" + $('#dobmonth').val() + "/" + $('#dobyear').val());
-        var x = $('#DateOfBirth2').val();
-        var validDate = true;
-        var re = /^\d{1,2}\/\d{1,2}\/\d{4}$/
-       // var re = /^([0-2][0-9]|(3)[0-1])(\/)(((0)[0-9])|((1)[0-2]))(\/)\d{4}$/
-        var date = Date.parse($('#DateOfBirth2').val());
-        //console.log($('#DateOfBirth2').val($('#dobday').val() + "/" + $('#dobmonth').val() + "/" + $('#dobyear').val()));
-        if (!x.match(re)) {
-            $('#DateOfBirth2').val("");
-            // if ($('#dobday').val().trim().length > 0 || $('#dobmonth').val().trim().length > 0 || $('#dobyear').val().trim().length > 0)
-
-            validDate = false;
-        }
-        else if ($('#age').val() < 0 || $('#age').val() > 100) {
-
-            validDate = false;
-        }
-        else if (dateValidate() == false) {
-            validDate = false;
-        }
-
-        if ($("#welcome").is(':checked')) {
-            welcome = true;
-        }
-
-
-        if ($('#cellPhone2').val().length < 10 ) {
-            $('#cellPhone2').parent().addClass("has-error");
-            $('#errormobile').show();
-        }
-
-
-        //Check weather patient exsits or not by checking the same firstname,lastname,Ph No
-
-        var validvalue = false;
-
-        if (CheckDuplicateAddPatient() == false) {
-
-            validvalue = true;
-            $('#firstName2').parent().addClass("has-error");
-            $('#lastName2').parent().addClass("has-error");
-        }
-        else {
-            validvalue = false;
-            DisplayMessage(ErrorCross + SpanStart + "Patient already exists."+ SpanEnd);
-
-        }
-
-        // code for check duplicate patient start
-
-        if ($("#customlanguage").is(':checked')) {
-            smsappointment = true;
-        }
-        $('#firstName2').parent().removeClass("has-error");
-        $('#lastName2').parent().removeClass("has-error");
-        $('#cellPhone2').parent().removeClass("has-error");
-        $('#DateOfBirth2').parent().removeClass("has-error");
-        $('#gender2').parent().removeClass("has-error");
-        //$('#fileNumber2').parent().removeClass("has-error");
-        $('#dobControl').removeClass("has-error");
-        var data = new FormData();
-        data.append("image_data", srcAll)
-
-        var loc = $('#Lname2').val();
-        var Group = $('#Gname2').val();
-
-        var formURL = "../../Home/QuickAddPatient?source=" + srcAll + "&welcome=" + welcome + "&smsappointment=" + smsappointment + "&Location=" + loc + "&Group=" + Group;
-        if ($('#firstName2').val().trim().length > 0 && $('#firstName2').val().trim().length < 51 && $('#lastName2').val().trim().length > 0 && $('#lastName2').val().trim().length < 51 && $('#cellPhone2').val().trim().length > 0 && $('#cellPhone2').val().trim().length == 10 && (isNumeric($('#age').val()) || validDate) && validfile && validvalue && dobValidate) {
-            $.ajax({
-                type: "POST",
-                url: formURL,
-                data: $("#fmborder").serialize(), // serializes the form's elements.
-                success: function (data) {
-
-                    DisplayMessage(SuccessCheck + SpanStart + " New patient is added successfully." + SpanEnd);
-                    GetRecentActivity();
-                    GetQuickAddPatient();
-                    $('#firstName2').val("");
-                    $('#lastName2').val("");
-                    $('#cellPhone2').val("");
-                    $('#DateOfBirth2').val("");
-                    $('#age').val("");
-
-                }
-            });
-
-            //$('form[name=quickAdd]').attr('action', formURL);
-            //$('form[name=quickAdd]').submit();
-
-
-
-        }
-        else {
-
-            if ($('#firstName2').val().trim().length == 0)
-                $('#firstName2').parent().addClass("has-error");
-
-            if ($('#firstName2').val().trim().length > 50) {
-                $('#firstName2').parent().addClass("has-error");
-                $('#errorFirstname').show();
-                //DisplayMessage(ErrorCross + SpanStart + "First name is too long" + SpanEnd);
-            }
-
-            if ($('#lastName2').val().trim().length == 0) {
-                $('#lastName2').parent().addClass("has-error");
-            }
-
-            if ($('#lastName2').val().trim().length > 50) {
-                $('#lastName2').parent().addClass("has-error");
-                $('#errorLastname').show();
-                //DisplayMessage(ErrorCross + SpanStart + "Last name is too long" + SpanEnd);
-            }
-
-            if ($('#cellPhone2').val().trim().length == 0)
-                $('#cellPhone2').parent().addClass("has-error");
-
-            if ($('#cellPhone2').val().trim().length < 10)
-                $('#cellPhone2').parent().addClass("has-error");
-
-            if ($('#cellPhone2').val().trim().length > 10)
-                $('#cellPhone2').parent().addClass("has-error");
-
-
-
-            //for date error diplay
-
-            //if (!x.match(re)) {
-            //    $('#DateOfBirth2').parent().addClass("has-error");
-            //    // if ($('#dobday').val().trim().length > 0 || $('#dobmonth').val().trim().length > 0 || $('#dobyear').val().trim().length > 0)
-
-            //    //validDate = false;
-            //}
-
-            //if (!$("input[name='Gender2'").is(':checked'))
-            //    $('#gender2').parent().addClass("has-error");
-
-            //   console.log($('#age').val());
-            if (!isNumeric($('#age').val())) {
-                //  console.log($('#age').val())
-                $('#age').parent().addClass("has-error");
-            }
-            if ($('#DateOfBirth2').val().trim().length > 0) {
-                if (!validDate) {
-                    $('#dobControl').addClass("has-error");
-
-                }
-            }
-
-            if (validvalue == false) {
-                $('#firstName2').parent().addClass("has-error");
-                $('#lastName2').parent().addClass("has-error");
-                $('#cellPhone2').parent().addClass("has-error");
-            }
-
-        }
-        $('#btnSave').prop('disabled', false);
-    });
-
-    $('#firstName2').focusout(function (e) {
-        $('#errorFirstname').hide();
-    });
-    $('#lastName2').focusout(function (e) {
-        $('#errorLastname').hide();
-    });
-
-    //function CheckDuplicateFileNumber() {
-
-    //   // debugger
-    //    var filenumber = $("#fileNumber2").val();
-
-    //    if ($("#fileNumber2").val().trim().length > 0) {
-    //        var valid = true;
-
-    //        $.ajax({
-    //            type: "GET",
-    //            url: '../home/CheckDuplicateFileNumber?FileNumber=' + filenumber,
-    //            data: {},
-    //            contentType: "application/json;charset=utf-8",
-    //            dataType: "json",
-    //            async: false,                
-    //            success: function (result) {                  
-    //                if (filenumber.toLowerCase() == result.toLowerCase()) {
-    //                    valid = false;
-    //                }
-    //            },
-                
-
-    //            error: function (response) {
-
-    //                DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd);
-    //            }
-    //        });
-
-    //        return valid;
-    //    }
-
-    //}
-
-
-    // check for duplication of patient code start
-
-    function CheckDuplicateAddPatient() {
-
-        var firstname = $("#firstName2").val();
-        var lastname = $("#lastName2").val();
-        var phonenumber = $("#cellPhone2").val();
-        var valid = false;
-
-
-        //  var url = "../home/CheckDuplicatePatient?firstname=" + firstname + "&lastname=" + lastname + "&cellPhone=" + phonenumber + "&patientid=" + 0;
-        var url = "../home/CheckDuplicatePatient?firstname=" + firstname + "&lastname=" + lastname + "&cellPhone=" + phonenumber + "&patientid=" + 0;
-        if ($("#firstName2").val().trim().length > 0 && $("#lastName2").val().trim().length > 0 && $("#cellPhone2").val().trim().length > 0) {
-
-
-
-
-            $.ajax({
-
-                url: url,
-                type: "GET",
-                data: {},
-
-                async: false,
-                success: function (result) {
-
-                    if (result == "True") {
-
-
-                        valid = true;
-
-                    }
-                    else {
-                        valid = false;
-
-                    }
-
-                },
-
-                error: function (result) {
-                    valid = false;
-                    // console.log(valid + "- valid value test check patient result");
-
-                }
-            });
-
-
-        }             // eof if
-        return valid;
-    }
-
-
-
-
-       //  check for duplication of patient code end
-
-
-    $(".smart").on('change keyup paste', function () {
-        if ($(this).val().length < 2) {
-            $(this).val(toTitleCase($(this).val()));
-
-        }
-    });
-
-    function getAge(dateString) {
-
-        var today = new Date();
-        var dsplit = dateString.split("/");
-        var birthDate = new Date(dsplit[1] + "/" + dsplit[0] + "/" + dsplit[2]);
-        var age = today.getFullYear() - birthDate.getFullYear();
-        var m = today.getMonth() - birthDate.getMonth();
-        if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-            age--;
-        }
-        return age;
-    }
-
-    function dateValidate()
-    {
-
-        var valid = true;
-        var x = $('#DateOfBirth2').val();
-        var pdate = x.split('/');
-        var dd = parseInt(pdate[0]);
-
-
-        var currentyeardate = new Date();
-      // var currentmonth = currentyeardate.getMonth() + 1;
-        var currentyear = currentyeardate.getFullYear();
-        //console.log(dd);
-        if (!isNumeric(dd)) {
-            //console.log(dd);
-            $('#errDateOfBirth').show();
-            // $('#DateOfBirth').focus();
-            $('#dobField').addClass("has-error");
-            valid = false;
-        }
-        var mm = parseInt(pdate[1]);
-        var yy = parseInt(pdate[2]);
-
-        if (!isNumeric(mm)) {
-            //console.log(mm);
-            $('#errDateOfBirth').show();
-            // $('#DateOfBirth').focus();
-            $('#dobField').addClass("has-error");
-            valid = false;
-        }
-        if (!isNumeric(yy)) {
-            //console.log(yy);
-            $('#errDateOfBirth').show();
-            // $('#DateOfBirth').focus();
-            $('#dobField').addClass("has-error");
-            valid = false;
-        }
-        // Create list of days of a month [assume there is no leap year by default]
-        var ListofDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-        if (mm > 12 || mm < 1 || yy < 1900 || yy > currentyear) {
-            $('#errDateOfBirth').show();
-            $('#dobField').addClass("has-error");
-            // $('#DateOfBirth').focus();
-            valid = false;
-        }
-        if (mm == 1 || mm > 2) {
-
-            if (dd > ListofDays[mm - 1]) {
-
-                $('#errDateOfBirth').show();
-                $('#dobField').addClass("has-error");
-                //   $('#DateOfBirth').focus();
-                valid = false;
-            }
-        }
-        if (mm == 2) {
-            var lyear = false;
-            if ((!(yy % 4) && yy % 100) || !(yy % 400)) {
-                lyear = true;
-            }
-            if ((lyear == false) && (dd >= 29)) {
-                $('#errDateOfBirth').show();
-                $('#dobField').addClass("has-error");
-                // $('#DateOfBirth').focus();
-                valid = false;
-            }
-            if ((lyear == true) && (dd > 29)) {
-                alert('Invalid date format!');
-                $('#dobField').addClass("has-error");
-                return false;
-            }
-        }
-        return valid;
-    }
-    function toTitleCase(str) {
-
-        return str.replace(/\w\S*/g, function (txt) { return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase(); });
-    }
-
-
-    function isNumeric(n) {
-
-        if (n.length > 0) {
-            return !isNaN(parseFloat(n)) && isFinite(n) && (parseFloat(n) > 0);
-        }
-        else {
-            return true;
-        }
-    }
-
-
-    $('#DateOfBirth2').focusout(function (e) {
-        $('#dobControl').removeClass("has-error");
-        var txtdate = $('#DateOfBirth2').val();
-        //var re = /^([0-2][0-9]|(3)[0-1])(\/)(((0)[0-9])|((1)[0-2]))(\/)\[19|20]\d{2}$/;
-        var re = /^([0-2][0-9]|(3)[0-1])(\/)((0)[1-9]|(1)[0-2])(\/)([1|2][9|0]\d{2})$/;
-        //var newre = new RegExp('^([0-2][0-9]|(3)[0-1])(\/)((0)[1-9]|(1)[0-2])(\/)([1|2][9|0]\d{2})$');
-
-
-        if (!txtdate.match(re))
-        {
-         //   DisplayMessage(ErrorCross + SpanStart + "success date format." + SpanEnd);
-            if (txtdate == 'dd/mm/yyyy') {
-                //$('#btnSave').prop('disabled', true);
-                dobValidate = true;
-               // DisplayMessage(ErrorCross + SpanStart + "Invalid date format." + SpanEnd);
-            }
-            else {
-                dobValidate = false;
-                $('#dobControl').addClass("has-error");
-                DisplayMessage(ErrorCross + SpanStart + "Invalid date" + SpanEnd);
-            }
-        }
-        else
-        {
-            $('#btnSave').prop('disabled', false);
-        }
-    });
-
-</script>
-</div>
-
-            </div>
-            <div class="col-lg-8 col-md-12 col-sm-12 col-xs-12 p-0" id="checkDisplay">
-
+            <div class="col-lg-8 col-md-12 col-sm-12 col-xs-12" id="checkDisplay">
                 <div class="card">
-                    <div class="card-header pt-2 pb-2 pr-3 pl-3">
-                        <div class="cardHeadingText">
-                                 Recent Activity
-
+                    <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex flex-wrap align-items-center justify-content-between" style="gap:8px;">
+                        <div class="cardHeadingText mb-0">Patients <span id="searchPatientBadge" class="badge badge-pill badge-secondary ml-1 tabular-nums">0</span></div>
+                        <div class="d-flex align-items-center" style="gap:6px;font-size:13px;">
+                            <label for="searchPageSize" class="mb-0 text-muted">Show</label>
+                            <select id="searchPageSize" class="form-control form-control-sm" style="width:auto;min-width:72px;min-height:32px;" aria-label="Entries per page">
+                                <option value="10" selected>10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                                <option value="-1">All</option>
+                            </select>
+                            <span class="text-muted">entries</span>
                         </div>
                     </div>
-                    <div class="pr-3 pl-3 pt-3 pb-3">
-                            <div class="table-responsive" tabindex="0">
-                                <div id="searchTable_wrapper" class="dataTables_wrapper container-fluid dt-bootstrap4 no-footer"><div class="row"><div class="col-sm-12 col-md-6"><div class="dataTables_length" id="searchTable_length"><label>Show <select name="searchTable_length" aria-controls="searchTable" class="form-control form-control-sm"><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="-1">All</option></select> entries</label></div></div><div class="col-sm-12 col-md-6"></div></div><div class="row"><div class="col-sm-12"><table class="table gridtable table-condensed dataTable no-footer" style="margin-top: 0px;padding:5px;border:1px solid #cccccc;" id="searchTable" role="grid" aria-describedby="searchTable_info">
-                                    <thead>
-                                        <tr role="row"><th style="padding-left: 1rem !important; width: 381.8px;" class="sort sorting_disabled" rowspan="1" colspan="1">Name</th><th style="width: 123.6px;" class="sorting_disabled" rowspan="1" colspan="1">File Number</th><th class="sorting_disabled" rowspan="1" colspan="1" style="width: 81.6px;">Mobile</th><th style="white-space: nowrap !important; width: 118.6px;" class="sorting_disabled" rowspan="1" colspan="1"><span class="ui-sr-only">Actions</span></th></tr>
-                                    </thead>
-                                    <tbody>
-
-                                                
-                                                
-                                                
-                                                
-                                                
-                                                
-                                                
-                                                
-                                                
-                                                
-                                        <tr role="row" class="odd">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23E6F1F0%22%20stroke%3D%22%23B7D8D5%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%230B6466%22%3EY%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2223997" class="AlPatientName">Ms.  Yalini</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">223997 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">7548801024 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="even">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23EEF2F2%22%20stroke%3D%22%23D5E0DE%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%233E504D%22%3EA%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2223994" class="AlPatientName">Mr.  Abrahamthomas</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">223994 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">7708875207 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="odd">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23E6F1F0%22%20stroke%3D%22%23B7D8D5%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%230B6466%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2223989" class="AlPatientName">Mr.  Ramkumar</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">223989 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">8248961354 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="even">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23EEF2F2%22%20stroke%3D%22%23D5E0DE%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%233E504D%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2221629" class="AlPatientName">Mr.  Rithikyogesh</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">221629 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">9626688824 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="odd">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23E6F1F0%22%20stroke%3D%22%23B7D8D5%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%230B6466%22%3ES%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2221623" class="AlPatientName">Mr.  Sudhakar</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">221623 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">9942558619 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="even">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23EEF2F2%22%20stroke%3D%22%23D5E0DE%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%233E504D%22%3EY%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2221621" class="AlPatientName">Mr.  Yadvik</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">221621 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">9789605653 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="odd">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23E6F1F0%22%20stroke%3D%22%23B7D8D5%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%230B6466%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2221614" class="AlPatientName">Mr.  Revathi</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">221614 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">9843750092 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="even">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23EEF2F2%22%20stroke%3D%22%23D5E0DE%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%233E504D%22%3ES%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2219027" class="AlPatientName">Mrs.  Susheela</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">219027 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">8825418182 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="odd">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23E6F1F0%22%20stroke%3D%22%23B7D8D5%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%230B6466%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2218986" class="AlPatientName">Mr.  Ramesh</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">218986 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">9894026659 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr><tr role="row" class="even">
-
-                                                    <td style="white-space: normal !important;padding: 0.50rem 0.30rem 0.50rem 1.000rem !important;">
-                                                        
-
-                                                            <img id="showImage1" style="height:30px;width:30px;  display: inline;" class="img-responsive round recentAvatar" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2215%22%20fill%3D%22%23EEF2F2%22%20stroke%3D%22%23D5E0DE%22%20stroke-width%3D%221%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2213%22%20font-weight%3D%22500%22%20fill%3D%22%233E504D%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" aria-hidden="true">
-                                                        <a href="/patient/detail?patientid=2218574" class="AlPatientName">Mr.  Ramadas. K</a>
-                                                    </td>
-
-
-
-                                                    
-                                                    <td style="width: 120px !important;padding: 0.50rem 0.30rem 0.50rem !important;">218574 </td>
-                                                    <td style="width: 40px !important;padding: 0.50rem 0.30rem 0.50rem !important;" class="Tabphonenumber">9443772729 </td>
-                                                    <td style="white-space: nowrap !important; width: 115px !important;display:flex;padding: 0.50rem 0.30rem 0.50rem !important;">
-
-
-                                                        
-
-
-                                                    </td>
-
-                                                </tr></tbody>
-                                    </table><div id="searchTable_processing" class="dataTables_processing card" style="display: none;">Processing...</div></div></div><div class="row"><div class="col-sm-12 col-md-5"><div class="dataTables_info" id="searchTable_info" role="status" aria-live="polite">Showing 1 to 10 of 10 entries</div></div><div class="col-sm-12 col-md-7"><div class="dataTables_paginate paging_simple_numbers" id="searchTable_paginate"><ul class="pagination"><li class="paginate_button page-item previous disabled" id="searchTable_previous"><a href="#" aria-controls="searchTable" data-dt-idx="0" tabindex="0" class="page-link">Previous</a></li><li class="paginate_button page-item active"><a href="#" aria-controls="searchTable" data-dt-idx="1" tabindex="0" class="page-link">1</a></li><li class="paginate_button page-item next disabled" id="searchTable_next"><a href="#" aria-controls="searchTable" data-dt-idx="2" tabindex="0" class="page-link">Next</a></li></ul></div></div></div></div>
-                                </div>
-
+                    <div class="p-3">
+                        <div class="table-responsive" tabindex="0">
+                            <table class="table table-hover table-sm mb-0" id="searchTable">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Name</th>
+                                        <th scope="col">File Number</th>
+                                        <th scope="col">Mobile</th>
+                                        <th scope="col">Location</th>
+                                        <th scope="col" class="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="searchTableBody">
+                                    <tr>
+                                        <td colspan="5" class="p-3">
+                                            <div class="ui-loading-skeleton mb-2" style="height:36px;"></div>
+                                            <div class="ui-loading-skeleton" style="height:36px;"></div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between pt-3 mt-2 border-top" id="searchFooterBar" style="gap:8px;">
+                            <div class="dataTables_info small text-muted tabular-nums" id="searchTable_info" role="status" aria-live="polite">Loading patients...</div>
+                            <nav aria-label="Patient list pagination">
+                                <ul class="pagination pagination-sm mb-0" id="searchPagination"></ul>
+                            </nav>
+                        </div>
                     </div>
-
-
-
                 </div>
             </div>
 
-            <div class="col-lg-8 col-md-12 col-sm-12 col-xs-12 p-0" id="showDeactivate">
-
-
-            </div>
+            <div class="col-lg-8 col-md-12 col-sm-12 col-xs-12" id="showDeactivate" style="display:none;"></div>
         </div>
-
     </div>
-
 </main>
 
 <div id="dialogAppointment" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
@@ -2355,7 +1267,7 @@
             <div class="modal-body">
                 <div id="patientAppointment"></div>
                 <div class="modal-footer" style="overflow: hidden">
-                    <button type="button" id="btnPopupSave" data-dismiss="modal" class="btn btn-sm btn-primary" style="margin-bottom: 5px !important; margin-right: 5px !important;">Save</button>
+                    <button type="button" id="btnPopupSaveSearchAppt" data-dismiss="modal" class="btn btn-sm btn-primary" style="margin-bottom: 5px !important; margin-right: 5px !important;">Save</button>
                     <button type="button" class="btn btn-sm btn-primary  " data-dismiss="modal" style="margin-bottom: 5px !important; margin-right: 5px !important;">Close</button>
 
                 </div>
@@ -2424,129 +1336,198 @@
     )
 
 
-    window.onload = function () {
+    ;(function () {
+        var allPatients = [];
+        var filteredPatients = [];
+        var currentPage = 1;
+        var pageSize = 10;
 
+        function esc(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
 
-        $.ajax(
-            {
-                url: "/home/quickaddpatient",
-                type: "GET",
-                async: true,
-                success: function (data, textStatus, jqXHR) {
-                    debugger
+        function initialBadge(p) {
+            var ch = esc((p.avatar || (p.firstName || 'P')[0] || 'P').toUpperCase());
+            return '<span class="d-inline-flex align-items-center justify-content-center mr-2" style="width:28px;height:28px;border-radius:999px;background:var(--ui-mint-soft);color:var(--ui-teal);border:1px solid var(--ui-teal-border);font-size:12px;font-weight:600;flex-shrink:0;" aria-hidden="true">' + ch + '</span>';
+        }
 
-                    $('#quickAdd').html(data);
-                },
-                error: function (jqXHR, textStatus, errorThrown) {
+        function renderPage() {
+            var total = filteredPatients.length;
+            $('#searchPatientBadge').text(total);
+            var $tbody = $('#searchTableBody');
+            var $info = $('#searchTable_info');
+            var $pag = $('#searchPagination');
 
-                    DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd)
-
-                }
-            });
-
-    };
-
-    function showUrlInDialog1(url, name, options) {
-        //url = "../Allopathy/PreviewConsultation?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID1").val();
-        $('#patientName').html(name).addClass("modal-title heading_modal");
-        options = options || {};
-        var tag = $("<div class='collapse in'></div>"); //This tag will the hold the dialog content.
-        $.ajax({
-            url: url,
-            type: (options.type || 'GET'),
-            beforeSend: options.beforeSend,
-            error: options.error,
-            complete: options.complete,
-            success: function (data, textStatus, jqXHR) {
-                if (typeof data == "object" && data.html) {
-
-                    $("#patientAppointment").html(data.html);
-                    $("#dialogAppointment").modal('show');
-
-                } else {
-
-                    $("#patientAppointment").html(data);
-                    $("#dialogAppointment").modal('show');
-
-                }
-                $.isFunction(options.success) && (options.success)(data, textStatus, jqXHR);
+            if (total === 0) {
+                $tbody.html(
+                    '<tr><td colspan="5" class="p-4"><div class="ui-empty-state">' +
+                    '<p class="ui-empty-state-title">No matching patients found</p>' +
+                    '<p class="ui-empty-state-desc">No active patients match your current filters. Clear the filters or add a new patient.</p>' +
+                    '<div class="ui-empty-state-actions">' +
+                    '<button type="button" class="btn btn-sm btn-outline-secondary" id="emptyClearFiltersBtn">Clear Filters</button>' +
+                    '<a href="/home/index#quickAdd" class="btn btn-sm btn-primary">Add New Patient</a>' +
+                    '</div></div></td></tr>'
+                );
+                $info.text('Showing 0 of 0 patients');
+                $pag.empty();
+                return;
             }
-        });
-    }
 
-    $(document).ready(function () {
+            var perPage = pageSize === -1 ? total : pageSize;
+            var totalPages = Math.max(1, Math.ceil(total / perPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+            var startIdx = (currentPage - 1) * perPage;
+            var slice = filteredPatients.slice(startIdx, startIdx + perPage);
 
+            var rowsHtml = slice.map(function (p) {
+                return '<tr data-patientid="' + esc(p.id) + '">' +
+                    '<td style="vertical-align:middle;"><div class="d-flex align-items-center">' + initialBadge(p) +
+                    '<a href="/patient/detail?patientid=' + encodeURIComponent(p.id) + '" class="AlPatientName" style="font-weight:600;color:var(--ui-teal);">' + esc(p.fullName) + '</a></div></td>' +
+                    '<td class="tabular-nums" style="vertical-align:middle;">' + esc(p.fileNumber || '—') + '</td>' +
+                    '<td class="Tabphonenumber tabular-nums" style="vertical-align:middle;">' + esc(p.mobile || '—') + '</td>' +
+                    '<td style="vertical-align:middle;">' + esc(p.locationName || '—') + '</td>' +
+                    '<td class="text-right" style="vertical-align:middle;white-space:nowrap;">' +
+                    '<div class="d-inline-flex align-items-center" style="gap:6px;">' +
+                    '<a href="/dental/consultation?patientid=' + encodeURIComponent(p.id) + '" class="btn btn-xs btn-primary">Consult</a>' +
+                    '<button type="button" class="btn btn-xs btn-outline-secondary search-quick-book" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '">Book</button>' +
+                    '</div></td></tr>';
+            }).join('');
 
-        if (screen.availWidth < 980) {
-            $(".recentAvatar").hide();
+            $tbody.html(rowsHtml);
+            $info.text('Showing ' + (startIdx + 1) + ' to ' + (startIdx + slice.length) + ' of ' + total + ' entries');
+
+            var pagHtml = '<li class="page-item' + (currentPage <= 1 ? ' disabled' : '') + '"><a href="#" class="page-link" data-page="' + (currentPage - 1) + '">Previous</a></li>';
+            for (var pNum = 1; pNum <= totalPages; pNum++) {
+                pagHtml += '<li class="page-item' + (pNum === currentPage ? ' active' : '') + '"><a href="#" class="page-link" data-page="' + pNum + '">' + pNum + '</a></li>';
+            }
+            pagHtml += '<li class="page-item' + (currentPage >= totalPages ? ' disabled' : '') + '"><a href="#" class="page-link" data-page="' + (currentPage + 1) + '">Next</a></li>';
+            $pag.html(pagHtml);
         }
-        if (isMobile.apple.phone || isMobile.android.phone || isMobile.seven_inch) {
-            $(".recentAvatar").hide();
-        }
 
+        function applyFilters() {
+            var fn = ($('#firstName').val() || '').trim().toLowerCase();
+            var ln = ($('#lastName').val() || '').trim().toLowerCase();
+            var fnum = ($('#fileNumber').val() || '').trim().toLowerCase();
+            var mob = ($('#cellPhone').val() || '').trim().toLowerCase();
+            var em = ($('#email').val() || '').trim().toLowerCase();
 
-        $('#btnActive').click(function () {
-            $('#firstName').val("");
-            $('#lastName').val("");
-            $('#fileNumber').val("");
-            $('#cellPhone').val("");
-            $('#email').val("");
+            filteredPatients = allPatients.filter(function (p) {
+                var full = String(p.fullName || '').toLowerCase();
+                var pFirst = String(p.firstName || '').toLowerCase();
+                var pLast = String(p.lastName || '').toLowerCase();
+                var pFile = String(p.fileNumber || '').toLowerCase();
+                var pMob = String(p.mobile || '').toLowerCase();
+                var pEmail = String(p.email || '').toLowerCase();
+                if (fn && pFirst.indexOf(fn) === -1 && full.indexOf(fn) === -1) return false;
+                if (ln && pLast.indexOf(ln) === -1 && full.indexOf(ln) === -1) return false;
+                if (fnum && pFile.indexOf(fnum) === -1) return false;
+                if (mob && pMob.indexOf(mob) === -1) return false;
+                if (em && pEmail.indexOf(em) === -1) return false;
+                return true;
+            });
 
-            //console.log("test deactivate");
-            $.ajax(
-                {
-                    url: "/home/GetDeativatePatients",
-                    type: "GET",
-                    async: true,
-                    success: function (data, textStatus, jqXHR) {
-
-                        $('#checkDisplay').hide();
-
-
-                        $('#showDeactivate').html('');
-                        $('#showDeactivate').html(data);
-
-                    },
-                    error: function (jqXHR, textStatus, errorThrown) {
-
-                        DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd)
-
-                    }
+            if (fn && window.pulseWasm && typeof window.pulseWasm.scoreMatch === 'function') {
+                filteredPatients.sort(function (a, b) {
+                    return window.pulseWasm.scoreMatch(fn, b.fullName || '') - window.pulseWasm.scoreMatch(fn, a.fullName || '');
                 });
-        })
+            }
 
+            currentPage = 1;
+            renderPage();
+        }
 
-        //var table;
-        //table = $("#searchTable").DataTable({
-        //    "lengthMenu": [[10, 20, 50, 100, 1000], [10, 20, 50, 100, 1000]],
-        //    "destroy": true,
-        //    "searching": true,
-        //   // "processing": true,
-        //    "serverSide": true,
-        //    "responsive": true,
-        //});
+        function loadLivePatients() {
+            $.getJSON('/api/patients?active=true', function (resp) {
+                allPatients = (resp && Array.isArray(resp.patients)) ? resp.patients : [];
+                applyFilters();
+            }).fail(function () {
+                $('#searchTableBody').html('<tr><td colspan="5" class="p-3 text-danger">Unable to load patient directory.</td></tr>');
+            });
+        }
 
+        $(document).ready(function () {
+            $('#livePatientsFallback').hide();
+            loadLivePatients();
 
-        var table;
-        $(function () {
-            table = $("#searchTable").dataTable({
-                "searching": false,
-                "processing": true,
-                "ordering": false,
+            $('#searchPatientForm').on('submit', function (e) {
+                e.preventDefault();
+                $('#errSearch').hide();
+                $('#showDeactivate').hide();
+                $('#checkDisplay').show();
+                $('#btnActive').attr('data-mode', 'active').text('Show Deactivated Patients');
+                applyFilters();
+            });
 
-                "lengthMenu": [[10, 20, 50, 100, -1], [10, 20, 50, 100, "All"]],
-                columnDefs: [
-                    {
-                        orderable: false, targets: "no-sort"
-                    }
-                ],
-                "order": [[0, "desc"]],
+            $('#firstName, #lastName, #fileNumber, #cellPhone, #email').on('input', function () {
+                if ($('#checkDisplay').is(':visible')) applyFilters();
+            });
+
+            $('#btnResetSearch').on('click', function () {
+                $('#searchPatientForm')[0].reset();
+                $('#errSearch').hide();
+                $('#showDeactivate').hide();
+                $('#checkDisplay').show();
+                $('#btnActive').attr('data-mode', 'active').text('Show Deactivated Patients');
+                applyFilters();
+            });
+
+            $(document).on('click', '#emptyClearFiltersBtn', function () {
+                $('#btnResetSearch').trigger('click');
+            });
+
+            $('#searchPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderPage();
+            });
+
+            $('#searchPagination').on('click', 'a.page-link', function (e) {
+                e.preventDefault();
+                var $li = $(this).parent();
+                if ($li.hasClass('disabled') || $li.hasClass('active')) return;
+                var next = parseInt($(this).attr('data-page'), 10);
+                if (!isNaN(next) && next >= 1) {
+                    currentPage = next;
+                    renderPage();
+                }
+            });
+
+            $(document).on('click', '.search-quick-book', function () {
+                var pid = $(this).attr('data-patientid');
+                var pname = $(this).attr('data-patientname');
+                if (window.uiOpenQuickBook) {
+                    window.uiOpenQuickBook({ patientId: pid, patientName: pname, date: '24/10/2026' });
+                } else {
+                    window.location.href = '/calendar/index';
+                }
+            });
+
+            $('#btnActive').off('click').on('click', function () {
+                var $btn = $(this);
+                var mode = $btn.attr('data-mode') || 'active';
+                if (mode === 'deactivated') {
+                    $('#showDeactivate').hide();
+                    $('#checkDisplay').show();
+                    $btn.attr('data-mode', 'active').text('Show Deactivated Patients');
+                    loadLivePatients();
+                    return;
+                }
+                $.get('/home/getdeativatepatients', function (data) {
+                    $('#checkDisplay').hide();
+                    $('#showDeactivate').html(data).show();
+                    if (window.htmx) window.htmx.process(document.getElementById('showDeactivate'));
+                    $btn.attr('data-mode', 'deactivated').text('Show Active Patients');
+                });
+            });
+
+            document.body.addEventListener('htmx:afterRequest', function (evt) {
+                var path = (evt.detail && evt.detail.pathInfo && evt.detail.pathInfo.requestPath) || '';
+                if (path.indexOf('/patient/activate') !== -1) {
+                    setTimeout(loadLivePatients, 150);
+                }
             });
         });
-
-    });
-
-
+    })();
 </script>
 
 
@@ -2651,8 +1632,6 @@
                 $("#desktopSearch").show();
                 $("#caretsymbol").show();
                 $("#desktopLabel").show();
-                $("#desktopLogo").show();
-                $("#mobileLogo").hide();
                 // $("#dekstopappointmentimg").hide();
                 $("#dekstopscreen").show();
                 $("#dashboardAppointmentList").show();
@@ -2682,10 +1661,8 @@
                 $("#desktopAppointment1").hide();
                 $("#dekstopscreen").hide();
                 $("#showImage").hide();
-                $("#desktopLogo").hide();
                 $("#dekstopappointmentimg").show();
                 $("#dekstoptopchart").html($("#dashboardAppointmentList").html());
-                $("#mobileLogo").show();
                 $("#dekstoptopchart").removeClass("chart_image");
                 $("#dekstopMenuIcon").show();
                 //$("#dekstopmenu").hide();
@@ -2737,10 +1714,8 @@
                 $("#desktopAppointment1").hide();
                 $("#dekstopscreen").hide();
                 $("#showImage").hide();
-                $("#desktopLogo").hide();
                 $("#dekstopappointmentimg").show();
                 $("#dekstoptopchart").html($("#dashboardAppointmentList").html());
-                $("#mobileLogo").show();
                 $("#dekstoptopchart").removeClass("chart_image");
                 $("#dekstopMenuIcon").show();
                 //$("#dekstopmenu").hide();
@@ -2854,7 +1829,7 @@
         //display message success error icon variables
         var SuccessCheck = "<i class='fas fa-check-circle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#409c35;'></i>";
         var ErrorCross = "<i class='fas fa-times-circle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#cc0000;'></i>";
-        var Warning = "<i class='fas fa-exclamation-triangle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#f9a01b;'></i>";
+        var Warning = "<i class='fas fa-exclamation-triangle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:currentColor;'></i>";
         var SpanStart = "<span class='notificationSpan'>";
         var SpanEnd = "</span>";
 
@@ -3309,7 +2284,6 @@
 
                 return $("<li></li>")
                     .data("item.autocomplete", item)
-                    //.append('<a>' + item.label + '<span class="ac-item-a" data-url="http://www.nba.com"> View Details</span></a>')
                     .append(inner_html)
                     .appendTo(ul);
             };

@@ -10,8 +10,6 @@
 <!-- Global site tag (gtag.js) - Google Analytics -->
 
 
-    <link href="/Content/ui/tokens.css" rel="stylesheet">
-    <link href="/Content/ui/components.css" rel="stylesheet">
     <link href="/Content/Site_min.css" rel="stylesheet">
 
     <script src="/Scripts/modernizr-2.6.2.js"></script>
@@ -29,9 +27,6 @@
     
     <!-- Ionicons -->
     <!-- HTML5 shim, for IE6-8 support of HTML5 elements -->
-    <!--[if lt IE 9]>
-            <script src="http://html5shim.googlecode.com/svn/trunk/html5.js"></script>
-        <![endif]-->
     <script src="../../Content/vendors/modernizr-2.6.2-respond-1.1.0.min.js"></script>
     <script src="../../Content/vendors/jquery-1.9.1.min.js"></script>
     <script src="../../Content/vendors/jquery-ui-1.10.3.js"></script>
@@ -707,95 +702,87 @@
   </style>
 
     <!-- Modern UI Design System, Typography, Accessibility & Print Styles -->
-    <link rel="stylesheet" href="/Content/ui/tokens.css">
-    <link rel="stylesheet" href="/Content/ui/typography.css">
-    <link rel="stylesheet" href="/Content/ui/a11y.css">
     <link rel="stylesheet" href="/Content/ui/print.css">
 </head>
 
 
 <body class="skin-black sidebar-mini sidebar-collapse">
     <a href="#main-content" class="ui-skip-link">Skip to main content</a>
-    <aside class="main-sidebar MiniSideMenu" data-spy="affix" id="dekstopmenu">
+    <aside class="main-sidebar MiniSideMenu" data-spy="affix" id="dekstopmenu" aria-label="Clinic primary navigation">
         <section class="sidebar">
             <ul class="sidebar-menu">
-                <li class="active" id="menuDashboard" title="Dashboard">
+                <li class="" id="menuDashboard" title="Dashboard">
                     <a href="/home/index" aria-label="Dashboard">
-                        <i class="fas fa-tachometer-alt sidebarIcons"></i>
-                    <span class="ui-sr-only">Dashboard</span></a>
+                        <i class="fas fa-tachometer-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Dashboard</span>
+                    </a>
                 </li>
-                <li class="" id="menuAppointmentList" title="Appointment List">
-                    <a href="/home/appointmentlist" aria-label="Appointment List">
-                        <svg xmlns="http://www.w3.org/2000/svg" id="AppointmentList" enable-background="new 50 140 512 512" viewBox="50 140 512 512" x="0px" y="0px" width="20px" height="20px" xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:space="preserve" version="1.1">
-                        <path fill="#6a6c6f" d="M 110.037 199.098 V 140 h 58.938 v 59.098 H 110.037 L 110.037 199.098 Z M 345.869 199.098 V 140 h 58.938 v 59.098 H 345.869 L 345.869 199.098 Z M 50 238.524 v -59.098 h 40.419 v 59.098 H 50 L 50 238.524 Z M 424.424 238.524 v -59.098 h 39.319 v 59.098 H 424.424 L 424.424 238.524 Z M 188.676 238.524 v -59.098 h 137.575 v 59.098 H 188.676 L 188.676 238.524 Z M 50 238.524 v -19.671 h 413.743 v 19.671 H 50 L 50 238.524 Z M 110.037 356.72 v -39.427 h 39.319 v 39.427 H 110.037 L 110.037 356.72 Z M 188.676 356.72 v -39.427 h 39.236 v 39.427 H 188.676 L 188.676 356.72 Z M 267.231 356.72 v -39.427 h 39.319 v 39.427 H 267.231 L 267.231 356.72 Z M 345.869 356.72 v -39.427 h 39.319 v 39.427 H 345.869 L 345.869 356.72 Z M 110.037 415.817 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 415.817 Z M 208.294 396.146 v 19.671 h -19.618 v -39.426 h 39.236 v 19.085 L 208.294 396.146 L 208.294 396.146 Z M 267.231 396.146 v -19.671 h 39.319 v 19.671 H 267.231 L 267.231 396.146 Z M 345.869 396.146 v -19.671 h 39.319 v 19.671 H 345.869 L 345.869 396.146 Z M 110.037 474.999 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 474.999 Z M 188.676 474.999 v -39.426 h 19.618 v 39.426 H 188.676 L 188.676 474.999 Z M 50 297.622 v -39.426 h 413.743 v 39.426 H 50 L 50 297.622 Z M 424.424 396.146 V 277.95 h 39.319 v 118.196 H 424.424 L 424.424 396.146 Z M 50 553.769 V 277.95 h 40.419 v 275.818 H 50 L 50 553.769 Z M 70.718 553.769 v -39.427 h 137.576 v 39.427 H 70.718 L 70.718 553.769 Z M 247.613 474.999 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 474.999 Z M 326.168 474.999 v -39.426 H 562 v 39.426 H 326.168 L 326.168 474.999 Z M 247.613 534.097 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 534.097 Z M 326.168 534.097 v -39.426 H 562 v 39.426 H 326.168 L 326.168 534.097 Z M 247.613 593.195 v -39.427 h 39.319 v 39.427 H 247.613 L 247.613 593.195 Z M 326.168 593.195 v -39.427 H 562 v 39.427 H 326.168 L 326.168 593.195 Z M 247.613 652 v -39.133 h 39.319 V 652 H 247.613 L 247.613 652 Z M 326.168 652 v -39.133 H 562 V 652 H 326.168 L 326.168 652 Z"></path></svg>
-                    <span class="ui-sr-only">Appointment List</span></a>
+                <li class="" id="menuAppointmentList" title="Appointments">
+                    <a href="/home/appointmentlist" aria-label="Appointments">
+                        <i class="fas fa-clipboard-list sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Appointments</span>
+                    </a>
                 </li>
-                <li class="" id="menuSearch" title="Search">
-                    <a href="/home/search" aria-label="Search Patients">
-                        <i class="fas fa-search sidebarIcons"></i>
-                    <span class="ui-sr-only">Search Patients</span></a>
+                <li class="active" id="menuSearch" title="Patients">
+                    <a href="/home/search" aria-label="Patients" aria-current="page">
+                        <i class="fas fa-search sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patients</span>
+                    </a>
                 </li>
-                <li id="menuCalendar" title="Calendar">
-                    <a href="/calendar/index" aria-label="Calendar"><i class="far fa-calendar-alt sidebarIcons"></i><span class="ui-sr-only">Calendar</span></a>
+                <li class="" id="menuCalendar" title="Calendar">
+                    <a href="/calendar/index" aria-label="Calendar">
+                        <i class="far fa-calendar-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Calendar</span>
+                    </a>
                 </li>
-                
-                        <li id="menuVideos" title="Videos">
-                            <a href="/home/videos" aria-label="Videos">
-                                <i class="fas fa-video sidebarIcons"></i>
-                            <span class="ui-sr-only">Videos</span></a>
-                        </li>
-                    <li class="" id="menuLab" title="Laboratory">
-                        <a href="/lab/laboratory" aria-label="Laboratory">
-                            <i class="fas fa-flask sidebarIcons"></i>
-                        <span class="ui-sr-only">Laboratory</span></a>
-                    </li>
-
-                                    <li class="" id="bulkMessage" style="" title="Bulk Message">
-                        <a href="/patientconnect/index" aria-label="Patient Connect">
-                            <svg version="1.1" id="bulkSMSIcon" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="20px" height="20px" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve"><g><path fill="#F9A01B" d="M492.915,0H206.491c-10.223,0-18.612,9.097-18.612,20.179v142.383h117.63 c22.756,0,41.266,20.07,41.266,44.74v34.323h23.278l74.256,80.506c5.883,6.379,15.913,1.879,15.913-7.108v-73.398h32.693 c10.319,0,18.612-9.098,18.612-20.179V20.179C511.527,8.993,503.137,0,492.915,0z M262.716,140.938 c-12.345,0-22.277-10.767-22.277-24.15c0-13.383,9.932-24.152,22.277-24.152c12.344,0,22.276,10.874,22.276,24.152 C284.992,130.169,274.963,140.938,262.716,140.938z M349.703,140.938c-12.248,0-22.278-10.767-22.278-24.15 c0-13.383,9.934-24.152,22.278-24.152c12.343,0,22.276,10.874,22.276,24.152C371.979,130.169,361.95,140.938,349.703,140.938z M436.789,140.938c-12.347,0-22.28-10.767-22.28-24.15c0-13.383,9.934-24.152,22.28-24.152c12.342,0,22.275,10.874,22.275,24.152 C459.064,130.169,449.035,140.938,436.789,140.938z"></path><path fill="#F9A01B" d="M305.509,187.121H19.086c-10.223,0-18.613,8.992-18.613,20.179v201.264c0,11.083,8.294,20.18,18.613,20.18 h32.692v73.397c0,8.988,10.03,13.487,15.914,7.108l74.257-80.506H305.51c10.224,0,18.612-8.993,18.612-20.18V207.301 C324.121,196.219,315.732,187.121,305.509,187.121z M75.212,328.06c-12.249,0-22.277-10.769-22.277-24.151 c0-13.279,9.933-24.151,22.277-24.151c12.345,0,22.278,10.767,22.278,24.151C97.49,317.291,87.557,328.06,75.212,328.06z M162.296,328.06c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151 c12.345,0,22.277,10.767,22.277,24.151C184.574,317.291,174.545,328.06,162.296,328.06z M249.285,328.06 c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151s22.276,10.767,22.276,24.151 C271.561,317.291,261.629,328.06,249.285,328.06z"></path></g></svg>
-                        <span class="ui-sr-only">Patient Connect</span></a>
-                    </li>
-                                    <li id="menuReports" title="Reports">
-                        <a href="/report/reports" aria-label="Reports">
-                            <i class="fas fa-chart-line sidebarIcons"></i>
-                        <span class="ui-sr-only">Reports</span></a>
-                    </li>
-                <li class="" id="social" style="" title="Social">
-                    <a href="/social/index" aria-label="Social">
-                        <i class="fas fa-share-alt sidebarIcons"></i>
-                    <span class="ui-sr-only">Social</span></a>
+                <li class="" id="menuVideos" title="Patient Guides">
+                    <a href="/home/videos" aria-label="Patient Guides">
+                        <i class="fas fa-video sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patient Guides</span>
+                    </a>
                 </li>
-                <li class="separator" style="border-bottom:1px solid #cccccc;">
+                <li class="" id="menuLab" title="Laboratory">
+                    <a href="/lab/laboratory" aria-label="Laboratory">
+                        <i class="fas fa-flask sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Laboratory</span>
+                    </a>
                 </li>
-                <li class="" id="btnsetting" style="" title="Settings">
+                <li class="" id="bulkMessage" title="Patient Connect">
+                    <a href="/patientconnect/index" aria-label="Patient Connect">
+                        <i class="fas fa-comments sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patient Connect</span>
+                    </a>
+                </li>
+                <li class="" id="menuReports" title="Reports">
+                    <a href="/report/reports" aria-label="Reports">
+                        <i class="fas fa-chart-line sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Reports</span>
+                    </a>
+                </li>
+                <li class="" id="social" title="Clinic Posters">
+                    <a href="/social/index" aria-label="Clinic Posters">
+                        <i class="fas fa-share-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Clinic Posters</span>
+                    </a>
+                </li>
+                <li class="separator" style="border-bottom:1px solid var(--ui-line, #E3EAE9);margin:4px 8px;" aria-hidden="true"></li>
+                <li class="" id="btnsetting" title="Settings">
                     <a href="/home/settings" aria-label="Settings">
-                        <i class="fas fa-cog sidebarIcons"></i>
-                    <span class="ui-sr-only">Settings</span></a>
+                        <i class="fas fa-cog sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Settings</span>
+                    </a>
                 </li>
-                <li class="" id="btnlogoff" style="" title="Sign Out">
+                <li class="" id="btnlogoff" title="Sign Out">
                     <a href="/account/logoff" aria-label="Sign Out">
-                        <i class="fas fa-power-off sidebarIcons"></i>
-                    <span class="ui-sr-only">Sign Out</span></a>
+                        <i class="fas fa-power-off sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Sign Out</span>
+                    </a>
                 </li>
             </ul>
         </section>
-        <!-- /.sidebar -->
     </aside>
+    <div class="ui-sidebar-backdrop" aria-hidden="true"></div>
     <nav class="navbar fixed-top navbar-static-top Noboxsdow" aria-label="Primary navigation">
-
-        <div class="NotifStrpCls d-none" id="SmalStrip">
-            <div class="container-fluid">
-                <div class="d-flex justify-content-between">
-                    <div class="StrpTxt">It's time to pay Annual Maintenance for the DentalCare Clinical Management Services. If you had not paid already <a href="https://rzp.io/i/2mrxUj7kf" target="_blank" style="color: #fff; font-weight: 800;">Click Here</a> to pay.</div>
-                    <div>
-                        <a href="https://rzp.io/i/2mrxUj7kf" target="_blank">
-                            
-                            <button class="CustmBtnPay MobViewBtn">Pay Now</button>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <div class="navbar-inner MobViwMenu">
             <div class="container-fluid">
@@ -803,18 +790,6 @@
                     <div class="" id="headerIcons">
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
-                            <div id="PulseNavLogo" class="pull-left pT5">
-                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  " alt="Pulse Dental Clinic">
-
-                                    
-                                    
-                                </a>
-
-                                
-
-                                
-                            </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
                                 <div class="col-12 col-lg-12 col-md-12 col-sm-12" style="padding:0">
@@ -872,13 +847,13 @@
                             <div class="" id="MobileNavbarMenuSearchCol">
 
                                 <div class="" style="padding:0">
-                                    <div id="desktopNavMenu">
-                                        <ul class="d-flex flex-row" style="list-style-type: none;padding:0 !important;">
+                                    <div id="mobileNavMenu" style="display:flex;align-items:center;justify-content:flex-end;width:100%;">
+                                        <ul class="d-flex flex-row align-items-center mb-0" style="list-style-type:none;padding:0 !important;gap:8px;">
                                             <li class="navbarMenuItem dropdown " id="mobilealertsDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                                 <i class="fas fa-bell navbarMenuItemIcon" style="color:#ffffff;"></i>
 
                                                 <!--notification dropdown code start-->
-                                                <div class="dropdown-menu" aria-labelledby="alertsDropdown" style="border:1px solid #cccccc;">
+                                                <div class="dropdown-menu" aria-labelledby="mobilealertsDropdown" style="border:1px solid #cccccc;">
                                                     <h6 class="dropdown-header">Notifications</h6>
                                                     <div class="dropdown-divider"></div>
                                                     <div class="notificationContent" id="newmobilenotificationdata"></div>
@@ -886,8 +861,8 @@
                                                 </div>
                                                 <!--code end-->
                                             </li>
-                                            <li class="navbarMenuItem" id="top-book-appointment">
-                                                <a id="dekstopappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
+                                            <li class="navbarMenuItem" id="mobile-book-appointment">
+                                                <a id="mobileappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
                                                     <i class="far fa-calendar-alt navbarMenuItemIcon" style="color:#ffffff;"></i>
                                                 <span class="ui-sr-only">Book An Appointment</span></a>
                                             </li>
@@ -897,7 +872,7 @@
                                                     <img class="rounded-circle navbarUserImage" src="/Content/images/UserImage/avatar.svg" alt="">
                                                 
 
-                                                <div id="UserdropdownMenuCard" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButton" style="display:none;">
+                                                <div id="UserdropdownMenuCardMobile" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButtonMobile" style="display:none;">
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" style="font-size:14px;color:#333333;"><i class="fas fa-user p-1"></i>Account Settings</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/Support" style="font-size:14px;color:#333333;"><i class="fas fa-phone p-1"></i>Contact Us</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Clinical User Guide</a>
@@ -923,12 +898,12 @@
             <span class="search_input-group-btn">
                 <span class="bmd-form-group"><div class="input-group SerchPosMob" style="box-shadow: 0 1px 3px rgba(0,0,0, 0.12);">
                     <div class="input-group-prepend " style="width:15%;">
-                        <a href="#" data-toggle="offcanvas" role="button" id="dekstopMenuIcon" style="float: left; padding: 7px 20px 7px 19px; background-color: rgb(245, 247, 249); border-bottom: 1px solid rgb(204, 204, 204); display: none;">
+                        <a href="#" data-toggle="offcanvas" role="button" id="dekstopMenuIcon" aria-label="Open navigation menu" aria-controls="dekstopmenu" aria-expanded="false" style="float: left; padding: 7px 20px 7px 19px; background-color: rgb(245, 247, 249); border-bottom: 1px solid rgb(204, 204, 204); display: none;">
                             
                             <span class="fa fa-navicon" style="color:#3f51b5;"></span>
                         </a>
                     </div>
-                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield1 " placeholder="Search " name="dental" id="srch-term" type="text" style="width:85%; height:40px; border-radius:0px !important;" autocomplete="off">
+                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield1 " placeholder="Search " name="dental" id="srch-term-mobile" aria-label="Search patients" type="text" style="width:85%; height:40px; border-radius:0px !important;" autocomplete="off">
                 </div></span>
             </span>
         </div>
@@ -938,7 +913,7 @@
     <div id="ipadSearch" style="margin-top: 70px; margin-left: 80px; display: none;">
         <span class="search_input-group-btn">
             <a href="/home/search" class="btn btn-link pull-right btnAdvace-search  ipadAdvaceSearch"></a>
-            <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield2 SerchPos " placeholder="Search " name="dental" id="srch-term" type="text" style="width:688px; height:40px; border-radius:0px !important;position:fixed !important;top:63px;left:0;z-index:1 !important;margin-left:80px !important;" autocomplete="off"></span>
+            <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield2 SerchPos " placeholder="Search " name="dental" id="srch-term-ipad" aria-label="Search patients" type="text" style="width:688px; height:40px; border-radius:0px !important;position:fixed !important;top:63px;left:0;z-index:1 !important;margin-left:80px !important;" autocomplete="off"></span>
         </span>
     </div>
     <!--ipad search bar end-->
@@ -984,14 +959,6 @@
 
         </div>
     </div>
-    <form action="https://deals.mydigitalclinic.net" method="POST" name="RedirectDeal" id="RedirectDeal" target="_blank" style="display:none">
-        <input type="hidden" name="referer" value="/">
-        <input type="hidden" name="FAIL_URL" value="http://www.domain.com/login_failed.html">
-        <input type="hidden" name="LOGOUT_URL" value="http://www.domain.com/logged_out.html">
-        <input type="hidden" id="EmailNop" name="Email" value="">
-        <input type="hidden" id="PasswordNop" name="Password" value="">
-
-    </form>
     <div id="paymentFormLayout" class="modal fade " tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog " role="document">
             <div class="modal-content ">
@@ -1474,91 +1441,137 @@
     }
 </style>
 
-<main id="main-content" class="content-wrapper SerchPos" style="padding-top: 75px; background: rgb(247, 247, 247); min-height: 670px; height: 100% !important;" id="contentPadding" role="main" tabindex="-1">
+<style>
+    .pd-action-rail-card .btn-primary {
+        font-size: 13px !important;
+        padding: 8px 10px !important;
+        white-space: normal !important;
+        text-align: center !important;
+        line-height: 1.25 !important;
+    }
+    .pd-action-rail-card .innerListviewLinkGroup {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 4px !important;
+        overflow: visible !important;
+    }
+    .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 36px !important;
+        padding: 6px 10px !important;
+        margin: 0 !important;
+        border: 1px solid var(--ui-line, rgba(18,33,31,0.1)) !important;
+        border-radius: 8px !important;
+        background: var(--ui-surface, #fff) !important;
+        font-size: 13px !important;
+        white-space: normal !important;
+        line-height: 1.25 !important;
+    }
+    .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item:hover {
+        background: var(--ui-mint-soft, #F0F7F6) !important;
+        border-color: var(--ui-teal, #0B6466) !important;
+        color: var(--ui-teal, #0B6466) !important;
+    }
+    .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item .listItemtxt {
+        display: inline !important;
+        visibility: visible !important;
+        font-size: 13px !important;
+    }
+    @media (max-width: 991px) {
+        .pd-action-rail-card #ListItemStartConsultation {
+            display: none !important;
+        }
+        .pd-action-rail-card .innerListviewLinkGroup {
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+        }
+        .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item {
+            width: auto !important;
+            flex: 0 1 auto !important;
+            min-height: 40px !important;
+            padding: 6px 12px !important;
+        }
+        .pd-action-rail-card #btnDeactivatePatientAction {
+            width: auto !important;
+            display: inline-flex !important;
+        }
+    }
+</style>
+<main id="main-content" class="content-wrapper SerchPos" style="min-height: 670px;" role="main" tabindex="-1">
     <div class="container-fluid">
 
         <!--Pulse 3.0 New Patient Details Page Design Code Start-->
         <div class="row mainrow" style="padding:0;">
             <!--Side bar list buttons code start-->
-            <div class="col-lg-2 col-md-12 col-sm-2 col-xs-12 p-0">
+            <div class="col-lg-2 col-md-12 col-sm-12 col-xs-12 p-0 pr-lg-3 mb-3 mb-lg-0">
                 <div class="fixedColumnSize-15">
-                    <div class="list-group innerListviewLinkGroup">
-
-                        <a id="patientDetail" href="#" aria-label="Patient Details" class="list-group-item list-group-item-action sidebar-list-item">
-                            <img id="patientDetailImg" alt="" aria-hidden="true" src="../../Content/images/svg/patient.svg" title="Patient Details">
-                            <span class="listItemtxt">Patient Details</span>
+                    <div class="card p-2 mb-2 pd-action-rail-card">
+                        <a id="ListItemStartConsultation" href="/dental/consultation?patientid=2223997" aria-label="Start Consultation" class="btn btn-primary btn-block d-flex align-items-center justify-content-center mb-2" style="gap:8px;min-height:44px;">
+                            <i class="fas fa-stethoscope" aria-hidden="true"></i>
+                            <span>Start Consultation</span>
                         </a>
-
-                                    <a id="ListItemStartConsultation" href="/dental/consultation?patientid=2223997" aria-label="Start Consultation" class="list-group-item list-group-item-action sidebar-list-item active">
-                                        <img id="ConsultationIcon" alt="" aria-hidden="true" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                        <span class="listItemtxt">Start Consultation</span>
-                                    </a>
-                                                        <a href="#" onclick="GetClinicalExamination();" aria-label="Clinical Examination" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                        <img id="AddClinicalExaminationIcon" alt="" aria-hidden="true" src="../../Content/images/svg/ClinicalExamination.svg" title="Clinical Examination">
-                                        <span class="listItemtxt">Clinical Examination</span>
-                                    </a>
-                                    <a href="#" onclick="GetAddProcedure();" aria-label="Procedures" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                        <img id="AddProcedureIcon" alt="" aria-hidden="true" src="../../Content/images/svg/Procedures.svg" title="Procedures">
-                                        <span class="listItemtxt">Procedures</span>
-                                    </a>
-                                <a href="#" onclick="GetAddPrescription();" aria-label="Add Prescription" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                    <img id="AddPrescriptionIcon" alt="" aria-hidden="true" src="../../Content/images/svg/PrescriptionIcon.svg" title="Add Prescription">
-                                    <span class="listItemtxt">Add Prescription</span>
-                                </a>
-                                <a href="#" onclick="GetAddBill();" aria-label="Add Bill" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                    <img id="AddBillIcon" alt="" aria-hidden="true" src="../../Content/images/svg/BillingIcon.svg" title="Add Bill">
-                                    <span class="listItemtxt">Add Bill</span>
-                                </a>
-
-
-
-                            <a href="#" aria-label="Send SMS" class="list-group-item list-group-item-action sidebar-list-item d-none" data-toggle="modal" data-target="#popupsendmessage" onclick="SendMessage(2223997)">
-                                <img id="SendSMSIcon" alt="" aria-hidden="true" src="../../Content/images/svg/SendSMSIcon.svg" title="Send SMS">
-                                <span class="listItemtxt">Send SMS</span>
+                        <div class="small text-muted px-2 pt-1 pb-1" style="font-weight:600;text-transform:uppercase;letter-spacing:0.04em;">Clinical Actions</div>
+                        <div class="list-group list-group-flush innerListviewLinkGroup">
+                            <a id="patientDetail" href="#" aria-label="Patient Overview" class="list-group-item list-group-item-action sidebar-list-item d-flex align-items-center" style="gap:8px;">
+                                <i class="fas fa-user-circle" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-teal);"></i>
+                                <span class="listItemtxt">Patient Overview</span>
                             </a>
-                            <input class="form-control" name="PatientID" id="patientFullName" placeholder="PatientID" type="text" style="display:none; height:0px;" value="Ms.  Yalini">
-                            <input class="form-control" name="PatientID" id="patientCellPhone" placeholder="PatientID" type="text" style="display:none; height:0px;" value="7548801024">
-                            <input class="form-control" name="PatientID" id="patientEmail" placeholder="PatientID" type="text" style="display:none; height:0px;" value="">
-                            <a href="#" aria-label="Schedule Appointment" class="list-group-item list-group-item-action sidebar-list-item" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID=2223997',' Ms. Yalini ' ,{error: function() { DisplayMessage(ErrorCross + SpanStart + 'Could not load booking form' + SpanEnd); }}); return false;">
-                                <img id="ScheduleAppointmentIcon" alt="" aria-hidden="true" src="../../Content/images/svg/ScheduleAppointment-icon.svg" title="Schedule Appointment">
+                            <a href="#" onclick="GetClinicalExamination(); return false;" aria-label="Clinical Examination" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
+                                <i class="fas fa-tooth" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <span class="listItemtxt">Clinical Examination</span>
+                            </a>
+                            <a href="#" onclick="GetAddProcedure(); return false;" aria-label="Procedures" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
+                                <i class="fas fa-notes-medical" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <span class="listItemtxt">Procedures</span>
+                            </a>
+                            <a href="#" onclick="GetAddPrescription(); return false;" aria-label="Add Prescription" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
+                                <i class="fas fa-prescription-bottle-alt" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <span class="listItemtxt">Add Prescription</span>
+                            </a>
+                            <a href="#" onclick="GetAddBill(); return false;" aria-label="Add Bill" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
+                                <i class="fas fa-file-invoice" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <span class="listItemtxt">Add Bill</span>
+                            </a>
+                            <a href="#" aria-label="Schedule Appointment" class="list-group-item list-group-item-action sidebar-list-item d-flex align-items-center" style="gap:8px;" onclick="if(window.uiOpenQuickBook){window.uiOpenQuickBook({patientId:($('#patientID').val()||'').replace(/\.$/,''),patientName:($('#PatientFirstName').text()+' '+$('#PatientLastName').text()).trim()});}else{showUrlInDialog1('/Calendar/BookPatientAppointment?patientID='+encodeURIComponent(($('#patientID').val()||'2223997').replace(/\.$/,'')),($('#PatientFirstName').text()+' '+$('#PatientLastName').text()).trim(),{});} return false;">
+                                <i class="far fa-calendar-plus" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
                                 <span class="listItemtxt">Schedule Appointment</span>
                             </a>
-
-                                                    <a href="#" id="checkins" aria-label="Check Ins" class="list-group-item list-group-item-action sidebar-list-item" onclick="Getdoctor(2223997)">
-                                <img id="CheckInsIcon" alt="" aria-hidden="true" src="../../Content/images/svg/checkin.svg" title="Check Ins">
-                                <span class="listItemtxt">Check Ins</span>
-                            </a><a href="#" onclick="GetPatientNotes();" aria-label="Add Patient Notes" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad">
-                                <img id="AddPatientNotesIcon" alt="" aria-hidden="true" src="../../Content/images/svg/AddPatientNote.svg" title="Add Patient Notes">
-                                <span class="listItemtxt">Add Patient Notes</span>
+                            <a href="#" id="checkins" aria-label="Check In" class="list-group-item list-group-item-action sidebar-list-item d-flex align-items-center" style="gap:8px;" onclick="Getdoctor(($('#patientID').val()||'2223997').replace(/\.$/,'')); return false;">
+                                <i class="fas fa-user-check" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <span class="listItemtxt">Check In</span>
                             </a>
-                            <a href="#" id="detailAddLabOrder" aria-label="Add Lab Order" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#popupOrderadd" onclick="AddLabOrder(2223997) ">
-                                <img id=" AddLabReportsIcon" alt="" aria-hidden="true" src="../../Content/images/svg/LabReportsIcon.svg" title="Add Lab Order">
+                            <a href="#" onclick="GetPatientNotes(); return false;" aria-label="Add Notes" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
+                                <i class="far fa-sticky-note" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <span class="listItemtxt">Add Notes</span>
+                            </a>
+                            <a href="#" id="detailAddLabOrder" aria-label="Add Lab Order" class="list-group-item list-group-item-action sidebar-list-item d-flex align-items-center" style="gap:8px;" data-toggle="modal" data-target="#popupOrderadd" onclick="AddLabOrder(($('#patientID').val()||'2223997').replace(/\.$/,''));">
+                                <i class="fas fa-flask" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
                                 <span class="listItemtxt">Add Lab Order</span>
                             </a>
-
-
-
-                                                    <a href="/patient/patientcommunication?PatientID=2223997&amp;Bill=0" aria-label="Patient Communication" class="list-group-item list-group-item-action sidebar-list-item">
-                                <img id="PatientCommunicationIcon" alt="" aria-hidden="true" src="../../Content/images/svg/PatientCommunicationIcon.svg" title="Patient Communication">
+                            <a href="/patient/patientcommunication?PatientID=2223997&amp;Bill=0" aria-label="Patient Communication" class="list-group-item list-group-item-action sidebar-list-item d-flex align-items-center" style="gap:8px;">
+                                <i class="fas fa-comments" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
                                 <span class="listItemtxt">Patient Communication</span>
                             </a>
-
-                            <a href="#" aria-label="Estimate" class="list-group-item list-group-item-action sidebar-list-item" data-toggle="modal" data-target="#estimate">
-                                <img id="EstimateIcon" alt="" aria-hidden="true" src="../../Content/images/svg/EstimateIcon.svg" title="Estimate">
+                            <a href="#" aria-label="Estimate" class="list-group-item list-group-item-action sidebar-list-item d-flex align-items-center" style="gap:8px;" data-toggle="modal" data-target="#estimate">
+                                <i class="fas fa-calculator" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
                                 <span class="listItemtxt">Estimate</span>
                             </a>
-
-                            <hr class="my-1">
-
-                            <a href="#" aria-label="Deactivate Patient" class="list-group-item list-group-item-action sidebar-list-item text-danger" onclick="opendeactivatemodal()">
-                                <img id="DeactivateIcon" alt="" aria-hidden="true" src="../../Content/images/svg/DeactivateIcon.svg" title="Deactivate Patient">
-                                <span class="listItemtxt text-danger">Deactivate Patient</span>
-                            </a>
-
-
+                        </div>
+                        <input class="form-control" name="PatientFullNameHidden" id="patientFullName" type="hidden" value="Ms. Yalini">
+                        <input class="form-control" name="PatientCellPhoneHidden" id="patientCellPhone" type="hidden" value="7548801024">
+                        <input class="form-control" name="PatientEmailHidden" id="patientEmail" type="hidden" value="">
+                        <hr class="my-2">
+                        <button type="button" id="btnDeactivatePatientAction" class="btn btn-outline-danger btn-sm btn-block d-flex align-items-center justify-content-center" style="gap:8px;min-height:40px;" data-ui-confirm="Deactivate this patient? They will be hidden from active search and can be reactivated later." onclick="pdDeactivatePatient(this)">
+                            <i class="fas fa-user-slash" aria-hidden="true"></i>
+                            <span>Deactivate Patient</span>
+                        </button>
                     </div>
                 </div>
-
             </div>
             <!--Side bar list buttons code end-->
             <!--Patient Detail Content start-->
@@ -1567,47 +1580,38 @@
                 <div class="container-fluid">
 
                     <!--Title Row start-->
-                    <div class="row PatientDetailtitlerow" style="" id="HideShowMenu">
-
-                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 p-0">
-                            <div class="container-fluid">
-                                <div class="d-flex flex-wrap align-items-center justify-content-between" style="border-bottom:1px solid var(--ui-line);padding-bottom:8px;gap:12px;">
-                                    <div class="d-flex flex-wrap align-items-center" style="padding:4px 0;min-width:0;flex:1 1 auto;gap:8px;" id="divpatienttitle">
-                                        <div class="addImageContainer flex-shrink-0" id="personalInformationImage">
-                                            <img id="showPatientImage" alt="" aria-hidden="true" src="../Content/images/profile-pic-big.png?1792864990684" class="Imgaddimage">
-                                            <span class="bmd-form-group is-filled"><input type="text" id="patientID" name="patientID" style="display:none" value="2223997."></span>
-                                        </div>
-                                        <h1 class="PDpatientName m-0" style="font-weight:500 !important;color:var(--ui-ink) !important;font-size:24px;min-width:0;"><span id="PatientFirstName">Ms. </span><span id="PatientLastName">Yalini </span><span id="PatientFileNumber" style="color: var(--ui-muted) !important;font-weight:400;">- 223997</span></h1>
+                    <div class="row PatientDetailtitlerow card mb-3 p-3" id="HideShowMenu" style="margin-left:0;margin-right:0;">
+                        <div class="col-12 p-0">
+                            <div class="d-flex flex-wrap align-items-start justify-content-between" style="border-bottom:1px solid var(--ui-line);padding-bottom:12px;gap:12px;">
+                                <div class="d-flex flex-wrap align-items-center" style="min-width:0;flex:1 1 auto;gap:12px;" id="divpatienttitle">
+                                    <div class="addImageContainer flex-shrink-0" id="personalInformationImage">
+                                        <img id="showPatientImage" alt="" aria-hidden="true" src="/Content/images/profile-pic-big.png" class="Imgaddimage" style="width:48px;height:48px;border-radius:999px;object-fit:cover;border:1px solid var(--ui-line);">
+                                        <input type="hidden" id="patientID" name="patientID" value="2223997">
                                     </div>
-                                    <div class="flex-shrink-0">
-                                        <a href="#" id="PatientCasePaper" title="Print Case Paper" onclick="window.open('../Patient/PrintPatientCasePaper?&amp;patientID=2223997')">Print Case Paper</a>
-                                    </div>
-                                </div>
-
-                            </div>
-                        </div>
-
-                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 p-0">
-                            <div class="container-fluid">
-                                <!--Table and Board Buttons-->
-                                <div class="row">
-                                    <div class="m-auto">
-                                        <div class="btn-group" role="group" aria-label="Basic example">
-                                                <button type="button" id="BtnBoardView" class="TabCustomButton BtnBoardView TabBtnPadding active">Board</button>
-                                                <button type="button" id="BtnTableView" class="TabCustomButton BtnTableView TabBtnPadding ">Table</button>
+                                    <div style="min-width:0;flex:1 1 auto;">
+                                        <h1 class="PDpatientName m-0" style="font-weight:600 !important;color:var(--ui-ink) !important;font-size:22px;line-height:1.25;">
+                                            <span id="PatientFirstName">Ms. </span><span id="PatientLastName">Yalini </span><span id="PatientFileNumber" class="tabular-nums" style="color: var(--ui-muted) !important;font-weight:500;font-size:16px;">- 223997</span>
+                                        </h1>
+                                        <div class="d-flex flex-wrap align-items-center mt-2" style="gap:10px;font-size:13px;color:var(--ui-ink-secondary);">
+                                            <span class="d-inline-flex align-items-center tabular-nums" style="gap:5px;"><i class="fas fa-mobile-alt" style="color:var(--ui-teal);" aria-hidden="true"></i><span id="pdHeaderMobile">7548801024</span></span>
+                                            <span class="d-inline-flex align-items-center" style="gap:5px;"><i class="fas fa-map-marker-alt" style="color:var(--ui-teal);" aria-hidden="true"></i><span id="pdHeaderLocation">Vaiyapuri Nagar, Kurumbpalayam</span></span>
+                                            <span class="d-inline-flex align-items-center tabular-nums" style="gap:5px;"><i class="fas fa-rupee-sign" style="color:var(--ui-teal);" aria-hidden="true"></i><span>Pending:</span> <strong id="pdHeaderPending">₹0</strong></span>
+                                            <span id="pdHeaderAllergyBanner" class="ui-alert-pill-clear" role="status" aria-live="polite"><i class="fas fa-shield-alt" aria-hidden="true"></i> Checking medical alerts...</span>
                                         </div>
                                     </div>
                                 </div>
-                                <!--/Table and Board Buttons-->
-                            </div>
-                        </div>
-
-                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 p-0">
-                            <div class="container-fluid">
-                                <div class="row">
-                                    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 p-0"></div>
+                                <div class="d-flex flex-wrap align-items-center flex-shrink-0" style="gap:8px;">
+                                    <a href="/dental/consultation?patientid=2223997" class="btn btn-sm btn-primary d-lg-none">Start Consultation</a>
+                                    <a href="javascript:void(0)" id="PatientCasePaper" class="btn btn-sm btn-outline-secondary" title="Print Case Paper" onclick="window.print()">Print Case Paper</a>
                                 </div>
                             </div>
+                        </div>
+                        <div class="col-12 p-0 pt-2 d-flex flex-wrap align-items-center justify-content-between" style="gap:8px;">
+                            <div class="btn-group" role="group" aria-label="Timeline view mode">
+                                <button type="button" id="BtnBoardView" class="btn btn-sm TabCustomButton BtnBoardView TabBtnPadding active">Board</button>
+                                <button type="button" id="BtnTableView" class="btn btn-sm TabCustomButton BtnTableView TabBtnPadding">Table</button>
+                            </div>
+                            <a href="#AccordianContainer" class="btn btn-sm btn-outline-secondary d-lg-none">Allergies, Billing &amp; Details</a>
                         </div>
                     </div>
                     <!--Title Row end-->
@@ -1626,7 +1630,7 @@
                             <div class="container-fluid">
                                 <div class="row">
                                     <!--Patient deatils main content code start-->
-                                    <div class="col-lg-8 col-md-12 col-sm-8 main-content-area col-xs-12 p-0">
+                                    <div class="col-lg-8 col-md-12 col-sm-12 main-content-area col-xs-12 p-0 pr-lg-3">
 
                                         <!--patient detail main data code start-->
                                         <div class="container">
@@ -1742,30 +1746,30 @@
                                                         <div class="collapse navbar-collapse" id="navbarTogglerDemo03">
                                                             <ul class="navbar-nav mr-auto mt-lg-0 btn-group TabStyleButton-group mt-0" style="background-color:#ffffff;">
                                                                 <li class="nav-item active" style="margin:0 14px !important;">
-                                                                    <a href="javascript:void(0)" id="TabBtnAll" class="nav-link TabStyleButton active" onclick="GetAllTimelineData();">All</a>
+                                                                    <a href="javascript:void(0)" id="MobTabBtnAll" data-desktop-tab="#TabBtnAll" class="nav-link TabStyleButton active" onclick="GetAllTimelineData();">All</a>
                                                                 </li>
                                                                 <li class="nav-item" style="margin:0 14px !important;">
-                                                                    <a href="javascript:void(0)" id="TabBtnAppointment" class="nav-link TabStyleButton" onclick="GetAppointmentTimelineData();">Appointments</a>
+                                                                    <a href="javascript:void(0)" id="MobTabBtnAppointment" data-desktop-tab="#TabBtnAppointment" class="nav-link TabStyleButton" onclick="GetAppointmentTimelineData();">Appointments</a>
                                                                 </li>
                                                                     <li class="nav-item splitBtnGroup">
                                                                         <!-- Consultation History split button start-->
                                                                         <a class="nav-link dropdown-toggle TabStyleButtonSplit" href="javascript:void(0)" id="dropdown01" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Consultation History</a>
                                                                         <div class="dropdown-menu" aria-labelledby="dropdown01">
-                                                                            <a id="TabBtnClinicalExamination" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetClinicalExaminationTimelineData();">
+                                                                            <a id="MobTabBtnClinicalExamination" data-desktop-tab="#TabBtnClinicalExamination" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetClinicalExaminationTimelineData();">
                                                                                 <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                                 Clinical Examination
                                                                             </a>
-                                                                                <a id="TabBtnProcedure" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetProcedureTimelineData();">
+                                                                                <a id="MobTabBtnProcedure" data-desktop-tab="#TabBtnProcedure" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetProcedureTimelineData();">
                                                                                     <img src="/Content/images/svg/Procedures.svg" alt="" aria-hidden="true">
                                                                                     Procedure
                                                                                 </a>
-                                                                            <a id="TabBtnPrescription" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetPrescriptionTimelineData();">
+                                                                            <a id="MobTabBtnPrescription" data-desktop-tab="#TabBtnPrescription" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetPrescriptionTimelineData();">
                                                                                 <img src="/Content/images/svg/PrescriptionIcon.svg" alt="" aria-hidden="true">
                                                                                 Prescription
                                                                             </a>
                                                                             
 
-                                                                            <a id="TabBtnPatientNotes" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetPatientNotesTimelineData();">
+                                                                            <a id="MobTabBtnPatientNotes" data-desktop-tab="#TabBtnPatientNotes" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetPatientNotesTimelineData();">
                                                                                 <img src="/Content/images/svg/AddPatientNote.svg" alt="" aria-hidden="true">
                                                                                 Patient Notes
                                                                             </a>
@@ -1774,7 +1778,7 @@
                                                                                 <i class="fas fa-flask sidebarIcons" style="font-size:16px;" aria-hidden="true"></i>
                                                                                 Lab Order List
                                                                             </a>
-                                                                            <a id="TabBtnConsultation" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetConsultationAllTimelineData();">
+                                                                            <a id="MobTabBtnConsultation" data-desktop-tab="#TabBtnConsultation" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetConsultationAllTimelineData();">
                                                                                 <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                                 Show all
                                                                             </a>
@@ -1787,16 +1791,16 @@
 
                                                                         <a class="nav-link dropdown-toggle TabStyleButtonSplit" href="javascript:void(0)" id="dropdown02" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Billing</a>
                                                                         <div class="dropdown-menu" aria-labelledby="dropdown02">
-                                                                            <a id="TabBtnBillingList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetBillTimelineData();">
+                                                                            <a id="MobTabBtnBillingList" data-desktop-tab="#TabBtnBillingList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetBillTimelineData();">
                                                                                 <img src="/Content/images/svg/BillingIcon.svg" alt="" aria-hidden="true">
                                                                                 Bill
                                                                             </a>
-                                                                                <a id="TabBtnEstimateList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetEstimateListTimelineData();">
+                                                                                <a id="MobTabBtnEstimateList" data-desktop-tab="#TabBtnEstimateList" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetEstimateListTimelineData();">
                                                                                     <img src="/Content/images/svg/EstimateIcon.svg" alt="" aria-hidden="true">
                                                                                     Estimate
                                                                                 </a>
                                                                                                                                                         
-                                                                            <a id="TabBtnBilling" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetBillingAllTimelineData();">
+                                                                            <a id="MobTabBtnBilling" data-desktop-tab="#TabBtnBilling" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetBillingAllTimelineData();">
                                                                                 <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                                 Show all
                                                                             </a>
@@ -1808,15 +1812,15 @@
                                                                     <!-- Files split button start-->
                                                                     <a class="nav-link dropdown-toggle TabStyleButtonSplit" href="javascript:void(0)" id="dropdown03" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Files</a>
                                                                     <div class="dropdown-menu" aria-labelledby="dropdown03">
-                                                                        <a id="TabBtnRequestLabReports" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetRequestLabReportsTimelineData();">
+                                                                        <a id="MobTabBtnRequestLabReports" data-desktop-tab="#TabBtnRequestLabReports" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetRequestLabReportsTimelineData();">
                                                                             <img src="/Content/images/svg/LabReportsIcon.svg" alt="" aria-hidden="true">
                                                                             Lab Reports
                                                                         </a>
-                                                                        <a id="TabBtnRequestPatientFiles" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetRequestPatientFilesTimelineData();">
+                                                                        <a id="MobTabBtnRequestPatientFiles" data-desktop-tab="#TabBtnRequestPatientFiles" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetRequestPatientFilesTimelineData();">
                                                                             <img src="/Content/images/svg/PatientFiles.svg" alt="" aria-hidden="true">
                                                                             Patient Files
                                                                         </a>
-                                                                        <a id="TabBtnFiles" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetFilesAllTimelineData();">
+                                                                        <a id="MobTabBtnFiles" data-desktop-tab="#TabBtnFiles" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetFilesAllTimelineData();">
                                                                             <img src="/Content/images/svg/ClinicalExamination.svg" alt="" aria-hidden="true">
                                                                             Show all
                                                                         </a>
@@ -1828,15 +1832,15 @@
                                                                     <!-- SMS split button start-->
                                                                     <a class="nav-link dropdown-toggle TabStyleButtonSplit" href="javascript:void(0)" id="dropdown04" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">SMS</a>
                                                                     <div class="dropdown-menu" aria-labelledby="dropdown04">
-                                                                        <a id="TabBtnSendSMSMobile" class="dropdown-item TabStyleButtonSplitDropdownListItem d-none" href="javascript:void(0)" onclick="GetSMSTimelineData();" role="button">
+                                                                        <a id="MobTabBtnSendSMSMobile" data-desktop-tab="#TabBtnSendSMSMobile" class="dropdown-item TabStyleButtonSplitDropdownListItem d-none" href="javascript:void(0)" onclick="GetSMSTimelineData();" role="button">
                                                                             <img src="/Content/images/svg/SendSMSIcon.svg" alt="">
                                                                             Send SMS
                                                                         </a>
-                                                                        <a id="TabBtnPatientCommunicationMobile" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetPatientCommunicationTimelineData();" role="button">
+                                                                        <a id="MobTabBtnPatientCommunicationMobile" data-desktop-tab="#TabBtnPatientCommunicationMobile" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetPatientCommunicationTimelineData();" role="button">
                                                                             <img src="/Content/images/svg/PatientCommunicationIcon.svg" alt="">
                                                                             Patient Communication
                                                                         </a>
-                                                                        <a id="TabBtnSMSMobile" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetSMSAllTimelineData();" role="button">
+                                                                        <a id="MobTabBtnSMSMobile" data-desktop-tab="#TabBtnSMSMobile" class="dropdown-item TabStyleButtonSplitDropdownListItem" href="javascript:void(0)" onclick="GetSMSAllTimelineData();" role="button">
                                                                             <img src="/Content/images/svg/ClinicalExamination.svg" alt="">
                                                                             Show all
                                                                         </a>
@@ -1870,7 +1874,7 @@
                                     </div>
                                     <!--Patient deatils main content code end-->
                                     <!--Patient Personal Details start-->
-                                    <div class="col-lg-4 col-md-12 col-sm-4 col-xs-12 p-0">
+                                    <div class="col-lg-4 col-md-12 col-sm-12 col-xs-12 p-0 mt-3 mt-lg-0">
                                         <div id="AccordianContainer" class="fixedColumnSize-24">
                                             <div id="accordion">
                                                     <div class="card mr-0 mt-0">
@@ -2107,7 +2111,7 @@
                             <h3 class="modal-title heading_modal">
                                 Add Procedure Detail
 
-                                <button type="button" id="btncanclereport" data-dismiss="modal" class="btn btn-sm pull-right btn-primary">
+                                <button type="button" id="btncancelestimate" data-dismiss="modal" class="btn btn-sm pull-right btn-primary">
                                     <span class="fa fa-times"></span>
                                 </button>
                             </h3>
@@ -2169,27 +2173,7 @@
                     </div>
                 </div>
             </div>
-            <div class="modal fade in" id="AddEstimateDetail" style="display: none;" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
-                <div role="document" class=" modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h3 class="modal-title heading_modal">
-                                Add Procedure Detail
-
-                                <button type="button" id="btncanclereport" data-dismiss="modal" class="btn btn-sm pull-right btn-primary">
-                                    <span class="fa fa-times"></span>
-                                </button>
-                            </h3>
-                        </div>
-                        <div class="modal-body">
-                            <div id="estimatedetailhtml" style="overflow: hidden" class=""></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-
-            <div class="modal fade in" id="ViewEstimateDetail" style="display: none;" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
+<div class="modal fade in" id="ViewEstimateDetail" style="display: none;" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
                 <div role="document" class=" modal-dialog modal-lg">
                     <div class="modal-content">
                         <div class="modal-header">
@@ -2207,135 +2191,6 @@
 
             <!--Modal Popups End-->
 
-            <div class="row" style="display:none">
-                <div class="col-md-12 col-sm-12 col-xs-12" id="dekstopscreen" style="">
-                    <div class="col-md-2 col-sm-2 col-xs-2" style="width: 11% !important; padding-left: 10px !important;">
-
-                                                    <a href="/dental/consultation?patientid=2223997" class="link" onclick="">
-                                <img src="/Content/images/Start-Consultation-normal.png" class="img-responsive" id="startconsultation">
-                            </a>
-                                            </div>
-
-                    <div class="col-md-2 col-sm-2 col-xs-2 modal-title heading_modal" style="width: 11%  !important; padding-left: 10px;">
-                        <a href="javascript:void(0)" class="link" data-toggle="modal" data-target="#popupsendmessage" onclick="SendMessage(2223997)">
-                            <img src="/Content/images/send-sms-normal.png" width="200px" class="img-responsive" id="SendMessage1">
-                        </a>
-                    </div>
-                    
-                    
-
-                    <div class="col-md-2 col-sm-2 col-xs-2  modal-title heading_modal" style="width: 11%  !important; padding-left: 10px;">
-                        <a href="#" class="link" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID=2223997',' Ms. Yalini ' ,{error: function() { DisplayMessage(ErrorCross + SpanStart + 'Could not load booking form' + SpanEnd); }}); return false;">
-                            <img src="/Content/images/Schedule-Appointment-normal.png" width="200px" class="img-responsive" id="scheduleappointment">
-
-                        </a>
-
-
-                        <div class="modal fade in" id="popupaddvitals" style="display: none;" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
-                            <div role="document" class="modal-dialog">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h3 class="modal-title heading_modal" style="text-align: left;">
-                                            <a href="#" class="link" onclick="showUrlInDialog1('../Calendar/BookPatientAppointment?patientID=2223997',' Ms. Yalini ' ,{error: function() { DisplayMessage(ErrorCross + SpanStart + 'Could not load booking form' + SpanEnd); }}); return false;"></a>
-                                            <button type="button" id="btnPopupCancelVital" data-dismiss="modal" class="btn btn-sm pull-right btn-primary">
-                                                <span class="fa fa-times"></span>
-                                            </button>
-
-                                        </h3>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div id="addpatientvitals"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-
-                    </div>
-
-
-
-                    <div class="col-md-2 col-sm-2 col-xs-2" style="width: 11%  !important; padding-left: 10px;">
-                        <a href="javascript:void(0)" class="link">
-                            <img src="/Content/images/Request-payment-normal.png" width="200px" class="img-responsive" id="requestpayment">
-
-                        </a>
-                    </div>
-                    
-
-                    <div class="col-md-2 col-sm-2 col-xs-2" style="width: 11%  !important; padding-left: 10px;">
-                        <a href="#" class="link" onclick="Getdoctor(2223997)">
-                            <img src="/Content/images/Checkins-normal.png" width="200px" class="img-responsive" id="checkins">
-
-                        </a>
-                    </div>
-
-                    <div class="col-md-2 col-sm-2 col-xs-2" id="detailAddReport" style="width: 11%  !important; padding-left: 10px;">
-                        <a href="#" class="link" data-toggle="modal" data-target="#AddReport" onclick="Addreport(2223997) ">
-                            <img src="/Content/images/Add-Lab-Reports-normal.png" width="200px" class="img-responsive" id="addlabreports">
-
-                        </a>
-                        <div class="modal fade in" id="AddReport" style="display: none;" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
-                            <div role="document" class="modal-sm modal-dialog">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h3 class="modal-title heading_modal">
-                                            Add Report
-
-                                            <button type="button" id="btncanclereport" data-dismiss="modal" class="btn btn-sm pull-right btn-primary">
-                                                <span class="fa fa-times"></span>
-                                            </button>
-                                        </h3>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div id="addreport" style="overflow: hidden" class=""></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-2 col-sm-2 col-xs-2" id="detailAddFile" style="width: 11%  !important; padding-left: 10px;">
-                        <a id="add" href="#" class="link" data-toggle="modal" data-target="#Addfile" onclick="Addfile(2223997) ">
-                            <img src="/Content/images/Add-Patient-Files-normal.png" width="200px" class="img-responsive" id="addpatientfiles">
-
-                        </a>
-                        <div class="modal fade in" id="Addfile" style="display: none;" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
-                            <div role="document" class="modal-sm modal-dialog">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h3 class="modal-title heading_modal" style="text-align: left;">
-                                            Add File
-                                            <button type="button" id="btncancleaddfile" data-dismiss="modal" class="btn btn-sm pull-right btn-primary">
-                                                <span class="fa fa-times"></span>
-                                            </button>
-
-                                        </h3>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div id="addfile" style="overflow: hidden" class=""></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-2 col-sm-2 col-xs-2" style="width: 11%  !important; padding-left: 10px;">
-                            <a href="#" onclick="opendeactivatemodal()" class="">
-                                <img src="/Content/images/Deactivate-normal-normal.png" width="200px" class="img-responsive" id="deactivate">
-
-                            </a>
-                    </div>
-
-
-                    <div class="col-md-2 col-sm-3 col-xs-3" style="width: 11%  !important; padding-left: 10px;">
-                        <a href="/patient/patientcommunication?PatientID=2223997&amp;Bill=0" class="link">
-                            <img src="/Content/images/patient-Communication-normal.png" width="200px" class="img-responsive" id="patientCommunication">
-
-                        </a>
-                    </div>
-
-                </div>
-            </div>
-
 
         </div>
     </div>
@@ -2349,7 +2204,7 @@
     <div role="document" class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="patientNameLayout1">Capture Image</h5>
+                <h5 class="modal-title" id="capturePatientImageTitle">Capture Image</h5>
                 <button id="camclose1" type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">×</span>
                 </button>
@@ -2372,9 +2227,7 @@
                 <button type="button" id="camclose" class="btn btn-sm btn-primary ml-1 " data-dismiss="modal">Close</button>
             </div>
         </div>
-        <div class="modal-body">
-            <div id="addpatientvitals"></div>
-        </div>
+        
 
     </div>
 
@@ -2398,7 +2251,7 @@
 
             </div>
             <div class="modal-footer" style="overflow: hidden">
-                <button type="button" id="btnPopupSave" data-dismiss="modal" class="btn btn-sm btn-primary mr-1 ml-1">Save</button>
+                <button type="button" id="btnPopupSaveAppt" data-dismiss="modal" class="btn btn-sm btn-primary mr-1 ml-1">Save</button>
                 <button type="button" class="btn btn-sm btn-primary ml-1" data-dismiss="modal">Close</button>
 
             </div>
@@ -5015,8 +4868,6 @@
                 $("#desktopSearch").show();
                 $("#caretsymbol").show();
                 $("#desktopLabel").show();
-                $("#desktopLogo").show();
-                $("#mobileLogo").hide();
                 // $("#dekstopappointmentimg").hide();
                 $("#dekstopscreen").show();
                 $("#dashboardAppointmentList").show();
@@ -5027,7 +4878,7 @@
                 $("#recentActivityPanel").show();
                 $("#menuAppointmentList").hide();
                 $('#desktopAddPatient').show();
-                $('#menuSearch').hide();
+                // keep #menuSearch visible
 
 
 
@@ -5046,10 +4897,8 @@
                 $("#desktopAppointment1").hide();
                 $("#dekstopscreen").hide();
                 $("#showImage").hide();
-                $("#desktopLogo").hide();
                 $("#dekstopappointmentimg").show();
                 $("#dekstoptopchart").html($("#dashboardAppointmentList").html());
-                $("#mobileLogo").show();
                 $("#dekstoptopchart").removeClass("chart_image");
                 $("#dekstopMenuIcon").show();
                 //$("#dekstopmenu").hide();
@@ -5101,10 +4950,8 @@
                 $("#desktopAppointment1").hide();
                 $("#dekstopscreen").hide();
                 $("#showImage").hide();
-                $("#desktopLogo").hide();
                 $("#dekstopappointmentimg").show();
                 $("#dekstoptopchart").html($("#dashboardAppointmentList").html());
-                $("#mobileLogo").show();
                 $("#dekstoptopchart").removeClass("chart_image");
                 $("#dekstopMenuIcon").show();
                 //$("#dekstopmenu").hide();
@@ -5215,7 +5062,7 @@
         //display message success error icon variables
         var SuccessCheck = "<i class='fas fa-check-circle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#409c35;'></i>";
         var ErrorCross = "<i class='fas fa-times-circle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#cc0000;'></i>";
-        var Warning = "<i class='fas fa-exclamation-triangle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#f9a01b;'></i>";
+        var Warning = "<i class='fas fa-exclamation-triangle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:currentColor;'></i>";
         var SpanStart = "<span class='notificationSpan'>";
         var SpanEnd = "</span>";
 
@@ -5658,7 +5505,6 @@
 
                 return $("<li></li>")
                     .data("item.autocomplete", item)
-                    //.append('<a>' + item.label + '<span class="ac-item-a" data-url="http://www.nba.com"> View Details</span></a>')
                     .append(inner_html)
                     .appendTo(ul);
             };
@@ -6067,5 +5913,93 @@
             <!-- }); -->
         <!-- }); -->
     <!-- </script> -->
+
+<script>
+(function () {
+    function getPid() {
+        var qs = new URLSearchParams(window.location.search);
+        var qPid = qs.get('patientid') || qs.get('patientID') || qs.get('PatientID');
+        var inp = ($('#patientID').val() || '').replace(/\.$/, '').trim();
+        return qPid || inp || '2223997';
+    }
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function hydratePatientBanner() {
+        var pid = getPid();
+        // Hydrate Medical Conditions / Allergy Pill
+        $.getJSON('/patient/getmedicalconditionlist?patientID=' + encodeURIComponent(pid), function (list) {
+            var $pill = $('#pdHeaderAllergyBanner');
+            if (!$pill.length) return;
+            if (!Array.isArray(list) || !list.length) {
+                $pill.attr('class', 'ui-alert-pill-clear').html('<i class="fas fa-check-circle" aria-hidden="true"></i> No Known Allergies / Medical Alerts');
+                return;
+            }
+            var hasCritical = list.some(function (c) { return String(c.alertLevel || '').toLowerCase() === 'critical'; });
+            var hasHigh = list.some(function (c) { return String(c.alertLevel || '').toLowerCase() === 'high'; });
+            var names = list.map(function (c) { return c.name; }).join(', ');
+            var cls = hasCritical ? 'ui-alert-pill-critical' : (hasHigh ? 'ui-alert-pill-high' : 'ui-alert-pill-high');
+            $pill.attr('class', cls).html('<i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Alert: ' + escapeHtml(names));
+        });
+
+        // Hydrate Pending Balance
+        $.getJSON('/patient/getpendingamount?patientID=' + encodeURIComponent(pid), function (amt) {
+            var num = Number(amt) || 0;
+            $('#pdHeaderPending').text('₹' + num.toLocaleString('en-IN'));
+        });
+
+        // Hydrate Mobile & Location from /api/patients
+        $.getJSON('/api/patients', function (resp) {
+            var list = (resp && resp.patients) || [];
+            var p = list.find(function (x) { return String(x.id) === String(pid); });
+            if (p) {
+                if (p.mobile) $('#pdHeaderMobile').text(p.mobile);
+                if (p.locationName) $('#pdHeaderLocation').text(p.locationName);
+            }
+        });
+    }
+
+    window.pdDeactivatePatient = function (btn) {
+        var pid = getPid();
+        var msg = (btn && btn.getAttribute('data-ui-confirm')) || 'Deactivate this patient?';
+        function doDeactivate() {
+            $.ajax({
+                url: '/patient/deactivate',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ patientId: pid }),
+                success: function () {
+                    if (window.uiNotify) window.uiNotify('Patient deactivated.');
+                    setTimeout(function () { window.location.href = '/home/search'; }, 600);
+                }
+            });
+        }
+        if (window.uiConfirm) {
+            window.uiConfirm(msg, doDeactivate);
+        } else if (window.confirm(msg)) {
+            doDeactivate();
+        }
+    };
+
+    $(document).ready(function () {
+        hydratePatientBanner();
+        // Bridge mobile timeline filter buttons to desktop buttons
+        $(document).on('click', '[data-desktop-tab]', function (e) {
+            e.preventDefault();
+            var target = $(this).attr('data-desktop-tab');
+            if (target && $(target).length) $(target).trigger('click');
+        });
+        // Re-hydrate allergy pill when medical conditions accordion updates
+        document.body.addEventListener('htmx:afterRequest', function (evt) {
+            var path = (evt.detail && evt.detail.pathInfo && evt.detail.pathInfo.requestPath) || '';
+            if (path.indexOf('medicalcondition') !== -1 || path.indexOf('getpatientinformation') !== -1) {
+                setTimeout(hydratePatientBanner, 150);
+            }
+        });
+    });
+})();
+</script>
 </body>
 </html>
