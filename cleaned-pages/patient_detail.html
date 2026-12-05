@@ -1441,6 +1441,67 @@
     }
 </style>
 
+<style>
+    .pd-action-rail-card .btn-primary {
+        font-size: 13px !important;
+        padding: 8px 10px !important;
+        white-space: normal !important;
+        text-align: center !important;
+        line-height: 1.25 !important;
+    }
+    .pd-action-rail-card .innerListviewLinkGroup {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 4px !important;
+        overflow: visible !important;
+    }
+    .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 36px !important;
+        padding: 6px 10px !important;
+        margin: 0 !important;
+        border: 1px solid var(--ui-line, rgba(18,33,31,0.1)) !important;
+        border-radius: 8px !important;
+        background: var(--ui-surface, #fff) !important;
+        font-size: 13px !important;
+        white-space: normal !important;
+        line-height: 1.25 !important;
+    }
+    .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item:hover {
+        background: var(--ui-mint-soft, #F0F7F6) !important;
+        border-color: var(--ui-teal, #0B6466) !important;
+        color: var(--ui-teal, #0B6466) !important;
+    }
+    .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item .listItemtxt {
+        display: inline !important;
+        visibility: visible !important;
+        font-size: 13px !important;
+    }
+    @media (max-width: 991px) {
+        .pd-action-rail-card #ListItemStartConsultation {
+            display: none !important;
+        }
+        .pd-action-rail-card .innerListviewLinkGroup {
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+        }
+        .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item {
+            width: auto !important;
+            flex: 0 1 auto !important;
+            min-height: 40px !important;
+            padding: 6px 12px !important;
+        }
+        .pd-action-rail-card #btnDeactivatePatientAction {
+            width: auto !important;
+            display: inline-flex !important;
+        }
+    }
+</style>
 <main id="main-content" class="content-wrapper SerchPos" style="min-height: 670px;" role="main" tabindex="-1">
     <div class="container-fluid">
 
@@ -1449,7 +1510,7 @@
             <!--Side bar list buttons code start-->
             <div class="col-lg-2 col-md-12 col-sm-12 col-xs-12 p-0 pr-lg-3 mb-3 mb-lg-0">
                 <div class="fixedColumnSize-15">
-                    <div class="card p-2 mb-2">
+                    <div class="card p-2 mb-2 pd-action-rail-card">
                         <a id="ListItemStartConsultation" href="/dental/consultation?patientid=2223997" aria-label="Start Consultation" class="btn btn-primary btn-block d-flex align-items-center justify-content-center mb-2" style="gap:8px;min-height:44px;">
                             <i class="fas fa-stethoscope" aria-hidden="true"></i>
                             <span>Start Consultation</span>
@@ -1540,7 +1601,7 @@
                                     </div>
                                 </div>
                                 <div class="d-flex flex-wrap align-items-center flex-shrink-0" style="gap:8px;">
-                                    <a href="/dental/consultation?patientid=2223997" class="btn btn-sm btn-primary">Start Consultation</a>
+                                    <a href="/dental/consultation?patientid=2223997" class="btn btn-sm btn-primary d-lg-none">Start Consultation</a>
                                     <a href="javascript:void(0)" id="PatientCasePaper" class="btn btn-sm btn-outline-secondary" title="Print Case Paper" onclick="window.print()">Print Case Paper</a>
                                 </div>
                             </div>

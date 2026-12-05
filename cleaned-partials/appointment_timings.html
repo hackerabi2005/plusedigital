@@ -267,11 +267,11 @@
 
 
 
-<div id="popupEventForm" class="modal fade modal2" role="dialog" aria-modal="true" aria-labelledby="AppointmentHeading" tabindex="-1">
-    <div id="popupEventFormModal-Dialog " class="modal-dialog modal-lg" role="document">
+<div id="slotPopupEventForm" class="modal fade modal2" role="dialog" aria-modal="true" aria-labelledby="slotAppointmentHeading" tabindex="-1">
+    <div id="slotPopupEventFormDialog" class="modal-dialog modal-lg" role="document">
         <div class="modal-content ">
             <div class="modal-header calendar-modal-header" style="margin-bottom: 0;">
-                <h5 id="AppointmentHeading" class="modal-title" style="display: inline;">Appointment </h5>
+                <h5 id="slotAppointmentHeading" class="modal-title" style="display: inline;">Appointment </h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
@@ -323,15 +323,15 @@
                                 <div class="col-md-6 col-xs-6 col-sm-6  d-flex">
 
                                     <div class="form-check ">
-                                        <input class="form-check-input" type="radio" name="Gender1" value="1" id="Male" checked="">
-                                        <label class="form-check-label" for="Male">
+                                        <input class="form-check-input" type="radio" name="Gender1" value="1" id="slotMale" checked="">
+                                        <label class="form-check-label" for="slotMale">
                                             Male
                                         </label>
                                     </div>
 
                                     <div class="form-check ml-2 mr-2">
-                                        <input class="form-check-input" type="radio" name="Gender1" value="2" id="Female">
-                                        <label class="form-check-label" for="Female">
+                                        <input class="form-check-input" type="radio" name="Gender1" value="2" id="slotFemale">
+                                        <label class="form-check-label" for="slotFemale">
                                             Female
                                         </label>
                                     </div>
@@ -419,8 +419,8 @@
                         <div class="row">
                                 <div class="col-md-12 col-xs-12 col-sm-12">
                                     <div class="form-group label-static is-empty formpadding">
-                                        <label for="treatment" class="control-label">Treatment</label>
-                                        <input class="form-control" type="text" id="treatment" placeholder="Consultation" value="Consultation">
+                                        <label for="slotTreatment" class="control-label">Treatment</label>
+                                        <input class="form-control" type="text" id="slotTreatment" placeholder="Consultation" value="Consultation">
                                     </div>
 
                                 </div>
@@ -562,7 +562,7 @@
             });
             engine.initialize();
 
-            $('#treatment').tokenfield({
+            $('#slotTreatment').tokenfield({
                 typeahead: [null, { source: engine.ttAdapter() }],
                 showAutocompleteOnFocus: true
             });
@@ -633,7 +633,7 @@
         $('#selectedPatientId1').val('');
         $('#eventTime1').val(appttime);
         $('#eventDate1').val(maindate);
-        $('#treatment').val('Consultation');
+        $('#slotTreatment').val('Consultation');
 
         $('.token').remove();
 
@@ -655,7 +655,7 @@
         $('#errorFileNumberMessage').hide();
         $('#errorPatientMessage').hide();
 
-        $('#popupEventForm').modal("show");
+        $('#slotPopupEventForm').modal("show");
     });
 
 
@@ -668,7 +668,7 @@
         });
     };
 
-    addFocusInPopup("#popupEventForm", "#eventTitle1", "shown.bs.modal");
+    addFocusInPopup("#slotPopupEventForm", "#eventTitle1", "shown.bs.modal");
 
     $("#eventTitle1").autocomplete({
         maxShowItems: 5,
@@ -827,10 +827,10 @@
 
         $('#btnPopupSave3').prop('disabled', true);
         var treatment = '';
-        try { treatment = $('#treatment').tokenfield('getTokensList'); } catch (ex) {}
+        try { treatment = $('#slotTreatment').tokenfield('getTokensList'); } catch (ex) {}
         var treatment1 = $('#treatment-tokenfield').val() || '';
         if (!treatment) {
-            treatment = treatment1 || $('#treatment').val() || 'Consultation';
+            treatment = treatment1 || $('#slotTreatment').val() || 'Consultation';
         } else if (treatment1) {
             treatment = treatment + ', ' + treatment1;
         }
@@ -869,7 +869,7 @@
             success: function (response) {
                 $('#btnPopupSave3').prop('disabled', false);
                 if (response == 'True') {
-                    $('#popupEventForm').modal('hide');
+                    $('#slotPopupEventForm').modal('hide');
                     $('.modal-backdrop').remove();
                     $('body').removeClass('modal-open');
                     TodaysAppointment1();

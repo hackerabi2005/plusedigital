@@ -1333,6 +1333,18 @@
                 host.appendChild(ruler);
             }
         }
+        if (host) {
+            var seenChartIds = {};
+            var nodes = host.querySelectorAll('[id]');
+            for (var k = 0; k < nodes.length; k++) {
+                var cid = nodes[k].id;
+                if (seenChartIds[cid]) {
+                    nodes[k].id = cid + '-dup' + k;
+                } else {
+                    seenChartIds[cid] = true;
+                }
+            }
+        }
     }
 
     function refreshDashboardCounts() {
@@ -1734,7 +1746,7 @@
         <!--Book Appointment Widget Date Placeholder end-->
         <!--Book Appointment Widget Timeslot Placeholder start-->
         <div id="widgetTimeslotPlaceholder">
-            <div id="MorningTimeBox" class="col-lg-6 col-md-6" style="">
+            <div class="placeholder-morning-box" class="col-lg-6 col-md-6" style="">
                 <div class="placeholder TimeTitleBox clearfix p-1 " style="padding-right:10px; max-width:100% !important;width:100%;">
                     <div class="animated-background" style="height:30px"></div>
                 </div>
@@ -1993,7 +2005,7 @@
                     </div>
                 </div>
             </div>
-            <div id="EveningTimeBox" class="col-lg-6 col-md-6" style="">
+            <div class="placeholder-evening-box" class="col-lg-6 col-md-6" style="">
                 <div class="placeholder TimeTitleBox clearfix p-1 " style="padding-right:10px; max-width:100% !important;width:100%;">
                     <div class="animated-background" style="height:30px"></div>
                 </div>
