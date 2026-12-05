@@ -61,11 +61,44 @@
     return exports.scoreMatch(32768, qb.length, 33280, tb.length);
   }
 
+  function rankPatients(query, patients, limit) {
+    var list = Array.isArray(patients) ? patients : [];
+    var q = String(query || '').trim();
+    var max = Number(limit) > 0 ? Number(limit) : 8;
+    var scored = [];
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!p) continue;
+      if (!q) {
+        scored.push({ item: p, score: 100 });
+        continue;
+      }
+      var name = String(p.fullName || p.name || '');
+      var mobile = String(p.mobile || '');
+      var fileNo = String(p.fileNumber || '');
+      var id = String(p.id || '');
+      var best = Math.max(
+        scoreMatch(q, name),
+        scoreMatch(q, mobile),
+        scoreMatch(q, fileNo),
+        scoreMatch(q, id),
+        scoreMatch(q, name + ' ' + mobile + ' ' + fileNo)
+      );
+      if (best > 0) scored.push({ item: p, score: best });
+    }
+    scored.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return String(a.item.fullName || '').localeCompare(String(b.item.fullName || ''));
+    });
+    return scored.slice(0, max);
+  }
+
   window.pulseWasm = {
     ready: ready,
     isLoaded: function () { return Boolean(exports); },
     netAmount: netAmount,
     pendingBalance: pendingBalance,
-    scoreMatch: scoreMatch
+    scoreMatch: scoreMatch,
+    rankPatients: rankPatients
   };
 })(window);
