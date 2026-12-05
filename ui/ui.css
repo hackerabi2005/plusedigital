@@ -1595,3 +1595,797 @@ body.ui-scrolled-deep .ui-scroll-top {
     align-items: center;
   }
 }
+
+/* ==========================================================================
+   8. SELECT CARETS, TOFU GLYPH ELIMINATION & DASHBOARD CLIPPING FIXES
+   ========================================================================== */
+
+/* Eliminate Material Icons tofu boxes (□) & stray legacy black triangles (▼ / ▾) */
+.dropdownjs::after,
+.dropdownjs:after,
+.dropdownjsInline::after,
+.dropdownjsInline:after,
+.moduleInputGroup::after,
+.moduleInputGroup:after,
+.select-wrapper::after,
+span.caret,
+.sol-caret-container .sol-caret {
+  content: none !important;
+  display: none !important;
+}
+
+.dropdownjs,
+.select-wrapper {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100%;
+}
+
+.dropdownjs select,
+select.form-control,
+select.SelectPatientType,
+#Lname2,
+#LnameC,
+#selectedReport,
+#selectChart,
+#selectLang {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  float: none !important;
+  padding-right: 32px !important;
+  background-color: var(--ui-surface) !important;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ui-ink-secondary) 50%),
+    linear-gradient(135deg, var(--ui-ink-secondary) 50%, transparent 50%) !important;
+  background-position:
+    calc(100% - 16px) 50%,
+    calc(100% - 11px) 50% !important;
+  background-size: 5px 5px, 5px 5px !important;
+  background-repeat: no-repeat !important;
+}
+
+select[multiple],
+select[size]:not([size="1"]) {
+  background-image: none !important;
+  padding-right: var(--ui-s3) !important;
+}
+
+/* Clean CSS chevron for Searchable Option List (sol.js) controls on patientconnect.html */
+.sol-inner-container {
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-r-control) !important;
+  background: var(--ui-surface) !important;
+  box-shadow: none !important;
+  min-height: 38px !important;
+}
+
+.sol-caret-container {
+  position: absolute !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: 32px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none;
+}
+
+.sol-caret-container::after {
+  content: "" !important;
+  display: block !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-right: 2px solid var(--ui-ink-secondary) !important;
+  border-bottom: 2px solid var(--ui-ink-secondary) !important;
+  transform: translateY(-2px) rotate(45deg) !important;
+}
+
+/* Dashboard Recently Added Patients — 0px clipping at 1440px, 768px & 360px */
+#recentActivity,
+#recentActivityTable {
+  height: auto !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+}
+
+#recentActivityTable .table {
+  width: 100% !important;
+  table-layout: fixed;
+}
+
+#recentActivityTable td {
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  white-space: normal !important;
+}
+
+#recentActivityTable .row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  margin: 0 !important;
+  gap: var(--ui-s2) !important;
+  width: 100% !important;
+}
+
+#recentActivityTable .w-75 {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+#recentActivityTable .recentPatientName {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#recentActivityTable .w-25 {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  padding: 0 !important;
+}
+
+#recentActivityTable #RAPButtons,
+#recentActivityTable .btn-toolbar,
+#recentActivityTable .btn-group {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: var(--ui-s1) !important;
+  margin: 0 !important;
+}
+
+#recentActivityTable .btn-group > a {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 2px !important;
+}
+
+.IconButtons {
+  width: 28px !important;
+  height: 28px !important;
+  padding: var(--ui-s1) !important;
+  border-radius: var(--ui-r-control) !important;
+  background: var(--ui-surface-subtle) !important;
+  border: 1px solid var(--ui-line) !important;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.IconButtons:hover {
+  background: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+}
+
+/* Align Appointment List action toolbars cleanly on one row */
+.btn-toolbar,
+.btn-group.m-0 {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: var(--ui-s2);
+}
+
+.btn-toolbar .btn-group,
+.btn-toolbar > a,
+.btn-toolbar > button,
+.btn-group.m-0 > a,
+.btn-group.m-0 > button {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  vertical-align: middle !important;
+}
+
+/* Eradicate legacy purple/indigo accents on Support icons, Pagination & Card Borders */
+.icon-wrapper .custom-icon,
+.custom-icon {
+  background: var(--ui-teal) !important;
+  background-color: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+  border: 4px solid var(--ui-surface) !important;
+  border-radius: var(--ui-r-pill) !important;
+  box-shadow: var(--ui-shadow-1) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 56px !important;
+  height: 56px !important;
+  font-size: 22px !important;
+}
+
+.CustmBtnPay,
+.user-profile-icon,
+.profileIcon,
+.nav-profile,
+.pagination > .active > a,
+.pagination > .active > a:focus,
+.pagination > .active > a:hover,
+.pagination > .active > span,
+.dataTables_paginate .page-item.active .page-link,
+.dataTables_paginate .paginate_button.current,
+.dataTables_paginate .paginate_button.active > a {
+  background: var(--ui-teal) !important;
+  background-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+}
+
+#historyDetail table,
+.mobileTimelineFilter,
+.borderCard {
+  border-color: var(--ui-line) !important;
+}
+
+.bg-aqua {
+  background-color: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+}
+
+/* ==========================================================================
+   9. 3-TIER BUTTON HIERARCHY, TABULAR NUMERALS & >= 12px TYPOGRAPHY FLOOR
+   ========================================================================== */
+.btn,
+button {
+  text-shadow: none !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn,
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-s2);
+  border-radius: var(--ui-r-control) !important;
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold) !important;
+  letter-spacing: 0.01em;
+  line-height: var(--ui-leading-tight);
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+.btn:hover:not(:disabled),
+.ui-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:disabled,
+.ui-btn:disabled,
+.ui-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Tier 1 — Primary (Clinical Teal) */
+.btn-primary,
+.ui-btn-primary,
+.CustomButton,
+.btn-success,
+.btn-info,
+#example .btn-primary,
+#example .CustomButton,
+table .CustomButton,
+#divLab .btn,
+#divLab button,
+.LabAddOrderBtn,
+button[onclick*="Order"] {
+  background: var(--ui-teal) !important;
+  background-color: var(--ui-teal) !important;
+  border: 1px solid var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+  box-shadow: 0 1px 2px var(--ui-teal-shadow) !important;
+}
+
+.btn-primary:hover,
+.ui-btn-primary:hover,
+.CustomButton:hover,
+.btn-success:hover,
+.btn-info:hover,
+#example .btn-primary:hover,
+#example .CustomButton:hover,
+table .CustomButton:hover,
+#divLab .btn:hover,
+#divLab button:hover,
+.LabAddOrderBtn:hover,
+button[onclick*="Order"]:hover {
+  background: var(--ui-teal-dark) !important;
+  background-color: var(--ui-teal-dark) !important;
+  border-color: var(--ui-teal-dark) !important;
+  color: var(--ui-on-accent) !important;
+}
+
+/* Tier 2 — Secondary (White Surface, Crisp Border, Dark Ink) */
+.btn-outline-secondary,
+.btn-secondary,
+.btn-default,
+.btn-outline-primary,
+.ui-btn-secondary,
+#btnBlockApp,
+#btnGotoDate,
+#clearSelection,
+#teethNotesUpper,
+#teethNotesLower,
+#pediatricTeethNotesUpper,
+#pediatricTeethNotesLower,
+#BothTeethNotesUpper,
+#BothTeethNotesLower {
+  background: var(--ui-surface) !important;
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
+  box-shadow: none !important;
+}
+
+.btn-outline-secondary:hover,
+.btn-secondary:hover,
+.btn-default:hover,
+.btn-outline-primary:hover,
+.ui-btn-secondary:hover,
+#btnBlockApp:hover,
+#btnGotoDate:hover,
+#clearSelection:hover,
+#teethNotesUpper:hover,
+#teethNotesLower:hover,
+#pediatricTeethNotesUpper:hover,
+#pediatricTeethNotesLower:hover,
+#BothTeethNotesUpper:hover,
+#BothTeethNotesLower:hover {
+  background: var(--ui-mint-soft) !important;
+  background-color: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal) !important;
+}
+
+/* Tier 3 — Destructive (Soft Danger Tint -> Solid Danger on Hover) */
+.btn-danger,
+.btn-outline-danger,
+.ui-btn-danger {
+  background: var(--ui-danger-soft) !important;
+  background-color: var(--ui-danger-soft) !important;
+  border: 1px solid var(--ui-danger-border) !important;
+  color: var(--ui-danger) !important;
+  box-shadow: none !important;
+}
+
+.btn-danger:hover,
+.btn-outline-danger:hover,
+.ui-btn-danger:hover {
+  background: var(--ui-danger) !important;
+  background-color: var(--ui-danger) !important;
+  border-color: var(--ui-danger) !important;
+  color: var(--ui-on-accent) !important;
+}
+
+.ui-btn-ghost {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--ui-teal) !important;
+  box-shadow: none !important;
+}
+
+.ui-btn-ghost:hover {
+  background: var(--ui-mint-soft) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+.ui-btn-sm { padding: var(--ui-s1) var(--ui-s3); font-size: var(--ui-text-xs); min-height: 32px; }
+.ui-btn-md { padding: var(--ui-s2) var(--ui-s4); font-size: var(--ui-text-sm); min-height: 38px; }
+.ui-btn-lg { padding: var(--ui-s3) var(--ui-s5); font-size: var(--ui-text-md); min-height: var(--ui-tap); }
+.ui-btn-icon-only { padding: var(--ui-s2); min-width: 36px; min-height: 36px; }
+
+/* Mandatory Tabular Numerals on Clinical Data & Financial Cells */
+.table td,
+.ui-table td,
+.AppointmentTime,
+.dateSpan,
+.AlTime,
+.AlPatientMobile,
+.RecentPatientMobileNumber,
+.fc-time,
+.fc-axis,
+.tabular-nums,
+.table-financial,
+.billing-amount,
+.metric-number,
+.ui-tooth-number {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Enforce Minimum 12px (var(--ui-text-xs)) Floor — Zero Sub-12px Visible Text Nodes */
+#appointmentDayScroll .DayScrollItem,
+#appointmentDayScroll .DayScrollItem span,
+#appointmentDayScroll .DayScrollItem .daySpan,
+#appointmentDayScroll .DayScrollItem .monthSpan,
+#appointmentDayScroll .DayScrollItem .dateSpan,
+.fc-event,
+.fc-event .fc-time,
+.fc-event .fc-title,
+.fc-axis,
+.fc-day-header,
+.fc-more,
+small,
+.small,
+.badge,
+.ui-status,
+.ui-badge,
+.ui-header-badge-count,
+.dataTables_info,
+.text-muted,
+.notification-time,
+.timeline-time,
+.alert-time,
+.BaToday,
+.todaysSchedule,
+.todayCheckInCount {
+  font-size: var(--ui-text-xs) !important;
+}
+
+.text-muted,
+.notification-time,
+.timeline-time,
+small.text-muted,
+.alert-time {
+  color: var(--ui-muted) !important;
+}
+
+/* Accessible Clinical Status Chips & Badges (>= 6.5:1 Contrast) */
+.ui-status,
+.ui-badge,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s1);
+  padding: 3px 10px;
+  border-radius: var(--ui-r-pill) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ui-status-confirmed,
+.ui-badge-success,
+.badge-success {
+  background: var(--ui-ok-soft) !important;
+  color: var(--ui-ok-dark) !important;
+  border: 1px solid var(--ui-ok-border);
+}
+
+.ui-status-waiting,
+.ui-badge-warning,
+.badge-warning {
+  background: var(--ui-saffron-soft) !important;
+  color: var(--ui-saffron-ink) !important;
+  border: 1px solid var(--ui-saffron-border);
+}
+
+.ui-status-inchair,
+.ui-badge-info,
+.ui-badge-teal,
+.badge-info {
+  background: var(--ui-mint) !important;
+  color: var(--ui-teal) !important;
+  border: 1px solid var(--ui-teal-border);
+}
+
+.ui-status-done,
+.ui-badge-neutral,
+.badge-secondary,
+.BaToday,
+.todaysSchedule,
+.todayCheckInCount {
+  background: var(--ui-surface-subtle) !important;
+  color: var(--ui-ink-secondary) !important;
+  border: 1px solid var(--ui-line);
+}
+
+.ui-status-cancelled,
+.ui-badge-error,
+.badge-danger {
+  background: var(--ui-danger-soft) !important;
+  color: var(--ui-danger) !important;
+  border: 1px solid var(--ui-danger-border);
+}
+
+/* ==========================================================================
+   10. REUSABLE CLINICAL UTILITY CLASSES (CONTRACT FOR AGENTS 3, 4 & 5)
+   ========================================================================== */
+
+/* Empty State */
+.ui-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--ui-s2);
+  padding: var(--ui-s6) var(--ui-s4);
+  background: var(--ui-surface);
+  border: 1px dashed var(--ui-line-strong);
+  border-radius: var(--ui-r-card);
+  color: var(--ui-muted);
+}
+
+.ui-empty-state-title {
+  margin: 0;
+  font-size: var(--ui-text-md);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+}
+
+.ui-empty-state-desc {
+  margin: 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-muted);
+  max-width: 420px;
+}
+
+.ui-empty-state-actions {
+  margin-top: var(--ui-s2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+  justify-content: center;
+}
+
+/* Loading Skeleton */
+@keyframes ui-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.ui-loading-skeleton {
+  display: block;
+  min-height: 16px;
+  border-radius: var(--ui-r-control);
+  background: linear-gradient(
+    90deg,
+    var(--ui-surface-subtle) 25%,
+    var(--ui-enamel) 50%,
+    var(--ui-surface-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: ui-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Error & Feedback Banners */
+.ui-error-banner,
+.ui-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+  padding: var(--ui-s3) var(--ui-s4);
+  border-radius: var(--ui-r-control);
+  font-size: var(--ui-text-sm);
+  line-height: var(--ui-leading);
+  margin-bottom: var(--ui-s4);
+}
+
+.ui-error-banner,
+.ui-alert-error {
+  background: var(--ui-danger-soft);
+  border: 1px solid var(--ui-danger-border);
+  color: var(--ui-danger);
+}
+
+.ui-alert-success {
+  background: var(--ui-ok-soft);
+  border: 1px solid var(--ui-ok-border);
+  color: var(--ui-ok-dark);
+}
+
+.ui-alert-warning {
+  background: var(--ui-saffron-soft);
+  border: 1px solid var(--ui-saffron-border);
+  color: var(--ui-saffron-ink);
+}
+
+.ui-alert-info {
+  background: var(--ui-mint-soft);
+  border: 1px solid var(--ui-teal-border);
+  color: var(--ui-teal);
+}
+
+/* Patient Medical Alert / Allergy Pills (Patient Header & Consultation) */
+.ui-alert-pill-critical,
+.ui-alert-pill-high,
+.ui-alert-pill-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s1);
+  padding: var(--ui-s1) var(--ui-s3);
+  border-radius: var(--ui-r-pill);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ui-alert-pill-critical {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+  border: 1px solid var(--ui-danger-border);
+}
+
+.ui-alert-pill-high {
+  background: var(--ui-saffron-soft);
+  color: var(--ui-saffron-ink);
+  border: 1px solid var(--ui-saffron-border);
+}
+
+.ui-alert-pill-clear {
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok-dark);
+  border: 1px solid var(--ui-ok-border);
+}
+
+/* Modal Backdrop & Confirmation Dialog */
+.ui-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--ui-backdrop);
+  z-index: var(--ui-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ui-s4);
+}
+
+.ui-confirm-dialog {
+  width: 100%;
+  max-width: 440px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-panel);
+  box-shadow: var(--ui-shadow-2);
+  overflow: hidden;
+  color: var(--ui-ink);
+}
+
+.ui-confirm-dialog-header {
+  padding: var(--ui-s4) var(--ui-s5);
+  border-bottom: 1px solid var(--ui-line);
+  font-size: var(--ui-text-md);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+}
+
+.ui-confirm-dialog-body {
+  padding: var(--ui-s4) var(--ui-s5);
+  font-size: var(--ui-text-sm);
+  color: var(--ui-ink-secondary);
+  line-height: var(--ui-leading);
+}
+
+.ui-confirm-dialog-actions {
+  padding: var(--ui-s3) var(--ui-s5);
+  background: var(--ui-enamel);
+  border-top: 1px solid var(--ui-line);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-s2);
+}
+
+/* Global Search Dropdown (Ctrl+K / Live WASM Search) */
+.ui-search-dropdown {
+  position: absolute;
+  top: calc(100% + var(--ui-s1));
+  left: 0;
+  right: 0;
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-2);
+  z-index: var(--ui-z-modal);
+  padding: var(--ui-s1);
+}
+
+.ui-search-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) var(--ui-s3);
+  border-radius: var(--ui-r-control);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-sm);
+  text-decoration: none;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.ui-search-item:hover,
+.ui-search-item.is-active,
+.ui-search-item[aria-selected="true"] {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
+  text-decoration: none;
+}
+
+/* Tooltip */
+.ui-tooltip {
+  position: fixed;
+  z-index: var(--ui-z-toast);
+  padding: var(--ui-s1) var(--ui-s2);
+  background: var(--ui-ink);
+  color: var(--ui-on-accent);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  border-radius: var(--ui-s1);
+  box-shadow: var(--ui-shadow-2);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Responsive Grid & Breadcrumb Primitives */
+.ui-grid {
+  display: grid;
+  gap: var(--ui-s4);
+}
+
+.ui-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ui-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ui-grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (max-width: 1024px) {
+  .ui-grid-cols-4,
+  .ui-grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .ui-grid-cols-4,
+  .ui-grid-cols-3,
+  .ui-grid-cols-2 { grid-template-columns: 1fr; }
+}
+
+.ui-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--ui-s4) 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-muted);
+}
+
+.ui-breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.ui-breadcrumb-item + .ui-breadcrumb-item::before {
+  content: "/";
+  color: var(--ui-muted);
+}
+
+.ui-breadcrumb-link {
+  color: var(--ui-ink-secondary);
+  text-decoration: none;
+}
+
+.ui-breadcrumb-link:hover {
+  color: var(--ui-teal);
+  text-decoration: underline;
+}
+
+.ui-breadcrumb-current {
+  color: var(--ui-ink);
+  font-weight: var(--ui-weight-semibold);
+}
