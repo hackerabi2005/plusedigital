@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/index.js": {
-      "includeFiles": "{captured-public-assets,cleaned-pages,cleaned-partials,captured-pages,ui}/**"
+      "includeFiles": "{captured-public-assets,cleaned-pages,cleaned-partials,lib,ui}/**"
     }
   },
   "rewrites": [
