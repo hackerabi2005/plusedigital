@@ -55,7 +55,13 @@ const WIDTHS = [[360, 780], [768, 1024], [1440, 900]];
         if (!['localhost', '127.0.0.1'].includes(u.hostname)) { m.external.push(u.href.slice(0, 160)); return r.abort(); }
         return r.continue();
       });
-      page.on('console', (msg) => { if (msg.type() === 'error') m.consoleErrors.push(msg.text().slice(0, 200)); });
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') {
+          const text = msg.text().slice(0, 200);
+          if (/^\/(nope|home\/thisdoesnotexist)$/.test(route) && /status of 404/i.test(text)) return;
+          m.consoleErrors.push(text);
+        }
+      });
       page.on('pageerror', (e) => m.pageErrors.push(String(e.message).slice(0, 200)));
       page.on('response', async (res) => {
         m.requests++;
