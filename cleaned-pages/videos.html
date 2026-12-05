@@ -125,7 +125,7 @@
                   </a>
                 </li>
                 <li class="navbarMenuItemUser" style="position:relative;">
-                  <button type="button" id="UserdropdownMenuButton" aria-label="Account and clinic menu" aria-expanded="false" aria-controls="UserdropdownMenuCard" style="background:transparent;border:none;padding:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ui-teal);font-weight:700;font-size:13px;">
+                  <button type="button" id="UserdropdownMenuButton" aria-label="NR — Account and clinic menu" aria-expanded="false" aria-controls="UserdropdownMenuCard" style="background:transparent;border:none;padding:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ui-teal);font-weight:700;font-size:13px;">
                     <span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;background:var(--ui-teal);color:#fff;">NR</span>
                   </button>
                   <div id="UserdropdownMenuCard" class="accountSettingMenuCard" style="display:none;" role="menu">
@@ -358,7 +358,7 @@
           var hasLink = Boolean(v.embedUrl && String(v.embedUrl).trim());
           return '<div class="col-xl-4 col-md-6 col-12 mb-3">' +
             '<article class="card vid-card" data-video-id="' + esc(v.id) + '">' +
-              '<div class="vid-thumb js-open-guide" data-id="' + esc(v.id) + '" role="button" tabindex="0" aria-label="Open chairside guide for ' + esc(v.title) + '">' +
+              '<div class="vid-thumb js-open-guide" data-id="' + esc(v.id) + '" role="button" tabindex="0" aria-label="Open chairside guide for ' + esc(v.title) + ' (' + esc(v.duration || '3:00') + ')">' +
                 '<img src="' + esc(thumbUrl(v)) + '" alt="' + esc(v.title) + ' dental education preview" width="600" height="360">' +
                 '<span class="vid-duration" aria-hidden="true">' + esc(v.duration || '3:00') + '</span>' +
               '</div>' +
