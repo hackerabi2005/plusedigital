@@ -13,78 +13,44 @@
   --ui-ink-secondary: #3E504D;
   --ui-muted: #556663;
   --ui-line: rgba(18, 33, 31, 0.09);
-  --ui-line-strong: #738481;
 
-  /* single brand accent */
+  /* brand accent */
   --ui-teal: #0B6466;
-  --ui-teal-dark: #0B6466;
+  --ui-teal-dark: #085153;
   --ui-mint: #E0F0EE;
   --ui-mint-soft: #F0F7F6;
   --ui-on-accent: #FFFFFF;
 
-  /* semantic feedback (toned down, >= 4.5:1 text contrast) */
-  --ui-saffron: #D98A1A;
+  /* semantic feedback (>= 6.5:1 text contrast) */
   --ui-saffron-soft: #FDF3DF;
   --ui-saffron-ink: #854D0E;
   --ui-danger: #B42318;
-  --ui-danger-dark: #8F1B12;
   --ui-danger-soft: #FCECEB;
-  --ui-ok: #0B7A43;
   --ui-ok-dark: #085E33;
   --ui-ok-soft: #E6F4EC;
 
-  /* unified aliases (no second accent, 3 text roles) */
-  --ui-teal-deep: var(--ui-teal-dark);
-  --ui-on-accent-muted: var(--ui-mint-soft);
-  --ui-info: var(--ui-teal);
-  --ui-info-soft: var(--ui-mint-soft);
-  --ui-ink-muted: var(--ui-ink-secondary);
-  --ui-ink-quiet: var(--ui-muted);
-  --ui-mint-dark: var(--ui-teal);
-  --ui-saffron-dark: var(--ui-saffron-ink);
-
-  /* typography: Atkinson Hyperlegible Next (Latin + Tamil fallback) */
+  /* typography */
   --ui-font: "Atkinson Hyperlegible Next", "Nirmala UI", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --ui-font-mono: var(--ui-font);
   --ui-text-xs: 12px;
   --ui-text-sm: 14px;
-  --ui-text-md: 16px;
-  --ui-text-lg: 20px;
-  --ui-text-h1: 24px;
-  --ui-text-xl: 28px;
-  --ui-text-base: var(--ui-text-md);
   --ui-leading: 1.5;
   --ui-leading-tight: 1.25;
 
-  /* spacing: strict 4px grid */
+  /* spacing (4px grid) */
   --ui-s1: 4px;
   --ui-s2: 8px;
   --ui-s3: 12px;
   --ui-s4: 16px;
-  --ui-s20: 20px;
   --ui-s5: 24px;
-  --ui-s6: 32px;
-  --ui-s7: 48px;
 
-  /* shape: 4-value radius scale */
-  --ui-r-inner: 4px;
+  /* radii, elevation, layers & motion */
   --ui-r-control: 8px;
   --ui-r-card: 12px;
   --ui-r-panel: 12px;
-  --ui-r-hero: 12px;
   --ui-r-pill: 999px;
-
-  /* neutral elevation: 2-value shadow budget (card, overlay); flat focus outline */
   --ui-shadow-1: 0 1px 2px rgba(18, 33, 31, 0.05), 0 4px 12px rgba(18, 33, 31, 0.05);
   --ui-shadow-2: 0 8px 24px rgba(18, 33, 31, 0.12);
-  --ui-focus: none;
-  --ui-shadow-focus: none;
-
-  /* layers (6-step scale), motion (1 easing curve), touch */
-  --ui-z-base: 1;
   --ui-z-sticky: 10;
-  --ui-z-dropdown: 20;
-  --ui-z-drawer: 30;
   --ui-z-modal: 40;
   --ui-z-toast: 50;
   --ui-fast: 140ms;
@@ -92,4 +58,3 @@
   --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ui-tap: 44px;
 }
-/* Breakpoints: phone <= 640px, tablet <= 1024px, large >= 1440px */

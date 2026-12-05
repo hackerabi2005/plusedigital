@@ -1,8 +1,0 @@
-You are an autonomous UI modernization engineer executing Iteration 1.
-Active Focus Unit: [TEST] - Test Title
-Target Files: server.js
-
-Requirements:
-1. Make surgical changes.
-2. Adhere to WCAG 2.2 AA.
-3. Preserve 100% legacy DOM IDs.

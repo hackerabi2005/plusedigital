@@ -252,7 +252,7 @@ a:hover { color: var(--ui-teal-dark); text-decoration: underline; }
 }
 
 /* Secondary hierarchy on Calendar sidebar, Consultation utility actions & outline buttons */
-#btnBlockTime, #btnGoToDate, #btnBlockApp, #btnGotoDate,
+#btnBlockApp, #btnGotoDate,
 #clearSelection, #teethNotesUpper, #teethNotesLower,
 #pediatricTeethNotesUpper, #pediatricTeethNotesLower,
 #BothTeethNotesUpper, #BothTeethNotesLower,
@@ -264,7 +264,7 @@ a:hover { color: var(--ui-teal-dark); text-decoration: underline; }
   box-shadow: none !important;
 }
 
-#btnBlockTime:hover, #btnGoToDate:hover, #btnBlockApp:hover, #btnGotoDate:hover,
+#btnBlockApp:hover, #btnGotoDate:hover,
 #clearSelection:hover, #teethNotesUpper:hover, #teethNotesLower:hover,
 #pediatricTeethNotesUpper:hover, #pediatricTeethNotesLower:hover,
 #BothTeethNotesUpper:hover, #BothTeethNotesLower:hover,
@@ -499,10 +499,6 @@ button:focus-visible, a:focus-visible {
 
 body.ui-scrolled-deep .ui-scroll-top { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .ui-scroll-top:hover { background: var(--ui-mint-soft); color: var(--ui-teal-dark); }
-
-/* Hide duplicate static DataTables length selectors */
-.dataTables_length:not(:first-of-type),
-.dataTables_wrapper .dataTables_length ~ .dataTables_length { display: none !important; }
 
 /* Ensure Lab table Add Order buttons match clinical teal (keep icon-only edit links transparent) */
 #divLab .btn, #divLab button, .LabAddOrderBtn, button[onclick*="Order"] {

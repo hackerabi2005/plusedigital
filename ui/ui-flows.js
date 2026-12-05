@@ -3,39 +3,6 @@
   'use strict';
 
   var LOCAL_STORE_KEY = 'pulse.clinicStateSnapshot';
-  var pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
-
-  function normalizePhone(raw) {
-    var d = String(raw || '').replace(/\D/g, '');
-    if (d.length === 12 && d.indexOf('91') === 0) return d.slice(2);
-    if (d.length === 11 && d.indexOf('0') === 0) return d.slice(1);
-    return d;
-  }
-
-  function parseDateDDMMYYYY(raw) {
-    var text = String(raw || '').trim();
-    if (!text) return null;
-    if (/^today$/i.test(text)) return { day: 24, month: 10, year: 2026, formatted: '24/10/2026' };
-    if (/^tomorrow$/i.test(text)) return { day: 25, month: 10, year: 2026, formatted: '25/10/2026' };
-    var m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/.exec(text);
-    var d, mo, y;
-    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
-    else if ((m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/.exec(text))) {
-      d = +m[1]; mo = +m[2]; y = +m[3] < 100 ? +m[3] + 2000 : +m[3];
-    } else return null;
-    var p = new Date(y, mo - 1, d);
-    if (p.getFullYear() !== y || p.getMonth() !== mo - 1 || p.getDate() !== d) return null;
-    return { day: d, month: mo, year: y, formatted: pad2(d) + '/' + pad2(mo) + '/' + y };
-  }
-
-  function normalizeTime12h(raw) {
-    var t = String(raw || '').trim().toUpperCase();
-    var m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/.exec(t);
-    if (m) return +m[1] >= 1 && +m[1] <= 12 && +m[2] <= 59 ? pad2(+m[1]) + ':' + pad2(+m[2]) + ' ' + m[3] : null;
-    m = /^(\d{1,2}):(\d{2})$/.exec(t);
-    if (!m || +m[1] > 23 || +m[2] > 59) return null;
-    return pad2(+m[1] % 12 || 12) + ':' + pad2(+m[2]) + (+m[1] >= 12 ? ' PM' : ' AM');
-  }
 
   function showToast(msg) {
     if (!msg) return;
@@ -92,9 +59,7 @@
 
   function dedupeDataTablesLength() {
     var lengths = document.querySelectorAll('.dataTables_length');
-    if (lengths.length > 1) {
-      for (var i = 1; i < lengths.length; i++) lengths[i].style.display = 'none';
-    }
+    for (var i = 1; i < lengths.length; i++) lengths[i].style.display = 'none';
   }
 
   function wireSearchPage() {
@@ -192,18 +157,11 @@
     });
   }
 
-  function openQuickBook(opts) {
-    opts = opts || {};
-    var qs = opts.patientId ? '?patientid=' + encodeURIComponent(opts.patientId) : '';
-    window.location.href = '/calendar/index' + qs;
-  }
-
-  window.uiNormalizePhone = normalizePhone;
-  window.uiParseDateDDMMYYYY = parseDateDDMMYYYY;
-  window.uiNormalizeDate = function (raw) { var p = parseDateDDMMYYYY(raw); return p ? p.formatted : String(raw || '').trim(); };
-  window.uiNormalizeTime12h = normalizeTime12h;
   window.uiNotify = showToast;
-  window.uiOpenQuickBook = openQuickBook;
+  window.uiOpenQuickBook = function (opts) {
+    var qs = opts && opts.patientId ? '?patientid=' + encodeURIComponent(opts.patientId) : '';
+    window.location.href = '/calendar/index' + qs;
+  };
   window.pulseLocalStore = {
     sync: syncLocalStoreSnapshot,
     getSnapshot: getLocalStoreSnapshot,
