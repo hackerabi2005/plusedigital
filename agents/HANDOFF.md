@@ -168,3 +168,25 @@
 - **Exact change requested**: Ensure DataTables length `<select>` uses `.form-control` (not nested native+custom select styling) so the single chevron aligns cleanly on `lab-360`, and add `tabindex="0"` to `.table-responsive` wrappers on `reports.html` (and Settings sub-page tables via Agent 1) to clear the remaining `scrollable-region-focusable` Axe violation.
 - **Why needed**: Agent 2 does not own `cleaned-pages/*.html` or `lib/views.js`.
 - **Resolution**: *(pending)*
+
+---
+
+## Agent 3 — Core Clinical Workspace Pages & Partials (`fix/agent-3-clinical`)
+
+> **Owner**: Agent 3 (`fix/agent-3-clinical`)  
+> **Scope**: 6 core clinical pages (`home_index.html`, `calendar.html`, `appointment_list.html`, `patient_detail.html`, `dental_consultation.html`, `search.html`) + 12 clinical partials.
+
+### Resolved Handoffs
+- **`HO-002` (Agent 1 -> Agent 3) — DONE** (`dc8ff74`, `7445112`, `fe0db27`, `cc8f0f8`):
+  1. `#chartDiv3-text-ruler` is moved inside `#chartDiv3` (inside `<main>`) with `aria-hidden="true"` and ZingChart internal SVG path IDs are deduplicated (`axe=0`, `dupIdCount=0` on `dashboard@360` and `dashboard@1440`).
+  2. `patient_detail.html` and `dental_consultation.html` read `patientID` dynamically from URL / `#patientID`, hydrate Medical Conditions/Allergy pills from `/patient/getmedicalconditionlist`, and bind Deactivate Patient (`data-ui-confirm`) to `POST /patient/deactivate`.
+  3. `home_index.html` refreshes `#recentActivity` from `/home/getrecentactivity` on mount and after Quick Add Patient saves.
+
+### Handoff Requests from Agent 3
+
+### HO-301 | From: Agent 3 -> To: Agent 2 | Status: OPEN (Low / Cleanup)
+- **Target file**: `ui/ui.css` (line 572)
+- **Related finding**: `UX-06`, `UX-13`
+- **Exact change requested**: Scope the legacy sidebar SVG selector `#AppointmentList` on `ui/ui.css:572` to `svg#AppointmentList` (or remove `#AppointmentList` since all 6 clinical pages now use FontAwesome icons in the sidebar).
+- **Why needed**: `appointment_list.html` uses `<div id="AppointmentList">` as the SSR container for `lib/views.js:buildAppointmentListPage`, and `#AppointmentList { width: 20px; height: 20px; }` squished the container until overridden in `appointment_list.html`. Scoping it to `svg#AppointmentList` prevents future collisions.
+- **Resolution**: *(pending — safely overridden locally in `cleaned-pages/appointment_list.html` in `cc8f0f8`)*
