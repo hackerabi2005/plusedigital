@@ -1,0 +1,118 @@
+# Multi-Agent Handoff & Contract Registry — Pulse Clinic
+
+> **Protocol**: Append-only registry per `agents/PLAN.md` Section 3. Every cross-lane contract and request is documented here so Wave 2 agents (`Agent 3`, `Agent 4`, `Agent 5`) consume verified APIs and selectors without guessing.
+
+---
+
+## Agent 1 — Backend Data Integrity, Patient Scoping & API Contracts (`fix/agent-1-backend`)
+
+### 1. Backward-Compatible State Schema (`lib/seed.js` & `lib/store.js`)
+- Top-level arrays preserved for `test_local_storage.js` and legacy `local_clinic_store.json` compatibility:
+  - `state.dentalConditions[]`: `{ id, patientId, teeth, conditionId, conditionName, date }`
+  - `state.dentalProcedures[]`: `{ id, patientId, teeth, name, cost, discount, total, notes }`
+  - `state.prescriptions[]`: `{ id, patientId, medicine, dosage, duration, instruction }`
+  - `state.notes[]`: `{ id, patientId, date, note }`
+  - Legacy items missing `patientId` automatically default to `'2223997'` on load via `migrateState()` in `lib/store.js`.
+- Cleaned seed entities:
+  - Locations: `1395` → `Vaiyapuri Nagar, Kurumbpalayam`, `1396` → `Band Lane, Ooty`.
+  - Patients: `active: true` flag + full demographic fields (`dob`, `maritalStatus`, `children`, `phone`, `fax`, `address1`, `address2`, `country`, `state`, `city`, `region`, `zip`, `group`, `note`, `referredBy`). Fixed `Ms. Yalini` (single space) and `Ms. Revathi` (`gender: '2'`).
+  - Appointments: `900102` (`Mr. Abrahamthomas`, `9842210451`, `1396`) and `900103` (`Mr. Ramkumar`, `9843055120`, `1396`) aligned with `state.patients`.
+  - Seeded sample bill in `state.patientBills['2223997']` and medical condition in `state.patientConditions['2223997']`.
+- New persisted collections:
+  - `state.blockedSlots[]`: `{ id, startDate, endDate, startTime, endTime, userId, title }`
+  - `state.walletBalance` (number, INR) & `state.walletTransactions[]`: `{ id, date, product, amount, type, status }`
+  - `state.supportTickets[]`: `{ id, date, name, email, subject, message, status }`
+  - `state.expensesList[]`: `{ id, date, category, vendor, amount, mode, notes }`
+  - `state.inventoryList[]`: `{ id, sku, name, category, stock, unit, reorderLevel, status }`
+  - `state.videos[]` (18 dental education topics): `{ id, title, category, summary, duration, embedUrl: '' }` (empty `embedUrl` locally; hosting-ready).
+- Date & Shell Helpers:
+  - `store.getClinicTodayDDMMYYYY()` returns `CLINIC_DEMO_DATE` if set, otherwise local today `DD/MM/YYYY`.
+  - `store.getClinicAnchorDateDDMMYYYY()` returns `CLINIC_DEMO_DATE || '24/10/2026'` for seed schedule parity.
+  - `store.formatLocalISO(date)` emits timezone-free `YYYY-MM-DDTHH:mm:ss` for FullCalendar.
+  - `lib/shell.js` strips dead `html5shim.googlecode.com` conditional tags and legacy `/Content/ui/(shell|components|page-*).css` `<link>` tags on every `sendHtml`, injects `UI_HEAD`, and renders accessible HTTP 404 pages (`renderNotFoundHtml`).
+
+### 2. New & Updated Endpoints for Wave 2 (Agents 3, 4 & 5)
+
+| Method & Path | Query / Body Params | Response Contract | Notes |
+| :--- | :--- | :--- | :--- |
+| `GET /api/patients` | `?q=&active=true\|false` | `{ ok, count, patients[] }` | Live search hydration for `search.html` & global `Ctrl+K` dropdown (Agent 3 & 5) |
+| `GET /api/videos` | `?q=&category=` | `{ ok, count, videos[] }` | Data-driven local video catalog (Agent 4) |
+| `GET /home/getvideos` | `?name=&q=` | HTML cards from `state.videos` | Replaces 725 KB static `videos_list.html` |
+| `POST /home/videos/save` | `{ id?, title, category, summary, duration, embedUrl }` | `{ ok, video, count }` | Persists local video/embed link |
+| `POST /home/videos/delete` | `{ id }` | `{ ok, count }` | Removes topic from `state.videos` |
+| `GET /calendar/getdiaryevents` | `?locationId=` | `[{ id, title, start, end, allDay, color, patientId, mobile, locationId, status, blocked? }]` | Local ISO `YYYY-MM-DDTHH:mm:ss` (no UTC shift) + includes `state.blockedSlots` |
+| `POST /calendar/blockevent` | `{ startDate, endDate, startTime?, endTime?, userID?, title }` | `{ ok, blockedSlot }` | Persists blocked time slot |
+| `GET /calendar/getappointmenttimingscalendar` | `?date=DD/MM/YYYY` | HTML slot matrix | Marks booked slots `HasAppointment` + `data-booked="true"`, open slots `NoAppointment` |
+| `GET /calendar/patientnameautocomplete` | `?term=` | `["<id> - <fullName> - <mobile> - <fileNumber>"]` | Active patients only |
+| `GET /calendar/bookpatientappointment` | `?patientid=&eventID=&date=&time=` | Escaped HTML Quick-Book form | Pre-fills `date` & `time` if passed (Agent 5 `uiOpenQuickBook`) |
+| `GET /home/todayappointments` | `?date=` (optional) | Escaped HTML table (`#AppointmentListTable`) + empty state | Replaces broken regex injection; HTMX Check-In button |
+| `GET /home/todaycheckins` | — | Escaped HTML table + empty state | HTMX Check-Out swaps `#todayCheckin` (zero `location.reload()`) |
+| `GET /home/getrecentactivity` | — | Escaped HTML table from live `state.patients` | Newly added patients appear immediately |
+| `GET /home/checkduplicatefilenumber` | `?FileNumber=&patientid=` | JSON string (`"<dup>"` or `""`) | Excludes current `patientid` |
+| `GET/POST /home/getappointmentnotification` | — | Escaped HTML notification rows | Populates `#divalertApptNotification` |
+| `GET /home/getdeativatepatients` | — | Escaped HTML table of `active === false` patients | Includes HTMX Reactivate button |
+| `POST /patient/deactivate` & `POST /patient/activate` | `{ patientId }` | `{ ok, patientId, active }` | Toggles `patient.active` and persists |
+| `GET/POST /home/getinstafees` | — | `"0-0"` | Local-first fee response |
+| `GET/POST /home/getpatientpendingbill` | `?name=` | `"<id>-<mobile>-<email>-<pending.toFixed(2)>"` | Live pending calculation |
+| `GET/POST /home/getusernameandpassword` | — | `"drnaveenaramnath@gmail.com-local-only"` | Local-first placeholder |
+| `GET/POST /home/enablepayment` | — | `"false"` | Disables external payment gateway cleanly |
+| `GET /patient/gettimelineview`, `/gettimelinesmsview`, `/gettableview`, `/getbillinginformation`, `/getpatientinformation`, `/getpersonalinformation`, `/getcontactdetail`, `/getotherinformation` | `?patientid=` / `?patientID=` | Dynamic patient-scoped escaped HTML | Strictly isolated to requested `patientId` |
+| `GET/POST /patient/addpatientmedicalconditionspk` | `PatientID`, `medicalConditionList` | `{ ok, patientId, conditions[] }` | Persists into `state.patientConditions[pid]` |
+| `POST /patient/editpersonalinformationpk`, `/editcontactdetailpk`, `/editotherinformationpk` | X-Editable `{ pk, name, value }` or direct fields | `{ ok, patient }` | Updates & persists `state.patients` |
+| `GET /dental/getdentalconditions`, `/getteethimage`, `/procedures`, `/prescriptionremedies`, `/billing`, `/previewandprint`, `/consultationhistory` | `?patientid=` / `?patientID=` | Patient-scoped escaped HTML | Strictly filtered by `patientId` |
+| `POST /dental/patientdentaldetailconditions`, `/addprocedure`, `/addprescription`, `/patient/savepatientnote` | Include `patientId` / `patientID` | JSON `{ ok }` / `true` | Stores with `patientId`; clearing conditions (`dentalConditionID=0`) clears ONLY that patient |
+| `GET /lab/checkduplicatelab` | `?LabName=` | JSON string (`"<dup>"` or `""`) | Case-insensitive match on `state.suppliersList` |
+| `POST /lab/addlab` | `{ LabName, LabEmail, LabContact, ContactPerson?, City? }` | Escaped success HTML | Persists into `state.suppliersList` |
+| `POST /lab/updatelaborderstatus` | `{ id\|orderId, status }` | `{ ok, order }` | Persists status update on `state.labOrders` |
+| `GET/POST /patientconnect/addcredit` | `amount`, `product` | `{ ok, walletBalance, transactions[] }` | Persists local SMS wallet credits |
+| `POST /patientconnect/sendbulkpatientmessage` | `{ Message, PatientCount }` | `{ ok, sent }` | Appends to `state.communicationsList` |
+| `GET /social/showimages` | `?name=&category=&format=json?` | Filtered local poster HTML (or JSON) | All `/uploads/ImageCategories/...` images return local SVG (`image/svg+xml`, >1 KB) |
+| `POST /home/submitsupport` | `{ name?, email?, subject, message }` | `{ ok, ticket }` | Persists into `state.supportTickets` |
+| `GET/POST /report/patientreportresult` & `/report/patientreportresult1` | DataTables params + `Gender`, `fileLocation`, `patient`, `DateOfBirthStart`, `DateOfBirthEnd`, `search[value]` | `{ draw, recordsTotal, recordsFiltered, data[] }` | Live filtered `state.patients` |
+| `GET /report/export.csv` | `?module=patients\|appointments\|billing\|lab` | `text/csv` attachment | RFC-4180 escaped local CSV |
+| `GET /report/(patient\|appointment\|billing\|financial\|payment\|lab\|consultation\|expense\|inventory\|patientcheckin\|followups\|referral)report` | — | Dedicated escaped HTML module views | Replaces catch-all `report_patient.html` |
+| `POST /settings/:key/add` & `POST /settings/:key/delete` | Schema fields / `{ id }` | Updated `#settingsTableContainer` HTML (or JSON) | Works for all 12 catalogs in `SETTINGS_SCHEMAS` |
+| `GET /home/profile`, `/home/usage`, `/home/expenses`, `/inventory/index` (+ legacy `/home/myaccount`, `/home/usageview`, `/home/paymenthistory`, `/expense/expense`, `/inventory/inventory`) | — | Live local HTML sub-views (single `<h1>`) | Includes JSON/CSV backup export, reset, expense add (`POST /expense/add`), inventory add (`POST /inventory/add`) |
+| Unknown routes | Any unmatched `/api/*` or HTML path | HTTP `404` JSON `{ error: 'Not found' }` or accessible HTTP `404` HTML page (0 Axe violations) | Replaces silent `200 OK` catch-alls |
+
+---
+
+### Handoff Requests from Agent 1
+
+### HO-001 | From: Agent 1 -> To: Agent 2 | Status: OPEN
+- **Target file**: `ui/ui.css`
+- **Related finding**: `UX-04`, `UX-12`
+- **Exact change requested**:
+  1. Style `.AppointmentTime.HasAppointment` (with `[data-booked="true"]`) distinctly from `.AppointmentTime.NoAppointment` (e.g., teal tinted fill `#E0F0EE`, `#0B6466` border/text, solid teal dot `.BookedAppointmentDot`) so booked slots pop immediately on the Dashboard slot matrix.
+  2. Fix FullCalendar active button color contrast on `.fc-agendaWeek-button` / `.fc-agendaDay-button` (currently flagged by Axe `color-contrast` on `calendar@360` and `calendar@1440` after legacy `page-calendar.css` is stripped).
+- **Why needed**: Agent 1 now emits semantic `HasAppointment` / `data-booked="true"` vs `NoAppointment` classes and strips conflicting `/Content/ui/page-*.css` files via `lib/shell.js`.
+- **Resolution**: *(pending)*
+
+### HO-002 | From: Agent 1 -> To: Agent 3 | Status: OPEN
+- **Target file**: `cleaned-pages/home_index.html`, `cleaned-pages/patient_detail.html`, `cleaned-pages/dental_consultation.html`
+- **Related finding**: `UX-01`, `UX-04`, `UX-12`
+- **Exact change requested**:
+  1. Ensure `#chartDiv3-text-ruler` (ZingChart hidden measurement element) stays inside `<main>` or carries `aria-hidden="true"` to clear the remaining `region` Axe notice on `dashboard@360` and `dashboard@1440`.
+  2. In `dental_consultation.html` and `patient_detail.html`, ensure client-side AJAX calls pass `patientID` from `#patientID` (no hardcoded `2223997`) and bind Deactivate Patient modal confirm to `POST /patient/deactivate` with `{ patientId }`.
+  3. On `home_index.html`, refresh `#recentActivity` via `/home/getrecentactivity` after quick-add patient succeeds so newly added patients render immediately without page reload.
+- **Why needed**: Backend endpoints are now strictly patient-scoped and dynamic; updating the page scripts removes the last hardcoded `2223997` client references.
+- **Resolution**: *(pending)*
+
+### HO-003 | From: Agent 1 -> To: Agent 4 | Status: OPEN
+- **Target file**: `cleaned-pages/videos.html`, `cleaned-pages/social.html`, `cleaned-pages/support.html`, `cleaned-pages/patientconnect.html`, `cleaned-pages/reports.html`
+- **Related finding**: `UX-07`, `UX-09`, `UX-10`, `UX-11`
+- **Exact change requested**:
+  1. Strip the 264 static YouTube cards from `videos.html` and hydrate `#youtubevideo` via `GET /home/getvideos` + add an inline local "Add / Edit Video Link" form posting to `POST /home/videos/save` (leaving `embedUrl` optional for post-hosting use).
+  2. Remove external Facebook/WhatsApp/LinkedIn share anchors from `social.html` and use Download Poster + Copy Caption actions with the new local SVG posters (`/uploads/ImageCategories/...` & `GET /social/showimages`).
+  3. Wire `support.html` form submission to `POST /home/submitsupport` and `patientconnect.html` SMS history / wallet display to `GET /patientconnect/smshistorydetail` + `POST /patientconnect/addcredit`.
+- **Why needed**: Backend endpoints and local persistence are live and verified; Agent 4 owns the page templates to remove third-party links and static bloat.
+- **Resolution**: *(pending)*
+
+### HO-004 | From: Agent 1 -> To: Agent 5 | Status: OPEN
+- **Target file**: `ui/ui-flows.js`, `ui/ui-a11y.js`
+- **Related finding**: `UX-11`, `UX-12`
+- **Exact change requested**:
+  1. Wire `window.uiOpenQuickBook({ date, time, patientId })` to fetch `GET /calendar/bookpatientappointment?date=...&time=...&patientid=...` into a modal instead of redirecting away.
+  2. Hydrate global `Ctrl+K` patient search dropdown from `GET /api/patients?active=true` using `window.pulseWasm.scoreMatch`.
+- **Why needed**: Both backend endpoints are now live and verified on Agent 1's branch.
+- **Resolution**: *(pending)*
