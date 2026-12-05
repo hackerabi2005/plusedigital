@@ -1,12 +1,228 @@
-/* ui/ui-a11y.js - Accessible clinical runtime (landmarks, ARIA roles/labels, keyboard nav) */
+/* ui/ui-a11y.js - Accessible clinical runtime: focus traps, focus restoration, scrollable regions, ARIA & keyboard nav */
 (function (window, document) {
   'use strict';
+
+  var FOCUSABLE = [
+    'a[href]:not([tabindex="-1"])',
+    'button:not([disabled]):not([tabindex="-1"])',
+    'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"])',
+    'select:not([disabled]):not([tabindex="-1"])',
+    'textarea:not([disabled]):not([tabindex="-1"])',
+    '[tabindex]:not([tabindex="-1"])'
+  ].join(', ');
+
+  var lastModalTrigger = null;
+  var currentOpenModal = null;
+  var tooltipEl = null;
+
+  function isVisible(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+    return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  }
+
+  function visibleFocusables(root) {
+    if (!root) return [];
+    return Array.prototype.slice.call(root.querySelectorAll(FOCUSABLE)).filter(function (el) {
+      return isVisible(el) && !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true';
+    });
+  }
+
+  function focusInto(container) {
+    if (!container || !isVisible(container)) return;
+    if (container.contains(document.activeElement)) return;
+    var list = visibleFocusables(container);
+    var target = list[0] || container;
+    if (target === container && !container.hasAttribute('tabindex')) {
+      container.setAttribute('tabindex', '-1');
+    }
+    try { target.focus(); } catch (e) {}
+  }
+
+  function trapFocus(container, e) {
+    if (!container) return;
+    var list = visibleFocusables(container);
+    if (!list.length) {
+      e.preventDefault();
+      if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
+      try { container.focus(); } catch (err) {}
+      return;
+    }
+    var first = list[0];
+    var last = list[list.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey) {
+      if (active === first || !container.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !container.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function getActiveCustomModal() {
+    var backdrops = document.querySelectorAll('.ui-modal-backdrop[data-ui-modal="open"]');
+    for (var i = backdrops.length - 1; i >= 0; i--) {
+      if (isVisible(backdrops[i])) {
+        return backdrops[i].querySelector('[role="dialog"], [role="alertdialog"], .ui-confirm-dialog') || backdrops[i];
+      }
+    }
+    return null;
+  }
+
+  function getActiveBootstrapModal() {
+    var modals = document.querySelectorAll('.modal.show, .modal.in, .modal[style*="display: block"]');
+    for (var i = modals.length - 1; i >= 0; i--) {
+      if (isVisible(modals[i])) return modals[i];
+    }
+    return null;
+  }
+
+  function getActiveDrawer() {
+    if (window.innerWidth > 991) return null;
+    var drawer = document.getElementById('dekstopmenu') || document.querySelector('aside.main-sidebar');
+    if (!drawer) return null;
+    var open = document.body.classList.contains('sidebar-open') ||
+      document.body.classList.contains('ui-drawer-open') ||
+      drawer.classList.contains('is-open');
+    return open ? drawer : null;
+  }
+
+  function closeBootstrapModal(modal) {
+    if (!modal) return;
+    var closeBtn = modal.querySelector('.close, [data-dismiss="modal"], .btn-close');
+    if (window.jQuery && typeof window.jQuery(modal).modal === 'function') {
+      try { window.jQuery(modal).modal('hide'); } catch (e) {}
+    } else if (closeBtn) {
+      closeBtn.click();
+    }
+    if (isVisible(modal)) {
+      modal.classList.remove('show', 'in');
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('modal-open');
+      document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+    }
+    restoreModalFocus();
+  }
+
+  function restoreModalFocus() {
+    var trig = lastModalTrigger;
+    lastModalTrigger = null;
+    currentOpenModal = null;
+    if (trig && document.contains(trig) && typeof trig.focus === 'function') {
+      setTimeout(function () { try { trig.focus(); } catch (e) {} }, 30);
+    }
+  }
+
+  function syncModalFocusState() {
+    var openModal = getActiveBootstrapModal();
+    if (openModal !== currentOpenModal) {
+      if (openModal) {
+        var act = document.activeElement;
+        if (act && act !== document.body && !openModal.contains(act)) {
+          lastModalTrigger = act;
+        }
+        currentOpenModal = openModal;
+        if (!openModal.getAttribute('role')) openModal.setAttribute('role', 'dialog');
+        openModal.setAttribute('aria-modal', 'true');
+        setTimeout(function () { focusInto(openModal); }, 40);
+      } else {
+        restoreModalFocus();
+      }
+    }
+  }
+
+  function hideTooltip() {
+    if (tooltipEl) tooltipEl.style.display = 'none';
+  }
+
+  function showTooltip(target, label) {
+    if (!label || window.innerWidth < 992) return;
+    if (!tooltipEl) {
+      tooltipEl = document.createElement('div');
+      tooltipEl.className = 'ui-tooltip';
+      tooltipEl.setAttribute('role', 'tooltip');
+      tooltipEl.style.display = 'none';
+      document.body.appendChild(tooltipEl);
+    }
+    tooltipEl.textContent = label;
+    tooltipEl.style.display = 'block';
+    var rect = target.getBoundingClientRect();
+    tooltipEl.style.left = Math.round(rect.right + 10) + 'px';
+    tooltipEl.style.top = Math.round(rect.top + (rect.height - tooltipEl.offsetHeight) / 2) + 'px';
+  }
+
+  function enhanceSidebarNav() {
+    var path = (window.location.pathname || '/').toLowerCase();
+    var settingsPaths = [
+      '/home/settings', '/home/users', '/home/locations', '/home/fees',
+      '/home/appointmenttimings', '/home/consent', '/home/groups', '/home/procedure',
+      '/home/medicalconditions', '/home/remedies', '/home/suppliers', '/home/referrals',
+      '/home/packageremedies'
+    ];
+    var patientPaths = ['/home/search', '/patient/detail', '/dental/consultation', '/patient/patientcommunication'];
+
+    document.querySelectorAll('#dekstopmenu .sidebar-menu a, aside.main-sidebar .sidebar-menu a').forEach(function (a) {
+      var href = (a.getAttribute('href') || '').toLowerCase().split('?')[0];
+      var isCurrent = false;
+      if (href === path || (href === '/home/index' && (path === '/' || path === '/home/index'))) {
+        isCurrent = true;
+      } else if (href === '/home/search' && patientPaths.indexOf(path) >= 0) {
+        isCurrent = true;
+      } else if (href === '/home/settings' && settingsPaths.indexOf(path) >= 0) {
+        isCurrent = true;
+      }
+      if (isCurrent) {
+        a.setAttribute('aria-current', 'page');
+      } else {
+        a.removeAttribute('aria-current');
+      }
+
+      var label = a.getAttribute('aria-label') || a.getAttribute('title') || a.getAttribute('data-original-title') || (a.textContent || '').replace(/\s+/g, ' ').trim();
+      if (label && !a.getAttribute('aria-label')) a.setAttribute('aria-label', label);
+
+      if (label && !a.dataset.uiTooltipBound) {
+        a.dataset.uiTooltipBound = '1';
+        a.addEventListener('mouseenter', function () { showTooltip(a, label); });
+        a.addEventListener('focus', function () { showTooltip(a, label); });
+        a.addEventListener('mouseleave', hideTooltip);
+        a.addEventListener('blur', hideTooltip);
+      }
+    });
+  }
+
+  function enhanceScrollableRegions() {
+    document.querySelectorAll('.table-responsive').forEach(function (wrap) {
+      if (!wrap.hasAttribute('tabindex')) wrap.setAttribute('tabindex', '0');
+      if (!wrap.getAttribute('role')) wrap.setAttribute('role', 'region');
+      if (!wrap.getAttribute('aria-label')) {
+        var table = wrap.querySelector('table');
+        var caption = table && table.querySelector('caption');
+        var card = wrap.closest('.card, .box, section');
+        var heading = card && card.querySelector('h1, h2, h3, h4, .card-title, .box-title');
+        var label = (caption && caption.textContent.trim()) ||
+          (heading && heading.textContent.trim()) ||
+          'Scrollable data table';
+        wrap.setAttribute('aria-label', label.slice(0, 80));
+      }
+    });
+  }
+
+  function fixZingChartRegion() {
+    document.querySelectorAll('#chartDiv3-text-ruler, [id$="-text-ruler"], .zc-text-ruler').forEach(function (node) {
+      node.setAttribute('aria-hidden', 'true');
+      node.setAttribute('role', 'presentation');
+    });
+  }
 
   function enhanceA11y() {
     var main = document.querySelector('main, .content-wrapper, .right-side, #contentPadding');
     if (main && !main.getAttribute('role')) main.setAttribute('role', 'main');
 
-    // Remove prohibited aria-label from non-link anchor targets like #main-content
     var skipTarget = document.getElementById('main-content');
     if (skipTarget && skipTarget.tagName === 'A' && !skipTarget.hasAttribute('href')) {
       skipTarget.removeAttribute('aria-label');
@@ -16,7 +232,14 @@
       if (!icon.hasAttribute('aria-hidden')) icon.setAttribute('aria-hidden', 'true');
     });
 
-    // Ensure icon-only links/buttons have valid ARIA role and accessible name
+    document.querySelectorAll('#dekstopMenuIcon, [data-toggle="offcanvas"]').forEach(function (t) {
+      if (!t.getAttribute('aria-label')) t.setAttribute('aria-label', 'Toggle navigation menu');
+      if (!t.hasAttribute('aria-expanded')) t.setAttribute('aria-expanded', 'false');
+      if (!t.getAttribute('aria-controls') && document.getElementById('dekstopmenu')) {
+        t.setAttribute('aria-controls', 'dekstopmenu');
+      }
+    });
+
     document.querySelectorAll('a, button').forEach(function (el) {
       var isAnchorWithoutHref = el.tagName === 'A' && !el.hasAttribute('href');
       if (isAnchorWithoutHref) {
@@ -34,7 +257,6 @@
       if (hint) el.setAttribute('aria-label', hint.replace(/[_-]+/g, ' ').trim());
     });
 
-    // FullCalendar prev/next buttons, scrollable grid & empty axis header
     document.querySelectorAll('.fc-prev-button').forEach(function (btn) {
       if (!btn.getAttribute('aria-label')) btn.setAttribute('aria-label', 'Previous period');
     });
@@ -58,9 +280,7 @@
       }
     });
 
-    // jQuery UI range slider handles (Patient Connect) — keep native link role on <a href="#">
-    var handles = document.querySelectorAll('.ui-slider-handle');
-    handles.forEach(function (h, idx) {
+    document.querySelectorAll('.ui-slider-handle').forEach(function (h, idx) {
       if (!h.getAttribute('aria-label')) {
         h.setAttribute('aria-label', idx === 0 ? 'Minimum range value' : 'Maximum range value');
       }
@@ -69,30 +289,102 @@
     document.querySelectorAll('img:not([alt])').forEach(function (img) {
       img.setAttribute('alt', '');
     });
+
+    enhanceScrollableRegions();
+    fixZingChartRegion();
+    enhanceSidebarNav();
+    syncModalFocusState();
   }
 
-  // Keyboard support: Escape closes modals, Enter/Space activates role="button" anchors
+  // Global keyboard handler: Tab focus trap, Escape close topmost overlay, Enter/Space on role="button" anchors
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      document.querySelectorAll('.modal.show .close, .modal.in .close, [data-dismiss="modal"]').forEach(function (btn) {
-        if (btn.offsetParent !== null) btn.click();
-      });
+    if (e.key === 'Tab') {
+      var customModal = getActiveCustomModal();
+      if (customModal) { trapFocus(customModal, e); return; }
+      var bsModal = getActiveBootstrapModal();
+      if (bsModal) { trapFocus(bsModal, e); return; }
+      var drawer = getActiveDrawer();
+      if (drawer) { trapFocus(drawer, e); return; }
       return;
     }
+
+    if (e.key === 'Escape') {
+      hideTooltip();
+      var custom = getActiveCustomModal();
+      if (custom) {
+        var backdrop = custom.closest('.ui-modal-backdrop') || custom;
+        var closeBtn = backdrop.querySelector('[data-ui-modal-close]');
+        if (closeBtn) { e.preventDefault(); closeBtn.click(); return; }
+        backdrop.dispatchEvent(new CustomEvent('ui:escape-modal', { bubbles: true }));
+        return;
+      }
+      var bs = getActiveBootstrapModal();
+      if (bs) {
+        e.preventDefault();
+        closeBootstrapModal(bs);
+        return;
+      }
+      var activeDrw = getActiveDrawer();
+      if (activeDrw) {
+        e.preventDefault();
+        if (typeof window.uiCloseDrawer === 'function') {
+          window.uiCloseDrawer(true);
+        } else {
+          document.body.classList.remove('sidebar-open', 'ui-drawer-open');
+          activeDrw.classList.remove('is-open');
+          var trig = document.getElementById('dekstopMenuIcon') || document.querySelector('[data-toggle="offcanvas"]');
+          if (trig) { trig.setAttribute('aria-expanded', 'false'); try { trig.focus(); } catch (err) {} }
+        }
+        return;
+      }
+      return;
+    }
+
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.tagName === 'A' && e.target.getAttribute('role') === 'button') {
       e.preventDefault();
       e.target.click();
     }
   });
 
+  // Track Bootstrap modal triggers & focus restoration
+  document.addEventListener('click', function (e) {
+    var trig = e.target && e.target.closest ? e.target.closest('[data-toggle="modal"], [data-bs-toggle="modal"]') : null;
+    if (trig) lastModalTrigger = trig;
+  }, true);
+
   function boot() {
     enhanceA11y();
-    // Re-run after async FullCalendar/DataTables/AJAX initializers settle
     setTimeout(enhanceA11y, 180);
+    setTimeout(fixZingChartRegion, 600);
+    setTimeout(fixZingChartRegion, 1500);
+
     if (window.jQuery) {
-      window.jQuery(document).on('ajaxComplete.uiA11y', enhanceA11y);
+      window.jQuery(document).on('ajaxComplete.uiA11y shown.bs.modal.uiA11y hidden.bs.modal.uiA11y', function () {
+        setTimeout(enhanceA11y, 40);
+      });
+    }
+
+    if (window.MutationObserver && document.body) {
+      var raf = 0;
+      var obs = new window.MutationObserver(function () {
+        if (raf) return;
+        raf = window.requestAnimationFrame(function () {
+          raf = 0;
+          fixZingChartRegion();
+          enhanceScrollableRegions();
+          syncModalFocusState();
+        });
+      });
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
     }
   }
+
+  window.uiA11y = {
+    enhance: enhanceA11y,
+    visibleFocusables: visibleFocusables,
+    focusInto: focusInto,
+    trapFocus: trapFocus
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
