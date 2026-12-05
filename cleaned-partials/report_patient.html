@@ -1,222 +1,104 @@
-<form name="myForm" id="myform">
-    <div class="row">
-        <div class="col-lg-4 col-md-12 col-sm-12 col-xs-12 p-0">
-            <div class="card">
-                <div class="card-header pt-2 pb-2 pr-3 pl-3">
-                    <div class="cardHeadingText">Patient Filter</div>
-                </div>
-                <div class="pl-3 pr-3" style="">
-                    <div class="row">
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="DateOfBirthStart" class="control-label"> From Date Created</label>
-                                <input class="form-control ll-skin-nigran " name="DateOfBirthStart" id="DateOfBirthStart" type="text">
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="DateOfBirthEnd" class="control-label">To Date Created</label>
-                                <input class="form-control " name="DateOfBirthEnd" id="DateOfBirthEnd" type="text">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="Gender" class="control-label">Gender</label>
-                                <div class="dropdownjs">
-                                    <select name="Gender" id="Gender" class="form-control" data-dropdownjs="true" aria-label="Gender">
-                                        <option value="0" selected="selected">Select one</option>
-                                        <option value="1">Male</option>
-                                        <option value="2">Female</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="NoOfChildren" class="control-label">Number Of Children</label>
-                                <div class="dropdownjs">
-                                    <select name="NoOfChildren" id="NoOfChildren" class="form-control" data-dropdownjs="true" aria-label="Number Of Children">
-                                        <option value="0" selected="selected">Select one</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                        <option value="4">4</option>
-                                        <option value="5">5</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="MaritalStatus" class="control-label">Marital Status</label>
-                                <div class="dropdownjs">
-                                    <select name="MaritalStatus" id="MaritalStatus" class="form-control" data-dropdownjs="true" aria-label="Marital Status">
-                                        <option value="0" selected="selected">Select one</option>
-                                        <option value="1">Married</option>
-                                        <option value="2">Single</option>
-                                        <option value="3">Widowed</option>
-                                        <option value="4">Separated</option>
-                                        <option value="5">Divorced</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="FileLocation" class="control-label"> File Location</label>
-                                <div class="dropdownjs">
-                                    <select name="fileLocation" id="FileLocation" aria-label="File Location" class="form-control" data-dropdownjs="true">
-                                        <option value="N/A">Select one</option>
-                                        <option id="1396" name="Band lane, ooty" value="Band lane, ooty">Band lane, ooty</option>
-                                        <option id="1395" name=" Vaiyapuri Nagar,Kurumbpalayam" value=" Vaiyapuri Nagar,Kurumbpalayam"> Vaiyapuri Nagar,Kurumbpalayam</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="CreatedDate" class="control-label"> Created Date</label>
-                                <input class="form-control ll-skin-nigran " name="CreatedDate" id="CreatedDate" type="text">
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="Group" class="control-label"> Group</label>
-                                <div class="dropdownjs">
-                                    <select name="Group" id="Group" class="form-control" data-dropdownjs="true">
-                                        <option value="N/A">Select one</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="patient" class="control-label">Patient status</label>
-                                <div class="dropdownjs">
-                                    <select name="patient" id="patient" class="form-control" data-dropdownjs="true">
-                                        <option value="1">Active</option>
-                                        <option value="0">Deactive</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-sm-6 col-xs-12">
-                            <div class="form-group label-static is-empty">
-                                <label for="BirthDate" class="control-label"> Birth Date</label>
-                                <input class="form-control ll-skin-nigran " name="BirthDate" id="BirthDate" type="text">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-12 col-sm-12 col-xs-12 " style="margin-right:10px;">
-                        <div class="form-group">
-                            <input type="button" class="btn btn-primary pull-right" id="GenerateReport" value="Generate Report" style="margin-right:10px;margin-bottom:10px;">
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div class="row" id="patientReportLayout">
+  <div class="col-lg-4 col-md-12 mb-3">
+    <div class="card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h2 class="h6 m-0" style="font-weight:600;color:var(--ui-ink);">Patient Filters</h2>
+        <button type="button" id="resetReportFiltersBtn" class="btn btn-sm btn-outline-secondary">Reset</button>
+      </div>
+      <form id="patientReportFilterForm">
+        <div class="form-row">
+          <div class="form-group col-sm-6 mb-2">
+            <label for="reportFromDate" class="small text-muted mb-1">From Date Created</label>
+            <input type="text" id="reportFromDate" name="DateOfBirthStart" class="form-control form-control-sm" placeholder="DD/MM/YYYY">
+          </div>
+          <div class="form-group col-sm-6 mb-2">
+            <label for="reportToDate" class="small text-muted mb-1">To Date Created</label>
+            <input type="text" id="reportToDate" name="DateOfBirthEnd" class="form-control form-control-sm" placeholder="DD/MM/YYYY">
+          </div>
         </div>
-
-        <div class="col-lg-8 col-md-12 col-sm-12 col-xs-12 p-0">
-            <div class="card">
-                <div class="card-header pt-2 pb-2 pr-3 pl-3">
-                    <div class="cardHeadingText">Report Results</div>
-                </div>
-                <div class="p-3">
-                    <div class="table-responsive">
-                        <table id="example" class="table gridtable table-condensed dataTable no-footer" cellspacing="0" width="100%" style="border: 1px solid rgb(224, 224, 224); width: 100%;">
-                            <thead>
-                                <tr>
-                                    <th>File Number</th>
-                                    <th>First Name</th>
-                                    <th>Last Name</th>
-                                    <th>Gender</th>
-                                    <th>Date Of Birth</th>
-                                    <th>Location</th>
-                                    <th>Mobile</th>
-                                    <th>Email</th>
-                                    <th>Patient Added Date</th>
-                                    <th>Active</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+        <div class="form-row">
+          <div class="form-group col-sm-6 mb-2">
+            <label for="reportGender" class="small text-muted mb-1">Gender</label>
+            <select id="reportGender" name="Gender" class="form-control form-control-sm">
+              <option value="0">All Genders</option>
+              <option value="1">Male</option>
+              <option value="2">Female</option>
+            </select>
+          </div>
+          <div class="form-group col-sm-6 mb-2">
+            <label for="reportLocation" class="small text-muted mb-1">Clinic Location</label>
+            <select id="reportLocation" name="fileLocation" class="form-control form-control-sm">
+              <option value="N/A">All Locations</option>
+              <option value="1395">Vaiyapuri Nagar, Kurumbpalayam</option>
+              <option value="1396">Band Lane, Ooty</option>
+            </select>
+          </div>
         </div>
+        <div class="form-row">
+          <div class="form-group col-sm-6 mb-2">
+            <label for="reportStatus" class="small text-muted mb-1">Patient Status</label>
+            <select id="reportStatus" name="patient" class="form-control form-control-sm">
+              <option value="1" selected>Active</option>
+              <option value="0">Deactivated</option>
+              <option value="all">All</option>
+            </select>
+          </div>
+          <div class="form-group col-sm-6 mb-2">
+            <label for="reportKeyword" class="small text-muted mb-1">Search Keyword</label>
+            <input type="search" id="reportKeyword" name="search" class="form-control form-control-sm" placeholder="Name, file #, mobile">
+          </div>
+        </div>
+        <div class="mt-3">
+          <button type="submit" id="GenerateReport" class="btn btn-primary btn-block">Generate Report</button>
+        </div>
+      </form>
     </div>
-</form>
+  </div>
 
-<script type="text/javascript">
-    $(document).ready(function () {
-        $("#GenerateReport").click(function (e) {
-            e.preventDefault();
-            Generatereport();
-        });
-    });
+  <div class="col-lg-8 col-md-12 mb-3">
+    <div class="card p-3 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
+        <div class="d-flex align-items-center" style="gap:8px;">
+          <h2 class="h6 m-0" style="font-weight:600;color:var(--ui-ink);">Report Results</h2>
+          <span id="reportResultCount" class="badge ui-badge ui-badge-teal tabular-nums">0 patients</span>
+        </div>
+        <a id="reportExportCsvLink" href="/report/export.csv?module=patients" download="patients-report.csv" class="btn btn-sm btn-outline-secondary">
+          <i class="fas fa-download mr-1" aria-hidden="true"></i>Export CSV
+        </a>
+      </div>
 
-    function Generatereport(){
-        $('#example').show();
-        var postdata = $("#myform").serializeArray();
-        $('#example').DataTable({
-            "destroy": true,
-            "searching": false,
-            "processing": true,
-            "serverSide": true,
-            "responsive": true,
-            "dom": 'lfrtip',
-            "sorting": true,
-            "info": true,
-            "stateSave": false,
-            "lengthMenu": [[5, 10, 20, 50, -1], [5, 10, 20, 50, "All"]],
-            "ajax": {
-                "url": "../Report/PatientReportResult",
-                "type": "POST",
-                "data": postdata
-            },
-            "columns": [
-                { "data": "FileNumber", "orderable": true },
-                { "data": "FirstName", "orderable": false },
-                { "data": "LastName", "orderable": false },
-                { "data": "Gender", "orderable": false },
-                {
-                    "data": null, "orderable": true,
-                    render: function (data, type, row) {
-                        return row.DOB || "";
-                    }
-                },
-                { "data": "FileLocation", "orderable": false },
-                { "data": "Mobile", "orderable": false },
-                { "data": "Email", "orderable": false },
-                {
-                    "data": null, "orderable": true,
-                    render: function (data, type, row) {
-                        return row.CreatedDate || "";
-                    }
-                },
-                {
-                    "data": "Active", "orderable": false,
-                    render: function (data) {
-                        return data ? 'Active' : 'Deactive';
-                    }
-                }
-            ],
-            "order": [[0, "desc"]]
-        });
-    }
-</script>
+      <div id="reportLoadingState" class="py-4 text-center text-muted" style="display:none;" role="status">
+        Loading clinic report data&hellip;
+      </div>
+
+      <div id="reportErrorState" class="ui-error-banner mb-3" style="display:none;" role="alert">
+        Could not load report results. <button type="button" id="retryReportBtn" class="btn btn-sm btn-outline-secondary ml-2">Retry</button>
+      </div>
+
+      <div id="reportEmptyState" class="ui-empty-state" style="display:none;">
+        <p class="ui-empty-state-title mb-1">No patients match these filters</p>
+        <p class="ui-empty-state-desc mb-3">Try broadening your gender, location, status, or date range criteria.</p>
+        <div class="ui-empty-state-actions">
+          <button type="button" id="emptyResetFiltersBtn" class="btn btn-sm btn-primary">Reset Filters</button>
+        </div>
+      </div>
+
+      <div id="reportTableWrapper" class="table-responsive" tabindex="0" aria-label="Report results table">
+        <table id="patientReportTable" class="table table-sm table-hover table-bordered mb-0">
+          <thead>
+            <tr>
+              <th>File #</th>
+              <th>Patient Name</th>
+              <th>Gender</th>
+              <th>Location</th>
+              <th>Mobile</th>
+              <th>Added Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="patientReportBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

@@ -190,3 +190,13 @@
 - **Exact change requested**: Scope the legacy sidebar SVG selector `#AppointmentList` on `ui/ui.css:572` to `svg#AppointmentList` (or remove `#AppointmentList` since all 6 clinical pages now use FontAwesome icons in the sidebar).
 - **Why needed**: `appointment_list.html` uses `<div id="AppointmentList">` as the SSR container for `lib/views.js:buildAppointmentListPage`, and `#AppointmentList { width: 20px; height: 20px; }` squished the container until overridden in `appointment_list.html`. Scoping it to `svg#AppointmentList` prevents future collisions.
 - **Resolution**: *(pending — safely overridden locally in `cleaned-pages/appointment_list.html` in `cc8f0f8`)*
+
+---
+
+## Agent 4 — Clinic Operations, Marketing, Settings, Auth & Local-First Cleanup (`fix/agent-4-ops`)
+
+- **Owned Files Completed**: `cleaned-pages/{account_login,lab,patientconnect,reports,social,videos,settings,profileview,support,faq}.html`, `cleaned-partials/{lab_divlab,lab_divlaborder,lab_menulab,report_patient,videos_list}.html`, `audit/agent-4-findings.md`, `audit/agent-4-verification.md`.
+- **Handoffs Resolved**:
+  - `HO-003` (from Agent 1): **DONE** — `videos.html` hydrated from `/api/videos` with Add/Edit/Delete link modal (`POST /home/videos/save`, `POST /home/videos/delete`) and click-to-load embed; `social.html` uses 23 local `/social/image` SVGs with Download + Copy Caption; `support.html` wired to `POST /home/submitsupport`; `patientconnect.html` wired to `/patientconnect/smshistorydetail`, `/patientconnect/sendbulkpatientmessage`, and `/patientconnect/addcredit`; `reports.html` wired to `/report/patientreportresult` and `/report/export.csv`.
+  - `HO-202` (from Agent 2): **DONE** — Clean native `<select class="form-control form-control-sm">` on `lab.html` and `tabindex="0"` + `aria-label` on `.table-responsive` across `reports.html`, `lab.html`, `patientconnect.html`, and `support.html`.
+- **Verification**: `verify.js` **42/42**, `test_local_storage.js` **PASSED**, **0 external URLs**, **0 brand logos**, **0 duplicate IDs**, **0 duplicate `<h1>`**, **0 empty assets**, and **0 Axe violations** across all 10 owned pages + Settings sub-pages at 360px and 1440px.
