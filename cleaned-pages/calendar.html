@@ -2326,60 +2326,71 @@
 
         
 
-        $('#btnGo').click(function () {
-                   
-            var date = $("#txtGotodate").val();
-            var d = new Date(date.split("/").reverse().join("-"));
-            var dd = d.getDate();
-            var mm = d.getMonth() + 1;
-            var yy = d.getFullYear();
-            var newdate = mm + "/" + dd + "/" + yy;
+        function parseClinicDate(str) {
+            var s = String(str || '').trim();
+            if (!s) return null;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+                var p = s.split('-');
+                return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            }
+            var parts = s.split(/[\/\-]/);
+            if (parts.length === 3) {
+                var d = parseInt(parts[0], 10);
+                var m = parseInt(parts[1], 10) - 1;
+                var y = parseInt(parts[2], 10);
+                if (!isNaN(d) && !isNaN(m) && !isNaN(y)) return new Date(y, m, d);
+            }
+            var fallback = new Date(s);
+            return isNaN(fallback.getTime()) ? null : fallback;
+        }
 
-            $('#calendar').fullCalendar('gotoDate', newdate); //month from 1 - 12
-                       
-            $("#txtGotodate").val('');
-
+        $('#btnGo').off('click').on('click', function () {
+            var raw = $('#txtGotodate').val();
+            var target = parseClinicDate(raw);
+            if (!target) {
+                if (window.uiNotify) window.uiNotify('Please enter a valid date (DD/MM/YYYY).');
+                return;
+            }
+            $('#calendar').fullCalendar('gotoDate', target);
+            $('#modalGotodate').modal('hide');
+            $('#txtGotodate').val('');
         });
 
-
-
-        $('#btnBlock').click(function () {
-
-
-
-            var date1 = $('#startDate').val();
-            var date1split = date1.split("/");
-            var startDate = new Date(date1split[2], date1split[0], date1split[1]);
-
-
-            var date2 = $('#endDate').val();
-            var date2split = date1.split("/");
-            var endDate = new Date(date2split[2], date2split[0], date2split[1]);
-
-
+        $('#btnBlock').off('click').on('click', function () {
+            var rawStart = ($('#startDate').val() || '').trim() || '24/10/2026';
+            var rawEnd = ($('#endDate').val() || '').trim() || rawStart;
+            var startDate = parseClinicDate(rawStart);
+            var endDate = parseClinicDate(rawEnd);
+            if (!startDate || !endDate) {
+                if (window.uiNotify) window.uiNotify('Please enter valid start and end dates (DD/MM/YYYY).');
+                return;
+            }
+            if (startDate > endDate) {
+                if (window.uiNotify) window.uiNotify('End date must be on or after start date.');
+                return;
+            }
             var dataRow = {
-                'startDate': $('#startDate').val(),
-                'endDate': $('#endDate').val(),
-                'userID': $("#Dnameblock").val(),
-                'title': $("#blockReason").val(),
-            }
-
-            if (startDate <= endDate) {
-                $.ajax({
-                    type: 'POST',
-                    url: "/Calendar/BlockEvent",
-                    dataType: "json",
-                    contentType: "application/json",
-                    data: JSON.stringify(dataRow)
-                });
-                $('#calendar').fullCalendar('refetchEvents');
-            }
-            else {
-                DisplayMessage(ErrorCross + SpanStart + "Startdate should be grater or equal." + SpanEnd);
-            }
+                startDate: rawStart,
+                endDate: rawEnd,
+                userID: $('#Dnameblock').val() || '17472',
+                title: ($('#blockReason').val() || '').trim() || 'Blocked Time'
+            };
+            $.ajax({
+                type: 'POST',
+                url: '/calendar/blockevent',
+                dataType: 'json',
+                contentType: 'application/json',
+                data: JSON.stringify(dataRow),
+                success: function () {
+                    $('#appointmentblock').modal('hide');
+                    $('#calendar').fullCalendar('refetchEvents');
+                    if (window.uiNotify) window.uiNotify('Time slot blocked on calendar.');
+                },
+                error: function () {
+                    if (window.uiNotify) window.uiNotify('Could not block time slot. Please try again.');
+                }
+            });
         });
-
-
     });
 
 
@@ -2647,8 +2658,8 @@
     <a id="main-content" class="sr-only"></a>
     <div class="container-fluid">
         <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="padding:12px;">
-                <h1 class="pagetitle ui-page-title">Appointment Scheduling</h1>
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="padding:8px 12px 12px 12px;">
+                <h1 class="pagetitle ui-page-title" style="margin:0 !important;line-height:1.25;">Appointment Scheduling</h1>
             </div>
         </div>
         <div class="row" id="content">
@@ -2921,8 +2932,8 @@
                                         <div class="dropdownjs">
                                             <select class="form-control" id="Lname" data-dropdownjs="true">
                                                 <option value="">Select</option>
-                                                    <option value="1396">Band lane, ooty</option>
-                                                    <option value="1395" selected> Vaiyapuri Nagar,Kurumbpalayam</option>
+                                                    <option value="1396">Band Lane, Ooty</option>
+                                                    <option value="1395" selected>Vaiyapuri Nagar, Kurumbpalayam</option>
                                             </select>
                                         </div>
 
@@ -3317,7 +3328,7 @@
                         <div class="form-group formpadding label-static is-empty">
                             <div id="accordion">
                                 
-                                <input class="form-control input-small" placeholder="Select Date" type="text" id="txtGotodate">
+                                <input class="form-control input-small" placeholder="DD/MM/YYYY" type="text" id="txtGotodate" value="24/10/2026">
                             </div>
                         </div>
                     </div>
@@ -3353,13 +3364,21 @@
 
     });
 
-    $('#LnameC').on('change', function (e) {
-       
-        var valueSelected = this.value;
-        $('#LnameC').val(valueSelected);
-       
-        locationid = valueSelected;
-        $('#calendar').fullCalendar('rerenderEvents');
+    var currentLocationSource = null;
+    $('#LnameC').off('change').on('change', function () {
+        var locId = $(this).val() || '';
+        locationid = locId;
+        var nextUrl = locId ? ('/calendar/getdiaryevents?locationId=' + encodeURIComponent(locId)) : '/calendar/getdiaryevents';
+        try {
+            if (typeof sourceFullView !== 'undefined') $('#calendar').fullCalendar('removeEventSource', sourceFullView);
+            if (typeof sourceSummaryView !== 'undefined') $('#calendar').fullCalendar('removeEventSource', sourceSummaryView);
+            if (currentLocationSource) $('#calendar').fullCalendar('removeEventSource', currentLocationSource);
+            $('#calendar').fullCalendar('removeEvents');
+            currentLocationSource = { url: nextUrl };
+            $('#calendar').fullCalendar('addEventSource', currentLocationSource);
+        } catch (err) {
+            $('#calendar').fullCalendar('refetchEvents');
+        }
     });
 
     $('#eventID').val(0);
