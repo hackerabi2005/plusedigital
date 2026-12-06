@@ -184,12 +184,12 @@
 
 ### Handoff Requests from Agent 3
 
-### HO-301 | From: Agent 3 -> To: Agent 2 | Status: OPEN (Low / Cleanup)
+### HO-301 | From: Agent 3 -> To: Agent 2 | Status: DONE
 - **Target file**: `ui/ui.css` (line 572)
 - **Related finding**: `UX-06`, `UX-13`
 - **Exact change requested**: Scope the legacy sidebar SVG selector `#AppointmentList` on `ui/ui.css:572` to `svg#AppointmentList` (or remove `#AppointmentList` since all 6 clinical pages now use FontAwesome icons in the sidebar).
 - **Why needed**: `appointment_list.html` uses `<div id="AppointmentList">` as the SSR container for `lib/views.js:buildAppointmentListPage`, and `#AppointmentList { width: 20px; height: 20px; }` squished the container until overridden in `appointment_list.html`. Scoping it to `svg#AppointmentList` prevents future collisions.
-- **Resolution**: *(pending — safely overridden locally in `cleaned-pages/appointment_list.html` in `cc8f0f8`)*
+- **Resolution**: Scoped `#AppointmentList` and `#bulkSMSIcon` to `svg#AppointmentList` and `svg#bulkSMSIcon` in `ui/ui.css` during Wave 3 integration.
 
 ---
 

@@ -569,11 +569,11 @@ aside.main-sidebar,
 #dekstopmenu .sidebar-menu > li > a svg g,
 #dekstopmenu .sidebar-menu > li > a svg rect,
 #dekstopmenu .sidebar-menu > li > a svg circle,
-#AppointmentList,
-#AppointmentList path,
-#bulkSMSIcon,
-#bulkSMSIcon path,
-#bulkSMSIcon g {
+svg#AppointmentList,
+svg#AppointmentList path,
+svg#bulkSMSIcon,
+svg#bulkSMSIcon path,
+svg#bulkSMSIcon g {
   color: var(--ui-ink-secondary) !important;
   fill: currentColor !important;
   width: 20px;
