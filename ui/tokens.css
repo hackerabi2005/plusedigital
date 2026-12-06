@@ -1,58 +1,151 @@
-/* ui/tokens.css - single source of truth for palette, type, spacing, radii, depth, and motion. */
-@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("/ui/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("/ui/fonts/atkinson-hyperlegible-next-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("/ui/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("/ui/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+/* ui/tokens.css — Single Source of Truth for Pulse Clinic (Ceramic Enamel & Clinical Teal)
+ * Light-first clinical mode only. Local-first bundled fonts only (zero external @imports).
+ */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/ui/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Tamil";
+  src: url("/Content/ui/fonts/NotoSansTamil-Variable.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  /* neutral ramp (subtle ceramic enamel tint) */
+  /* Neutrals — Ceramic Enamel */
   --ui-enamel: #F6F8F8;
   --ui-surface: #FFFFFF;
   --ui-surface-subtle: #EEF2F2;
   --ui-ink: #12211F;
   --ui-ink-secondary: #3E504D;
   --ui-muted: #556663;
-  --ui-line: rgba(18, 33, 31, 0.09);
+  --ui-line: rgba(18, 33, 31, 0.10);
+  --ui-line-strong: rgba(18, 33, 31, 0.22);
+  --ui-header-bg: rgba(255, 255, 255, 0.96);
+  --ui-backdrop: rgba(18, 33, 31, 0.48);
+  --ui-media-bg: #162222;
 
-  /* brand accent */
+  /* Brand — Clinical Teal */
   --ui-teal: #0B6466;
   --ui-teal-dark: #085153;
   --ui-mint: #E0F0EE;
   --ui-mint-soft: #F0F7F6;
   --ui-on-accent: #FFFFFF;
+  --ui-on-accent-muted: rgba(255, 255, 255, 0.92);
+  --ui-teal-border: rgba(11, 100, 102, 0.28);
+  --ui-teal-ring: rgba(11, 100, 102, 0.16);
+  --ui-teal-shadow: rgba(11, 100, 102, 0.22);
 
-  /* semantic feedback (>= 6.5:1 text contrast) */
-  --ui-saffron-soft: #FDF3DF;
-  --ui-saffron-ink: #854D0E;
-  --ui-danger: #B42318;
-  --ui-danger-soft: #FCECEB;
+  /* Semantics (>= 6.5:1 text contrast on soft tinted pills) */
+  --ui-ok: #0B7A43;
   --ui-ok-dark: #085E33;
   --ui-ok-soft: #E6F4EC;
+  --ui-ok-border: rgba(8, 94, 51, 0.28);
 
-  /* typography */
+  --ui-saffron: #D98A1A;
+  --ui-saffron-ink: #854D0E;
+  --ui-saffron-soft: #FDF3DF;
+  --ui-saffron-border: rgba(133, 77, 14, 0.30);
+
+  --ui-danger: #B42318;
+  --ui-danger-dark: #8F1B12;
+  --ui-danger-soft: #FCECEB;
+  --ui-danger-border: rgba(180, 35, 24, 0.35);
+
+  /* Dental Chart Condition Tokens */
+  --ui-dental-enamel: #FFFFFF;
+  --ui-dental-dentin: #FDF3DF;
+  --ui-dental-caries: #B42318;
+  --ui-dental-restoration: #0B6466;
+  --ui-dental-rct: #854D0E;
+  --ui-dental-crown: #854D0E;
+  --ui-dental-extraction: #3E504D;
+  --ui-dental-implant: #0B6466;
+  --ui-dental-bleeding: #B42318;
+  --ui-dental-calculus: #D98A1A;
+
+  /* Typography */
   --ui-font: "Atkinson Hyperlegible Next", "Nirmala UI", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font-tamil: "Noto Sans Tamil", "Nirmala UI", "Atkinson Hyperlegible Next", sans-serif;
   --ui-text-xs: 12px;
   --ui-text-sm: 14px;
+  --ui-text-md: 16px;
+  --ui-text-lg: 20px;
+  --ui-text-xl: 24px;
+  --ui-weight-regular: 400;
+  --ui-weight-medium: 500;
+  --ui-weight-semibold: 600;
+  --ui-weight-bold: 700;
   --ui-leading: 1.5;
   --ui-leading-tight: 1.25;
+  --ui-leading-tamil: 1.6;
 
-  /* spacing (4px grid) */
+  /* Spacing (4px grid) */
   --ui-s1: 4px;
   --ui-s2: 8px;
   --ui-s3: 12px;
   --ui-s4: 16px;
   --ui-s5: 24px;
+  --ui-s6: 32px;
 
-  /* radii, elevation, layers & motion */
+  /* Shell Geometry */
+  --ui-header-h: 56px;
+  --ui-sidebar-rail: 64px;
+  --ui-sidebar-w: 220px;
+  --ui-drawer-w: 256px;
+
+  /* Radii */
   --ui-r-control: 8px;
   --ui-r-card: 12px;
   --ui-r-panel: 12px;
   --ui-r-pill: 999px;
+
+  /* Elevation & Focus */
   --ui-shadow-1: 0 1px 2px rgba(18, 33, 31, 0.05), 0 4px 12px rgba(18, 33, 31, 0.05);
   --ui-shadow-2: 0 8px 24px rgba(18, 33, 31, 0.12);
-  --ui-z-sticky: 10;
-  --ui-z-modal: 40;
-  --ui-z-toast: 50;
+  --ui-shadow-rail: 1px 0 6px rgba(18, 33, 31, 0.04);
+  --ui-focus: 0 0 0 3px rgba(11, 100, 102, 0.16);
+  --ui-focus-danger: 0 0 0 3px rgba(180, 35, 24, 0.18);
+
+  /* Z-Index Layers */
+  --ui-z-sticky: 20;
+  --ui-z-backdrop: 34;
+  --ui-z-drawer: 35;
+  --ui-z-modal: 50;
+  --ui-z-toast: 60;
+
+  /* Motion & Touch Targets */
   --ui-fast: 140ms;
   --ui-med: 200ms;
   --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);

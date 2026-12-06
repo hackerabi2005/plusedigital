@@ -210,7 +210,81 @@ async function runVerification() {
     record('Interactive Replay', 'Clinical Workflows', false, err.message);
   }
 
-  // 5. Build HTML Verification Report
+  // 5. UI/UX & Clinical Safety Regression Checks (Suite 5)
+  console.log('\nSuite 5: UI/UX & Clinical Safety Regression Checks');
+  try {
+    // 5.1 Multi-patient isolation (2223851 vs 2223997)
+    const pdOther = await fetchUrl('/patient/detail?patientid=2223851');
+    const pdIsolated = pdOther.statusCode === 200 && pdOther.body.includes('Abrahamthomas') && !pdOther.body.includes('7548801024');
+    record('UI/UX & Safety', 'Patient Detail Isolation (2223851 != 2223997)', pdIsolated, `Status: ${pdOther.statusCode}`);
+
+    const dcOther = await fetchUrl('/dental/consultation?patientid=2223851');
+    const dcIsolated = dcOther.statusCode === 200 && dcOther.body.includes('Abrahamthomas') && !dcOther.body.includes('7548801024');
+    record('UI/UX & Safety', 'Consultation Isolation (2223851 != 2223997)', dcIsolated, `Status: ${dcOther.statusCode}`);
+
+    const procOther = await fetchUrl('/dental/procedures?patientid=2223851');
+    const procIsolated = procOther.statusCode === 200 && !procOther.body.includes('Root Canal Treatment');
+    record('UI/UX & Safety', 'Dental Procedures Scoped by patientId', procIsolated, `Status: ${procOther.statusCode}`);
+
+    // 5.2 Calendar local time check (11:30, 14:15, 16:00 without UTC shift)
+    const calRes = await fetchUrl('/calendar/getdiaryevents');
+    let calEvents = [];
+    try { calEvents = JSON.parse(calRes.body); } catch {}
+    const starts = calEvents.map((e) => String(e.start || ''));
+    const hasLocalTimes = starts.some((s) => s.includes('T11:30:00') && !s.endsWith('Z')) &&
+      starts.some((s) => s.includes('T14:15:00') && !s.endsWith('Z')) &&
+      starts.some((s) => s.includes('T16:00:00') && !s.endsWith('Z'));
+    record('UI/UX & Safety', 'Calendar Local ISO Times (11:30 / 14:15 / 16:00)', hasLocalTimes, `Starts: ${starts.slice(0, 4).join(', ')}`);
+
+    // 5.3 Dashboard Today's Schedule non-empty + booked slot highlighting
+    const todayRes = await fetchUrl('/home/todayappointments');
+    const todayOk = todayRes.statusCode === 200 && todayRes.body.includes('AppointmentListTable') && (todayRes.body.includes('Yalini') || todayRes.body.includes('Abrahamthomas'));
+    record('UI/UX & Safety', 'Dashboard Today Schedule Non-Empty', todayOk, `Length: ${todayRes.body.length}`);
+
+    const slotsRes = await fetchUrl('/home/getappointmenttimings?date=24/10/2026');
+    const slotsOk = slotsRes.statusCode === 200 && (slotsRes.body.includes('HasAppointment') || slotsRes.body.includes('data-booked="true"')) && slotsRes.body.includes('NoAppointment');
+    record('UI/UX & Safety', 'Dashboard Booked vs Open Slot Distinction', slotsOk, `Status: ${slotsRes.statusCode}`);
+
+    // 5.4 Social SVG non-1x1 posters
+    const posterRes = await fetchUrl('/uploads/ImageCategories/dental-checkup.png');
+    const posterOk = posterRes.statusCode === 200 && String(posterRes.headers['content-type'] || '').includes('svg') && posterRes.buffer.length > 500;
+    record('UI/UX & Safety', 'Social Poster Local SVG (non-1x1 PNG)', posterOk, `Type: ${posterRes.headers['content-type']}, Bytes: ${posterRes.buffer.length}`);
+
+    // 5.5 Reports JSON results
+    const repRes = await fetchUrl('/report/patientreportresult');
+    let repJson = null;
+    try { repJson = JSON.parse(repRes.body); } catch {}
+    const repOk = repRes.statusCode === 200 && repJson && Array.isArray(repJson.data) && repJson.data.length >= 1;
+    record('UI/UX & Safety', 'Reports Patient JSON Results', repOk, `Rows: ${repJson && repJson.data ? repJson.data.length : 0}`);
+
+    // 5.6 Video Library /api/videos JSON
+    const vidRes = await fetchUrl('/api/videos');
+    let vidJson = null;
+    try { vidJson = JSON.parse(vidRes.body); } catch {}
+    const vidOk = vidRes.statusCode === 200 && vidJson && vidJson.ok === true && Array.isArray(vidJson.videos) && vidJson.videos.length >= 1;
+    record('UI/UX & Safety', 'Video Library /api/videos Local JSON', vidOk, `Count: ${vidJson ? vidJson.count : 0}`);
+
+    // 5.7 HTTP 404 on unknown route
+    const notFoundRes = await fetchUrl('/nope');
+    const notFoundOk = notFoundRes.statusCode === 404 && notFoundRes.body.includes('<main');
+    record('UI/UX & Safety', 'HTTP 404 Accessible Page on Unknown Route', notFoundOk, `Status: ${notFoundRes.statusCode}`);
+
+    // 5.8 api/index.js & vercel.json hosting compatibility sanity check
+    let apiLoads = false;
+    let apiErr = '';
+    try {
+      const handler = require(path.join(process.cwd(), 'api', 'index.js'));
+      const vercelCfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'));
+      apiLoads = typeof handler === 'function' && Boolean(vercelCfg);
+    } catch (e) {
+      apiErr = e.message;
+    }
+    record('UI/UX & Safety', 'Hosting Sanity: api/index.js & vercel.json', apiLoads, apiErr);
+  } catch (err) {
+    record('UI/UX & Safety', 'Regression Checks', false, err.message);
+  }
+
+  // 6. Build HTML Verification Report
   const reportHtml = `<!DOCTYPE html>
 <html>
 <head>

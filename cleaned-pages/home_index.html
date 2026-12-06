@@ -27,9 +27,6 @@
     
     <!-- Ionicons -->
     <!-- HTML5 shim, for IE6-8 support of HTML5 elements -->
-    <!--[if lt IE 9]>
-            <script src="http://html5shim.googlecode.com/svn/trunk/html5.js"></script>
-        <![endif]-->
     <script src="../../Content/vendors/modernizr-2.6.2-respond-1.1.0.min.js"></script>
     <script src="../../Content/vendors/jquery-1.9.1.min.js"></script>
     <script src="../../Content/vendors/jquery-ui-1.10.3.js"></script>
@@ -77,10 +74,6 @@
     <link href="/Content/assets/XEditable/css/bootstrap-editable.css" rel="stylesheet">
     <script src="/Content/assets/XEditable/js/bootstrap-editable.js"></script>
     <!-- Clean Modern Clinical Design System -->
-    <link href="/Content/ui/tokens.css" rel="stylesheet">
-    <link href="/Content/ui/components.css" rel="stylesheet">
-    <link href="/Content/ui/shell.css" rel="stylesheet">
-    <link href="/Content/ui/page-dashboard.css" rel="stylesheet">
     <!--iphone PWA AppIcon REference -->
     <link rel="apple-touch-icon" href="touch-icon-iphone.png">
     <link rel="apple-touch-icon" sizes="152x152" href="touch-icon-ipad.png">
@@ -554,9 +547,6 @@
   </style>
 
     <!-- Modern UI Design System, Typography, Accessibility & Print Styles -->
-    <link rel="stylesheet" href="/Content/ui/tokens.css">
-    <link rel="stylesheet" href="/Content/ui/typography.css">
-    <link rel="stylesheet" href="/Content/ui/a11y.css">
     <link rel="stylesheet" href="/Content/ui/print.css">
 </head>
 
@@ -564,99 +554,81 @@
 <body class="skin-black sidebar-mini sidebar-collapse">
     <!-- Skip to main content link for keyboard navigation (WCAG 2.4.1) -->
     <a href="#contentPadding" class="ui-skip-link">Skip to main content</a>
-    <aside class="main-sidebar MiniSideMenu" data-spy="affix" id="dekstopmenu">
+    <aside class="main-sidebar MiniSideMenu" data-spy="affix" id="dekstopmenu" aria-label="Clinic primary navigation">
         <section class="sidebar">
             <ul class="sidebar-menu">
                 <li class="active" id="menuDashboard" title="Dashboard">
-                    <a href="/home/index" aria-label="Dashboard">
-                        <i class="fas fa-tachometer-alt sidebarIcons"></i>
+                    <a href="/home/index" aria-label="Dashboard" aria-current="page">
+                        <i class="fas fa-tachometer-alt sidebarIcons" aria-hidden="true"></i>
                         <span class="ui-sr-only">Dashboard</span>
                     </a>
                 </li>
-                <li class="" id="menuAppointmentList" title="Appointment List">
-                    <a href="/home/appointmentlist" aria-label="Appointment List">
-                        <svg xmlns="http://www.w3.org/2000/svg" id="AppointmentList" enable-background="new 50 140 512 512" viewBox="50 140 512 512" x="0px" y="0px" width="20px" height="20px" xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:space="preserve" version="1.1">
-                        <path fill="#6a6c6f" d="M 110.037 199.098 V 140 h 58.938 v 59.098 H 110.037 L 110.037 199.098 Z M 345.869 199.098 V 140 h 58.938 v 59.098 H 345.869 L 345.869 199.098 Z M 50 238.524 v -59.098 h 40.419 v 59.098 H 50 L 50 238.524 Z M 424.424 238.524 v -59.098 h 39.319 v 59.098 H 424.424 L 424.424 238.524 Z M 188.676 238.524 v -59.098 h 137.575 v 59.098 H 188.676 L 188.676 238.524 Z M 50 238.524 v -19.671 h 413.743 v 19.671 H 50 L 50 238.524 Z M 110.037 356.72 v -39.427 h 39.319 v 39.427 H 110.037 L 110.037 356.72 Z M 188.676 356.72 v -39.427 h 39.236 v 39.427 H 188.676 L 188.676 356.72 Z M 267.231 356.72 v -39.427 h 39.319 v 39.427 H 267.231 L 267.231 356.72 Z M 345.869 356.72 v -39.427 h 39.319 v 39.427 H 345.869 L 345.869 356.72 Z M 110.037 415.817 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 415.817 Z M 208.294 396.146 v 19.671 h -19.618 v -39.426 h 39.236 v 19.085 L 208.294 396.146 L 208.294 396.146 Z M 267.231 396.146 v -19.671 h 39.319 v 19.671 H 267.231 L 267.231 396.146 Z M 345.869 396.146 v -19.671 h 39.319 v 19.671 H 345.869 L 345.869 396.146 Z M 110.037 474.999 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 474.999 Z M 188.676 474.999 v -39.426 h 19.618 v 39.426 H 188.676 L 188.676 474.999 Z M 50 297.622 v -39.426 h 413.743 v 39.426 H 50 L 50 297.622 Z M 424.424 396.146 V 277.95 h 39.319 v 118.196 H 424.424 L 424.424 396.146 Z M 50 553.769 V 277.95 h 40.419 v 275.818 H 50 L 50 553.769 Z M 70.718 553.769 v -39.427 h 137.576 v 39.427 H 70.718 L 70.718 553.769 Z M 247.613 474.999 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 474.999 Z M 326.168 474.999 v -39.426 H 562 v 39.426 H 326.168 L 326.168 474.999 Z M 247.613 534.097 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 534.097 Z M 326.168 534.097 v -39.426 H 562 v 39.426 H 326.168 L 326.168 534.097 Z M 247.613 593.195 v -39.427 h 39.319 v 39.427 H 247.613 L 247.613 593.195 Z M 326.168 593.195 v -39.427 H 562 v 39.427 H 326.168 L 326.168 593.195 Z M 247.613 652 v -39.133 h 39.319 V 652 H 247.613 L 247.613 652 Z M 326.168 652 v -39.133 H 562 V 652 H 326.168 L 326.168 652 Z"></path></svg>
-                        <span class="ui-sr-only">Appointment List</span>
+                <li class="" id="menuAppointmentList" title="Appointments">
+                    <a href="/home/appointmentlist" aria-label="Appointments">
+                        <i class="fas fa-clipboard-list sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Appointments</span>
                     </a>
                 </li>
-                <li class="" id="menuSearch" title="Search">
-                    <a href="/home/search" aria-label="Search">
-                        <i class="fas fa-search sidebarIcons"></i>
-                        <span class="ui-sr-only">Search</span>
+                <li class="" id="menuSearch" title="Patients">
+                    <a href="/home/search" aria-label="Patients">
+                        <i class="fas fa-search sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patients</span>
                     </a>
                 </li>
-                <li id="menuCalendar" title="Calendar">
+                <li class="" id="menuCalendar" title="Calendar">
                     <a href="/calendar/index" aria-label="Calendar">
-                        <i class="far fa-calendar-alt sidebarIcons"></i>
+                        <i class="far fa-calendar-alt sidebarIcons" aria-hidden="true"></i>
                         <span class="ui-sr-only">Calendar</span>
                     </a>
                 </li>
-                
-                        <li id="menuVideos" title="Videos">
-                            <a href="/home/videos" aria-label="Videos">
-                                <i class="fas fa-video sidebarIcons"></i>
-                                <span class="ui-sr-only">Videos</span>
-                            </a>
-                        </li>
-                    <li class="" id="menuLab" title="Laboratory">
-                        <a href="/lab/laboratory" aria-label="Laboratory">
-                            <i class="fas fa-flask sidebarIcons"></i>
-                            <span class="ui-sr-only">Laboratory</span>
-                        </a>
-                    </li>
-
-                                    <li class="" id="bulkMessage" style="" title="Bulk Message">
-                        <a href="/patientconnect/index" aria-label="Bulk Message">
-                            <svg version="1.1" id="bulkSMSIcon" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="20px" height="20px" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve"><g><path fill="#F9A01B" d="M492.915,0H206.491c-10.223,0-18.612,9.097-18.612,20.179v142.383h117.63 c22.756,0,41.266,20.07,41.266,44.74v34.323h23.278l74.256,80.506c5.883,6.379,15.913,1.879,15.913-7.108v-73.398h32.693 c10.319,0,18.612-9.098,18.612-20.179V20.179C511.527,8.993,503.137,0,492.915,0z M262.716,140.938 c-12.345,0-22.277-10.767-22.277-24.15c0-13.383,9.932-24.152,22.277-24.152c12.344,0,22.276,10.874,22.276,24.152 C284.992,130.169,274.963,140.938,262.716,140.938z M349.703,140.938c-12.248,0-22.278-10.767-22.278-24.15 c0-13.383,9.934-24.152,22.278-24.152c12.343,0,22.276,10.874,22.276,24.152C371.979,130.169,361.95,140.938,349.703,140.938z M436.789,140.938c-12.347,0-22.28-10.767-22.28-24.15c0-13.383,9.934-24.152,22.28-24.152c12.342,0,22.275,10.874,22.275,24.152 C459.064,130.169,449.035,140.938,436.789,140.938z"></path><path fill="#F9A01B" d="M305.509,187.121H19.086c-10.223,0-18.613,8.992-18.613,20.179v201.264c0,11.083,8.294,20.18,18.613,20.18 h32.692v73.397c0,8.988,10.03,13.487,15.914,7.108l74.257-80.506H305.51c10.224,0,18.612-8.993,18.612-20.18V207.301 C324.121,196.219,315.732,187.121,305.509,187.121z M75.212,328.06c-12.249,0-22.277-10.769-22.277-24.151 c0-13.279,9.933-24.151,22.277-24.151c12.345,0,22.278,10.767,22.278,24.151C97.49,317.291,87.557,328.06,75.212,328.06z M162.296,328.06c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151 c12.345,0,22.277,10.767,22.277,24.151C184.574,317.291,174.545,328.06,162.296,328.06z M249.285,328.06 c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151s22.276,10.767,22.276,24.151 C271.561,317.291,261.629,328.06,249.285,328.06z"></path></g></svg>
-                            <span class="ui-sr-only">Bulk Message</span>
-                        </a>
-                    </li>
-                                    <li id="menuReports" title="Reports">
-                        <a href="/report/reports" aria-label="Reports">
-                            <i class="fas fa-chart-line sidebarIcons"></i>
-                            <span class="ui-sr-only">Reports</span>
-                        </a>
-                    </li>
-                <li class="" id="social" style="" title="Social">
-                    <a href="/social/index" aria-label="Social">
-                        <i class="fas fa-share-alt sidebarIcons"></i>
-                        <span class="ui-sr-only">Social</span>
+                <li class="" id="menuVideos" title="Patient Guides">
+                    <a href="/home/videos" aria-label="Patient Guides">
+                        <i class="fas fa-video sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patient Guides</span>
                     </a>
                 </li>
-                <li class="separator" style="border-bottom:1px solid #cccccc;">
+                <li class="" id="menuLab" title="Laboratory">
+                    <a href="/lab/laboratory" aria-label="Laboratory">
+                        <i class="fas fa-flask sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Laboratory</span>
+                    </a>
                 </li>
-                <li class="" id="btnsetting" style="" title="Settings">
+                <li class="" id="bulkMessage" title="Patient Connect">
+                    <a href="/patientconnect/index" aria-label="Patient Connect">
+                        <i class="fas fa-comments sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patient Connect</span>
+                    </a>
+                </li>
+                <li class="" id="menuReports" title="Reports">
+                    <a href="/report/reports" aria-label="Reports">
+                        <i class="fas fa-chart-line sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Reports</span>
+                    </a>
+                </li>
+                <li class="" id="social" title="Clinic Posters">
+                    <a href="/social/index" aria-label="Clinic Posters">
+                        <i class="fas fa-share-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Clinic Posters</span>
+                    </a>
+                </li>
+                <li class="separator" style="border-bottom:1px solid var(--ui-line, #E3EAE9);margin:4px 8px;" aria-hidden="true"></li>
+                <li class="" id="btnsetting" title="Settings">
                     <a href="/home/settings" aria-label="Settings">
-                        <i class="fas fa-cog sidebarIcons"></i>
+                        <i class="fas fa-cog sidebarIcons" aria-hidden="true"></i>
                         <span class="ui-sr-only">Settings</span>
                     </a>
                 </li>
-                <li class="" id="btnlogoff" style="" title="Sign Out">
+                <li class="" id="btnlogoff" title="Sign Out">
                     <a href="/account/logoff" aria-label="Sign Out">
-                        <i class="fas fa-power-off sidebarIcons"></i>
+                        <i class="fas fa-power-off sidebarIcons" aria-hidden="true"></i>
                         <span class="ui-sr-only">Sign Out</span>
                     </a>
                 </li>
             </ul>
         </section>
-        <!-- /.sidebar -->
     </aside>
+    <div class="ui-sidebar-backdrop" aria-hidden="true"></div>
     <nav class="navbar fixed-top navbar-static-top Noboxsdow">
-
-        <div class="NotifStrpCls d-none" id="SmalStrip">
-            <div class="container-fluid">
-                <div class="d-flex justify-content-between">
-                    <div class="StrpTxt">It's time to pay Annual Maintenance for the DentalCare Clinical Management Services. If you had not paid already <a href="https://rzp.io/i/2mrxUj7kf" target="_blank" style="color: #fff; font-weight: 800;">Click Here</a> to pay.</div>
-                    <div>
-                        <a href="https://rzp.io/i/2mrxUj7kf" target="_blank">
-                            
-                            <button class="CustmBtnPay MobViewBtn">Pay Now</button>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <div class="navbar-inner MobViwMenu">
             <div class="container-fluid">
@@ -664,13 +636,6 @@
                     <div class="" id="headerIcons">
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
-                            <div id="PulseNavLogo" class="pull-left pT5">
-                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" alt="DentalCare Clinic Management System - Dashboard" style=" display: inline-block !important;  ">
-                                </a>
-
-                                
-                            </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
                                 <div class="col-12 col-lg-12 col-md-12 col-sm-12" style="padding:0">
@@ -681,7 +646,7 @@
                                                 <i class="fas fa-search btnAdvace-searchIcon pull-left" aria-hidden="true"></i>
                                                 <a href="/home/search" class="btn btn-link pull-right btnAdvace-search"><span class="btnAdvace-searchLinkText">Advanced Search</span></a>
                                                 <label for="dashboardGlobalSearch" class="ui-sr-only">Search Patients by Name, Mobile Number, or File Number</label>
-                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " id="dashboardGlobalSearch" aria-label="Search Patients by Name, Mobile Number, or File Number" placeholder="Search Name, Mobile Number, File Number" name="dental" type="text" autocomplete="off"></span>
+                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " id="dashboardGlobalSearch" aria-label="Search Patients by Name, Mobile Number, or File Number" placeholder="Search patients, mobile, file # (Ctrl+K)" name="dental" type="text" autocomplete="off"></span>
                                             </div>
                                         </div>
 
@@ -729,13 +694,13 @@
                             <div class="" id="MobileNavbarMenuSearchCol">
 
                                 <div class="" style="padding:0">
-                                    <div id="desktopNavMenu">
-                                        <ul class="d-flex flex-row" style="list-style-type: none;padding:0 !important;">
+                                    <div id="mobileNavMenu" style="display:flex;align-items:center;justify-content:flex-end;width:100%;">
+                                        <ul class="d-flex flex-row align-items-center mb-0" style="list-style-type:none;padding:0 !important;gap:8px;">
                                             <li class="navbarMenuItem dropdown " id="mobilealertsDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                                 <i class="fas fa-bell navbarMenuItemIcon" style="color:#ffffff;"></i>
 
                                                 <!--notification dropdown code start-->
-                                                <div class="dropdown-menu" aria-labelledby="alertsDropdown" style="border:1px solid #cccccc;">
+                                                <div class="dropdown-menu" aria-labelledby="mobilealertsDropdown" style="border:1px solid #cccccc;">
                                                     <h6 class="dropdown-header">Notifications</h6>
                                                     <div class="dropdown-divider"></div>
                                                     <div class="notificationContent" id="newmobilenotificationdata"></div>
@@ -743,8 +708,8 @@
                                                 </div>
                                                 <!--code end-->
                                             </li>
-                                            <li class="navbarMenuItem" id="top-book-appointment">
-                                                <a id="dekstopappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
+                                            <li class="navbarMenuItem" id="mobile-book-appointment">
+                                                <a id="mobileappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
                                                     <i class="far fa-calendar-alt navbarMenuItemIcon" style="color:#ffffff;"></i>
                                                 <span class="ui-sr-only">Book An Appointment</span></a>
                                             </li>
@@ -754,7 +719,7 @@
                                                     <img class="rounded-circle navbarUserImage" src="/Content/images/UserImage/avatar.svg" alt="">
                                                 
 
-                                                <div id="UserdropdownMenuCard" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButton" style="display:none;">
+                                                <div id="UserdropdownMenuCardMobile" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButtonMobile" style="display:none;">
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" style="font-size:14px;color:#333333;"><i class="fas fa-user p-1"></i>Account Settings</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/Support" style="font-size:14px;color:#333333;"><i class="fas fa-phone p-1"></i>Contact Us</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Clinical User Guide</a>
@@ -780,12 +745,12 @@
             <span class="search_input-group-btn">
                 <span class="bmd-form-group"><div class="input-group SerchPosMob" style="box-shadow: 0 1px 3px rgba(0,0,0, 0.12);">
                     <div class="input-group-prepend " style="width:15%;">
-                        <a href="#" data-toggle="offcanvas" role="button" id="dekstopMenuIcon" style="float: left; padding: 7px 20px 7px 19px; background-color: rgb(245, 247, 249); border-bottom: 1px solid rgb(204, 204, 204); display: none;">
+                        <a href="#" data-toggle="offcanvas" role="button" id="dekstopMenuIcon" aria-label="Open navigation menu" aria-controls="dekstopmenu" aria-expanded="false" style="float: left; padding: 7px 20px 7px 19px; background-color: rgb(245, 247, 249); border-bottom: 1px solid rgb(204, 204, 204); display: none;">
                             
                             <span class="fa fa-navicon" style="color:#3f51b5;"></span>
                         </a>
                     </div>
-                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield1 " placeholder="Search " name="dental" id="srch-term" type="text" style="width:85%; height:40px; border-radius:0px !important;" autocomplete="off">
+                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield1 " placeholder="Search " name="dental" id="srch-term-mobile" aria-label="Search patients" type="text" style="width:85%; height:40px; border-radius:0px !important;" autocomplete="off">
                 </div></span>
             </span>
         </div>
@@ -795,7 +760,7 @@
     <div id="ipadSearch" style="margin-top: 70px; margin-left: 80px; display: none;">
         <span class="search_input-group-btn">
             <a href="/home/search" class="btn btn-link pull-right btnAdvace-search  ipadAdvaceSearch"></a>
-            <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield2 SerchPos " placeholder="Search " name="dental" id="srch-term" type="text" style="width:688px; height:40px; border-radius:0px !important;position:fixed !important;top:63px;left:0;z-index:1 !important;margin-left:80px !important;" autocomplete="off"></span>
+            <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield2 SerchPos " placeholder="Search " name="dental" id="srch-term-ipad" aria-label="Search patients" type="text" style="width:688px; height:40px; border-radius:0px !important;position:fixed !important;top:63px;left:0;z-index:1 !important;margin-left:80px !important;" autocomplete="off"></span>
         </span>
     </div>
     <!--ipad search bar end-->
@@ -841,14 +806,6 @@
 
         </div>
     </div>
-    <form action="https://deals.mydigitalclinic.net" method="POST" name="RedirectDeal" id="RedirectDeal" target="_blank" style="display:none">
-        <input type="hidden" name="referer" value="/">
-        <input type="hidden" name="FAIL_URL" value="http://www.domain.com/login_failed.html">
-        <input type="hidden" name="LOGOUT_URL" value="http://www.domain.com/logged_out.html">
-        <input type="hidden" id="EmailNop" name="Email" value="">
-        <input type="hidden" id="PasswordNop" name="Password" value="">
-
-    </form>
     <div id="paymentFormLayout" class="modal fade " tabindex="-1" role="dialog" aria-modal="true">
         <div class="modal-dialog " role="document">
             <div class="modal-content ">
@@ -912,7 +869,7 @@
                     <form id="nodigitalPayment" style="display:none;margin-left: 16px;">
                         <div class="row">
                             <p style="color:red; font-size:18px"> Your Digital Payment Service Is Pending "Document Submission".</p>
-                            <p>Please submit following documents on <b>support@pulsedigitalclinic.com at</b> your earliest convenience.</p>
+                            <p>Please submit following documents on to your clinic administrator at your earliest convenience.</p>
                             <ul>
                                 <li>Photo of your <b>PAN Card</b></li>
                                 <li>Photo of the <b>first page of Bank Cheque Book</b></li>
@@ -1367,62 +1324,133 @@
 
     });
     //hover pulse deals card script end
-    window.onload = function () {
-        //Data to be sent to the server
-        post_data = { 'userName': 'test', 'slice1Text': 'test1', 'slice1Val': 'test2' };
-        url = "/report/homeweekly2";
-        $.ajax(
-            {
-                url: url,
-                type: "GET",
-                async: true,
-                success: function (data, textStatus, jqXHR) {
+    function fixZingChartRuler() {
+        var ruler = document.getElementById('chartDiv3-text-ruler');
+        var host = document.getElementById('chartDiv3');
+        if (ruler) {
+            ruler.setAttribute('aria-hidden', 'true');
+            if (host && ruler.parentNode !== host) {
+                host.appendChild(ruler);
+            }
+        }
+        if (host) {
+            var seenChartIds = {};
+            var nodes = host.querySelectorAll('[id]');
+            for (var k = 0; k < nodes.length; k++) {
+                var cid = nodes[k].id;
+                if (seenChartIds[cid]) {
+                    nodes[k].id = cid + '-dup' + k;
+                } else {
+                    seenChartIds[cid] = true;
+                }
+            }
+        }
+    }
+
+    function refreshDashboardCounts() {
+        $.get('/home/getnotificationcount', function (cnt) {
+            var n = parseInt(cnt, 10);
+            if (!isNaN(n)) $('.todaysSchedule').text(n);
+        });
+        $.get('/home/getpatientcheckincount', function (cnt) {
+            var n = parseInt(cnt, 10);
+            if (!isNaN(n)) $('.todayCheckInCount').text(n);
+        });
+    }
+
+    function refreshDashboardSchedule() {
+        $.get('/home/todayappointments', function (htmlData) {
+            $('#todayAppointment').html(htmlData);
+            if (window.htmx) window.htmx.process(document.getElementById('todayAppointment'));
+            refreshDashboardCounts();
+        });
+        $.get('/home/todaycheckins', function (htmlData) {
+            $('#todayCheckin').html(htmlData);
+            if (window.htmx) window.htmx.process(document.getElementById('todayCheckin'));
+            refreshDashboardCounts();
+        });
+    }
+
+    $(document).ready(function () {
+        if (window.MutationObserver && document.body) {
+            var rulerObs = new MutationObserver(fixZingChartRuler);
+            rulerObs.observe(document.body, { childList: true });
+        }
+
+        $.ajax({
+            url: '/report/homeweekly2',
+            type: 'GET',
+            async: true,
+            success: function (data) {
+                if (typeof zingchart !== 'undefined') {
                     zingchart.render({
-                        id: "chartDiv3",
-                        height: 400,
-                        width: "100%",
+                        id: 'chartDiv3',
+                        height: 360,
+                        width: '100%',
                         data: data
                     });
-                },
-                error: function (jqXHR, textStatus, errorThrown) {
-                    console.log("Failed to get data for home weekly report. Please contact support team.")
+                    setTimeout(fixZingChartRuler, 150);
+                    setTimeout(fixZingChartRuler, 800);
+                }
+            },
+            error: function () {
+                console.log('Failed to load weekly chart data.');
+            }
+        });
+
+        refreshDashboardSchedule();
+
+        $('#tabs a[data-toggle="tab"]').off('click').on('click', function (e) {
+            e.preventDefault();
+            var $tab = $(this);
+            var url = $tab.attr('data-url');
+            var href = $tab.attr('href');
+            $('#tabs a[data-toggle="tab"]').removeClass('active').attr('aria-selected', 'false');
+            $tab.addClass('active').attr('aria-selected', 'true');
+            $('#myTabContent .tab-pane').removeClass('active show').hide();
+            $(href).addClass('active show').show();
+            if (url) {
+                $.get(url, function (htmlData) {
+                    $(href).html(htmlData);
+                    if (window.htmx) window.htmx.process(document.querySelector(href));
+                    refreshDashboardCounts();
+                });
+            }
+        });
+
+        document.body.addEventListener('htmx:afterRequest', function (evt) {
+            var path = (evt.detail && evt.detail.pathInfo && evt.detail.pathInfo.requestPath) || '';
+            if (path.indexOf('patientcheckin') !== -1 || path.indexOf('patientcheckout') !== -1 || path.indexOf('todaycheckins') !== -1) {
+                setTimeout(refreshDashboardCounts, 120);
+            }
+        });
+
+        $(document).on('click', '.dashboardCheckin', function (e) {
+            e.preventDefault();
+            var pid = $(this).attr('data-id');
+            if (!pid) return;
+            $.get('/home/patientcheckin?patientID=' + encodeURIComponent(pid) + '&userID=17472', function (resp) {
+                refreshDashboardSchedule();
+                if (window.uiNotify) {
+                    window.uiNotify(String(resp).trim() === 'False' ? 'Patient is already checked in.' : 'Patient checked in.');
                 }
             });
+        });
 
-        //console.log("test");
-        var url = "/home/todayappointments";
-        var pane = $(this);
-        // ajax load from data-url
-        $("#todayAppointment").load(url, function (result) {
-            pane.tab('show');
+        $(document).on('click', '.dashboardAppointment', function (e) {
+            e.preventDefault();
+            var pid = $(this).attr('data-id');
+            var pname = $(this).attr('data-url') || '';
+            var dt = $('.selectedDayScrollItem').attr('data-appointmentdate') || '24/10/2026';
+            if (window.uiOpenQuickBook) {
+                window.uiOpenQuickBook({ patientId: pid, patientName: pname, date: dt });
+            }
         });
-    };
-    //today's schedule
-    $(document).ready(function () {
-
-        $(".btncheckin").click(function () {
-            $(this).css("background-color", "#1f274c");
-            $(this).parent().prev().css("color", "white");
-            $(this).parent().prev().css("background-color", "#54c7c3");
-            $(this).parent().css("background-color", "#f6fefe");
-        });
-        $(window).load(function () {
-            $('#tabs a').on('click touchstart', function (e) {
-                e.preventDefault();
-                var url = $(this).attr("data-url");
-                var href = this.hash;
-                var pane = $(this);
-                // ajax load from data-url
-                $(href).load(url, function (result) {
-                    pane.tab('show');
-                });
-            });
-        });
-    }); 
+    });
 </script>
 
 
-<div id="fb-root"></div>
+
 
 <main class="content-wrapper fxset " style="padding-bottom: 10px; padding-top: 70px; height: 100%; min-height: 670px;" id="contentPadding">
     <a id="main-content" class="sr-only"></a>
@@ -1481,7 +1509,7 @@
                 <!--/ Pulse 3.0 New Design Book Appoinment section code-->
                 <div class="row">
                     <!--Pulse 3.0 Quick Add Patient Code-->
-                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12 p-0">
+                    <div class="col-12 p-0 mb-3">
                         <div id="quickAdd" class="card">
                             <div class="card-header pt-2 pb-2 pr-3 pl-3">
                                 <div class="cardHeadingText">Add Patient</div>
@@ -1512,8 +1540,8 @@
                                                 <div class="dropdownjs">
                                                     <select class="form-control " id="Lname2" data-dropdownjs="true">
                                                         <option value="">Select</option>
-                                                        <option value="Band lane, ooty">Band lane, ooty</option>
-                                                        <option value=" Vaiyapuri Nagar,Kurumbpalayam" selected> Vaiyapuri Nagar,Kurumbpalayam</option>
+                                                        <option value="Band Lane, Ooty">Band Lane, Ooty</option>
+                                                        <option value="Vaiyapuri Nagar, Kurumbpalayam" selected>Vaiyapuri Nagar, Kurumbpalayam</option>
                                                     </select>
                                                 </div>
                                             </div>
@@ -1584,7 +1612,7 @@
                                     </details>
                                     <div class="row" style="margin-top:8px;">
                                         <div class="col-12 d-flex flex-wrap justify-content-end mb-3" id="btnSavediv" style="gap:8px;">
-                                            <button type="button" class="btn btn-outline-primary" id="btnSaveAndBook">Save &amp; Book</button>
+                                            <button type="button" class="btn btn-outline-secondary" id="btnSaveAndBook">Save &amp; Book</button>
                                             <input type="button" class="btn btn-primary CustomButton" id="btnSave" value="Save Patient">
                                         </div>
                                     </div>
@@ -1594,339 +1622,7 @@
                         </div>
                     </div>
                     <!-- Pulse 3.0 Quick Add Patient Code end-->
-                    <!--Pulse 3.0 Recently Added Patient Code-->
-                    <div class="col-md-6 col-sm-12 col-xs-12 p-0">
-                        <div class="card" id="recentActivityPanel" style="">
-                            <div class="card-header pt-2 pb-2 pr-3 pl-3">
-                                <div class="cardHeadingText">
-                                    Recently Added Patients<div class="pull-right"><span class="badge badge-pill badge-secondary no-dot">10</span> </div>
-                                </div>
-                            </div>
-                            <div class="" id="recentActivity" style="overflow-x: hidden;">
-                                    <div class="table-responsive table-editable" tabindex="0" style="overflow-x: hidden;" id="recentActivityTable">
-                                        <table class="table" style="">
-                                            <thead>
-                                                <tr></tr>
-                                            </thead>
-                                            <tbody>
 
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2223997">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2223997" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Ms.  Yalini</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 7548801024</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2223997" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2223997" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Ms.  Yalini" data-id="2223997" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2223994">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2223994" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mr.  Abrahamthomas</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 7708875207</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2223994" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2223994" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mr.  Abrahamthomas" data-id="2223994" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2223989">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2223989" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mr.  Ramkumar</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 8248961354</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2223989" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2223989" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mr.  Ramkumar" data-id="2223989" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2221629">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2221629" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mr.  Rithikyogesh</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 9626688824</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2221629" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2221629" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mr.  Rithikyogesh" data-id="2221629" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2221623">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2221623" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mr.  Sudhakar</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 9942558619</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2221623" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2221623" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mr.  Sudhakar" data-id="2221623" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2221621">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2221621" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mr.  Yadvik</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 9789605653</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2221621" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2221621" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mr.  Yadvik" data-id="2221621" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2221614">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2221614" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mr.  Revathi</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 9843750092</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2221614" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2221614" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mr.  Revathi" data-id="2221614" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2219027">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2219027" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mrs.  Susheela</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 8825418182</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2219027" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2219027" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mrs.  Susheela" data-id="2219027" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2218986">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2218986" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mr.  Ramesh</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 9894026659</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2218986" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2218986" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mr.  Ramesh" data-id="2218986" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="dashboardPatientDetail" data-url="/patient/detail?patientid=2218574">
-                                                            <td style="white-space: normal !important;">
-                                                                <div class="row">
-                                                                    <div class="w-75" style="padding-left:20px">
-                                                                        <a href="/patient/detail?patientid=2218574" class="recentPatientName" style="padding-left:0; padding-bottom:2px">Mr.  Ramadas. K</a>
-
-                                                                            <div class="RecentPatientMobileNumber d-flex"><i class="fas fa-mobile-alt recentPatientMobileIcon"></i><span class="pl-2"> 9443772729</span></div>
-                                                                    </div>
-                                                                    <div class="w-25">
-
-                                                                        <!--Pulse 3.0 Button Group code Start-->
-                                                                        <div id="RAPButtons" class="btn-toolbar" role="toolbar">
-                                                                            
-                                                                            <div class="btn-group m-0" role="group" aria-label="Basic example">
-                                                                                <a class="dashboardCheckin  text-center " data-id="2218574" title="Check In" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                    <img id="CheckIn" style="" class="IconButtons" src="../../Content/images/svg/checkin.svg" title="CheckIn">
-                                                                                </a>
-<a class="dashboardConsultation text-center " value="Consultation" title="Start Consultation" data-url="../dental/consultation?patientid=2218574" style="cursor:pointer !important;/*width:33.33% !important;*/">
-                                                                                            <img id="
-                                                                                       " style="" class="IconButtons" src="../../Content/images/svg/consultation.svg" title="consultation">
-                                                                                        </a>
-                                                                                <a class="dashboardAppointment text-center " id="CalenderIcon" data-url="Mr.  Ramadas. K" data-id="2218574" title="Book Appointment" style="cursor:pointer !important;">
-                                                                                    <img style="" src="../../Content/images/svg/calendar.svg" class="IconButtons" title="Book an Appointment">
-                                                                                </a>
-                                                                            </div>
-                                                                            
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!--/ Pulse 3.0 Recently Added Patient Code end-->
                     <!--Pulse 3.0  Patient count chart Code-->
                     <div class="col-md-12 col-sm-12 col-xs-12 p-0">
                         <!-- START widget-->
@@ -1956,824 +1652,58 @@
                 </div>
                 <div class="row"></div>
             </div>
-            <div class="col-lg-4 col-md-12 col-sm-12 col-xs-12 p-0" id="dashboardAppointmentList" style="">
-                <!--deals ad section start-->
-                <div id="dealsItemAd" class="panel" style="display:none">
-                    <div>
-                        <div class="panel-heading">
-                            <h3>DentalCare Deals</h3>
+            <div class="col-lg-4 col-md-12 col-sm-12 col-xs-12 pl-lg-3 pr-0 mt-3 mt-lg-0" id="dashboardAppointmentList">
+                <div id="todayPatients" class="card mb-3">
+                    <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex align-items-center justify-content-between">
+                        <div class="cardHeadingText mb-0">Today's Schedule</div>
+                        <span class="badge badge-pill todaysSchedule tabular-nums">0</span>
+                    </div>
+                    <div class="accordion" id="DoctorsAccordion">
+                        <div class="card-header pt-2 pb-2 pr-3 pl-3 collapsed d-flex align-items-center justify-content-between" style="cursor:pointer;" data-toggle="collapse" data-target="#DoctorNameDiv" role="button" tabindex="0" aria-expanded="false" aria-controls="DoctorNameDiv" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}">
+                            <span class="cardHeadingText" style="font-size:14px;">Doctors</span>
+                            <i class="fas fa-angle-down" style="font-size:15px;" aria-hidden="true"></i>
                         </div>
-                        <div class="panel-body">
-                            <div class="row dealadimgrow" style="margin:10px;">
-                                <div class="col-lg-4 col-md-4 sol-sm-4 col-xs-4 text-center dealitemdiv">
-                                    <div class="gallery-image">
-                                        <img class="img-responsive" src="/Content/images/Deals/Deals-1.png" style="/*border:1px solid #ccc;*/">
-                                    </div>
+                        <div id="DoctorNameDiv" class="collapse" data-parent="#DoctorsAccordion">
+                            <div class="px-3 py-2 doctorNameList">
+                                <div class="d-flex align-items-center" style="gap:8px;">
+                                    <span style="width:10px;height:10px;border-radius:999px;background:var(--ui-teal);display:inline-block;" aria-hidden="true"></span>
+                                    <span class="TsDoctorName" style="font-size:13px;">Dr. Naveena Ramnath</span>
                                 </div>
-                                <div class="col-lg-4 col-md-4 sol-sm-4 col-xs-4 text-center dealitemdiv">
-                                    <div class="gallery-image">
-                                        <img class="img-responsive" src="/Content/images/Deals/Deals-2.png" style="/*border:1px solid #ccc;*/">
-                                    </div>
-                                </div>
-                                <div class="col-lg-4 col-md-4 sol-sm-4 col-xs-4 text-center dealitemdiv">
-                                    <div class="gallery-image">
-                                        <img class="img-responsive" src="/Content/images/Deals/Deals-3.png" style="/*border:1px solid #ccc;*/">
-                                    </div>
-                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="TabsAppointmentCheckin">
+                        <nav class="nav nav-pills nav-justified w-100" role="tablist" id="tabs">
+                            <a class="nav-item nav-link tsTabs active w-50 p-2" href="#todayAppointment" data-url="/home/todayappointments" aria-controls="todayAppointment" role="tab" data-toggle="tab" aria-selected="true">Appointments</a>
+                            <a class="nav-item nav-link tsTabs w-50 p-2 d-inline-flex align-items-center justify-content-center" style="gap:6px;" href="#todayCheckin" data-url="/home/todaycheckins" aria-controls="todayCheckin" role="tab" data-toggle="tab" aria-selected="false">
+                                <span>Check Ins</span>
+                                <span class="badge badge-pill todayCheckInCount tabular-nums">0</span>
+                            </a>
+                        </nav>
+                        <div class="tab-content" id="myTabContent">
+                            <div role="tabpanel" class="tab-pane active show" id="todayAppointment" style="max-height:460px;overflow-y:auto;overflow-x:hidden;">
+                                <div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:44px;"></div><div class="ui-loading-skeleton" style="height:44px;"></div></div>
+                            </div>
+                            <div role="tabpanel" class="tab-pane" id="todayCheckin" style="max-height:460px;overflow-y:auto;overflow-x:hidden;display:none;">
+                                <div class="p-3"><div class="ui-loading-skeleton" style="height:44px;"></div></div>
                             </div>
                         </div>
                     </div>
                 </div>
-                <!--deals Ad section end-->
-                <!-- START calendar-->
-                <div id="todayPatients" class="card">
-                    <div>
-                        <div class="card-header pt-2 pb-2 pr-3 pl-3 ">
-                            <div class="cardHeadingText">
-                                Today's Schedule
-                                <div class="pull-right"><span class="badge badge-pill todaysSchedule">0</span> </div>
-                            </div>
-                        </div>
-                        <div class="accordion" id="DoctorsAccordion">
-                            <div class="card-header pt-2 pb-2 pr-1 pl-0 ml-3 mr-3 collapsed" style="cursor:pointer" data-toggle="collapse" data-target="#DoctorNameDiv" role="button" tabindex="0" aria-expanded="false" aria-controls="DoctorNameDiv" onkeydown="if(event.key==='Enter'||event.key===' '){this.click();event.preventDefault();}">
-                                <div class="cardHeadingText d-inline">Doctors</div>
-                                <i class="fas fa-angle-down d-inline pull-right p-1 " style="font-size:16px;"></i>
-                            </div>
-                            <div id="DoctorNameDiv" class="collapse" aria-labelledby="DoctorNameDiv" data-parent="#DoctorsAccordion">
-                                <div class="">
-                                    <!--Doctor name list start-->
-                                    <div class="row ml-3 mr-3 mt-2 mb-2 doctorNameList" style="">
-<div class="col-lg-4 col-md-4 col-sm-6 col-xs-6 col-6 p-0 TsDoctorNameDiv" style="">
-                                                <button type="button" class=" btn define_btn define-circle  " style="background:var(--ui-teal);"></button>
-                                                <span class="TsDoctorName" style="/*padding: 0px 20px 5px 5px;*/">Dr. Naveena Ramnath</span>
-                                            </div>
-                                    </div>
-                                    <!--Doctor name list End-->
-                                </div>
-                            </div>
-                        </div>
+
+                <div class="card" id="recentActivityPanel">
+                    <div class="card-header pt-2 pb-2 pr-3 pl-3 d-flex align-items-center justify-content-between">
+                        <div class="cardHeadingText mb-0">Recently Added Patients</div>
+                        <span id="recentActivityCount" class="badge badge-pill badge-secondary no-dot tabular-nums">10</span>
                     </div>
-                    <div>
-                        <div class="TabsAppointmentCheckin">
-                            <!-- Nav tabs -->
-                            <div class="row ml-0 mr-0 mt-2  TabsAppointmentCheckinRow">
-                                <nav class="nav nav-pills nav-justified  w-100" role="tablist" id="tabs">
-                                    <a class="nav-item nav-link tsTabs active w-50 p-2" href="#todayAppointment" data-url="/home/todayappointments" aria-controls="todayAppointment" role="tab" data-toggle="tab" aria-selected="true">Appointments</a>
-                                    <a class="nav-item nav-link tsTabs w-50 p-2" href="#todayCheckin" data-url="/home/todaycheckins" aria-controls="todayCheckin" role="tab" data-toggle="tab" aria-selected="false">
-                                        Check Ins
-                                        <div class="pull-right"><span class="badge badge-pill todayCheckInCount">0</span> </div>
-                                    </a>
-                                    </nav>
-                                <div class="tab-content" id="myTabContent">
-                                    <div role="tabpanel" class="tab-pane active" id="todayAppointment" style="max-height:450px;height:auto;overflow-y:scroll;overflow-x:hidden;">
-
-
-
-<style type="text/css">
-    @media screen and (min-width:320px) and (max-width:500px) {
-        /*css to hide sms remider button in mobile view*/
-        .btnSMS {
-            display: block;
-        }
-    }
-    .btn-group a {
-        padding-left: 0 !important;
-        padding-right: 10px !important;
-    }
-</style>
-
-<div class="">
-
-</div>
-
-<div class="modal fade bs-example-modal-sm" tabindex="-1" role="dialog" aria-labelledby="mySmallModalLabel" aria-modal="true">
-    <div class="modal-dialog " role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    Appointment Cancellation Reasons
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">×</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="col-md-12 col-xs-12 col-sm-12">
-                    <div class="form-group">
-                        <select class="form-control" id="selectreason">
-                            <option value=" Patient No-show"> Patient No-Show</option>
-                            <option value="Cancelled by Doctor">Cancelled By Doctor</option>
-                            <option value="Cancelled by Patient">Cancelled By Patient</option>
-                            <option value="Other">Other</option>
-                        </select>
-                    </div>
-                    <div class="col-md-12 col-xs-12 col-sm-12 p-0" id="divreason" style="display:none">
-                        <div class="form-group">
-                            <input class="form-control" type="text" id="reason">
-                            <span id="errorreason" class="text-danger" style="display: none;">Please Enter Reason</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer" style="overflow: hidden">
-                    <button type="button" id="deleteAppointment" class="btn btn-sm btn-primary CustomButton mr-1">Submit</button>
-                    <button type="button" id="canceldeleteAppointment" data-dismiss="modal" class="btn btn-sm btn-primary CustomButton ">Cancel</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div id="popupsendmessage" style="" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Send Message</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">×</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div id="sendmessage"></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-
-    $(document).ready(function () {
-
-        //ViewBag.apptList
-        //var divHeight = 0;
-        //divHeight = document.getElementById("todayAppointment").scrollHeight;//$('#todayAppointment').scrollHeight;
-        //console.log($(".todaysSchedule").html() + 'test today-s schedule value');
-        $(".todaysSchedule").html('0');
-
-        $("#AppointmentListTable>tbody>tr:last-child").find(".AppointmentListContainer").addClass('lastopendiv');
-
-        //ViewBag.apptList
-
-        $('#errorreason').hide();
-        $(".btncheckin").click(function () {
-          
-           
-            var patientID = $(this).attr('data-patientID');//.parent().parent().parent().parent().parent().find('.todayApptPatientID').val();
-            var userID = $(this).attr('data-userID');//.parent().parent().parent().parent().find('.todayApptUserID').val();
-            var consultationCode = $(".searchfield").attr("name");
-            
-            $.ajax({
-                url: '../home/patientcheckin?patientID=' + patientID + '&userID=' + userID,
-                type: 'GET',
-                success: function (data, textStatus, jqXHR) {
-                    CheckInCountGet();
-                    if (data == "False")
-                    {
-                        DisplayMessage(Warning + SpanStart + "Patient already checked in." + SpanEnd);
-
-                    }
-                    else { 
-                       
-                        DisplayMessage(SuccessCheck + SpanStart + "Patient check in successful." + SpanEnd);
-                    }
-
-                    if (consultationCode == "healingcentre" || consultationCode == "homeopathy") {
-                        $("#patientQueue").load('../../Home/GetPatientQueue', function (data) {
-
-                            $("#patientQueueCount").html($("#patientQueue").children().length - 1);
-                        });
-                        $("#menuPatientQueue").addClass('active');
-                        $('#imagePatientQueue').attr('src', '../../Content/images/patient-queue-hover-icon.png');
-                    }
-                }
-            });
-        });
-
-
-         function CheckInCountGet() {
-             $.ajax({
-            type: "POST",
-            url: '../home/GetPatientCheckInCount',
-            contentType: "application/json; charset=utf-8",
-            dataType: "json",
-            success: function (data) {
-               $(".todayCheckInCount").html(data);
-            }
-        })
-        }
-
-
-
-
-
-
-        $(".apptPay").click(function () {
-            //debugger;
-            $("#patientNameGlobal").val("");
-            $("#patientPurposeGlobal").val("");
-            $("#patientMobileGlobal").val("");
-            $("#patientEmailGlobal").val("");
-            $("#patientIDGlobal").val("");
-            $("#servicetaxGlobal").text("");
-            $("#finalAmountGlobal").text("");
-            $("#patientAmountGlobal").val("");
-
-            var userName = $(this).attr('data-PatientName').trim(); //$(this).parent().find('.todayApptTitle').val();
-            $("#patientNameGlobal").val(userName);
-            GetPatientPendingBill(userName);
-        });
-
-
-        $(".btnSMS").click(function () {
-            //  heading_today smsID
-
-            //.attr('href'));
-
-            var patientID = $(this).attr('data-patientID');//$(this).parents().find('.todayApptPatientID').val();
-            //var typ = getURLParameter(url, 'typ');
-            //var userName = $(this).parent().find('.todayApptTitle').val();
-            //console.log(patientID);
-
-            SendMessage(patientID);
-        });
-
-        function getURLParameter(url, name) {
-            return (RegExp(name + '=' + '(.+?)(&|$)').exec(url) || [, null])[1];
-        }
-
-        function SendMessage(patientID) {
-
-            //debugger;
-            url = "../Patient/SendMessage?patientID=" + patientID;
-            $.ajax(
-                {
-                    url: url,
-                    type: "GET",
-                    async: false,
-                    success: function (data, textStatus, jqXHR) {
-
-                        $("#sendmessage").html(data);
-
-                        //   $("div.Editor-editor").text("Default Text ");
-
-                    },
-                    error: function (jqXHR, textStatus, errorThrown) {
-
-                        DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd);
-                    }
-                });
-            //}
-        }
-
-        $(".btnConsultation").click(function () {
-            //debugger;
-            var patientID = $(this).attr('data-patientID');//$(this).parents().find('.todayApptPatientID').val();
-            var userID = $(this).attr('data-userID');// data-userID $(this).parents().find('.todayApptUserID').val();
-            var consultationCode = $(this).parents().find('.todayApptConsultationCode').val();
-
-            window.location = "/" + consultationCode + "/consultation?patientid=" + patientID;
-
-        });
-        var EventID, Title, UserID, Mobile, EventDate, EventTime, EventLocation;
-
-        $(".btnAppointment").click(function (e) {
-           
-
-            EventID = $(this).parent().parent().parent().find('.todayApptID').val();
-            Title = $(this).parent().parent().parent().find('.todayApptTitle').val();
-            UserID = $(this).parent().parent().parent().find(".todayApptUserID").val();
-            Mobile = $(this).parent().parent().parent().find(".todayApptMobile").val();
-            EventDate = $(this).parent().parent().parent().find('.todayApptEventDate').val(),
-                EventTime = $(this).parent().parent().parent().find('.todayApptEventTime').val(),
-                EventLocation = $(this).parent().parent().parent().find('.todayApptLocation').val(),
-                $("#divreason").css("display", "none");
-            $('#reason').val('Patient No-show');
-            $('#deleteAppointment').prop('disabled', false);
-
-            //console.log(EventID);
-        });
-
-
-        $('#selectreason').change(function () {
-          
-            if ($('option:selected', this).text() != 'Other') {
-                $('#reason').val($('option:selected', this).text());
-                $('#divreason').hide();
-            }
-            else {
-                $('#reason').val('');
-                $('#divreason').show();
-                $('#reason').focus();
-            }
-
-        });
-        function ValidateAppointmentCancel() {
-
-            var valid = true;
-
-            $('#errorreason').hide();
-            var x = $('#reason').val()
-            if (x == null || x == "" || x == 'Select') {
-                $('#errorreason').show();
-                $('#reason').focus();
-                valid = false;
-            }
-
-            return valid;
-
-        }
-
-        //  $(document).on("click", "#", function (event) {
-
-        $("#deleteAppointment").click(function () {
-       //     debugger;
-            $('.bs-example-modal-sm').modal('hide');
-            $('.fade').removeClass(" modal-backdrop");
-
-            // var isDisabled = $("#deleteAppointment").is(':disabled');
-            //if (isDisabled) {
-
-            //    console.log("not delete");
-
-            //}
-            //else {
-            //$('#popupEventForm').modal('hide');
-            //debugger;
-
-            if (ValidateAppointmentCancel()) {
-                //console.log(EventID);
-                $('#deleteAppointment').prop('disabled', true);
-                var dataRow = {
-                    'EventID': EventID,
-                    'Title': Title,
-                    'UserID': UserID,
-                    'Mobile': Mobile,
-                    'AppointmentCancelReason': $("#reason").val(),
-                    'EventDate': EventDate,
-                    'EventTime': EventTime,
-                    'Location': EventLocation,
-                }
-
-
-
-                // ClearPopupFormValues();
-
-                $.ajax({
-                    type: 'POST',
-                    url: "/Calendar/DeleteEvent",
-                    data: dataRow,
-                    success: function (response) {
-                        if (response == 'True') {
-
-                            DisplayMessage(SuccessCheck + SpanStart +"The appointment has been cancelled successfully." + SpanEnd);
-
-                            TodaysAppointment1();
-                            TodaysWidgetAppointmet();
-
-                            GetAppointmentNotification();
-                        }
-                        else {
-
-                            DisplayMessage(ErrorCross + SpanStart +"Something went wrong! Please try again." + SpanEnd);
-                        }
-                    },
-                    complete: function () {
-
-                    }
-                });
-
-
-              
-            }
-            // }
-
-        });
-
-
-
-        $("#Delete1").unbind().click(function (e) {
-            e.preventDefault();
-            //console.log("hellodelete popup");
-            //patientNameLayout
-            $('.modal-backdrop').remove();
-            $('#dialogAppointmentLayout').hide();
-            //$('#.backdrop: 'static', keyboard: false})  ;').hide();
-            //$('#dialogAppointmentLayout').modal({ backdrop: 'static', keyboard: false });     $('.fade').removeClass(" modal-backdrop");
-           
-            $('.bs-example-modal-sm').modal('toggle');
-           
-        });
-
-        //$('#canceldeleteAppointment').unbind().click(function (e) {
-        //    e.preventDefault();
-        //    $('.bs-example-modal-sm').modal('hide');
-
-        //    $('.fade').removeClass(" modal-backdrop");
-        //    $('.modal-backdrop').removeClass("show");
-        //});
-
-
-        $('.modal-backdrop').click(function (e) {
-            $('.modal-backdrop').removeClass("show");
-        });
-
-        function TodaysAppointment1() {
-
-            var url = "/home/todayappointments"
-            var pane = $(this);
-
-
-            $("#todayAppointment").html("");
-
-
-            // ajax load from data-url
-            $("#todayAppointment").load(url, function (result) {
-
-
-                pane.tab('show');
-            });
-
-
-        }
-
-
-
-        /**
-         * Added to refresh the dashboard appointment booked
-         */
-        function TodaysWidgetAppointmet() {
-           
-            var today = new Date();
-            var dd = today.getDate();
-            var mm = today.getMonth() + 1; //January is 0!
-
-            var yyyy = today.getFullYear();
-            if (dd < 10) {
-                dd = '0' + dd;
-            }
-            if (mm < 10) {
-                mm = '0' + mm;
-            }
-            today = dd + '/' + mm + '/' + yyyy;
-            var date = today;
-            
-            var url = '../home/GetAppointmentTimings?date=' + date;
-            var pane = $(this);
-            GetAppointmentTimings(date);
-
-            // ajax load from data-url
-            //$("#AppointmentTimingsdiv").load(url, function (result) {
-            //    pane.tab('show');
-            //});
-        }
-
-
-        $('.CollapseIcon').unbind().click(function (e) {
-            var collaspsedivID = $(this).attr('data-appointmentid');
-
-            if (screen.availWidth < 767) {
-
-                if ($(this).attr('src') == '../../Content/images/svg/minus.svg' && $('#' + collaspsedivID).hasClass('show')) {
-                    $(this).attr('src', '../../Content/images/svg/Plus.svg');
-
-                    //need to add collapsing class for effect
-                    $('#' + collaspsedivID).addClass('collapsing');
-                    $('#' + collaspsedivID).removeClass('collapsing');
-
-                    $('#' + collaspsedivID).removeClass('show');
-                    e.preventDefault();
-                }
-                else {
-                    $(this).attr('src', '../../Content/images/svg/minus.svg');
-                    //console.log($(this).attr('data-appointmentid'));
-                    $('#' + collaspsedivID).removeClass('collapse');
-                    //need to add collapsing class for effect
-                    $('#' + collaspsedivID).addClass('collapsing');
-                    $('#' + collaspsedivID).removeClass('collapsing');
-
-                    // var collaspsedivID = $(this).attr('data-appointmentid');
-                    $('#' + collaspsedivID).addClass('collapse');
-                    $('#' + collaspsedivID).addClass('show');
-                    e.preventDefault();
-
-                }
-
-                if ($(this).parent().parent().parent().hasClass("lastopendiv")) {
-                    $("#todayAppointment").animate({ scrollTop: $('#todayAppointment').prop("scrollHeight") }, 1000);
-                }
-            }
-
-            else {
-
-                if ($(this).attr('src') == '../../Content/images/svg/minus.svg' && $('#' + collaspsedivID).hasClass('show')) {
-                    $(this).attr('src', '../../Content/images/svg/Plus.svg');
-
-                    //need to add collapsing class for effect
-                    $('#' + collaspsedivID).addClass('collapsing');
-                    $('#' + collaspsedivID).removeClass('collapsing');
-
-                    $('#' + collaspsedivID).removeClass('show');
-                    e.preventDefault();
-                }
-                else {
-                    $(this).attr('src', '../../Content/images/svg/minus.svg');
-                    //console.log($(this).attr('data-appointmentid'));
-                    $('#' + collaspsedivID).removeClass('collapse');
-                    //need to add collapsing class for effect
-                    $('#' + collaspsedivID).addClass('collapsing');
-                    $('#' + collaspsedivID).removeClass('collapsing');
-
-                    // var collaspsedivID = $(this).attr('data-appointmentid');
-                    $('#' + collaspsedivID).addClass('collapse');
-                    $('#' + collaspsedivID).addClass('show');
-                    e.preventDefault();
-
-                }
-            }
-        });
-
-
-      
-    var apptID =0;
-       
-        // Code for Collaspe open for user
-        //divHeight
-        if (apptID > 0)
-        {
-           
-            
-
-            //console.log("height main div - " + divHeight + " height appt div - " + apptdiv);
-            $('#' + apptID).addClass("show");
-
-            //For changing the image of collaspe + to -
-            $('img[data-appointmentID="' + apptID + '"]').attr('src', '../../Content/images/svg/minus.svg');
-           //  For scrolling upto that div
-         
-            var childPos = $('#' + apptID).parent().parent().offset();
-            var parentPos = $("#todayAppointment").offset();
-            var mytop = childPos.top - parentPos.top;
-
-            $("#todayAppointment").animate({
-
-                scrollTop: mytop //totaldivhgt//apptdiv + divnewhght//$('.ravi').offset().top
-
-            }, 'slow');
-            
-            
-        }
-
-    });  //end of document.ready()
-
-    function GetBookPatientAppt(patientId,appointmentID,patientName) {
-       // debugger;
-        //console.log("hello");
-        //console.log(patientId);
-        //console.log(appointmentID);
-        //console.log(patientName);
-        
-        $('#Delete1').show();//css('display', 'block !important');
-        $('#patientNameLayout').html(patientName).addClass("modal-title");//css('display', 'block !important');
-        $('#dialogAppointmentLayout').modal('toggle');
-        //$('#dialogAppointmentLayout').addClass('show');
-
-        $.ajax({
-            type: 'POST',
-            url: "/Calendar/BookPatientAppointment?patientID=" + patientId + "&eventID=" + appointmentID,
-          
-            success: function (data) {
-
-             //   console.log(data);
-
-                $('#patientAppointmentLayout').html('');
-                $('#patientAppointmentLayout').html(data);
-                
-            }
-           
-        });
-
-
-    }
-
-</script>
-</div>
-                                    <div role="tabpanel" class="tab-pane" id="todayCheckin" style="max-height:500px;height:auto;overflow-y:scroll;overflow-x:hidden;">
-                                        <!--Today's Checkins loading placeholder start-->
-                                        <div id="TodaysAppointmentPlcaeholder">
-                                            <table class="table AppointmentListTable" style="table-layout: fixed;border-bottom:none !important">
-                                                <tbody>
-                                                    <tr>
-                                                        <td class="list-group-heading AppointmentListContainer" valign="middle">
-                                                            <div class="row ml-1" style="border-bottom:1px solid #ececec;">
-                                                                <div class="w-85 accordion" style="padding-right:10px;">
-                                                                    <div style="display:flex;margin:10px;">
-                                                                        <div style="display:inline;width:10%">
-                                                                            <div class="placeholder" style="margin-right:10px;height:20px; width:20px;">
-                                                                                <div class="animated-background" style="height:20px;width:20px;border-radius:50%;"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:70%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:20%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="w-15" style="padding-right:16px;">
-                                                                    <div style="display:inline-block;">
-                                                                        <div class="placeholder" style="margin-right:5px;margin-top:10px;height:20px; width:20px;">
-                                                                            <div class="animated-background" style="height:20px;width:20px;border-radius:10%;"></div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td class="list-group-heading AppointmentListContainer" valign="middle">
-                                                            <div class="row ml-1" style="border-bottom:1px solid #ececec;">
-                                                                <div class="w-85 accordion" style="padding-right:10px;">
-                                                                    <div style="display:flex;margin:10px;">
-                                                                        <div style="display:inline;width:10%">
-                                                                            <div class="placeholder" style="margin-right:10px;height:20px; width:20px;">
-                                                                                <div class="animated-background" style="height:20px;width:20px;border-radius:50%;"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:70%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:20%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="w-15" style="padding-right:16px;">
-                                                                    <div style="display:inline-block;">
-                                                                        <div class="placeholder" style="margin-right:5px;margin-top:10px;height:20px; width:20px;">
-                                                                            <div class="animated-background" style="height:20px;width:20px;border-radius:10%;"></div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td class="list-group-heading AppointmentListContainer" valign="middle">
-                                                            <div class="row ml-1" style="border-bottom:1px solid #ececec;">
-                                                                <div class="w-85 accordion" style="padding-right:10px;">
-                                                                    <div style="display:flex;margin:10px;">
-                                                                        <div style="display:inline;width:10%">
-                                                                            <div class="placeholder" style="margin-right:10px;height:20px; width:20px;">
-                                                                                <div class="animated-background" style="height:20px;width:20px;border-radius:50%;"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:70%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:20%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="w-15" style="padding-right:16px;">
-                                                                    <div style="display:inline-block;">
-                                                                        <div class="placeholder" style="margin-right:5px;margin-top:10px;height:20px; width:20px;">
-                                                                            <div class="animated-background" style="height:20px;width:20px;border-radius:10%;"></div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-                                            <div class="card-header pt-2 pb-2 pr-3 pl-3" style="border-top:1px solid rgba(0, 0, 0, 0.125);/*border-right:1px solid rgba(0, 0, 0, 0.12);*/">
-                                                <div class="cardHeadingText">Today's Patients</div>
-                                            </div>
-                                            <table class="table AppointmentListTable" style="table-layout: fixed;border-bottom:none !important">
-                                                <tbody>
-                                                    <tr>
-                                                        <td class="list-group-heading AppointmentListContainer" valign="middle">
-                                                            <div class="row ml-1" style="border-bottom:1px solid #ececec;">
-                                                                <div class="w-85 accordion" style="padding-right:10px;">
-                                                                    <div style="display:flex;margin:10px;">
-                                                                        <div style="display:inline;width:10%">
-                                                                            <div class="placeholder" style="margin-right:10px;height:20px; width:20px;">
-                                                                                <div class="animated-background" style="height:20px;width:20px;border-radius:50%;"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:70%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:20%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="w-15" style="padding-right:16px;">
-                                                                    <div style="display:inline-block;">
-                                                                        <div class="placeholder" style="margin-right:5px;margin-top:10px;height:20px; width:20px;">
-                                                                            <div class="animated-background" style="height:20px;width:20px;border-radius:10%;"></div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td class="list-group-heading AppointmentListContainer" valign="middle">
-                                                            <div class="row ml-1" style="border-bottom:1px solid #ececec;">
-                                                                <div class="w-85 accordion" style="padding-right:10px;">
-                                                                    <div style="display:flex;margin:10px;">
-                                                                        <div style="display:inline;width:10%">
-                                                                            <div class="placeholder" style="margin-right:10px;height:20px; width:20px;">
-                                                                                <div class="animated-background" style="height:20px;width:20px;border-radius:50%;"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:70%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:20%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="w-15" style="padding-right:16px;">
-                                                                    <div style="display:inline-block;">
-                                                                        <div class="placeholder" style="margin-right:5px;margin-top:10px;height:20px; width:20px;">
-                                                                            <div class="animated-background" style="height:20px;width:20px;border-radius:10%;"></div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td class="list-group-heading AppointmentListContainer" valign="middle">
-                                                            <div class="row ml-1" style="border-bottom:1px solid #ececec;">
-                                                                <div class="w-85 accordion" style="padding-right:10px;">
-                                                                    <div style="display:flex;margin:10px;">
-                                                                        <div style="display:inline;width:10%">
-                                                                            <div class="placeholder" style="margin-right:10px;height:20px; width:20px;">
-                                                                                <div class="animated-background" style="height:20px;width:20px;border-radius:50%;"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:70%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style="display:inline;width:20%">
-                                                                            <div class="placeholder" style="padding-right:10px;padding-top:2px; width:100%">
-                                                                                <div class="animated-background" style="height:15px"></div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="w-15" style="padding-right:16px;">
-                                                                    <div style="display:inline-block;">
-                                                                        <div class="placeholder" style="margin-right:5px;margin-top:10px;height:20px; width:20px;">
-                                                                            <div class="animated-background" style="height:20px;width:20px;border-radius:10%;"></div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                        <!--Today's Checkins loading placeholder end-->
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div id="recentActivity" style="overflow-x: hidden;">
+                        <div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:40px;"></div><div class="ui-loading-skeleton" style="height:40px;"></div></div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    <!--Loading Placeholder section start-->
+        <!--Loading Placeholder section start-->
     <div class="loadingPlaceholderSection" style="display:none">
         <!--Book Appointment Widget Date Placeholder start-->
         <div id="widgetDatePlaceholder">
@@ -2816,7 +1746,7 @@
         <!--Book Appointment Widget Date Placeholder end-->
         <!--Book Appointment Widget Timeslot Placeholder start-->
         <div id="widgetTimeslotPlaceholder">
-            <div id="MorningTimeBox" class="col-lg-6 col-md-6" style="">
+            <div class="placeholder-morning-box" class="col-lg-6 col-md-6" style="">
                 <div class="placeholder TimeTitleBox clearfix p-1 " style="padding-right:10px; max-width:100% !important;width:100%;">
                     <div class="animated-background" style="height:30px"></div>
                 </div>
@@ -3075,7 +2005,7 @@
                     </div>
                 </div>
             </div>
-            <div id="EveningTimeBox" class="col-lg-6 col-md-6" style="">
+            <div class="placeholder-evening-box" class="col-lg-6 col-md-6" style="">
                 <div class="placeholder TimeTitleBox clearfix p-1 " style="padding-right:10px; max-width:100% !important;width:100%;">
                     <div class="animated-background" style="height:30px"></div>
                 </div>
@@ -3474,7 +2404,7 @@
         <!--Quick add patient loading placeholder end-->
         <!--Recently added patient loading placeholder start-->
         <div id="RecentlyAddedPatientPlaceholder">
-            <div class="table-responsive table-editable" tabindex="0" style="overflow-x: hidden;" id="recentActivityTable">
+            <div class="table-responsive table-editable recent-activity-placeholder-table" tabindex="0" style="overflow-x: hidden;">
                 <table class="table" style="">
                     <thead>
                         <tr></tr>
@@ -3681,7 +2611,7 @@
             <div class="modal-body">
                 <div id="patientAppointment"></div>
                 <div class="modal-footer" style="overflow: hidden">
-                    <button type="button" id="btnPopupSave" data-dismiss="modal" class="btn btn-md btn-primary">Save</button>
+                    <button type="button" id="btnPopupSaveDialog" data-dismiss="modal" class="btn btn-md btn-primary">Save</button>
                     <button type="button" class="btn btn-md btn-primary  " data-dismiss="modal">Close</button>
                 </div>
             </div>
@@ -3693,7 +2623,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <button type="button" class="btn btn-sm pull-right btn-primary" data-dismiss="modal" aria-hidden="true">×</button>
-                <h3 id="patientNameLayout1">Capture Image</h3>
+                <h3 id="captureImageModalTitle">Capture Image</h3>
             </div>
             <div class="panel-body">
                 <div class="col-md-12 col-sm-12 col-xs-12">
@@ -3761,6 +2691,8 @@
                 async: true,
                 success: function (data, textStatus, jqXHR) {
                     $("#recentActivity").html(data);
+                    var rowCount = $("#recentActivity tbody tr").length;
+                    if (rowCount > 0) $("#recentActivityCount").text(rowCount);
                 },
                 error: function (jqXHR, textStatus, errorThrown) { }
             });
@@ -3835,7 +2767,7 @@
         //initMenu();
         //comment start- commented because they are on same page
         //  GetQuickAddPatient();
-        //  GetRecentActivity();
+        GetRecentActivity();
         //   GetAppointmentNotification();
         //comment start- commented because they are on same page
         // GetQuickConsultationPatientDetails(0);//pulse 3.0 ajax call to quick consultation patient details form.
@@ -5053,8 +3985,6 @@
                 $("#desktopSearch").show();
                 $("#caretsymbol").show();
                 $("#desktopLabel").show();
-                $("#desktopLogo").show();
-                $("#mobileLogo").hide();
                 // $("#dekstopappointmentimg").hide();
                 $("#dekstopscreen").show();
                 $("#dashboardAppointmentList").show();
@@ -5085,9 +4015,7 @@
                 $("#dekstopscreen").show();
                 $("#dashboardAppointmentList").show();
                 $("#showImage").hide();
-                $("#desktopLogo").hide();
                 $("#dekstopappointmentimg").hide();
-                $("#mobileLogo").hide();
                 $("#dekstopMenuIcon").show();
                 //$("#dekstopmenu").hide();
                 $("#mobilemenu").show();
@@ -5139,9 +4067,7 @@
                 $("#dekstopscreen").show();
                 $("#dashboardAppointmentList").show();
                 $("#showImage").hide();
-                $("#desktopLogo").hide();
                 $("#dekstopappointmentimg").hide();
-                $("#mobileLogo").hide();
                 $("#dekstopMenuIcon").show();
                 //$("#dekstopmenu").hide();
                 $("#mobilemenu").show();
@@ -5251,7 +4177,7 @@
         //display message success error icon variables
         var SuccessCheck = "<i class='fas fa-check-circle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#409c35;'></i>";
         var ErrorCross = "<i class='fas fa-times-circle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#cc0000;'></i>";
-        var Warning = "<i class='fas fa-exclamation-triangle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#f9a01b;'></i>";
+        var Warning = "<i class='fas fa-exclamation-triangle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:currentColor;'></i>";
         var SpanStart = "<span class='notificationSpan'>";
         var SpanEnd = "</span>";
 
@@ -5694,7 +4620,6 @@
 
                 return $("<li></li>")
                     .data("item.autocomplete", item)
-                    //.append('<a>' + item.label + '<span class="ac-item-a" data-url="http://www.nba.com"> View Details</span></a>')
                     .append(inner_html)
                     .appendTo(ul);
             };

@@ -27,9 +27,6 @@
     
     <!-- Ionicons -->
     <!-- HTML5 shim, for IE6-8 support of HTML5 elements -->
-    <!--[if lt IE 9]>
-            <script src="http://html5shim.googlecode.com/svn/trunk/html5.js"></script>
-        <![endif]-->
     <script src="../../Content/vendors/modernizr-2.6.2-respond-1.1.0.min.js"></script>
     <script src="../../Content/vendors/jquery-1.9.1.min.js"></script>
     <script src="../../Content/vendors/jquery-ui-1.10.3.js"></script>
@@ -704,101 +701,88 @@
     }
   </style>
   <!-- Modern design system tokens and calendar styling -->
-  <link rel="stylesheet" href="/Content/ui/tokens.css">
-  <link rel="stylesheet" href="/Content/ui/components.css">
-  <link rel="stylesheet" href="/Content/ui/shell.css">
-  <link rel="stylesheet" href="/Content/ui/page-calendar.css">
-
-    <!-- Modern UI Design System, Typography, Accessibility & Print Styles -->
-    <link rel="stylesheet" href="/Content/ui/tokens.css">
-    <link rel="stylesheet" href="/Content/ui/typography.css">
-    <link rel="stylesheet" href="/Content/ui/a11y.css">
+  <!-- Modern UI Design System, Typography, Accessibility & Print Styles -->
     <link rel="stylesheet" href="/Content/ui/print.css">
 </head>
 
 
 <body class="skin-black sidebar-mini sidebar-collapse">
     <a href="#main-content" class="ui-skip-link">Skip to main content</a>
-    <aside class="main-sidebar MiniSideMenu affix" data-spy="affix" id="dekstopmenu">
+    <aside class="main-sidebar MiniSideMenu" data-spy="affix" id="dekstopmenu" aria-label="Clinic primary navigation">
         <section class="sidebar">
             <ul class="sidebar-menu">
                 <li class="" id="menuDashboard" title="Dashboard">
                     <a href="/home/index" aria-label="Dashboard">
-                        <i class="fas fa-tachometer-alt sidebarIcons"></i>
-                    <span class="ui-sr-only">Dashboard</span></a>
+                        <i class="fas fa-tachometer-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Dashboard</span>
+                    </a>
                 </li>
-                <li class="" id="menuAppointmentList" title="Appointment List">
-                    <a href="/home/appointmentlist" aria-label="Appointment List">
-                        <svg xmlns="http://www.w3.org/2000/svg" id="AppointmentList" enable-background="new 50 140 512 512" viewBox="50 140 512 512" x="0px" y="0px" width="20px" height="20px" xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:space="preserve" version="1.1">
-                        <path fill="#6a6c6f" d="M 110.037 199.098 V 140 h 58.938 v 59.098 H 110.037 L 110.037 199.098 Z M 345.869 199.098 V 140 h 58.938 v 59.098 H 345.869 L 345.869 199.098 Z M 50 238.524 v -59.098 h 40.419 v 59.098 H 50 L 50 238.524 Z M 424.424 238.524 v -59.098 h 39.319 v 59.098 H 424.424 L 424.424 238.524 Z M 188.676 238.524 v -59.098 h 137.575 v 59.098 H 188.676 L 188.676 238.524 Z M 50 238.524 v -19.671 h 413.743 v 19.671 H 50 L 50 238.524 Z M 110.037 356.72 v -39.427 h 39.319 v 39.427 H 110.037 L 110.037 356.72 Z M 188.676 356.72 v -39.427 h 39.236 v 39.427 H 188.676 L 188.676 356.72 Z M 267.231 356.72 v -39.427 h 39.319 v 39.427 H 267.231 L 267.231 356.72 Z M 345.869 356.72 v -39.427 h 39.319 v 39.427 H 345.869 L 345.869 356.72 Z M 110.037 415.817 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 415.817 Z M 208.294 396.146 v 19.671 h -19.618 v -39.426 h 39.236 v 19.085 L 208.294 396.146 L 208.294 396.146 Z M 267.231 396.146 v -19.671 h 39.319 v 19.671 H 267.231 L 267.231 396.146 Z M 345.869 396.146 v -19.671 h 39.319 v 19.671 H 345.869 L 345.869 396.146 Z M 110.037 474.999 v -39.426 h 39.319 v 39.426 H 110.037 L 110.037 474.999 Z M 188.676 474.999 v -39.426 h 19.618 v 39.426 H 188.676 L 188.676 474.999 Z M 50 297.622 v -39.426 h 413.743 v 39.426 H 50 L 50 297.622 Z M 424.424 396.146 V 277.95 h 39.319 v 118.196 H 424.424 L 424.424 396.146 Z M 50 553.769 V 277.95 h 40.419 v 275.818 H 50 L 50 553.769 Z M 70.718 553.769 v -39.427 h 137.576 v 39.427 H 70.718 L 70.718 553.769 Z M 247.613 474.999 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 474.999 Z M 326.168 474.999 v -39.426 H 562 v 39.426 H 326.168 L 326.168 474.999 Z M 247.613 534.097 v -39.426 h 39.319 v 39.426 H 247.613 L 247.613 534.097 Z M 326.168 534.097 v -39.426 H 562 v 39.426 H 326.168 L 326.168 534.097 Z M 247.613 593.195 v -39.427 h 39.319 v 39.427 H 247.613 L 247.613 593.195 Z M 326.168 593.195 v -39.427 H 562 v 39.427 H 326.168 L 326.168 593.195 Z M 247.613 652 v -39.133 h 39.319 V 652 H 247.613 L 247.613 652 Z M 326.168 652 v -39.133 H 562 V 652 H 326.168 L 326.168 652 Z"></path></svg>
-                    <span class="ui-sr-only">Appointment List</span></a>
+                <li class="" id="menuAppointmentList" title="Appointments">
+                    <a href="/home/appointmentlist" aria-label="Appointments">
+                        <i class="fas fa-clipboard-list sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Appointments</span>
+                    </a>
                 </li>
-                <li class="" id="menuSearch" title="Search">
-                    <a href="/home/search" aria-label="Search Patients">
-                        <i class="fas fa-search sidebarIcons"></i>
-                    <span class="ui-sr-only">Search Patients</span></a>
+                <li class="" id="menuSearch" title="Patients">
+                    <a href="/home/search" aria-label="Patients">
+                        <i class="fas fa-search sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patients</span>
+                    </a>
                 </li>
-                <li id="menuCalendar" title="Calendar" class="active">
-                    <a href="/calendar/index" aria-label="Calendar"><i class="far fa-calendar-alt sidebarIcons"></i><span class="ui-sr-only">Calendar</span></a>
+                <li class="active" id="menuCalendar" title="Calendar">
+                    <a href="/calendar/index" aria-label="Calendar" aria-current="page">
+                        <i class="far fa-calendar-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Calendar</span>
+                    </a>
                 </li>
-                
-                        <li id="menuVideos" title="Videos">
-                            <a href="/home/videos" aria-label="Videos">
-                                <i class="fas fa-video sidebarIcons"></i>
-                            <span class="ui-sr-only">Videos</span></a>
-                        </li>
-                    <li class="" id="menuLab" title="Laboratory">
-                        <a href="/lab/laboratory" aria-label="Laboratory">
-                            <i class="fas fa-flask sidebarIcons"></i>
-                        <span class="ui-sr-only">Laboratory</span></a>
-                    </li>
-
-                                    <li class="" id="bulkMessage" style="" title="Bulk Message">
-                        <a href="/patientconnect/index" aria-label="Patient Connect">
-                            <svg version="1.1" id="bulkSMSIcon" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="20px" height="20px" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve"><g><path fill="#F9A01B" d="M492.915,0H206.491c-10.223,0-18.612,9.097-18.612,20.179v142.383h117.63 c22.756,0,41.266,20.07,41.266,44.74v34.323h23.278l74.256,80.506c5.883,6.379,15.913,1.879,15.913-7.108v-73.398h32.693 c10.319,0,18.612-9.098,18.612-20.179V20.179C511.527,8.993,503.137,0,492.915,0z M262.716,140.938 c-12.345,0-22.277-10.767-22.277-24.15c0-13.383,9.932-24.152,22.277-24.152c12.344,0,22.276,10.874,22.276,24.152 C284.992,130.169,274.963,140.938,262.716,140.938z M349.703,140.938c-12.248,0-22.278-10.767-22.278-24.15 c0-13.383,9.934-24.152,22.278-24.152c12.343,0,22.276,10.874,22.276,24.152C371.979,130.169,361.95,140.938,349.703,140.938z M436.789,140.938c-12.347,0-22.28-10.767-22.28-24.15c0-13.383,9.934-24.152,22.28-24.152c12.342,0,22.275,10.874,22.275,24.152 C459.064,130.169,449.035,140.938,436.789,140.938z"></path><path fill="#F9A01B" d="M305.509,187.121H19.086c-10.223,0-18.613,8.992-18.613,20.179v201.264c0,11.083,8.294,20.18,18.613,20.18 h32.692v73.397c0,8.988,10.03,13.487,15.914,7.108l74.257-80.506H305.51c10.224,0,18.612-8.993,18.612-20.18V207.301 C324.121,196.219,315.732,187.121,305.509,187.121z M75.212,328.06c-12.249,0-22.277-10.769-22.277-24.151 c0-13.279,9.933-24.151,22.277-24.151c12.345,0,22.278,10.767,22.278,24.151C97.49,317.291,87.557,328.06,75.212,328.06z M162.296,328.06c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151 c12.345,0,22.277,10.767,22.277,24.151C184.574,317.291,174.545,328.06,162.296,328.06z M249.285,328.06 c-12.248,0-22.277-10.769-22.277-24.151c0-13.279,9.933-24.151,22.277-24.151s22.276,10.767,22.276,24.151 C271.561,317.291,261.629,328.06,249.285,328.06z"></path></g></svg>
-                        <span class="ui-sr-only">Patient Connect</span></a>
-                    </li>
-                                    <li id="menuReports" title="Reports">
-                        <a href="/report/reports" aria-label="Reports">
-                            <i class="fas fa-chart-line sidebarIcons"></i>
-                        <span class="ui-sr-only">Reports</span></a>
-                    </li>
-                <li class="" id="social" style="" title="Social">
-                    <a href="/social/index" aria-label="Social">
-                        <i class="fas fa-share-alt sidebarIcons"></i>
-                    <span class="ui-sr-only">Social</span></a>
+                <li class="" id="menuVideos" title="Patient Guides">
+                    <a href="/home/videos" aria-label="Patient Guides">
+                        <i class="fas fa-video sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patient Guides</span>
+                    </a>
                 </li>
-                <li class="separator" style="border-bottom:1px solid #cccccc;">
+                <li class="" id="menuLab" title="Laboratory">
+                    <a href="/lab/laboratory" aria-label="Laboratory">
+                        <i class="fas fa-flask sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Laboratory</span>
+                    </a>
                 </li>
-                <li class="" id="btnsetting" style="" title="Settings">
+                <li class="" id="bulkMessage" title="Patient Connect">
+                    <a href="/patientconnect/index" aria-label="Patient Connect">
+                        <i class="fas fa-comments sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Patient Connect</span>
+                    </a>
+                </li>
+                <li class="" id="menuReports" title="Reports">
+                    <a href="/report/reports" aria-label="Reports">
+                        <i class="fas fa-chart-line sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Reports</span>
+                    </a>
+                </li>
+                <li class="" id="social" title="Clinic Posters">
+                    <a href="/social/index" aria-label="Clinic Posters">
+                        <i class="fas fa-share-alt sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Clinic Posters</span>
+                    </a>
+                </li>
+                <li class="separator" style="border-bottom:1px solid var(--ui-line, #E3EAE9);margin:4px 8px;" aria-hidden="true"></li>
+                <li class="" id="btnsetting" title="Settings">
                     <a href="/home/settings" aria-label="Settings">
-                        <i class="fas fa-cog sidebarIcons"></i>
-                    <span class="ui-sr-only">Settings</span></a>
+                        <i class="fas fa-cog sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Settings</span>
+                    </a>
                 </li>
-                <li class="" id="btnlogoff" style="" title="Sign Out">
+                <li class="" id="btnlogoff" title="Sign Out">
                     <a href="/account/logoff" aria-label="Sign Out">
-                        <i class="fas fa-power-off sidebarIcons"></i>
-                    <span class="ui-sr-only">Sign Out</span></a>
+                        <i class="fas fa-power-off sidebarIcons" aria-hidden="true"></i>
+                        <span class="ui-sr-only">Sign Out</span>
+                    </a>
                 </li>
             </ul>
         </section>
-        <!-- /.sidebar -->
     </aside>
+    <div class="ui-sidebar-backdrop" aria-hidden="true"></div>
     <nav class="navbar fixed-top navbar-static-top Noboxsdow">
-
-        <div class="NotifStrpCls d-none" id="SmalStrip">
-            <div class="container-fluid">
-                <div class="d-flex justify-content-between">
-                    <div class="StrpTxt">It's time to pay Annual Maintenance for the DentalCare Clinical Management Services. If you had not paid already <a href="https://rzp.io/i/2mrxUj7kf" target="_blank" style="color: #fff; font-weight: 800;">Click Here</a> to pay.</div>
-                    <div>
-                        <a href="https://rzp.io/i/2mrxUj7kf" target="_blank">
-                            
-                            <button class="CustmBtnPay MobViewBtn">Pay Now</button>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <div class="navbar-inner MobViwMenu">
             <div class="container-fluid">
@@ -806,18 +790,6 @@
                     <div class="" id="headerIcons">
                         <header class="main-header">
                             <!-- Brand and toggle get grouped for better mobile display -->
-                            <div id="PulseNavLogo" class="pull-left pT5">
-                                <a aria-label="Pulse Dental Clinic Dashboard" href="/home/index">
-                                    <img src="/Content/ui/icons/clinic-logo.svg" id="desktopLogo" style=" display: inline-block !important;  " alt="Pulse Dental Clinic">
-
-                                    
-                                    
-                                </a>
-
-                                
-
-                                
-                            </div>
                             <!--Pulse 3.0 Navbar design start-->
                             <div class="row" id="DesktopNavbarMenuSerachCol">
                                 <div class="col-12 col-lg-12 col-md-12 col-sm-12" style="padding:0">
@@ -827,7 +799,7 @@
                                             <div class="search_input-group" style="" id="desktopSearch">
                                                 <i class="fas fa-search btnAdvace-searchIcon pull-left"></i>
                                                 <a href="/home/search" class="btn btn-link pull-right btnAdvace-search"><span class="btnAdvace-searchLinkText">Advanced Search</span></a>
-                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " placeholder="Search Name, Mobile Number, File Number" name="dental" type="text" autocomplete="off"></span>
+                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " placeholder="Search patients, mobile, file # (Ctrl+K)" name="dental" type="text" autocomplete="off"></span>
                                             </div>
                                         </div>
 
@@ -875,13 +847,13 @@
                             <div class="" id="MobileNavbarMenuSearchCol">
 
                                 <div class="" style="padding:0">
-                                    <div id="desktopNavMenu">
-                                        <ul class="d-flex flex-row" style="list-style-type: none;padding:0 !important;">
+                                    <div id="mobileNavMenu" style="display:flex;align-items:center;justify-content:flex-end;width:100%;">
+                                        <ul class="d-flex flex-row align-items-center mb-0" style="list-style-type:none;padding:0 !important;gap:8px;">
                                             <li class="navbarMenuItem dropdown " id="mobilealertsDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                                 <i class="fas fa-bell navbarMenuItemIcon" style="color:#ffffff;"></i>
 
                                                 <!--notification dropdown code start-->
-                                                <div class="dropdown-menu" aria-labelledby="alertsDropdown" style="border:1px solid #cccccc;">
+                                                <div class="dropdown-menu" aria-labelledby="mobilealertsDropdown" style="border:1px solid #cccccc;">
                                                     <h6 class="dropdown-header">Notifications</h6>
                                                     <div class="dropdown-divider"></div>
                                                     <div class="notificationContent" id="newmobilenotificationdata"></div>
@@ -889,8 +861,8 @@
                                                 </div>
                                                 <!--code end-->
                                             </li>
-                                            <li class="navbarMenuItem" id="top-book-appointment">
-                                                <a id="dekstopappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
+                                            <li class="navbarMenuItem" id="mobile-book-appointment">
+                                                <a id="mobileappointmentimg" href="/calendar/index" aria-label="Book An Appointment">
                                                     <i class="far fa-calendar-alt navbarMenuItemIcon" style="color:#ffffff;"></i>
                                                 <span class="ui-sr-only">Book An Appointment</span></a>
                                             </li>
@@ -900,7 +872,7 @@
                                                     <img class="rounded-circle navbarUserImage" src="/Content/images/UserImage/avatar.svg" alt="">
                                                 
 
-                                                <div id="UserdropdownMenuCard" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButton" style="display:none;">
+                                                <div id="UserdropdownMenuCardMobile" class="card accountSettingMenuCardMobile" aria-labelledby="UserdropdownMenuButtonMobile" style="display:none;">
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" style="font-size:14px;color:#333333;"><i class="fas fa-user p-1"></i>Account Settings</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/Support" style="font-size:14px;color:#333333;"><i class="fas fa-phone p-1"></i>Contact Us</a>
                                                     <a class="TabStyleButtonSplitDropdownListItem" href="/home/FAQ" style="font-size:14px;color:#333333;"><i class="fas fa-question p-1"></i> Clinical User Guide</a>
@@ -926,12 +898,12 @@
             <span class="search_input-group-btn">
                 <span class="bmd-form-group"><div class="input-group SerchPosMob" style="box-shadow: 0 1px 3px rgba(0,0,0, 0.12);">
                     <div class="input-group-prepend " style="width:15%;">
-                        <a href="#" data-toggle="offcanvas" role="button" id="dekstopMenuIcon" style="float: left; padding: 7px 20px 7px 19px; background-color: rgb(245, 247, 249); border-bottom: 1px solid rgb(204, 204, 204); display: none;">
+                        <a href="#" data-toggle="offcanvas" role="button" id="dekstopMenuIcon" aria-label="Open navigation menu" aria-controls="dekstopmenu" aria-expanded="false" style="float: left; padding: 7px 20px 7px 19px; background-color: rgb(245, 247, 249); border-bottom: 1px solid rgb(204, 204, 204); display: none;">
                             
                             <span class="fa fa-navicon" style="color:#3f51b5;"></span>
                         </a>
                     </div>
-                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield1 " placeholder="Search " name="dental" id="srch-term" type="text" style="width:85%; height:40px; border-radius:0px !important;" autocomplete="off">
+                    <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield1 " placeholder="Search " name="dental" id="srch-term-mobile" aria-label="Search patients" type="text" style="width:85%; height:40px; border-radius:0px !important;" autocomplete="off">
                 </div></span>
             </span>
         </div>
@@ -941,7 +913,7 @@
     <div id="ipadSearch" style="margin-top: 70px; margin-left: 80px; display: none;">
         <span class="search_input-group-btn">
             <a href="/home/search" class="btn btn-link pull-right btnAdvace-search  ipadAdvaceSearch"></a>
-            <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield2 SerchPos " placeholder="Search " name="dental" id="srch-term" type="text" style="width:688px; height:40px; border-radius:0px !important;position:fixed !important;top:63px;left:0;z-index:1 !important;margin-left:80px !important;" autocomplete="off"></span>
+            <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield2 SerchPos " placeholder="Search " name="dental" id="srch-term-ipad" aria-label="Search patients" type="text" style="width:688px; height:40px; border-radius:0px !important;position:fixed !important;top:63px;left:0;z-index:1 !important;margin-left:80px !important;" autocomplete="off"></span>
         </span>
     </div>
     <!--ipad search bar end-->
@@ -987,14 +959,6 @@
 
         </div>
     </div>
-    <form action="https://deals.mydigitalclinic.net" method="POST" name="RedirectDeal" id="RedirectDeal" target="_blank" style="display:none">
-        <input type="hidden" name="referer" value="/">
-        <input type="hidden" name="FAIL_URL" value="http://www.domain.com/login_failed.html">
-        <input type="hidden" name="LOGOUT_URL" value="http://www.domain.com/logged_out.html">
-        <input type="hidden" id="EmailNop" name="Email" value="">
-        <input type="hidden" id="PasswordNop" name="Password" value="">
-
-    </form>
     <div id="paymentFormLayout" class="modal fade" role="dialog" aria-modal="true" aria-labelledby="paymentFormModalTitle" tabindex="-1">
         <div class="modal-dialog " role="document">
             <div class="modal-content ">
@@ -1058,7 +1022,7 @@
                     <form id="nodigitalPayment" style="display:none;margin-left: 16px;">
                         <div class="row">
                             <p style="color:red; font-size:18px"> Your Digital Payment Service Is Pending "Document Submission".</p>
-                            <p>Please submit following documents on <b>support@pulsedigitalclinic.com at</b> your earliest convenience.</p>
+                            <p>Please submit following documents on to your clinic administrator at your earliest convenience.</p>
                             <ul>
                                 <li>Photo of your <b>PAN Card</b></li>
                                 <li>Photo of the <b>first page of Bank Cheque Book</b></li>
@@ -2326,60 +2290,71 @@
 
         
 
-        $('#btnGo').click(function () {
-                   
-            var date = $("#txtGotodate").val();
-            var d = new Date(date.split("/").reverse().join("-"));
-            var dd = d.getDate();
-            var mm = d.getMonth() + 1;
-            var yy = d.getFullYear();
-            var newdate = mm + "/" + dd + "/" + yy;
+        function parseClinicDate(str) {
+            var s = String(str || '').trim();
+            if (!s) return null;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+                var p = s.split('-');
+                return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            }
+            var parts = s.split(/[\/\-]/);
+            if (parts.length === 3) {
+                var d = parseInt(parts[0], 10);
+                var m = parseInt(parts[1], 10) - 1;
+                var y = parseInt(parts[2], 10);
+                if (!isNaN(d) && !isNaN(m) && !isNaN(y)) return new Date(y, m, d);
+            }
+            var fallback = new Date(s);
+            return isNaN(fallback.getTime()) ? null : fallback;
+        }
 
-            $('#calendar').fullCalendar('gotoDate', newdate); //month from 1 - 12
-                       
-            $("#txtGotodate").val('');
-
+        $('#btnGo').off('click').on('click', function () {
+            var raw = $('#txtGotodate').val();
+            var target = parseClinicDate(raw);
+            if (!target) {
+                if (window.uiNotify) window.uiNotify('Please enter a valid date (DD/MM/YYYY).');
+                return;
+            }
+            $('#calendar').fullCalendar('gotoDate', target);
+            $('#modalGotodate').modal('hide');
+            $('#txtGotodate').val('');
         });
 
-
-
-        $('#btnBlock').click(function () {
-
-
-
-            var date1 = $('#startDate').val();
-            var date1split = date1.split("/");
-            var startDate = new Date(date1split[2], date1split[0], date1split[1]);
-
-
-            var date2 = $('#endDate').val();
-            var date2split = date1.split("/");
-            var endDate = new Date(date2split[2], date2split[0], date2split[1]);
-
-
+        $('#btnBlock').off('click').on('click', function () {
+            var rawStart = ($('#startDate').val() || '').trim() || '24/10/2026';
+            var rawEnd = ($('#endDate').val() || '').trim() || rawStart;
+            var startDate = parseClinicDate(rawStart);
+            var endDate = parseClinicDate(rawEnd);
+            if (!startDate || !endDate) {
+                if (window.uiNotify) window.uiNotify('Please enter valid start and end dates (DD/MM/YYYY).');
+                return;
+            }
+            if (startDate > endDate) {
+                if (window.uiNotify) window.uiNotify('End date must be on or after start date.');
+                return;
+            }
             var dataRow = {
-                'startDate': $('#startDate').val(),
-                'endDate': $('#endDate').val(),
-                'userID': $("#Dnameblock").val(),
-                'title': $("#blockReason").val(),
-            }
-
-            if (startDate <= endDate) {
-                $.ajax({
-                    type: 'POST',
-                    url: "/Calendar/BlockEvent",
-                    dataType: "json",
-                    contentType: "application/json",
-                    data: JSON.stringify(dataRow)
-                });
-                $('#calendar').fullCalendar('refetchEvents');
-            }
-            else {
-                DisplayMessage(ErrorCross + SpanStart + "Startdate should be grater or equal." + SpanEnd);
-            }
+                startDate: rawStart,
+                endDate: rawEnd,
+                userID: $('#Dnameblock').val() || '17472',
+                title: ($('#blockReason').val() || '').trim() || 'Blocked Time'
+            };
+            $.ajax({
+                type: 'POST',
+                url: '/calendar/blockevent',
+                dataType: 'json',
+                contentType: 'application/json',
+                data: JSON.stringify(dataRow),
+                success: function () {
+                    $('#appointmentblock').modal('hide');
+                    $('#calendar').fullCalendar('refetchEvents');
+                    if (window.uiNotify) window.uiNotify('Time slot blocked on calendar.');
+                },
+                error: function () {
+                    if (window.uiNotify) window.uiNotify('Could not block time slot. Please try again.');
+                }
+            });
         });
-
-
     });
 
 
@@ -2647,8 +2622,8 @@
     <a id="main-content" class="sr-only"></a>
     <div class="container-fluid">
         <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="padding:12px;">
-                <h1 class="pagetitle ui-page-title">Appointment Scheduling</h1>
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="padding:8px 12px 12px 12px;">
+                <h1 class="pagetitle ui-page-title" style="margin:0 !important;line-height:1.25;">Appointment Scheduling</h1>
             </div>
         </div>
         <div class="row" id="content">
@@ -2921,8 +2896,8 @@
                                         <div class="dropdownjs">
                                             <select class="form-control" id="Lname" data-dropdownjs="true">
                                                 <option value="">Select</option>
-                                                    <option value="1396">Band lane, ooty</option>
-                                                    <option value="1395" selected> Vaiyapuri Nagar,Kurumbpalayam</option>
+                                                    <option value="1396">Band Lane, Ooty</option>
+                                                    <option value="1395" selected>Vaiyapuri Nagar, Kurumbpalayam</option>
                                             </select>
                                         </div>
 
@@ -3317,7 +3292,7 @@
                         <div class="form-group formpadding label-static is-empty">
                             <div id="accordion">
                                 
-                                <input class="form-control input-small" placeholder="Select Date" type="text" id="txtGotodate">
+                                <input class="form-control input-small" placeholder="DD/MM/YYYY" type="text" id="txtGotodate" value="24/10/2026">
                             </div>
                         </div>
                     </div>
@@ -3353,13 +3328,21 @@
 
     });
 
-    $('#LnameC').on('change', function (e) {
-       
-        var valueSelected = this.value;
-        $('#LnameC').val(valueSelected);
-       
-        locationid = valueSelected;
-        $('#calendar').fullCalendar('rerenderEvents');
+    var currentLocationSource = null;
+    $('#LnameC').off('change').on('change', function () {
+        var locId = $(this).val() || '';
+        locationid = locId;
+        var nextUrl = locId ? ('/calendar/getdiaryevents?locationId=' + encodeURIComponent(locId)) : '/calendar/getdiaryevents';
+        try {
+            if (typeof sourceFullView !== 'undefined') $('#calendar').fullCalendar('removeEventSource', sourceFullView);
+            if (typeof sourceSummaryView !== 'undefined') $('#calendar').fullCalendar('removeEventSource', sourceSummaryView);
+            if (currentLocationSource) $('#calendar').fullCalendar('removeEventSource', currentLocationSource);
+            $('#calendar').fullCalendar('removeEvents');
+            currentLocationSource = { url: nextUrl };
+            $('#calendar').fullCalendar('addEventSource', currentLocationSource);
+        } catch (err) {
+            $('#calendar').fullCalendar('refetchEvents');
+        }
     });
 
     $('#eventID').val(0);
@@ -3802,8 +3785,6 @@
                 $("#desktopSearch").show();
                 $("#caretsymbol").show();
                 $("#desktopLabel").show();
-                $("#desktopLogo").show();
-                $("#mobileLogo").hide();
                 // $("#dekstopappointmentimg").hide();
                 $("#dekstopscreen").show();
                 $("#dashboardAppointmentList").show();
@@ -3833,10 +3814,8 @@
                 $("#desktopAppointment1").hide();
                 $("#dekstopscreen").hide();
                 $("#showImage").hide();
-                $("#desktopLogo").hide();
                 $("#dekstopappointmentimg").show();
                 $("#dekstoptopchart").html($("#dashboardAppointmentList").html());
-                $("#mobileLogo").show();
                 $("#dekstoptopchart").removeClass("chart_image");
                 $("#dekstopMenuIcon").show();
                 //$("#dekstopmenu").hide();
@@ -3888,10 +3867,8 @@
                 $("#desktopAppointment1").hide();
                 $("#dekstopscreen").hide();
                 $("#showImage").hide();
-                $("#desktopLogo").hide();
                 $("#dekstopappointmentimg").show();
                 $("#dekstoptopchart").html($("#dashboardAppointmentList").html());
-                $("#mobileLogo").show();
                 $("#dekstoptopchart").removeClass("chart_image");
                 $("#dekstopMenuIcon").show();
                 //$("#dekstopmenu").hide();
@@ -4002,7 +3979,7 @@
         //display message success error icon variables
         var SuccessCheck = "<i class='fas fa-check-circle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#409c35;'></i>";
         var ErrorCross = "<i class='fas fa-times-circle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#cc0000;'></i>";
-        var Warning = "<i class='fas fa-exclamation-triangle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:#f9a01b;'></i>";
+        var Warning = "<i class='fas fa-exclamation-triangle' style='font-size: 22px; color: #ffffff;padding:12px;display:inline-block;height:48px;width:50px;text-align:center;background-color:currentColor;'></i>";
         var SpanStart = "<span class='notificationSpan'>";
         var SpanEnd = "</span>";
 
@@ -4445,7 +4422,6 @@
 
                 return $("<li></li>")
                     .data("item.autocomplete", item)
-                    //.append('<a>' + item.label + '<span class="ac-item-a" data-url="http://www.nba.com"> View Details</span></a>')
                     .append(inner_html)
                     .appendTo(ul);
             };
