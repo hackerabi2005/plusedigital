@@ -802,7 +802,7 @@
                                                 <i class="fas fa-search btnAdvace-searchIcon pull-left" aria-hidden="true"></i>
                                                 <a href="/home/search" class="btn btn-link pull-right btnAdvace-search"><span class="btnAdvace-searchLinkText">Advanced Search</span></a>
                                                 <label for="appointmentGlobalSearch" class="ui-sr-only">Search Patients by Name, Mobile Number, or File Number</label>
-                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " id="appointmentGlobalSearch" aria-label="Search Patients by Name, Mobile Number, or File Number" placeholder="Search Name, Mobile Number, File Number" name="dental" type="text" autocomplete="off"></span>
+                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " id="appointmentGlobalSearch" aria-label="Search Patients by Name, Mobile Number, or File Number" placeholder="Search patients, mobile, file # (Ctrl+K)" name="dental" type="text" autocomplete="off"></span>
                                             </div>
                                         </div>
 
@@ -2765,7 +2765,7 @@
             var $actionCell = $tr.find('td:last-child');
             $actionCell.css('white-space', 'nowrap').html(
                 '<div class="d-flex flex-wrap align-items-center" style="gap:6px;">' +
-                '<button type="button" class="btn btn-xs btn-outline-secondary al-btn-checkin" data-patientid="' + pid + '" aria-label="Check in ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-user-check mr-1" aria-hidden="true"></i>Check In</button>' +
+                '<button type="button" class="btn btn-xs btn-outline-secondary al-btn-checkin" data-patientid="' + pid + '" aria-label="Check in ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Check In</button>' +
                 '<a href="/dental/consultation?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-primary" aria-label="Consult ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-stethoscope mr-1" aria-hidden="true"></i>Consult</a>' +
                 '<a href="/patient/detail?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-outline-secondary" aria-label="Profile for ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-user mr-1" aria-hidden="true"></i>Profile</a>' +
                 '<button type="button" class="btn btn-xs btn-outline-danger al-btn-cancel" data-appointmentid="' + apptId + '" data-ui-confirm="Cancel appointment for ' + patientName.replace(/"/g, '&quot;') + '?" aria-label="Cancel appointment for ' + patientName.replace(/"/g, '&quot;') + '"><i class="fas fa-times mr-1" aria-hidden="true"></i>Cancel</button>' +

@@ -50,7 +50,7 @@
           <div class="pull-right">
             <form id="desktopSearch" action="/home/search" method="get" role="search" aria-label="Global patient search">
               <i class="fas fa-search btnAdvace-searchIcon" aria-hidden="true"></i>
-              <input id="dashboardGlobalSearch" name="q" type="search" class="search_form-control searchfield" placeholder="Search Name, Mobile Number, File Number (Ctrl+K)" aria-label="Search patients">
+              <input id="dashboardGlobalSearch" name="q" type="search" class="search_form-control searchfield" placeholder="Search patients, mobile, file # (Ctrl+K)" aria-label="Search patients">
               <a href="/home/search" class="btnAdvace-search"><span class="btnAdvace-searchLinkText">Advanced Search</span></a>
             </form>
 
@@ -122,7 +122,7 @@
 
       <div class="row">
         <!-- Audience Filters -->
-        <div class="col-lg-3 col-md-12 mb-3">
+        <div class="col-lg-4 col-md-12 mb-3">
           <div class="card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
               <h2 class="h6 m-0" style="font-weight:600;">Audience Filters</h2>
@@ -196,7 +196,7 @@
         </div>
 
         <!-- Wallet + Composer -->
-        <div class="col-lg-5 col-md-12 mb-3">
+        <div class="col-lg-8 col-md-12 mb-3">
           <div class="card p-3 mb-3">
             <h2 class="h6 mb-3 pb-2 border-bottom" style="font-weight:600;">Local SMS Wallet</h2>
             <form id="pcWalletForm" class="form-row align-items-end">
@@ -257,9 +257,9 @@
           </div>
         </div>
 
-        <!-- SMS History -->
-        <div class="col-lg-4 col-md-12 mb-3">
-          <div class="card p-3 h-100">
+        <!-- SMS History (Full-width below composer so Status never clips) -->
+        <div class="col-12 mb-3">
+          <div class="card p-3">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
               <h2 class="h6 m-0" style="font-weight:600;">SMS History</h2>
               <button type="button" id="pcRefreshHistoryBtn" class="btn btn-sm btn-outline-secondary">Refresh</button>

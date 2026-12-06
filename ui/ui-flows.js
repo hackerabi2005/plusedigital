@@ -129,8 +129,16 @@
       bd = document.createElement('div');
       bd.className = 'ui-sidebar-backdrop';
       bd.setAttribute('aria-hidden', 'true');
-      bd.addEventListener('click', function () { closeDrawer(true); });
       document.body.appendChild(bd);
+    }
+    if (!bd.dataset.uiBdBound) {
+      bd.dataset.uiBdBound = '1';
+      bd.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); });
+      bd.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeDrawer(true);
+      });
     }
     return bd;
   }
@@ -191,6 +199,13 @@
         e.preventDefault();
         e.stopImmediatePropagation();
         toggleDrawer(trig);
+        return;
+      }
+      var bdHit = e.target && e.target.closest ? e.target.closest('.ui-sidebar-backdrop') : null;
+      if (bdHit && (document.body.classList.contains('sidebar-open') || document.body.classList.contains('ui-drawer-open'))) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeDrawer(true);
         return;
       }
       var navLink = e.target && e.target.closest ? e.target.closest('#dekstopmenu a[href], aside.main-sidebar a[href]') : null;
@@ -566,14 +581,28 @@
     });
   }
 
+  function disableLegacyAutocomplete(input) {
+    if (!window.jQuery || !input) return;
+    try {
+      var $el = window.jQuery(input);
+      if ($el.data('ui-autocomplete') || $el.data('uiAutocomplete') || $el.data('autocomplete')) {
+        $el.autocomplete('destroy');
+      }
+      $el.removeClass('ui-autocomplete-input');
+    } catch (e) {}
+  }
+
   /* 4. Live WASM-Ranked Global Patient Search Dropdown (Ctrl+K / /) */
   function wireGlobalSearchDropdown() {
     var inputs = document.querySelectorAll('#dashboardGlobalSearch, .searchfield, .searchfield1');
     inputs.forEach(function (input, idx) {
       if (input.dataset.uiSearchBound) return;
       input.dataset.uiSearchBound = '1';
-      if (!input.getAttribute('placeholder')) {
-        input.setAttribute('placeholder', 'Search Name, Mobile Number, File Number (Ctrl+K)');
+      disableLegacyAutocomplete(input);
+      setTimeout(function () { disableLegacyAutocomplete(input); }, 50);
+      setTimeout(function () { disableLegacyAutocomplete(input); }, 350);
+      if (!input.getAttribute('placeholder') || /Search Name, Mobile Number, File Number/i.test(input.getAttribute('placeholder'))) {
+        input.setAttribute('placeholder', 'Search patients, mobile, file # (Ctrl+K)');
       }
 
       var listboxId = 'uiGlobalSearchListbox' + (idx ? '-' + idx : '');
@@ -692,6 +721,7 @@
       }
 
       input.addEventListener('focus', function () {
+        disableLegacyAutocomplete(input);
         runSearch();
       });
 

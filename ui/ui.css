@@ -233,7 +233,7 @@ header.main-header a:hover i,
   display: flex !important;
   align-items: center !important;
   width: 480px !important;
-  max-width: 100% !important;
+  max-width: calc(100vw - 260px) !important;
   height: 40px !important;
   margin: 0 auto 0 0 !important;
   padding: 0 !important;
@@ -268,7 +268,7 @@ header.main-header a:hover i,
 
 #desktopSearch .search_form-control {
   border: none !important;
-  padding: 0 132px 0 36px !important;
+  padding: 0 124px 0 36px !important;
   background: transparent !important;
 }
 
@@ -295,8 +295,10 @@ textarea::placeholder {
 
 #desktopSearch .btnAdvace-search {
   position: absolute !important;
+  left: auto !important;
   right: var(--ui-s2) !important;
   top: 50% !important;
+  width: auto !important;
   transform: translateY(-50%) !important;
   padding: var(--ui-s1) var(--ui-s2) !important;
   margin: 0 !important;
@@ -656,16 +658,24 @@ body.ui-drawer-open .ui-sidebar-backdrop,
   min-width: 0;
 }
 
-/* Prevent double margin/padding on nested .main-content-area (e.g. patient_detail.html) */
+/* Prevent double margin/padding on nested .main-content-area and .mainContentRow (e.g. patient_detail.html) */
 .content-wrapper .main-content-area,
-main .main-content-area {
+main .main-content-area,
+.content-wrapper .mainContentRow,
+main .mainContentRow {
   margin-left: 0 !important;
+  margin-right: 0 !important;
   padding-top: 0 !important;
   padding-left: 0 !important;
-  padding-right: 0 !important;
   padding-bottom: 0 !important;
   min-height: auto !important;
   background: transparent !important;
+}
+
+@media (min-width: 992px) {
+  main .main-content-area.col-lg-8 {
+    padding-right: var(--ui-s4) !important;
+  }
 }
 
 /* Tablet & Mobile Shell (<= 991px: 768px & 360px) */
@@ -854,6 +864,7 @@ main .main-content-area {
   .mainContentRow,
   #contentPadding,
   .ui-main-content {
+    margin-top: 0 !important;
     margin-left: 0 !important;
     padding-top: 116px !important;
     padding-left: var(--ui-s3) !important;
@@ -1039,19 +1050,41 @@ textarea:focus,
 }
 
 /* Dashboard Day Scroller & Slots */
-#appointmentDayScroll .appointmentDays {
-  display: flex;
+#appointmentDayScroll,
+#appointmentDayScroll > div,
+#appointmentDayScroll .d-flex {
+  height: auto !important;
+  max-height: none !important;
+}
+
+#appointmentDayScroll .appointmentDays,
+#appointmentDayScroll .DayScrollContainer {
+  display: flex !important;
+  align-items: stretch !important;
   gap: var(--ui-s2);
-  overflow-x: auto;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  height: auto !important;
+  max-height: none !important;
   scroll-behavior: smooth;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
-  padding: var(--ui-s1) 0;
+  padding: var(--ui-s1) 0 14px !important;
+  scrollbar-width: thin;
 }
 
 #appointmentDayScroll .DayScrollItem {
   flex: 0 0 auto;
   min-width: 64px;
+  min-height: 78px !important;
+  height: auto !important;
+  max-height: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  overflow: visible !important;
   padding: var(--ui-s2) var(--ui-s2) !important;
   border-radius: var(--ui-r-control) !important;
   border: 1px solid var(--ui-line) !important;
@@ -1106,10 +1139,23 @@ textarea:focus,
 }
 
 .AppointmentTime {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
   font-variant-numeric: tabular-nums;
   font-weight: var(--ui-weight-semibold) !important;
   border-radius: var(--ui-r-control) !important;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+
+.AppointmentTime .AppointmentDot {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+  vertical-align: middle !important;
 }
 
 .AppointmentTime.NoAppointment {
@@ -1630,9 +1676,11 @@ body.ui-scrolled-deep .ui-scroll-top {
   }
 
   #appointmentDayScroll .DayScrollItem {
-    min-width: 56px;
+    min-width: 60px !important;
+    min-height: 78px !important;
     height: auto !important;
-    padding: var(--ui-s2) var(--ui-s1) !important;
+    max-height: none !important;
+    padding: 8px 6px !important;
     line-height: 1.25 !important;
   }
 
@@ -1686,6 +1734,8 @@ span.caret,
   width: 100%;
 }
 
+select,
+select.ui-select,
 .dropdownjs select,
 select.form-control,
 select.custom-select,
@@ -1699,7 +1749,11 @@ select.SelectPatientType,
   -moz-appearance: none !important;
   appearance: none !important;
   float: none !important;
-  padding-right: 32px !important;
+  padding: 0 32px 0 12px !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
   background-color: var(--ui-surface) !important;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--ui-ink-secondary) 50%),
@@ -1709,6 +1763,108 @@ select.SelectPatientType,
     calc(100% - 11px) 50% !important;
   background-size: 5px 5px, 5px 5px !important;
   background-repeat: no-repeat !important;
+}
+
+select::picker-icon {
+  display: none !important;
+}
+
+/* Patient Detail timeline filter wrap & right-edge safety + Desktop Consultation ConditionList alignment */
+.desktopTimelineFilter {
+  max-width: 100% !important;
+  overflow: visible !important;
+}
+
+.desktopTimelineFilter .TabStyleButton-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 4px !important;
+}
+
+.desktopTimelineFilter .splitBtnGroup {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+}
+
+#patienDetailContentMainContainer {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#patienDetailContentMainContainer > .container-fluid {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+#HideShowMenu,
+.PatientDetailtitlerow {
+  position: static !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#AccordianContainer,
+.fixedColumnSize-24 {
+  position: static !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#abrasion,
+#attrition {
+  display: none !important;
+}
+
+@media (min-width: 992px) {
+  .ConditionList .list-group-item {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: var(--ui-s2) !important;
+    text-align: left !important;
+    padding: var(--ui-s2) var(--ui-s3) !important;
+    line-height: 1.25 !important;
+    min-height: 40px !important;
+  }
+
+  .ConditionList .list-group-item img {
+    flex-shrink: 0 !important;
+    float: none !important;
+    display: block !important;
+    margin: 0 !important;
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .ConditionList .list-group-item .title {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    float: none !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+  }
+}
+
+.ui-search-dropdown {
+  z-index: 90 !important;
 }
 
 #selectLang {

@@ -259,14 +259,15 @@ const server = http.createServer(async (req, res) => {
     const derivedTitle = isUglyStem
       ? (niceMap[derivedCat.toLowerCase()] || derivedCat || stem)
       : (niceMap[stem.toLowerCase()] || stem);
-    res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-cache' });
     return res.end(views.generateSocialImageSvg(query.title || derivedTitle || derivedCat, query.category || derivedCat || 'Dental Care'));
   }
 
   const staticFile = resolveStaticFile(parsed.pathname);
   if (staticFile) {
     const ext = path.extname(staticFile).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' });
+    const isUiAsset = pathname.startsWith('/ui/') && !pathname.startsWith('/ui/fonts/');
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': isUiAsset ? 'no-cache' : 'public, max-age=3600' });
     return fs.createReadStream(staticFile).pipe(res);
   }
   if (/\.(png|jpg|jpeg|gif|ico|svg|css|js)$/i.test(pathname)) {
@@ -453,7 +454,7 @@ const server = http.createServer(async (req, res) => {
     tabs.forEach((content, i) => {
       html = html.replace(new RegExp(`<div id="section${i + 1}"[^>]*>\\s*<\\/div>`), `<div id="section${i + 1}" class="tab-pane${i === 0 ? ' active' : ''}" style="padding:12px!important;">${content}</div>`);
     });
-    html = html.replace('</body>', `<script>$(function(){$('#tab1,#tab2,#tab3,#tab4,#tab5,#tab6').click(function(e){e.preventDefault();$('.tsTabs').removeClass('active');$(this).addClass('active');$('.tab-pane').removeClass('active show').hide();$($(this).attr('href')).addClass('active show').show();});});</script></body>`);
+    html = html.replace('</body>', `<script>$(function(){$('#tab1,#tab2,#tab3,#tab4,#tab5,#tab6').click(function(e){e.preventDefault();$('.tsTabs').removeClass('active').attr('aria-selected','false');$(this).addClass('active').attr('aria-selected','true');$('.tab-pane').removeClass('active show').hide();$($(this).attr('href')).addClass('active show').show();});});</script></body>`);
     return sendHtml(res, views.customizePatientPage(html, pid));
   }
   if (pathname === '/dental/consultationhistory') {
@@ -482,6 +483,13 @@ const server = http.createServer(async (req, res) => {
     const items = state.appointments.slice(0, 6).map((a) => `<div class="p-2 border-bottom" style="font-size:13px;"><a href="/patient/detail?patientid=${encodeURIComponent(a.patientId)}" style="font-weight:600;">${esc(a.title)}</a> — <span style="font-variant-numeric:tabular-nums;">${esc(formatDateAndTime(a))}</span> (${esc(a.status)})</div>`).join('')
       || '<div class="p-2 text-muted small">No upcoming appointment alerts.</div>';
     return sendHtml(res, items);
+  }
+  if (pathname === '/home/getnextfilenumber') {
+    const maxFile = state.patients.reduce((max, p) => {
+      const n = parseInt(String(p.fileNumber || '').replace(/\D/g, ''), 10);
+      return Number.isFinite(n) && n > max ? n : max;
+    }, 7241);
+    return sendJson(res, String(maxFile + 1));
   }
   if (pathname === '/home/checkduplicatefilenumber') {
     const fn = String(query.FileNumber || query.fileNumber || query.filenumber || '').trim().toLowerCase();

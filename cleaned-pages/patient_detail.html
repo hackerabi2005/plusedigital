@@ -799,7 +799,7 @@
                                             <div class="search_input-group" style="" id="desktopSearch">
                                                 <i class="fas fa-search btnAdvace-searchIcon pull-left"></i>
                                                 <a href="/home/search" class="btn btn-link pull-right btnAdvace-search"><span class="btnAdvace-searchLinkText">Advanced Search</span></a>
-                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " placeholder="Search Name, Mobile Number, File Number" name="dental" type="text" autocomplete="off"></span>
+                                                <span class="bmd-form-group"><span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input class="search_form-control searchfield " placeholder="Search patients, mobile, file # (Ctrl+K)" name="dental" type="text" autocomplete="off"></span>
                                             </div>
                                         </div>
 
@@ -1522,7 +1522,7 @@
                                 <span class="listItemtxt">Patient Overview</span>
                             </a>
                             <a href="#" onclick="GetClinicalExamination(); return false;" aria-label="Clinical Examination" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
-                                <i class="fas fa-tooth" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <i class="fas fa-medkit" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
                                 <span class="listItemtxt">Clinical Examination</span>
                             </a>
                             <a href="#" onclick="GetAddProcedure(); return false;" aria-label="Procedures" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
@@ -1534,7 +1534,7 @@
                                 <span class="listItemtxt">Add Prescription</span>
                             </a>
                             <a href="#" onclick="GetAddBill(); return false;" aria-label="Add Bill" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
-                                <i class="fas fa-file-invoice" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <i class="fas fa-file-alt" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
                                 <span class="listItemtxt">Add Bill</span>
                             </a>
                             <a href="#" aria-label="Schedule Appointment" class="list-group-item list-group-item-action sidebar-list-item d-flex align-items-center" style="gap:8px;" onclick="if(window.uiOpenQuickBook){window.uiOpenQuickBook({patientId:($('#patientID').val()||'').replace(/\.$/,''),patientName:($('#PatientFirstName').text()+' '+$('#PatientLastName').text()).trim()});}else{showUrlInDialog1('/Calendar/BookPatientAppointment?patientID='+encodeURIComponent(($('#patientID').val()||'2223997').replace(/\.$/,'')),($('#PatientFirstName').text()+' '+$('#PatientLastName').text()).trim(),{});} return false;">
@@ -1542,7 +1542,7 @@
                                 <span class="listItemtxt">Schedule Appointment</span>
                             </a>
                             <a href="#" id="checkins" aria-label="Check In" class="list-group-item list-group-item-action sidebar-list-item d-flex align-items-center" style="gap:8px;" onclick="Getdoctor(($('#patientID').val()||'2223997').replace(/\.$/,'')); return false;">
-                                <i class="fas fa-user-check" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
+                                <i class="fas fa-check-circle" aria-hidden="true" style="width:18px;text-align:center;color:var(--ui-ink-secondary);"></i>
                                 <span class="listItemtxt">Check In</span>
                             </a>
                             <a href="#" onclick="GetPatientNotes(); return false;" aria-label="Add Notes" class="list-group-item list-group-item-action sidebar-list-item sidebar-list-item-AjaxLoad d-flex align-items-center" style="gap:8px;">
