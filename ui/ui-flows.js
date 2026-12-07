@@ -381,31 +381,301 @@
     if (todayEl) {
       window.fetch('/home/todayappointments', { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.text() : ''; })
-        .then(function (html) { if (html) todayEl.innerHTML = html; })
+        .then(function (html) {
+          if (html) {
+            todayEl.innerHTML = html;
+            if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(todayEl);
+            var countMatch = html.match(/Scheduled Appointments \((\d+)\)/);
+            if (countMatch) {
+              document.querySelectorAll('.todaysSchedule').forEach(function (el) { el.textContent = countMatch[1]; });
+            }
+          }
+        })
         .catch(function () {});
     }
+    var checkinEl = document.getElementById('todayCheckin');
+    if (checkinEl) {
+      window.fetch('/home/todaycheckins', { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (html) {
+          if (html) {
+            checkinEl.innerHTML = html;
+            if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(checkinEl);
+          }
+        })
+        .catch(function () {});
+    }
+    window.fetch('/home/getpatientcheckincount', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (cnt) {
+        var n = parseInt(cnt, 10);
+        if (!isNaN(n)) {
+          document.querySelectorAll('.todayCheckInCount').forEach(function (el) { el.textContent = String(n); });
+        }
+      })
+      .catch(function () {});
     var timingsEl = document.getElementById('AppointmentTimingsdiv');
     if (timingsEl) {
-      var d = bookedDate || '';
-      window.fetch('/home/getappointmenttimings' + (d ? '?date=' + encodeURIComponent(d) : ''), { credentials: 'same-origin' })
+      var activeCard = document.querySelector('#appointmentDayScroll .selectedDayScrollItem, #appointmentDayScroll .DayScrollItem.active');
+      var activeDate = (activeCard && activeCard.getAttribute('data-appointmentdate')) || bookedDate || '';
+      window.fetch('/home/getappointmenttimings' + (activeDate ? '?date=' + encodeURIComponent(activeDate) : ''), { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.text() : ''; })
-        .then(function (html) { if (html) timingsEl.innerHTML = html; })
+        .then(function (html) {
+          if (html) {
+            timingsEl.innerHTML = html;
+            if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(timingsEl);
+          }
+        })
+        .catch(function () {});
+    }
+    var recentEl = document.getElementById('recentActivity');
+    if (recentEl) {
+      window.fetch('/home/getrecentactivity', { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (html) {
+          if (html) {
+            recentEl.innerHTML = html;
+            var rows = recentEl.querySelectorAll('tr.dashboardPatientDetail').length;
+            var cntEl = document.getElementById('recentActivityCount');
+            if (cntEl && rows) cntEl.textContent = String(rows);
+          }
+        })
         .catch(function () {});
     }
     if (window.jQuery && window.jQuery('#calendar').length && typeof window.jQuery('#calendar').fullCalendar === 'function') {
       try { window.jQuery('#calendar').fullCalendar('refetchEvents'); } catch (e) {}
     }
-    var listContainer = document.getElementById('AppointmentListContainer');
+    var listContainer = document.getElementById('AppointmentListContainer') || document.getElementById('AppointmentList');
     if (listContainer && window.location.pathname.toLowerCase().indexOf('/home/appointmentlist') === 0) {
-      window.fetch(window.location.href, { credentials: 'same-origin' })
+      window.fetch('/home/appointmentlist?partial=true', { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.text() : ''; })
         .then(function (html) {
-          var doc = new window.DOMParser().parseFromString(html, 'text/html');
-          var next = doc.getElementById('AppointmentListContainer');
-          if (next) listContainer.innerHTML = next.innerHTML;
+          if (html) {
+            listContainer.innerHTML = html;
+            if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(listContainer);
+          }
         })
         .catch(function () {});
     }
+  }
+
+  function parseTime12h(raw) {
+    var s = String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    var m12 = s.match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/);
+    if (m12) {
+      var h = parseInt(m12[1], 10);
+      var min = Math.min(59, Math.max(0, parseInt(m12[2], 10)));
+      if (h < 1) h = 12;
+      if (h > 12) h = ((h - 1) % 12) + 1;
+      return {
+        hour: h,
+        minute: min,
+        period: m12[3],
+        label: String(h).padStart(2, '0') + ':' + String(min).padStart(2, '0') + ' ' + m12[3]
+      };
+    }
+    var m24 = s.match(/^(\d{1,2}):(\d{1,2})$/);
+    if (m24) {
+      var h24 = parseInt(m24[1], 10);
+      var min24 = Math.min(59, Math.max(0, parseInt(m24[2], 10)));
+      var per = h24 >= 12 ? 'PM' : 'AM';
+      var h12 = h24 % 12 || 12;
+      return {
+        hour: h12,
+        minute: min24,
+        period: per,
+        label: String(h12).padStart(2, '0') + ':' + String(min24).padStart(2, '0') + ' ' + per
+      };
+    }
+    return { hour: 9, minute: 0, period: 'AM', label: '09:00 AM' };
+  }
+
+  function buildCustomScrollableTimePicker(hostEl, timeInput, dateInput, initialBooked) {
+    if (!hostEl || !timeInput) return;
+    var bookedSet = new Set((Array.isArray(initialBooked) ? initialBooked : []).map(function (t) { return parseTime12h(t).label; }));
+    var current = parseTime12h(timeInput.value || '09:00 AM');
+    var activePeriodTab = (current.period === 'AM' || (current.period === 'PM' && current.hour === 12)) ? 'morning'
+      : (current.hour < 4 ? 'afternoon' : 'evening');
+
+    var hours = [];
+    for (var h = 1; h <= 12; h++) hours.push(h);
+    var minutes = [];
+    for (var m = 0; m < 60; m += 5) minutes.push(m);
+    var periods = ['AM', 'PM'];
+
+    var quickRanges = {
+      morning: { startH: 9, endH: 12 },
+      afternoon: { startH: 13, endH: 15 },
+      evening: { startH: 16, endH: 20 }
+    };
+
+    function genSlotsFor(tabKey) {
+      var r = quickRanges[tabKey] || quickRanges.morning;
+      var out = [];
+      for (var hh = r.startH; hh <= r.endH; hh++) {
+        for (var mm = 0; mm < 60; mm += 15) {
+          var mer = hh >= 12 ? 'PM' : 'AM';
+          var h12 = hh % 12 || 12;
+          out.push(String(h12).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ' ' + mer);
+        }
+      }
+      return out;
+    }
+
+    hostEl.innerHTML =
+      '<div class="ui-time-picker">' +
+        '<div class="ui-tp-wheel-box">' +
+          '<div class="ui-tp-head">' +
+            '<span class="ui-tp-title">Custom Time</span>' +
+            '<span class="ui-tp-live tabular-nums" data-tp-live="1">' + escHtml(current.label) + '</span>' +
+          '</div>' +
+          '<div class="ui-tp-wheels" role="group" aria-label="Scrollable hour, minute, and AM/PM picker">' +
+            '<div class="ui-tp-col">' +
+              '<div class="ui-tp-col-label">Hr</div>' +
+              '<div class="ui-tp-wheel" data-tp-wheel="hour" tabindex="0" aria-label="Select hour">' +
+                hours.map(function (hr) {
+                  var lbl = String(hr).padStart(2, '0');
+                  return '<button type="button" class="ui-tp-opt tabular-nums" data-val="' + hr + '">' + lbl + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="ui-tp-col">' +
+              '<div class="ui-tp-col-label">Min</div>' +
+              '<div class="ui-tp-wheel" data-tp-wheel="minute" tabindex="0" aria-label="Select minute">' +
+                minutes.map(function (mn) {
+                  var lbl = String(mn).padStart(2, '0');
+                  return '<button type="button" class="ui-tp-opt tabular-nums" data-val="' + mn + '">' + lbl + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="ui-tp-col ui-tp-col-mer">' +
+              '<div class="ui-tp-col-label">AM/PM</div>' +
+              '<div class="ui-tp-wheel" data-tp-wheel="period" tabindex="0" aria-label="Select AM or PM">' +
+                periods.map(function (pr) {
+                  return '<button type="button" class="ui-tp-opt" data-val="' + pr + '">' + pr + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ui-tp-slots-box">' +
+          '<div class="ui-tp-head">' +
+            '<div class="ui-tp-tabs" role="tablist" aria-label="Quick slot period">' +
+              '<button type="button" class="ui-tp-tab" data-tp-tab="morning" role="tab">Morning</button>' +
+              '<button type="button" class="ui-tp-tab" data-tp-tab="afternoon" role="tab">Afternoon</button>' +
+              '<button type="button" class="ui-tp-tab" data-tp-tab="evening" role="tab">Evening</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ui-tp-slots-grid" data-tp-slots="1" tabindex="0" aria-label="Scrollable quick time slots"></div>' +
+        '</div>' +
+      '</div>';
+
+    var liveBadge = hostEl.querySelector('[data-tp-live]');
+    var slotsGrid = hostEl.querySelector('[data-tp-slots]');
+
+    function scrollOptionIntoView(wheel, opt) {
+      if (!wheel || !opt) return;
+      var targetTop = opt.offsetTop - (wheel.clientHeight / 2) + (opt.offsetHeight / 2);
+      wheel.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    }
+
+    function renderQuickSlots() {
+      if (!slotsGrid) return;
+      hostEl.querySelectorAll('[data-tp-tab]').forEach(function (t) {
+        var on = t.getAttribute('data-tp-tab') === activePeriodTab;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      var list = genSlotsFor(activePeriodTab);
+      slotsGrid.innerHTML = list.map(function (slot) {
+        var isBooked = bookedSet.has(slot);
+        var isSel = slot === current.label;
+        return '<button type="button" class="ui-tp-slot tabular-nums' + (isBooked ? ' is-booked' : '') + (isSel ? ' is-selected' : '') + '" data-tp-slot="' + escHtml(slot) + '" title="' + (isBooked ? 'Already booked — click to select anyway' : 'Select ' + slot) + '">' +
+          (isBooked ? '<span class="ui-tp-slot-dot" aria-hidden="true"></span>' : '') +
+          '<span>' + escHtml(slot) + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function syncVisualState(shouldScroll) {
+      current.label = String(current.hour).padStart(2, '0') + ':' + String(current.minute).padStart(2, '0') + ' ' + current.period;
+      timeInput.value = current.label;
+      if (liveBadge) liveBadge.textContent = current.label;
+
+      var nearestMin = Math.round(current.minute / 5) * 5;
+      if (nearestMin >= 60) nearestMin = 55;
+
+      [
+        { key: 'hour', val: String(current.hour) },
+        { key: 'minute', val: String(nearestMin) },
+        { key: 'period', val: String(current.period) }
+      ].forEach(function (spec) {
+        var wheel = hostEl.querySelector('[data-tp-wheel="' + spec.key + '"]');
+        if (!wheel) return;
+        var matched = null;
+        wheel.querySelectorAll('.ui-tp-opt').forEach(function (btn) {
+          var isAct = btn.getAttribute('data-val') === spec.val;
+          btn.classList.toggle('is-selected', isAct);
+          btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+          if (isAct) matched = btn;
+        });
+        if (shouldScroll && matched) scrollOptionIntoView(wheel, matched);
+      });
+
+      renderQuickSlots();
+    }
+
+    hostEl.addEventListener('click', function (e) {
+      var opt = e.target && e.target.closest ? e.target.closest('.ui-tp-opt') : null;
+      if (opt) {
+        var wheel = opt.closest('[data-tp-wheel]');
+        var kind = wheel && wheel.getAttribute('data-tp-wheel');
+        var v = opt.getAttribute('data-val');
+        if (kind === 'hour') current.hour = parseInt(v, 10);
+        else if (kind === 'minute') current.minute = parseInt(v, 10);
+        else if (kind === 'period') current.period = v;
+        if (current.period === 'AM' || (current.period === 'PM' && current.hour === 12)) activePeriodTab = 'morning';
+        else if (current.hour < 4) activePeriodTab = 'afternoon';
+        else activePeriodTab = 'evening';
+        syncVisualState(true);
+        return;
+      }
+      var tab = e.target && e.target.closest ? e.target.closest('[data-tp-tab]') : null;
+      if (tab) {
+        activePeriodTab = tab.getAttribute('data-tp-tab') || 'morning';
+        renderQuickSlots();
+        return;
+      }
+      var slotBtn = e.target && e.target.closest ? e.target.closest('[data-tp-slot]') : null;
+      if (slotBtn) {
+        current = parseTime12h(slotBtn.getAttribute('data-tp-slot'));
+        syncVisualState(true);
+      }
+    });
+
+    timeInput.addEventListener('change', function () {
+      current = parseTime12h(timeInput.value);
+      syncVisualState(true);
+    });
+
+    if (dateInput) {
+      dateInput.addEventListener('change', function () {
+        var dVal = (dateInput.value || '').trim();
+        if (!dVal) return;
+        window.fetch('/api/booked-times?date=' + encodeURIComponent(dVal), { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && Array.isArray(data.bookedTimes)) {
+              bookedSet = new Set(data.bookedTimes.map(function (t) { return parseTime12h(t).label; }));
+              renderQuickSlots();
+            }
+          })
+          .catch(function () {});
+      });
+    }
+
+    syncVisualState(false);
+    setTimeout(function () { syncVisualState(true); }, 30);
   }
 
   function openQuickBookModal(opts, dateArg, timeArg) {
@@ -413,7 +683,9 @@
     var prevFocus = document.activeElement;
     var existing = document.getElementById('uiQuickBookBackdrop');
     if (existing) existing.remove();
+    closeBookedSlotPopover();
 
+    var isEdit = Boolean(cfg.eventId && String(cfg.eventId) !== '0');
     var backdrop = document.createElement('div');
     backdrop.id = 'uiQuickBookBackdrop';
     backdrop.className = 'ui-modal-backdrop';
@@ -421,22 +693,24 @@
 
     var dialog = document.createElement('div');
     dialog.className = 'ui-confirm-dialog ui-quickbook-dialog';
-    dialog.style.maxWidth = '560px';
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', 'uiQuickBookTitle');
 
     dialog.innerHTML =
-      '<div class="ui-confirm-dialog-header" style="display:flex;align-items:center;justify-content:space-between;">' +
-        '<span id="uiQuickBookTitle">Quick-Book Appointment</span>' +
-        '<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-ui-modal-close="1" aria-label="Close Quick-Book modal">&times;</button>' +
+      '<div class="ui-confirm-dialog-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
+        '<span id="uiQuickBookTitle">' + (isEdit ? 'Edit Appointment' : 'Book Appointment') + '</span>' +
+        '<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-ui-modal-close="1" aria-label="Close booking modal">&times;</button>' +
       '</div>' +
-      '<div id="uiQuickBookModalBody" class="ui-confirm-dialog-body">' +
-        '<div class="ui-loading-skeleton" style="height:120px;border-radius:8px;" aria-label="Loading booking form"></div>' +
+      '<div id="uiQuickBookModalBody" class="ui-confirm-dialog-body ui-qb-scroll-body">' +
+        '<div class="ui-loading-skeleton" style="height:180px;border-radius:8px;" aria-label="Loading booking form"></div>' +
       '</div>' +
-      '<div class="ui-confirm-dialog-actions">' +
-        '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">Cancel</button>' +
-        '<button type="button" class="ui-btn ui-btn-primary" id="uiQuickBookSubmitBtn">Save Appointment</button>' +
+      '<div class="ui-confirm-dialog-actions ui-qb-footer">' +
+        '<div class="ui-qb-footer-left" id="uiQbFooterLeft"></div>' +
+        '<div class="ui-qb-footer-right">' +
+          '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">Cancel</button>' +
+          '<button type="button" class="ui-btn ui-btn-primary" id="uiQuickBookSubmitBtn">' + (isEdit ? 'Update Appointment' : 'Save Appointment') + '</button>' +
+        '</div>' +
       '</div>';
 
     backdrop.appendChild(dialog);
@@ -463,6 +737,7 @@
 
     var bodyEl = dialog.querySelector('#uiQuickBookModalBody');
     var submitBtn = dialog.querySelector('#uiQuickBookSubmitBtn');
+    var footerLeft = dialog.querySelector('#uiQbFooterLeft');
 
     window.fetch('/calendar/bookpatientappointment' + (qs.length ? '?' + qs.join('&') : ''), { credentials: 'same-origin' })
       .then(function (r) {
@@ -471,42 +746,164 @@
       })
       .then(function (html) {
         bodyEl.innerHTML = html;
+        var wrap = bodyEl.querySelector('.ui-quick-book-body');
         var pidInput = bodyEl.querySelector('#bookPatientId');
+        var isNewInput = bodyEl.querySelector('#bookIsNewPatient');
         var resolvedPid = (pidInput && pidInput.value) || cfg.patientId || '';
         hydrateQuickBookSafety(dialog, resolvedPid);
 
-        // If no patient pre-selected, allow quick patient lookup by typing in #eventTitle
-        var titleInput = bodyEl.querySelector('#eventTitle');
-        if (titleInput && !titleInput.readOnly) {
-          titleInput.setAttribute('placeholder', 'Enter or select patient name');
-          titleInput.addEventListener('blur', function () {
-            var q = (titleInput.value || '').trim();
-            if (!q) return;
-            fetchPatientsList().then(function (list) {
-              var ranked = window.pulseWasm && window.pulseWasm.rankPatients
-                ? window.pulseWasm.rankPatients(q, list, 1)
-                : [];
-              if (ranked.length && ranked[0].score >= 80) {
-                var p = ranked[0].item;
-                if (pidInput) pidInput.value = p.id || '';
-                var mob = bodyEl.querySelector('#mobile');
-                if (mob && !mob.value && p.mobile) mob.value = p.mobile;
-                hydrateQuickBookSafety(dialog, p.id);
-              }
+        if (isEdit && footerLeft) {
+          footerLeft.innerHTML =
+            '<button type="button" class="ui-btn ui-btn-danger ui-btn-sm" id="uiQbCancelApptBtn">Cancel Appointment</button>' +
+            (resolvedPid ? '<a href="/dental/consultation?patientid=' + encodeURIComponent(resolvedPid) + '" class="ui-btn ui-btn-secondary ui-btn-sm">Consult</a>' : '');
+          var cancelBtn = footerLeft.querySelector('#uiQbCancelApptBtn');
+          if (cancelBtn) {
+            cancelBtn.addEventListener('click', function () {
+              openConfirmModal({
+                title: 'Cancel Appointment',
+                message: 'Are you sure you want to cancel this appointment?',
+                confirmLabel: 'Cancel Appointment',
+                danger: true
+              }).then(function (ok) {
+                if (!ok) return;
+                window.fetch('/calendar/deleteevent', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'same-origin',
+                  body: JSON.stringify({ EventID: cfg.eventId })
+                }).then(function () {
+                  closeModal();
+                  refreshActiveScheduleViews(cfg.date || '');
+                  syncLocalStoreSnapshot();
+                  showToast('Appointment cancelled.', 'info');
+                });
+              });
             });
-          });
+          }
         }
+
+        // Mode switcher: Existing Patient vs New Patient
+        var modeTabs = bodyEl.querySelectorAll('[data-qb-mode]');
+        var existingFields = bodyEl.querySelector('#uiQbExistingFields');
+        var newFields = bodyEl.querySelector('#uiQbNewFields');
+        modeTabs.forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            var mode = tab.getAttribute('data-qb-mode');
+            var toNew = mode === 'new';
+            modeTabs.forEach(function (t) {
+              var on = t === tab;
+              t.classList.toggle('is-active', on);
+              t.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            if (isNewInput) isNewInput.value = toNew ? '1' : '0';
+            if (existingFields) existingFields.style.display = toNew ? 'none' : '';
+            if (newFields) newFields.style.display = toNew ? '' : 'none';
+            var errEl = bodyEl.querySelector('#uiQuickBookError');
+            if (errEl) errEl.style.display = 'none';
+            if (toNew) {
+              hydrateQuickBookSafety(dialog, '');
+              var fnEl = bodyEl.querySelector('#qbFirstName');
+              if (fnEl) try { fnEl.focus(); } catch (e) {}
+            } else {
+              var etEl = bodyEl.querySelector('#eventTitle');
+              if (etEl) try { etEl.focus(); } catch (e) {}
+            }
+          });
+        });
+
+        // Live searchable existing-patient autocomplete dropdown inside modal
+        var titleInput = bodyEl.querySelector('#eventTitle');
+        var mobileInput = bodyEl.querySelector('#mobile');
+        var locSelect = bodyEl.querySelector('#Lname');
+        var sugBox = bodyEl.querySelector('#uiQbPatientSuggestions');
+
+        if (titleInput && !titleInput.readOnly && sugBox) {
+          function hideSuggestions() { sugBox.style.display = 'none'; }
+          function renderSuggestions(q) {
+            fetchPatientsList().then(function (list) {
+              var ranked = (window.pulseWasm && typeof window.pulseWasm.rankPatients === 'function')
+                ? window.pulseWasm.rankPatients(q, list, 6)
+                : list.filter(function (p) {
+                    return !q || scorePatientWasm(q, (p.fullName || '') + ' ' + (p.mobile || '') + ' ' + (p.fileNumber || '')) > 0;
+                  }).slice(0, 6).map(function (p) { return { item: p, score: 60 }; });
+              if (!ranked.length) {
+                sugBox.innerHTML =
+                  '<div class="ui-qb-sug-empty">' +
+                    '<span>No matching patient.</span>' +
+                    '<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-qb-switch-new="1">+ Add as New Patient</button>' +
+                  '</div>';
+                var sw = sugBox.querySelector('[data-qb-switch-new]');
+                if (sw) {
+                  sw.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+                  sw.addEventListener('click', function () {
+                    hideSuggestions();
+                    var newTab = bodyEl.querySelector('[data-qb-mode="new"]');
+                    if (newTab) newTab.click();
+                    var fn = bodyEl.querySelector('#qbFirstName');
+                    if (fn && titleInput.value) fn.value = titleInput.value.trim();
+                    var nm = bodyEl.querySelector('#qbNewMobile');
+                    if (nm && mobileInput && mobileInput.value) nm.value = mobileInput.value.trim();
+                  });
+                }
+                sugBox.style.display = 'block';
+                return;
+              }
+              sugBox.innerHTML = ranked.map(function (r) {
+                var p = r.item;
+                return '<button type="button" class="ui-qb-sug-item" role="option" data-pid="' + escHtml(p.id || '') + '" data-name="' + escHtml(p.fullName || '') + '" data-mobile="' + escHtml(p.mobile || '') + '" data-loc="' + escHtml(p.locationId || '1395') + '">' +
+                  '<span class="ui-qb-sug-name">' + escHtml(p.fullName || 'Patient') + '</span>' +
+                  '<span class="ui-qb-sug-meta tabular-nums">' + escHtml(p.mobile || '') + (p.fileNumber ? ' · #' + escHtml(p.fileNumber) : '') + '</span>' +
+                '</button>';
+              }).join('');
+              sugBox.querySelectorAll('.ui-qb-sug-item').forEach(function (itemBtn) {
+                itemBtn.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+                itemBtn.addEventListener('click', function () {
+                  var pid = itemBtn.getAttribute('data-pid') || '';
+                  titleInput.value = itemBtn.getAttribute('data-name') || '';
+                  if (pidInput) pidInput.value = pid;
+                  if (mobileInput) mobileInput.value = itemBtn.getAttribute('data-mobile') || '';
+                  if (locSelect && itemBtn.getAttribute('data-loc')) locSelect.value = itemBtn.getAttribute('data-loc');
+                  hideSuggestions();
+                  hydrateQuickBookSafety(dialog, pid);
+                });
+              });
+              sugBox.style.display = 'block';
+            });
+          }
+
+          titleInput.addEventListener('focus', function () { renderSuggestions((titleInput.value || '').trim()); });
+          titleInput.addEventListener('input', function () {
+            if (pidInput) pidInput.value = '';
+            renderSuggestions((titleInput.value || '').trim());
+          });
+          titleInput.addEventListener('blur', function () { setTimeout(hideSuggestions, 160); });
+        }
+
+        // Mount Custom Scrollable Time Picker
+        var pickerHost = bodyEl.querySelector('#uiQbTimePickerHost');
+        var timeInput = bodyEl.querySelector('#eventTime');
+        var dateInput = bodyEl.querySelector('#eventDate');
+        var initialBooked = [];
+        try {
+          initialBooked = JSON.parse((wrap && wrap.getAttribute('data-booked-times')) || '[]');
+        } catch (e) {}
+        buildCustomScrollableTimePicker(pickerHost, timeInput, dateInput, initialBooked);
 
         if (window.uiA11y && window.uiA11y.focusInto) window.uiA11y.focusInto(dialog);
       })
       .catch(function (err) {
-        bodyEl.innerHTML = '<div class="ui-error-banner" role="alert">' + escHtml(err.message || 'Could not load Quick-Book form.') + '</div>';
+        bodyEl.innerHTML = '<div class="ui-error-banner" role="alert">' + escHtml(err.message || 'Could not load booking form.') + '</div>';
       });
 
     submitBtn.addEventListener('click', function () {
       var errEl = bodyEl.querySelector('#uiQuickBookError');
+      var isNew = (bodyEl.querySelector('#bookIsNewPatient') && bodyEl.querySelector('#bookIsNewPatient').value === '1');
       var titleEl = bodyEl.querySelector('#eventTitle');
       var mobileEl = bodyEl.querySelector('#mobile');
+      var fnEl = bodyEl.querySelector('#qbFirstName');
+      var lnEl = bodyEl.querySelector('#qbLastName');
+      var newMobEl = bodyEl.querySelector('#qbNewMobile');
+      var genderChecked = bodyEl.querySelector('input[name="qbGender"]:checked');
       var dateEl = bodyEl.querySelector('#eventDate');
       var timeEl = bodyEl.querySelector('#eventTime');
       var durEl = bodyEl.querySelector('#eventDuration');
@@ -516,12 +913,23 @@
       var pidEl = bodyEl.querySelector('#bookPatientId');
       var eidEl = bodyEl.querySelector('#bookEventId');
 
-      var titleVal = (titleEl && titleEl.value || '').trim();
       var dateVal = (dateEl && dateEl.value || '').trim();
-      var timeVal = (timeEl && timeEl.value || '').trim();
+      var timeVal = parseTime12h((timeEl && timeEl.value || '').trim()).label;
+      if (timeEl) timeEl.value = timeVal;
+
+      var firstNameVal = (fnEl && fnEl.value || '').trim();
+      var lastNameVal = (lnEl && lnEl.value || '').trim();
+      var titleVal = isNew ? (firstNameVal + (lastNameVal ? ' ' + lastNameVal : '')).trim() : (titleEl && titleEl.value || '').trim();
+      var rawMob = isNew ? (newMobEl && newMobEl.value || '') : (mobileEl && mobileEl.value || '');
+      var cleanMob = rawMob.replace(/\D/g, '').slice(-10);
 
       var missing = [];
-      if (!titleVal) missing.push({ el: titleEl, msg: 'Patient name is required.' });
+      if (isNew) {
+        if (!firstNameVal) missing.push({ el: fnEl, msg: 'First name is required.' });
+        if (cleanMob.length !== 10) missing.push({ el: newMobEl, msg: 'Enter a valid 10-digit mobile number.' });
+      } else {
+        if (!titleVal) missing.push({ el: titleEl, msg: 'Patient name is required.' });
+      }
       if (!dateVal) missing.push({ el: dateEl, msg: 'Appointment date is required.' });
       if (!timeVal) missing.push({ el: timeEl, msg: 'Appointment time is required.' });
 
@@ -542,9 +950,15 @@
 
       var payload = {
         EventID: (eidEl && eidEl.value) || '0',
-        PatientID: (pidEl && pidEl.value) || cfg.patientId || '',
+        PatientID: isNew ? '' : ((pidEl && pidEl.value) || cfg.patientId || ''),
+        IsNewPatient: isNew,
+        Title: titleVal,
         NewEventTitle: titleVal,
-        Mobile: (mobileEl && mobileEl.value || '').trim(),
+        FirstName: isNew ? firstNameVal : '',
+        LastName: isNew ? lastNameVal : '',
+        Gender: (genderChecked && genderChecked.value) || '1',
+        Mobile: cleanMob || rawMob.trim(),
+        UserID: (docEl && docEl.value) || '17472',
         DoctorID: (docEl && docEl.value) || '17472',
         Location: (locEl && locEl.value) || '1395',
         NewEventDate: dateVal,
@@ -560,14 +974,18 @@
         body: JSON.stringify(payload)
       })
         .then(function (r) {
-          if (!r.ok) throw new Error('Server returned HTTP ' + r.status);
-          return r.text();
+          return r.text().then(function (txt) {
+            if (!r.ok || String(txt || '').trim() !== 'True') {
+              throw new Error(String(txt || '').trim() || ('Server returned HTTP ' + r.status));
+            }
+            return txt;
+          });
         })
         .then(function () {
           closeModal();
           refreshActiveScheduleViews(dateVal);
           syncLocalStoreSnapshot();
-          showToast('Appointment booked for ' + titleVal + ' (' + dateVal + ' ' + timeVal + ').', 'success');
+          showToast((isEdit ? 'Updated appointment for ' : 'Appointment booked for ') + titleVal + ' (' + dateVal + ' · ' + timeVal + ').', 'success');
         })
         .catch(function (err) {
           if (errEl) {
@@ -578,6 +996,79 @@
           submitBtn.removeAttribute('aria-busy');
           submitBtn.textContent = oldLabel;
         });
+    });
+  }
+
+  /* Dashboard Slot Helpers: Day Selection, Period Filter & Anchored Booked Slot Popover */
+  function selectDayCard(el) {
+    if (!el) return;
+    var root = el.closest('#appointmentDayScroll') || document;
+    root.querySelectorAll('.DayScrollItem').forEach(function (item) {
+      var on = item === el;
+      item.classList.toggle('active', on);
+      item.classList.toggle('selectedDayScrollItem', on);
+      item.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function filterSlotPeriod(btn, period) {
+    if (!btn) return;
+    var wrap = btn.closest('.ui-slots-wrap');
+    if (!wrap) return;
+    wrap.querySelectorAll('.ui-slot-filter').forEach(function (b) {
+      var on = b === btn;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    wrap.querySelectorAll('.ui-slot-section').forEach(function (sec) {
+      var p = sec.getAttribute('data-slot-period');
+      sec.style.display = (period === 'all' || p === period) ? '' : 'none';
+    });
+  }
+
+  function closeBookedSlotPopover() {
+    var existing = document.getElementById('uiBookedSlotPopover');
+    if (existing) existing.remove();
+  }
+
+  function wireBookedSlotPopovers() {
+    document.addEventListener('click', function (e) {
+      var pop = document.getElementById('uiBookedSlotPopover');
+      if (pop && pop.contains(e.target)) return;
+      var slot = e.target && e.target.closest ? e.target.closest('.AppointmentTime.HasAppointment, .AppointmentTime.bookedAppointment') : null;
+      if (!slot) {
+        closeBookedSlotPopover();
+        return;
+      }
+      e.preventDefault();
+      closeBookedSlotPopover();
+      var dt = slot.getAttribute('data-appointmentdate') || '';
+      var tm = slot.getAttribute('data-time') || slot.textContent.trim();
+      var box = document.createElement('div');
+      box.id = 'uiBookedSlotPopover';
+      box.className = 'ui-slot-popover';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', 'Booked appointment details');
+      box.innerHTML = '<div style="padding:12px;font-size:13px;color:var(--ui-muted);">Loading appointment details...</div>';
+      document.body.appendChild(box);
+
+      var rect = slot.getBoundingClientRect();
+      var top = rect.bottom + 8;
+      var left = Math.min(window.innerWidth - 300, Math.max(12, rect.left));
+      if (top + 220 > window.innerHeight) top = Math.max(64, rect.top - 220);
+      box.style.top = top + 'px';
+      box.style.left = left + 'px';
+
+      window.fetch('/home/getappointmentdetailspopover?date=' + encodeURIComponent(dt) + '&time=' + encodeURIComponent(tm), { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (html) {
+          if (html && document.contains(box)) box.innerHTML = html;
+        })
+        .catch(function () {});
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeBookedSlotPopover();
     });
   }
 
@@ -916,6 +1407,8 @@
   window.uiCloseDrawer = closeDrawer;
   window.uiToggleDrawer = toggleDrawer;
   window.uiOpenQuickBook = openQuickBookModal;
+  window.uiSelectDayCard = selectDayCard;
+  window.uiFilterSlotPeriod = filterSlotPeriod;
   window.pulseLocalStore = {
     sync: syncLocalStoreSnapshot,
     getSnapshot: getLocalStoreSnapshot,
@@ -935,6 +1428,7 @@
     wireShortcutsAndSync();
     wireSearchPage();
     wireScrollMotion();
+    wireBookedSlotPopovers();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

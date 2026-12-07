@@ -1771,7 +1771,19 @@
                 $(this).append(layer);
             },
             eventClick: function (calEvent, jsEvent, view) {
-          
+                if (calEvent && calEvent.blocked) {
+                    if (window.uiNotify) window.uiNotify(calEvent.title || 'Blocked slot', 'info');
+                    return;
+                }
+                if (window.uiOpenQuickBook) {
+                    window.uiOpenQuickBook({
+                        eventId: calEvent.id || '0',
+                        patientId: calEvent.patientId || calEvent.patientID || '',
+                        date: moment(calEvent.start).format('DD/MM/YYYY'),
+                        time: moment(calEvent.start).format('hh:mm A')
+                    });
+                    return;
+                }
                 var PatientID1 = calEvent.patientID;
                 PatientID = parseInt(PatientID1);
 
@@ -2182,6 +2194,15 @@
 
 
             dayClick: function (date, allDay, jsEvent, view) {
+                if (window.uiOpenQuickBook) {
+                    var clickedDate = moment(date).format('DD/MM/YYYY');
+                    var clickedTime = (view && view.name === 'month') ? '' : moment(date).format('hh:mm A');
+                    window.uiOpenQuickBook({
+                        date: clickedDate,
+                        time: clickedTime
+                    });
+                    return;
+                }
                 var s = "17472";
 
                 $('#eventID').val("0");

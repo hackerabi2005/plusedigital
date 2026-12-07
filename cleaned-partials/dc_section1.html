@@ -652,22 +652,20 @@
             </div>
 
         <div class="row mt-2">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 p-0">
-                <div class="btn-group pr-3 pl-3 mb-0 conditionBtnGroup" role="toolbar" aria-label="Odontogram Selection Controls">
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                <div class="btn-group mb-0 conditionBtnGroup" role="toolbar" aria-label="Odontogram Selection Controls">
                     <div class="btnMobileHide">
-                        <a href="javascript:void(0)" id="selectAll" class="btn btn-sm conditionMenuButton btn-outline-secondary mr-1 ml-1" role="button" tabindex="0" aria-label="Select All Teeth">Select All</a>
-                        
-                        <a href="javascript:void(0)" id="clearSelection" class="btn btn-sm conditionMenuButton btn-outline-secondary mr-1 ml-1" role="button" tabindex="0" aria-label="Clear Selection - Teeth">Clear Selection</a>
-                        
+                        <a href="javascript:void(0)" id="selectAll" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Select All Teeth">Select All</a>
+                        <a href="javascript:void(0)" id="clearSelection" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Clear Selection - Teeth">Clear Selection</a>
                     </div>
-                    <a href="javascript:void(0)" id="removeConditions" class="btn btn-sm conditionMenuButton btn-outline-danger action mr-1 ml-1" data-ui-confirm="Remove all dental conditions for this patient? This action cannot be undone." role="button" tabindex="0" aria-label="Remove All Conditions" style="">Remove All Conditions</a>
+                    <a href="javascript:void(0)" id="removeConditions" class="btn btn-sm conditionMenuButton btn-outline-danger action" data-ui-confirm="Remove all dental conditions for this patient? This action cannot be undone." role="button" tabindex="0" aria-label="Remove All Conditions">Remove All Conditions</a>
                     <div class="btnMobileHide btnTabHide">
-                        <a href="javascript:void(0)" id="teethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes - Upper Teeth" style="">Notes - Upper</a>
-                        <a href="javascript:void(0)" id="teethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes - Lower Teeth" style="">Notes - Lower</a>
-                        <a href="javascript:void(0)" id="pediatricTeethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes - Upper Pediatric Teeth" style="display:none;"> Notes - Upper </a>
-                        <a href="javascript:void(0)" id="pediatricTeethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes - Lower Pediatric Teeth" style="display:none;"> Notes - Lower </a>
-                        <a href="javascript:void(0)" id="BothTeethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes - Upper Mixed Dentition" style="display:none;"> Notes - Upper </a>
-                        <a href="javascript:void(0)" id="BothTeethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary mr-1 ml-1" role="button" tabindex="0" aria-label="Notes - Lower Mixed Dentition" style="display:none;"> Notes - Lower </a>
+                        <a href="javascript:void(0)" id="teethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Upper Teeth">Notes - Upper</a>
+                        <a href="javascript:void(0)" id="teethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Lower Teeth">Notes - Lower</a>
+                        <a href="javascript:void(0)" id="pediatricTeethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Upper Pediatric Teeth" style="display:none;">Notes - Upper</a>
+                        <a href="javascript:void(0)" id="pediatricTeethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Lower Pediatric Teeth" style="display:none;">Notes - Lower</a>
+                        <a href="javascript:void(0)" id="BothTeethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Upper Mixed Dentition" style="display:none;">Notes - Upper</a>
+                        <a href="javascript:void(0)" id="BothTeethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Lower Mixed Dentition" style="display:none;">Notes - Lower</a>
                     </div>
                     <input type="text" style="display:none" id="mobileView" name="mobileView" value="0">
                 </div>
@@ -725,25 +723,25 @@
         
     </div>
 </div>
-<div class="row">
+<div class="row mt-2">
     <div class="col-md-12 col-sm-12 col-xs-12">
-        <div class="form-group label-static is-empty p-2" id="consultationNotes1">
-            <label for="consultationNotes" class="control-label ">Chief Complaints &nbsp;</label>
-            <textarea id="consultationNotes" name="consultationNote" class="form-control" style="z-index: 103"> </textarea>
+        <div class="form-group label-static is-empty" id="consultationNotes1">
+            <label for="consultationNotes" class="control-label">Chief Complaints</label>
+            <textarea id="consultationNotes" name="consultationNote" class="form-control" rows="3" placeholder="Enter patient's chief complaints..."></textarea>
         </div>
     </div>
 
     <div class="col-md-12 col-sm-12 col-xs-12">
-        <div class="form-group label-static is-empty p-2" id="consultationadvice1">
-            <label for="consultationadvice" class="control-label ">Advice &nbsp;</label>
-            <textarea id="consultationadvice" name="consultationadvices" class="form-control" style="z-index: 103"></textarea>
+        <div class="form-group label-static is-empty" id="consultationadvice1">
+            <label for="consultationadvice" class="control-label">Advice</label>
+            <textarea id="consultationadvice" name="consultationadvices" class="form-control" rows="3" placeholder="Enter post-visit advice or instructions..."></textarea>
         </div>
     </div>
 
     <div class="col-md-12 col-sm-12 col-xs-12">
-        <div class="form-group label-static is-empty p-2" id="consultationonexamination1">
-            <label for="consultationonexamination" class="control-label ">On Examination &nbsp;</label>
-            <textarea id="consultationonexamination" name="consultationonexamination" class="form-control" style="z-index: 103"></textarea>
+        <div class="form-group label-static is-empty" id="consultationonexamination1">
+            <label for="consultationonexamination" class="control-label">On Examination</label>
+            <textarea id="consultationonexamination" name="consultationonexamination" class="form-control" rows="3" placeholder="Enter clinical examination findings..."></textarea>
         </div>
     </div>
 </div>

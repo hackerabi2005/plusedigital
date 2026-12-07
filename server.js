@@ -111,6 +111,57 @@ function toIsoDate(ddmmyyyy) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function normalizeTime12h(raw) {
+  const s = String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const m12 = s.match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/);
+  if (m12) {
+    let h = parseInt(m12[1], 10);
+    const min = Math.min(59, Math.max(0, parseInt(m12[2], 10)));
+    if (h < 1) h = 12;
+    if (h > 12) h = ((h - 1) % 12) + 1;
+    return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')} ${m12[3]}`;
+  }
+  const m24 = s.match(/^(\d{1,2}):(\d{1,2})$/);
+  if (m24) {
+    let h = parseInt(m24[1], 10);
+    const min = Math.min(59, Math.max(0, parseInt(m24[2], 10)));
+    const mer = h >= 12 ? 'PM' : 'AM';
+    let h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return `${String(h12).padStart(2, '0')}:${String(min).padStart(2, '0')} ${mer}`;
+  }
+  return s || '09:00 AM';
+}
+
+function getBookedTimesForDate(dateStr) {
+  const norm = store.normalizeDateDDMMYYYY(dateStr || store.getClinicAnchorDateDDMMYYYY());
+  const appts = state.appointments.filter(
+    (a) => a.date === norm && String(a.status || '').toLowerCase() !== 'cancelled'
+  );
+  const bookedSet = new Set(appts.map((a) => normalizeTime12h(a.time)));
+  const candidates = [];
+  for (let h = 9; h <= 20; h++) {
+    for (let m = 0; m < 60; m += 15) {
+      candidates.push(normalizeTime12h(`${h}:${String(m).padStart(2, '0')}`));
+    }
+  }
+  const nextOpenSlot = candidates.find((t) => !bookedSet.has(t)) || '09:00 AM';
+  return {
+    date: norm,
+    nextOpenSlot,
+    bookedTimes: Array.from(bookedSet),
+    appointments: appts.map((a) => ({
+      id: a.id,
+      patientId: a.patientId,
+      title: a.title,
+      time: normalizeTime12h(a.time),
+      duration: a.duration || 15,
+      treatment: a.treatment || 'Consultation',
+      status: a.status || 'Confirmed'
+    }))
+  };
+}
+
 function applyPatientFieldEdit(patient, fieldName, rawVal) {
   const key = String(fieldName || '').toLowerCase();
   const val = String(rawVal ?? '').trim();
@@ -306,6 +357,9 @@ const server = http.createServer(async (req, res) => {
     const q = String(query.q || query.category || '').trim().toLowerCase();
     const list = (state.videos || []).filter((v) => !q || v.title.toLowerCase().includes(q) || v.category.toLowerCase().includes(q) || (v.summary || '').toLowerCase().includes(q));
     return sendJson(res, { ok: true, count: list.length, videos: list });
+  }
+  if (pathname === '/api/booked-times') {
+    return sendJson(res, { ok: true, ...getBookedTimesForDate(query.date) });
   }
 
   // 3. Auth, Primary Pages, Settings & Profile Sub-Pages
@@ -608,50 +662,89 @@ const server = http.createServer(async (req, res) => {
     const body = await parseBody(req);
     const eventId = String(body.EventID || '').trim();
     const normDate = store.normalizeDateDDMMYYYY(body.NewEventDate || body.NewAppointmentDate || store.getClinicAnchorDateDDMMYYYY());
-    const eventTime = String(body.NewEventTime || body.NewAppointmentTime || '11:00 AM').trim();
+    const eventTime = normalizeTime12h(body.NewEventTime || body.NewAppointmentTime || '09:00 AM');
     const duration = parseInt(body.NewEventDuration || body.AppointmentDuration || '15', 10) || 15;
     const locRaw = String(body.Location || body.LocationID || '1395');
     const locId = locRaw === '1396' || locRaw.toLowerCase().includes('ooty') ? '1396' : '1395';
     const locName = store.resolveLocationName(locId);
     const normMobile = store.normalizePhone(body.Mobile || body.MobileNumber || '');
+    const doctorId = String(body.UserID || body.DoctorID || '17472');
 
     if (eventId && eventId !== '0') {
       const ex = state.appointments.find((a) => a.id === eventId);
       if (ex) {
-        Object.assign(ex, { date: normDate, time: eventTime, duration, locationId: locId, locationName: locName, treatment: String(body.Treatment || ex.treatment).trim() });
+        Object.assign(ex, { date: normDate, time: eventTime, duration, doctorId, locationId: locId, locationName: locName, treatment: String(body.Treatment || ex.treatment).trim() });
         if (normMobile.length === 10) ex.mobile = normMobile;
         saveState();
         return sendHtml(res, 'True');
       }
     }
 
-    let p = body.PatientID ? store.findPatient(body.PatientID) : null;
-    const fn = String(body.FirstName || '').trim();
-    if (!p && fn) {
-      if (normMobile.length !== 10) return sendHtml(res, 'Invalid mobile number');
-      p = state.patients.find((x) => store.normalizePhone(x.mobile) === normMobile && x.firstName.toLowerCase() === fn.toLowerCase());
+    const isNewPatient = body.IsNewPatient === true || String(body.IsNewPatient || '').toLowerCase() === 'true' || String(body.IsNewPatient || '') === '1';
+    const rawTitle = String(body.Title || body.NewEventTitle || '').trim();
+    let p = !isNewPatient && body.PatientID ? store.findPatient(body.PatientID) : null;
+    const fn = String(body.FirstName || '').trim() || (isNewPatient ? rawTitle : '');
+    const ln = String(body.LastName || '').trim();
+
+    if (!p && (isNewPatient || fn)) {
+      const firstName = fn || rawTitle;
+      if (!firstName) return sendHtml(res, 'Please enter the patient name.', 400);
+      if (normMobile.length !== 10) return sendHtml(res, 'Please enter a valid 10-digit mobile number for a new patient.', 400);
+      p = state.patients.find((x) => store.normalizePhone(x.mobile) === normMobile && x.firstName.toLowerCase() === firstName.toLowerCase());
       if (!p) {
-        const title = body.Gender === '2' ? 'Ms.' : 'Mr.';
+        const title = String(body.Gender || '1') === '2' ? 'Ms.' : 'Mr.';
         p = {
-          id: String(2224000 + state.patients.length), title, firstName: fn, lastName: String(body.LastName || '').trim(),
-          fullName: `${title} ${fn} ${body.LastName || ''}`.replace(/\s+/g, ' ').trim(), gender: String(body.Gender || '1'),
+          id: String(2224000 + state.patients.length), title, firstName, lastName: ln,
+          fullName: `${title} ${firstName} ${ln}`.replace(/\s+/g, ' ').trim(), gender: String(body.Gender || '1'),
           mobile: normMobile, email: '', fileNumber: String(body.FileNumber || '').trim() || String(7242 + state.patients.length),
           locationId: locId, locationName: locName, addedDate: store.getClinicTodayDDMMYYYY(),
-          avatar: fn[0].toUpperCase(), color: 'rgb(165, 118, 224)', active: true
+          avatar: firstName[0].toUpperCase(), color: 'rgb(165, 118, 224)', active: true,
+          dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
+          country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
+          group: 'Regular Patients', note: '', referredBy: ''
         };
         state.patients.unshift(p);
       }
     }
-    if (!p) {
-      const rawTitle = String(body.Title || '').trim();
+
+    if (!p && rawTitle) {
       const tok = rawTitle.split(' - ')[0].trim();
-      p = store.findPatient(tok) || state.patients.find((x) => rawTitle.toLowerCase().includes(x.fullName.toLowerCase()) || rawTitle.toLowerCase().includes(x.firstName.toLowerCase()) || (normMobile.length === 10 && store.normalizePhone(x.mobile) === normMobile));
+      const lowerTitle = rawTitle.toLowerCase();
+      p = store.findPatient(tok) || state.patients.find((x) =>
+        x.fullName.toLowerCase() === lowerTitle ||
+        x.firstName.toLowerCase() === lowerTitle ||
+        lowerTitle.includes(x.fullName.toLowerCase()) ||
+        x.fullName.toLowerCase().includes(lowerTitle) ||
+        (normMobile.length === 10 && store.normalizePhone(x.mobile) === normMobile)
+      );
+      if (!p && normMobile.length === 10) {
+        const cleanName = rawTitle.replace(/^(mr|ms|mrs|dr)\.?\s+/i, '').trim() || rawTitle;
+        const parts = cleanName.split(/\s+/);
+        const firstName = parts[0];
+        const lastName = parts.slice(1).join(' ');
+        const title = /^ms\.?|^mrs\.?/i.test(rawTitle) ? 'Ms.' : (String(body.Gender || '1') === '2' ? 'Ms.' : 'Mr.');
+        p = {
+          id: String(2224000 + state.patients.length), title, firstName, lastName,
+          fullName: `${title} ${firstName} ${lastName}`.replace(/\s+/g, ' ').trim(), gender: String(body.Gender || '1'),
+          mobile: normMobile, email: '', fileNumber: String(7242 + state.patients.length),
+          locationId: locId, locationName: locName, addedDate: store.getClinicTodayDDMMYYYY(),
+          avatar: firstName[0].toUpperCase(), color: 'rgb(165, 118, 224)', active: true,
+          dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
+          country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
+          group: 'Regular Patients', note: '', referredBy: ''
+        };
+        state.patients.unshift(p);
+      }
     }
-    if (!p) return sendHtml(res, 'Select an existing patient or use New Patient');
+
+    if (!p) {
+      return sendHtml(res, 'Select an existing patient from the list, or switch to New Patient and enter a 10-digit mobile number.', 400);
+    }
+
     state.appointments.push({
       id: String(900100 + state.appointments.length + 1),
       patientId: p.id, title: p.fullName, mobile: normMobile.length === 10 ? normMobile : p.mobile,
-      doctorId: String(body.UserID || '17472'), doctorName: state.doctor.name,
+      doctorId, doctorName: state.doctor.name,
       locationId: locId, locationName: locName, date: normDate, time: eventTime, duration,
       status: 'Confirmed', treatment: String(body.Treatment || 'Consultation').trim(), consultationCode: 'dental'
     });
@@ -718,15 +811,91 @@ const server = http.createServer(async (req, res) => {
     const p = ex ? (store.findPatient(ex.patientId) || state.patients[0]) : (pid ? store.findPatient(pid) : null);
     const loc = ex?.locationId || p?.locationId || '1395';
     const preDate = ex ? ex.date : (query.date ? store.normalizeDateDDMMYYYY(query.date) : store.getClinicAnchorDateDDMMYYYY());
-    const preTime = ex ? ex.time : String(query.time || '09:00 AM').trim();
-    return sendHtml(res, `<div class="p-3 ui-quick-book-body">
-      <input type="hidden" id="bookEventId" value="${esc(ex ? ex.id : eid)}"><input type="hidden" id="bookPatientId" value="${esc(p ? p.id : '')}">
-      <div id="uiQuickBookError" class="alert alert-danger mb-3" role="alert" style="display:none;"></div>
-      <div id="uiQuickBookSafety" class="alert alert-info mb-3" style="${p ? '' : 'display:none;'}">Loading patient safety summary...</div>
-      <div class="row"><div class="col-md-6"><label for="eventTitle">Patient Name</label><input class="form-control" id="eventTitle" value="${esc(p ? p.fullName : '')}" ${p ? 'readonly' : ''}></div><div class="col-md-6"><label for="mobile">Mobile</label><input class="form-control" id="mobile" value="${esc(p ? p.mobile : '')}" ${p ? 'readonly' : ''}></div></div>
-      <div class="row mt-2"><div class="col-md-6"><label for="Dname">Doctor</label><select class="form-control" id="Dname"><option value="17472" selected>${esc(state.doctor.name)}</option></select></div><div class="col-md-6"><label for="Lname">Location</label><select class="form-control" id="Lname"><option value="1395" ${loc === '1395' ? 'selected' : ''}>Vaiyapuri Nagar, Kurumbpalayam</option><option value="1396" ${loc === '1396' ? 'selected' : ''}>Band Lane, Ooty</option></select></div></div>
-      <div class="row mt-2"><div class="col-md-4"><label for="eventDate">Date</label><input class="form-control" id="eventDate" value="${esc(preDate)}"></div><div class="col-md-4"><label for="eventTime">Time</label><input class="form-control" id="eventTime" value="${esc(preTime)}"></div><div class="col-md-4"><label for="eventDuration">Duration</label><input class="form-control" type="number" id="eventDuration" value="${esc(ex ? ex.duration : 15)}"></div></div>
-      <div class="mt-2"><label for="treatment">Treatment</label><input class="form-control" id="treatment" value="${esc(ex ? (ex.treatment || 'Consultation') : 'Consultation')}"></div>
+    const dateInfo = getBookedTimesForDate(preDate);
+    const preTime = ex ? normalizeTime12h(ex.time) : (query.time ? normalizeTime12h(query.time) : dateInfo.nextOpenSlot);
+    const preDur = String(ex ? (ex.duration || 15) : 15);
+    const treatmentOpts = ['Consultation', ...state.proceduresMasterList.map((pr) => pr.name)]
+      .filter((v, i, arr) => v && arr.indexOf(v) === i)
+      .map((name) => `<option value="${esc(name)}"></option>`).join('');
+    const durOptions = [15, 30, 45, 60].map((m) => `<option value="${m}" ${String(m) === preDur ? 'selected' : ''}>${m} mins</option>`).join('');
+    const modeTabsHtml = !p ? `
+      <div class="ui-qb-mode-tabs" role="tablist" aria-label="Patient type">
+        <button type="button" class="ui-qb-mode-tab is-active" data-qb-mode="existing" role="tab" aria-selected="true">Existing Patient</button>
+        <button type="button" class="ui-qb-mode-tab" data-qb-mode="new" role="tab" aria-selected="false">New Patient</button>
+      </div>` : '';
+
+    return sendHtml(res, `<div class="ui-quick-book-body" data-booked-times="${esc(JSON.stringify(dateInfo.bookedTimes))}" data-locked-patient="${p ? '1' : '0'}">
+      <input type="hidden" id="bookEventId" value="${esc(ex ? ex.id : eid)}">
+      <input type="hidden" id="bookPatientId" value="${esc(p ? p.id : '')}">
+      <input type="hidden" id="bookIsNewPatient" value="0">
+      <div id="uiQuickBookError" class="ui-alert ui-alert-error" role="alert" style="display:none;"></div>
+      <div id="uiQuickBookSafety" class="ui-alert ui-alert-info" style="${p ? '' : 'display:none;'}">Loading patient safety summary...</div>
+      ${modeTabsHtml}
+      <div id="uiQbExistingFields" class="ui-qb-grid-2">
+        <div class="ui-qb-field" style="position:relative;">
+          <label class="ui-qb-label" for="eventTitle">Patient Name *</label>
+          <input class="form-control" id="eventTitle" autocomplete="off" placeholder="Search existing patient or type name" value="${esc(p ? p.fullName : '')}" ${p ? 'readonly' : ''}>
+          <div id="uiQbPatientSuggestions" class="ui-qb-suggestions" role="listbox" aria-label="Matching patients" style="display:none;"></div>
+        </div>
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="mobile">Mobile *</label>
+          <input class="form-control tabular-nums" id="mobile" type="tel" placeholder="10-digit mobile" value="${esc(p ? p.mobile : '')}" ${p ? 'readonly' : ''}>
+        </div>
+      </div>
+      <div id="uiQbNewFields" class="ui-qb-grid-2" style="display:none;">
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="qbFirstName">First Name *</label>
+          <input class="form-control" id="qbFirstName" placeholder="Patient first name">
+        </div>
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="qbLastName">Last Name</label>
+          <input class="form-control" id="qbLastName" placeholder="Optional">
+        </div>
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="qbNewMobile">Mobile *</label>
+          <input class="form-control tabular-nums" id="qbNewMobile" type="tel" placeholder="10-digit mobile">
+        </div>
+        <div class="ui-qb-field">
+          <span class="ui-qb-label">Gender</span>
+          <div class="ui-qb-gender-group">
+            <label class="ui-qb-radio"><input type="radio" name="qbGender" value="1" checked> Male</label>
+            <label class="ui-qb-radio"><input type="radio" name="qbGender" value="2"> Female</label>
+          </div>
+        </div>
+      </div>
+      <div class="ui-qb-grid-2">
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="Dname">Doctor</label>
+          <select class="form-control" id="Dname"><option value="17472" selected>${esc(state.doctor.name)}</option></select>
+        </div>
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="Lname">Location</label>
+          <select class="form-control" id="Lname">
+            <option value="1395" ${loc === '1395' ? 'selected' : ''}>Vaiyapuri Nagar, Kurumbpalayam</option>
+            <option value="1396" ${loc === '1396' ? 'selected' : ''}>Band Lane, Ooty</option>
+          </select>
+        </div>
+      </div>
+      <div class="ui-qb-grid-3">
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="eventDate">Date *</label>
+          <input class="form-control tabular-nums" id="eventDate" placeholder="DD/MM/YYYY" value="${esc(preDate)}">
+        </div>
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="eventTime">Time *</label>
+          <input class="form-control tabular-nums" id="eventTime" placeholder="HH:MM AM/PM" value="${esc(preTime)}">
+        </div>
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="eventDuration">Duration</label>
+          <select class="form-control" id="eventDuration">${durOptions}</select>
+        </div>
+      </div>
+      <div id="uiQbTimePickerHost" class="ui-time-picker-host" aria-label="Custom scrollable time selector"></div>
+      <div class="ui-qb-field">
+        <label class="ui-qb-label" for="treatment">Treatment</label>
+        <input class="form-control" id="treatment" list="uiQbTreatmentList" placeholder="Consultation, RCT, Scaling..." value="${esc(ex ? (ex.treatment || 'Consultation') : 'Consultation')}">
+        <datalist id="uiQbTreatmentList">${treatmentOpts}</datalist>
+      </div>
     </div>`);
   }
 

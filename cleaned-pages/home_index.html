@@ -1257,17 +1257,9 @@
         color: #1f274c;
     }
 
-    .selectedDayScrollItem .daySpan, .selectedDayScrollItem .dateSpan {
-        color: #1d7fff;
-        font-weight: 500;
-    }
     /*appointment widget header styling start*/
-    .dayScrollLeft span, .dayScrollRight span, .DayScrollItem .daySpan {
-        line-height: 40px;
-    }
-
-    .selectedDayScrollItem {
-        border-bottom: 2px solid #1d7fff
+    .dayScrollLeft span, .dayScrollRight span {
+        line-height: 36px;
     }
     /*end*/
     /*Today's schedule top button*/
@@ -1475,25 +1467,15 @@
                                 <div class="dayScrollLeft flex-shrink-0" style="width:28px;cursor:pointer;text-align:center;" onclick="previousDate()">
                                     <span class="fa fa-chevron-left" aria-hidden="true"></span>
                                 </div>
-                                <div class="d-flex flex-nowrap text-center DayScrollContainer" style="flex:1 1 auto;min-width:0;overflow-x:auto;gap:4px;">
-    <div class="DayScrollItem selectedDayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom: 2px solid var(--ui-teal);" data-appointmentdate="24/10/2026" onclick="GetAppointmentTimings(('24/10/2026'),this)"><span class="daySpan">Sat</span> <span class="dateSpan badge badge-pill BaToday">24</span></div>
-    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="25/10/2026" onclick="GetAppointmentTimings(('25/10/2026'),this)"><span class="daySpan">Sun</span> <span class="dateSpan">25</span></div>
-    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="26/10/2026" onclick="GetAppointmentTimings(('26/10/2026'),this)"><span class="daySpan">Mon</span> <span class="dateSpan">26</span></div>
-    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="27/10/2026" onclick="GetAppointmentTimings(('27/10/2026'),this)"><span class="daySpan">Tue</span> <span class="dateSpan">27</span></div>
-    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="28/10/2026" onclick="GetAppointmentTimings(('28/10/2026'),this)"><span class="daySpan">Wed</span> <span class="dateSpan">28</span></div>
-    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="29/10/2026" onclick="GetAppointmentTimings(('29/10/2026'),this)"><span class="daySpan">Thu</span> <span class="dateSpan">29</span></div>
-    <div class="DayScrollItem" style="flex:1 0 56px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;" data-appointmentdate="30/10/2026" onclick="GetAppointmentTimings(('30/10/2026'),this)"><span class="daySpan">Fri</span> <span class="dateSpan">30</span></div>
-<script>
-    $(document).ready(function (e) {
-        $(".DayScrollItem").each(function (e) {
-            var date = $(this).find('.dateSpan').text().trim();
-            if (date == "24") {
-                $(this).find($('.dateSpan')).addClass("badge badge-pill BaToday");
-                $(this).css('border-bottom', '2px solid var(--ui-teal)');
-            }
-        });
-    });
-    </script></div>
+                                <div class="d-flex flex-nowrap text-center DayScrollContainer" style="flex:1 1 auto;min-width:0;overflow-x:auto;">
+    <button type="button" class="DayScrollItem active selectedDayScrollItem" data-appointmentdate="24/10/2026" aria-pressed="true" onclick="if(window.uiSelectDayCard)window.uiSelectDayCard(this);GetAppointmentTimings('24/10/2026',this)"><span class="daySpan">Sat</span><span class="dateSpan">24</span><span class="monthSpan">Oct</span></button>
+    <button type="button" class="DayScrollItem" data-appointmentdate="25/10/2026" aria-pressed="false" onclick="if(window.uiSelectDayCard)window.uiSelectDayCard(this);GetAppointmentTimings('25/10/2026',this)"><span class="daySpan">Sun</span><span class="dateSpan">25</span><span class="monthSpan">Oct</span></button>
+    <button type="button" class="DayScrollItem" data-appointmentdate="26/10/2026" aria-pressed="false" onclick="if(window.uiSelectDayCard)window.uiSelectDayCard(this);GetAppointmentTimings('26/10/2026',this)"><span class="daySpan">Mon</span><span class="dateSpan">26</span><span class="monthSpan">Oct</span></button>
+    <button type="button" class="DayScrollItem" data-appointmentdate="27/10/2026" aria-pressed="false" onclick="if(window.uiSelectDayCard)window.uiSelectDayCard(this);GetAppointmentTimings('27/10/2026',this)"><span class="daySpan">Tue</span><span class="dateSpan">27</span><span class="monthSpan">Oct</span></button>
+    <button type="button" class="DayScrollItem" data-appointmentdate="28/10/2026" aria-pressed="false" onclick="if(window.uiSelectDayCard)window.uiSelectDayCard(this);GetAppointmentTimings('28/10/2026',this)"><span class="daySpan">Wed</span><span class="dateSpan">28</span><span class="monthSpan">Oct</span></button>
+    <button type="button" class="DayScrollItem" data-appointmentdate="29/10/2026" aria-pressed="false" onclick="if(window.uiSelectDayCard)window.uiSelectDayCard(this);GetAppointmentTimings('29/10/2026',this)"><span class="daySpan">Thu</span><span class="dateSpan">29</span><span class="monthSpan">Oct</span></button>
+    <button type="button" class="DayScrollItem" data-appointmentdate="30/10/2026" aria-pressed="false" onclick="if(window.uiSelectDayCard)window.uiSelectDayCard(this);GetAppointmentTimings('30/10/2026',this)"><span class="daySpan">Fri</span><span class="dateSpan">30</span><span class="monthSpan">Oct</span></button>
+</div>
                                 <div class="dayScrollRight flex-shrink-0" style="width:28px;cursor:pointer;text-align:center;" onclick="nextDate()"><span class="fa fa-chevron-right" aria-hidden="true"></span></div>
                             </div>
                             <span class="bmd-form-group is-filled"><input style="display: none" type="text" id="number" value="0"></span>
@@ -2832,63 +2814,45 @@
             $('.selectedDayScrollItem').addClass('selectedDayScrollItem');
         }
         if (selectedDiv == undefined) {
-            $('div.DayScrollItem').each(function (e) {
+            $('.DayScrollItem').each(function () {
                 var selecteddate = $(this).attr("data-appointmentdate");
-                if (selecteddate === refreshwidgetdate) {
-                    $(this).addClass("selectedDayScrollItem");
-                }
+                var isMatch = (selecteddate === refreshwidgetdate);
+                $(this).toggleClass("active selectedDayScrollItem", isMatch).attr("aria-pressed", isMatch ? "true" : "false");
             });
-        }
-        if (date == rmtoday) {
-            $('.BaToday').parent().css('border-bottom', '2px solid var(--ui-teal)');
+        } else {
+            $('.DayScrollItem').removeClass('active selectedDayScrollItem').attr('aria-pressed', 'false');
+            $(selectedDiv).addClass('active selectedDayScrollItem').attr('aria-pressed', 'true');
         }
         if (nextchange == 1 && date != rmtoday) {
-            // refreshwidgetFlag = 0;
-
-
-            $('#appointmentDayScroll').find($('.DayScrollItem:first-child')).removeClass('selectedDayScrollItem');
-
-            $('#appointmentDayScroll').find($('.DayScrollItem:first-child')).addClass('selectedDayScrollItem');
-
-            // $('#appointmentDayScroll').find($('.BaToday')).parent.addClass('selectedDayScrollItem');
-            $('.BaToday').parent().css('border-bottom', 'none');
-
-
-
-            // $('#appointmentDayScroll').find($('.DayScrollItem:first-child')).css('border-bottom', 'none');
-
+            $('#appointmentDayScroll .DayScrollItem').removeClass('active selectedDayScrollItem').attr('aria-pressed', 'false');
+            $('#appointmentDayScroll .DayScrollItem:first-child').addClass('active selectedDayScrollItem').attr('aria-pressed', 'true');
         }
-        // if (refreshwidgetdate == refreshnewdate){
         $.ajax({
-            url: '../home/GetAppointmentTimings?date=' + date,
-            type: 'POST',
-            aync: true,
-            success: function (data, textStatus, jqXHR) {
-                if (typeof data == "object" && data.html) {
-                    $("#AppointmentTimingsdiv").html(data.html);
-
-                } else {
-
-                    $("#AppointmentTimingsdiv").html(data);
-
+            url: '../home/GetAppointmentTimings?date=' + encodeURIComponent(date),
+            type: 'GET',
+            async: true,
+            success: function (data) {
+                var htmlOut = (typeof data == "object" && data.html) ? data.html : data;
+                $("#AppointmentTimingsdiv").html(htmlOut);
+                if (window.htmx && document.getElementById('AppointmentTimingsdiv')) {
+                    window.htmx.process(document.getElementById('AppointmentTimingsdiv'));
                 }
-
             }
         });
     }
     //called for onload dates on index page
     function GetAppointmentDates(startday, endday) {
-        //debugger;
         $.ajax({
             url: '../home/GetAppointmentDays?start=' + startday + "&end=" + endday,
-            type: 'POST',
-            aync: true,
-            success: function (data, textStatus, jqXHR) {
-                if (typeof data == "object" && data.html) {
-                    $(".DayScrollContainer").html(data.html);
-
-                } else {
-                    $(".DayScrollContainer").html(data);
+            type: 'GET',
+            async: true,
+            success: function (data) {
+                var htmlOut = (typeof data == "object" && data.html) ? data.html : data;
+                $(".DayScrollContainer").html(htmlOut);
+                if (window.htmx && document.querySelector('.DayScrollContainer')) {
+                    window.htmx.process(document.querySelector('.DayScrollContainer'));
+                }
+                if (typeof data != "object" || !data.html) {
                     // Responsive JS
                     'use strict';
                     // Slider Height

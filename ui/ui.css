@@ -984,26 +984,68 @@ button.TabStyleButton.active,
   transition: transform var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
 }
 
-/* Forms & Inputs */
-.form-control,
-input[type="text"],
+/* Forms & Inputs — Uniform Padding & Neutralize Bootstrap Material Design Floating Offsets */
+.form-control:not(.search_form-control):not(.searchfield):not(.searchfield1),
+input[type="text"]:not(.search_form-control):not(.searchfield):not(.searchfield1),
 input[type="tel"],
 input[type="email"],
 input[type="number"],
 input[type="password"],
 input[type="date"],
+input[type="time"],
+input[type="search"]:not(.search_form-control):not(.searchfield):not(.searchfield1),
 select,
 textarea,
 .ui-input,
 .ui-select,
 .ui-textarea {
   background: var(--ui-surface) !important;
+  background-image: none !important;
   color: var(--ui-ink) !important;
   border: 1px solid var(--ui-line-strong) !important;
   border-radius: var(--ui-r-control) !important;
   min-height: 38px;
+  padding: 8px 12px !important;
+  line-height: 1.4;
   font-size: var(--ui-text-sm);
+  width: 100%;
+  box-shadow: none;
   transition: border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+textarea,
+textarea.form-control,
+.ui-textarea {
+  padding: 10px 12px !important;
+  min-height: 84px;
+  line-height: 1.5 !important;
+  resize: vertical;
+}
+
+.form-group.label-static,
+.form-group.bmd-form-group,
+.bmd-form-group.is-filled,
+.bmd-form-group.is-empty {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: var(--ui-s3) !important;
+  position: relative;
+}
+
+.form-group.label-static > label.control-label,
+.form-group.bmd-form-group > label.control-label,
+.form-group > label.control-label,
+.bmd-form-group .bmd-label-static {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  display: block !important;
+  margin: 0 0 6px 0 !important;
+  padding: 0 !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: var(--ui-weight-medium) !important;
+  line-height: 1.3 !important;
+  color: var(--ui-ink-secondary) !important;
 }
 
 .form-control:focus,
@@ -1061,7 +1103,7 @@ textarea:focus,
 #appointmentDayScroll .DayScrollContainer {
   display: flex !important;
   align-items: stretch !important;
-  gap: var(--ui-s2);
+  gap: var(--ui-s2) !important;
   overflow-x: auto !important;
   overflow-y: visible !important;
   height: auto !important;
@@ -1069,51 +1111,86 @@ textarea:focus,
   scroll-behavior: smooth;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
-  padding: var(--ui-s1) 0 14px !important;
+  padding: var(--ui-s1) 2px 10px !important;
   scrollbar-width: thin;
 }
 
 #appointmentDayScroll .DayScrollItem {
-  flex: 0 0 auto;
-  min-width: 64px;
-  min-height: 78px !important;
+  flex: 1 0 72px !important;
+  min-width: 68px !important;
+  max-width: none !important;
+  min-height: 84px !important;
   height: auto !important;
   max-height: none !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 2px !important;
+  gap: 4px !important;
   overflow: visible !important;
-  padding: var(--ui-s2) var(--ui-s2) !important;
+  padding: 10px 6px !important;
   border-radius: var(--ui-r-control) !important;
   border: 1px solid var(--ui-line) !important;
   background: var(--ui-surface) !important;
   color: var(--ui-ink) !important;
+  cursor: pointer !important;
+  text-align: center !important;
   scroll-snap-align: center;
   transition: transform var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
 }
 
-#appointmentDayScroll .DayScrollItem:not(.active):not(.activeDay) .daySpan,
-#appointmentDayScroll .DayScrollItem:not(.active):not(.activeDay) .monthSpan {
+#appointmentDayScroll .DayScrollItem .daySpan,
+#appointmentDayScroll .DayScrollItem .monthSpan {
+  display: block !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+}
+
+#appointmentDayScroll .DayScrollItem .monthSpan {
+  font-weight: var(--ui-weight-medium) !important;
+}
+
+#appointmentDayScroll .DayScrollItem .dateSpan,
+#appointmentDayScroll .DayScrollItem .dateSpan.BaToday,
+#appointmentDayScroll .DayScrollItem .dateSpan.badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  margin: 2px auto !important;
+  line-height: 1 !important;
+  font-size: var(--ui-text-md) !important;
+  font-weight: var(--ui-weight-bold) !important;
+  font-variant-numeric: tabular-nums !important;
+  border-radius: var(--ui-r-pill) !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--ui-ink) !important;
+}
+
+#appointmentDayScroll .DayScrollItem:not(.active):not(.activeDay):not(.selectedDayScrollItem) .daySpan,
+#appointmentDayScroll .DayScrollItem:not(.active):not(.activeDay):not(.selectedDayScrollItem) .monthSpan {
   color: var(--ui-ink-secondary) !important;
 }
 
-#appointmentDayScroll .DayScrollItem:not(.active):not(.activeDay) .dateSpan {
-  color: var(--ui-ink) !important;
-  font-weight: var(--ui-weight-semibold);
-}
-
 #appointmentDayScroll .DayScrollItem:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   background: var(--ui-mint-soft) !important;
   border-color: var(--ui-teal) !important;
 }
 
 #appointmentDayScroll .DayScrollItem.active,
-#appointmentDayScroll .DayScrollItem.activeDay {
+#appointmentDayScroll .DayScrollItem.activeDay,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem {
   background: var(--ui-teal) !important;
-  border-color: var(--ui-teal) !important;
+  border: 1px solid var(--ui-teal) !important;
   color: var(--ui-on-accent) !important;
   box-shadow: 0 4px 12px var(--ui-teal-shadow) !important;
 }
@@ -1121,21 +1198,175 @@ textarea:focus,
 #appointmentDayScroll .DayScrollItem.active .daySpan,
 #appointmentDayScroll .DayScrollItem.active .monthSpan,
 #appointmentDayScroll .DayScrollItem.activeDay .daySpan,
-#appointmentDayScroll .DayScrollItem.activeDay .monthSpan {
-  color: var(--ui-on-accent-muted) !important;
+#appointmentDayScroll .DayScrollItem.activeDay .monthSpan,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .daySpan,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .monthSpan {
+  color: var(--ui-on-accent) !important;
+  opacity: 0.92 !important;
 }
 
 #appointmentDayScroll .DayScrollItem.active .dateSpan,
-#appointmentDayScroll .DayScrollItem.activeDay .dateSpan {
+#appointmentDayScroll .DayScrollItem.activeDay .dateSpan,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan,
+#appointmentDayScroll .DayScrollItem.active .dateSpan.BaToday,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan.BaToday {
   background: var(--ui-on-accent) !important;
   color: var(--ui-teal) !important;
   border-radius: var(--ui-r-pill) !important;
-  width: 28px;
-  height: 28px;
-  line-height: 28px;
-  margin: var(--ui-s1) auto;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  font-size: var(--ui-text-md) !important;
   font-weight: var(--ui-weight-bold) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Dashboard Scrollable Appointment Slots Grid */
+#AppointmentTimingsdiv {
+  margin: 0 !important;
+  padding: var(--ui-s3) !important;
+  width: 100% !important;
+}
+
+.ui-slots-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3);
+}
+
+.ui-slots-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+  padding-bottom: var(--ui-s2);
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.ui-slots-filters {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--ui-surface-subtle);
+  padding: 3px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-line);
+}
+
+.ui-slot-filter {
+  border: none !important;
+  background: transparent !important;
+  color: var(--ui-ink-secondary) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  padding: 5px 10px !important;
+  min-height: 28px !important;
+  border-radius: 6px !important;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-slot-filter:hover {
+  color: var(--ui-teal) !important;
+  background: var(--ui-mint-soft) !important;
+}
+
+.ui-slot-filter.is-active {
+  background: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+}
+
+.ui-slot-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-slot-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.ui-slot-swatch {
   display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.ui-slot-swatch-open {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+}
+
+.ui-slot-swatch-booked {
+  background: var(--ui-mint);
+  border: 1.5px solid var(--ui-teal);
+}
+
+.ui-slots-scroll {
+  max-height: 310px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s4);
+  scrollbar-width: thin;
+}
+
+.ui-slot-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s2);
+}
+
+.ui-slot-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  padding: 6px 10px;
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+}
+
+.ui-slot-section-title {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-teal-dark);
+}
+
+.ui-slot-range {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-regular);
+  color: var(--ui-muted);
+  margin-left: 6px;
+}
+
+.ui-slot-section-meta {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-ink-secondary);
+  white-space: nowrap;
+}
+
+.AppointmentTimeContainer {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: var(--ui-s2) !important;
+  width: 100% !important;
 }
 
 .AppointmentTime {
@@ -1143,24 +1374,32 @@ textarea:focus,
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
+  width: 100% !important;
+  min-height: 40px !important;
+  padding: 6px 8px !important;
   font-variant-numeric: tabular-nums;
+  font-size: var(--ui-text-sm) !important;
   font-weight: var(--ui-weight-semibold) !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
   border-radius: var(--ui-r-control) !important;
+  cursor: pointer;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
 }
 
 .AppointmentTime .AppointmentDot {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  line-height: 1 !important;
+  display: inline-block !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: var(--ui-r-pill) !important;
+  background: var(--ui-teal) !important;
+  flex-shrink: 0;
   margin: 0 !important;
-  vertical-align: middle !important;
 }
 
 .AppointmentTime.NoAppointment {
   background: var(--ui-surface) !important;
-  color: var(--ui-ink) !important;
+  color: var(--ui-teal-dark) !important;
   border: 1px solid var(--ui-line-strong) !important;
 }
 
@@ -1170,10 +1409,169 @@ textarea:focus,
   border-color: var(--ui-teal) !important;
 }
 
-.AppointmentTime.HasAppointment {
+.AppointmentTime.HasAppointment,
+.AppointmentTime[data-booked="true"] {
+  background: var(--ui-mint) !important;
+  color: var(--ui-teal-dark) !important;
+  border: 1.5px solid var(--ui-teal) !important;
+}
+
+.AppointmentTime.HasAppointment:hover,
+.AppointmentTime[data-booked="true"]:hover {
   background: var(--ui-teal) !important;
   color: var(--ui-on-accent) !important;
-  border: 1px solid var(--ui-teal) !important;
+  border-color: var(--ui-teal-dark) !important;
+}
+
+.AppointmentTime.HasAppointment:hover .AppointmentDot {
+  background: var(--ui-on-accent) !important;
+}
+
+.ui-slot-popover {
+  position: fixed;
+  z-index: calc(var(--ui-z-modal) + 10);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-2);
+  max-width: calc(100vw - 24px);
+}
+
+/* Today's Schedule — Appointments & Check Ins Clean Cards (Zero Overlap / Zero Wrapping) */
+.ui-today-schedule {
+  width: 100%;
+  overflow: hidden;
+}
+
+.ui-sched-subheader {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface-subtle);
+}
+
+.ui-sched-subheader .cardHeadingText {
+  font-size: var(--ui-text-sm) !important;
+}
+
+.ui-sched-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+}
+
+.ui-sched-table td.ui-sched-cell {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.ui-sched-card,
+.ui-checkin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  transition: background-color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-sched-card:hover,
+.ui-checkin-card:hover {
+  background: var(--ui-mint-soft);
+}
+
+.ui-checkin-card:last-child,
+.ui-sched-table tr:last-child .ui-sched-card {
+  border-bottom: none;
+}
+
+.ui-sched-top,
+.ui-checkin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ui-sched-time {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-teal-dark);
+  white-space: nowrap;
+}
+
+.ui-sched-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ui-sched-name {
+  font-size: var(--ui-text-sm) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  color: var(--ui-ink) !important;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-sched-name:hover {
+  color: var(--ui-teal) !important;
+}
+
+.ui-sched-meta,
+.ui-checkin-mobile {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  line-height: 1.35;
+}
+
+.ui-checkin-time {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-ink-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ui-checkin-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ui-sched-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.ui-sched-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  min-width: auto !important;
+}
+
+.ui-sched-btn-icon {
+  width: 32px !important;
+  padding: 0 !important;
+  flex-shrink: 0;
 }
 
 /* Tabs */
@@ -1677,18 +2075,25 @@ body.ui-scrolled-deep .ui-scroll-top {
 
   #appointmentDayScroll .DayScrollItem {
     min-width: 60px !important;
-    min-height: 78px !important;
+    min-height: 80px !important;
     height: auto !important;
     max-height: none !important;
     padding: 8px 6px !important;
-    line-height: 1.25 !important;
+    line-height: 1.2 !important;
   }
 
-  #appointmentDayScroll .DayScrollItem.active .dateSpan {
-    width: 24px;
-    height: 24px;
-    line-height: 24px;
-    margin: 2px auto;
+  #appointmentDayScroll .DayScrollItem .dateSpan,
+  #appointmentDayScroll .DayScrollItem.active .dateSpan,
+  #appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    font-size: 15px !important;
+  }
+
+  .AppointmentTimeContainer {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 
   /* Calendar mobile stacking */
@@ -2237,10 +2642,8 @@ button[onclick*="Order"]:hover {
 
 /* Enforce Minimum 12px (var(--ui-text-xs)) Floor — Zero Sub-12px Visible Text Nodes */
 #appointmentDayScroll .DayScrollItem,
-#appointmentDayScroll .DayScrollItem span,
 #appointmentDayScroll .DayScrollItem .daySpan,
 #appointmentDayScroll .DayScrollItem .monthSpan,
-#appointmentDayScroll .DayScrollItem .dateSpan,
 .fc-event,
 .fc-event .fc-time,
 .fc-event .fc-title,
@@ -2463,16 +2866,17 @@ small.text-muted,
   border: 1px solid var(--ui-ok-border);
 }
 
-/* Modal Backdrop & Confirmation Dialog */
+/* Modal Backdrop, Confirmation Dialog & Unified Booking Modal with Scrollable Time Picker */
 .ui-modal-backdrop {
   position: fixed;
   inset: 0;
   background: var(--ui-backdrop);
-  z-index: var(--ui-z-modal);
+  z-index: 1060 !important;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--ui-s4);
+  overflow-y: auto;
 }
 
 .ui-confirm-dialog {
@@ -2484,6 +2888,407 @@ small.text-muted,
   box-shadow: var(--ui-shadow-2);
   overflow: hidden;
   color: var(--ui-ink);
+}
+
+.ui-quickbook-dialog {
+  max-width: 680px !important;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-qb-scroll-body {
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.ui-quick-book-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+}
+
+.ui-qb-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+}
+
+.ui-qb-mode-tab {
+  border: none !important;
+  background: transparent !important;
+  color: var(--ui-ink-secondary) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  padding: 8px 12px !important;
+  min-height: 36px !important;
+  border-radius: 6px !important;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-qb-mode-tab.is-active {
+  background: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+  box-shadow: var(--ui-shadow-1);
+}
+
+.ui-qb-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ui-qb-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ui-qb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-qb-label {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  color: var(--ui-ink-secondary) !important;
+  line-height: 1.2 !important;
+}
+
+.ui-qb-gender-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 38px;
+  padding: 0 4px;
+}
+
+.ui-qb-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 !important;
+  font-size: var(--ui-text-sm) !important;
+  color: var(--ui-ink) !important;
+  cursor: pointer;
+}
+
+.ui-qb-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-control);
+  box-shadow: var(--ui-shadow-2);
+  padding: 4px;
+}
+
+.ui-qb-sug-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ui-ink);
+}
+
+.ui-qb-sug-item:hover {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal-dark);
+}
+
+.ui-qb-sug-name {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-qb-sug-meta {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+
+.ui-qb-sug-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+
+.ui-qb-footer {
+  justify-content: space-between !important;
+  flex-wrap: wrap;
+}
+
+.ui-qb-footer-left,
+.ui-qb-footer-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  flex-wrap: wrap;
+}
+
+/* Custom Scrollable Time Picker (Wheels + Date-Aware Quick Slots) */
+.ui-time-picker {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  background: var(--ui-enamel);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+}
+
+.ui-tp-wheel-box,
+.ui-tp-slots-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  padding: 10px;
+  min-width: 0;
+}
+
+.ui-tp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ui-tp-title {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-tp-live {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-teal);
+  background: var(--ui-mint);
+  padding: 2px 8px;
+  border-radius: var(--ui-r-pill);
+}
+
+.ui-tp-wheels {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+
+.ui-tp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ui-tp-col-label {
+  text-align: center;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-muted);
+}
+
+.ui-tp-wheel {
+  height: 136px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: thin;
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ui-tp-opt {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 30px !important;
+  height: 30px;
+  padding: 0 4px !important;
+  border: none !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: var(--ui-ink-secondary) !important;
+  font-size: var(--ui-text-sm) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  cursor: pointer;
+  scroll-snap-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ui-tp-opt:hover {
+  background: var(--ui-mint-soft) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+.ui-tp-opt.is-selected {
+  background: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+}
+
+.ui-tp-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: 100%;
+  background: var(--ui-surface-subtle);
+  padding: 3px;
+  border-radius: 6px;
+}
+
+.ui-tp-tab {
+  border: none !important;
+  background: transparent !important;
+  color: var(--ui-ink-secondary) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  padding: 5px 6px !important;
+  min-height: 28px !important;
+  border-radius: 5px !important;
+  cursor: pointer;
+}
+
+.ui-tp-tab.is-active {
+  background: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+}
+
+.ui-tp-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 156px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 2px;
+}
+
+.ui-tp-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px !important;
+  padding: 4px 6px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  background: var(--ui-surface) !important;
+  color: var(--ui-teal-dark) !important;
+  font-size: var(--ui-text-xs) !important;
+  font-weight: var(--ui-weight-semibold) !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ui-tp-slot:hover {
+  background: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal) !important;
+}
+
+.ui-tp-slot.is-booked {
+  background: var(--ui-mint) !important;
+  border-color: var(--ui-teal-border) !important;
+  color: var(--ui-teal-dark) !important;
+}
+
+.ui-tp-slot.is-selected {
+  background: var(--ui-teal) !important;
+  border-color: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+}
+
+.ui-tp-slot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-teal);
+  flex-shrink: 0;
+}
+
+.ui-tp-slot.is-selected .ui-tp-slot-dot {
+  background: var(--ui-on-accent);
+}
+
+/* Consultation Section 1 Alignment: Toolbar + Chief Complaints / Advice / On Examination */
+#section1 .conditionBtnGroup {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: var(--ui-s2) !important;
+  padding: var(--ui-s2) 0 !important;
+  margin: 0 !important;
+}
+
+#section1 .conditionBtnGroup .btnMobileHide {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--ui-s2) !important;
+}
+
+#section1 .conditionBtnGroup .conditionMenuButton {
+  margin: 0 !important;
+}
+
+#consultationNotes1,
+#consultationadvice1,
+#consultationonexamination1 {
+  padding: 0 !important;
+  margin-top: var(--ui-s3) !important;
+  margin-bottom: var(--ui-s3) !important;
+}
+
+@media (max-width: 640px) {
+  .ui-qb-grid-2,
+  .ui-qb-grid-3,
+  .ui-time-picker {
+    grid-template-columns: 1fr !important;
+  }
+
+  .ui-tp-slots-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .AppointmentTimeContainer {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
 }
 
 .ui-confirm-dialog-header {
