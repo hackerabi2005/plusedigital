@@ -172,10 +172,9 @@
   }
 
   function fetchPatientsList() {
-    if (patientsCache && (Date.now() - patientsCacheAt) < 15000) {
-      return Promise.resolve(patientsCache);
-    }
-    return window.fetch('/api/patients?active=true', { credentials: 'same-origin' })
+    patientsCache = null;
+    patientsCacheAt = 0;
+    return window.fetch('/api/patients?active=true', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (data && Array.isArray(data.patients)) {
@@ -183,7 +182,7 @@
           patientsCacheAt = Date.now();
           return patientsCache;
         }
-        return window.fetch('/home/patientsearch?term=', { credentials: 'same-origin' })
+        return window.fetch('/home/patientsearch?term=', { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r2) { return r2.ok ? r2.json() : []; })
           .then(function (arr) {
             patientsCache = (Array.isArray(arr) ? arr : []).map(function (line) {
@@ -1466,7 +1465,12 @@
 
       function navigateToRegisterPatient() {
         closeDropdown();
-        var firstName = document.getElementById('FirstName') || document.querySelector('#quickAdd input');
+        var addModalBtn = document.getElementById('btnOpenAddPatientModal');
+        if (addModalBtn) {
+          addModalBtn.click();
+          return;
+        }
+        var firstName = document.getElementById('firstName2') || document.getElementById('FirstName') || document.querySelector('#quickAdd input:not([type="hidden"])');
         if (firstName) {
           firstName.scrollIntoView({ behavior: 'smooth', block: 'center' });
           firstName.focus();
@@ -1534,6 +1538,9 @@
         }).join('');
 
         dropdown.querySelectorAll('.ui-search-item[role="option"]').forEach(function (row, i) {
+          row.querySelectorAll('a').forEach(function (lnk) {
+            lnk.addEventListener('mousedown', function (e) { e.preventDefault(); });
+          });
           row.addEventListener('mousedown', function (e) {
             if (e.target && e.target.closest('a')) return;
             e.preventDefault();
@@ -1548,22 +1555,55 @@
         setActiveIndex(0);
       }
 
+      var blurCloseTimer = null;
+      var searchSeq = 0;
+      function scheduleBlurClose() {
+        clearTimeout(blurCloseTimer);
+        blurCloseTimer = setTimeout(function () {
+          var ae = document.activeElement;
+          if (ae !== input && !dropdown.contains(ae)) closeDropdown();
+        }, 120);
+      }
+
       function runSearch() {
+        var seq = ++searchSeq;
         var q = (input.value || '').trim();
         fetchPatientsList().then(function (list) {
+          if (seq !== searchSeq) return;
           if (document.activeElement !== input && !dropdown.contains(document.activeElement)) return;
           renderResults(q, list);
         });
       }
 
+      var advLink = parent && parent.querySelector('.btnAdvace-search');
+      if (advLink) {
+        advLink.addEventListener('mousedown', function () { closeDropdown(); });
+        advLink.addEventListener('click', function (e) {
+          var q = (input.value || '').trim();
+          if (q) {
+            e.preventDefault();
+            window.location.href = '/home/search?q=' + encodeURIComponent(q);
+          }
+        });
+      }
+
       input.addEventListener('focus', function () {
+        clearTimeout(blurCloseTimer);
         disableLegacyAutocomplete(input);
         runSearch();
       });
 
+      input.addEventListener('blur', scheduleBlurClose);
+      dropdown.addEventListener('focusin', function () { clearTimeout(blurCloseTimer); });
+      dropdown.addEventListener('focusout', scheduleBlurClose);
+
       input.addEventListener('input', function () {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(runSearch, 90);
+        runSearch();
+      });
+      input.addEventListener('search', function () {
+        clearTimeout(debounceTimer);
+        runSearch();
       });
 
       input.addEventListener('keydown', function (e) {
@@ -1607,6 +1647,8 @@
     dedupeDataTablesLength();
     setTimeout(dedupeDataTablesLength, 150);
     if (window.jQuery) window.jQuery(document).on('init.dt draw.dt', dedupeDataTablesLength);
+    // Dedicated /home/search controller manages pagination, WASM filtering, and empty state directly
+    if (document.getElementById('searchTableBody')) return;
     var table = document.getElementById('searchTable') || document.getElementById('livePatientsTable');
     if (!table) return;
     var btn = document.getElementById('btnSearch');
@@ -1805,6 +1847,45 @@
     }
   };
 
+  function enhanceSelectCarets(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var selects = scope.querySelectorAll('select:not([multiple]):not([size]), select[size="1"]:not([multiple])');
+    selects.forEach(function (sel) {
+      if (!sel || !sel.parentNode) return;
+      if (sel.closest && sel.closest('.dropdownjs, .sol-container')) return;
+      var p = sel.parentNode;
+      if (p.classList && p.classList.contains('ui-select-wrap')) return;
+      var wrap = document.createElement('span');
+      wrap.className = 'ui-select-wrap';
+      if (sel.classList.contains('ui-srch-size') || sel.classList.contains('ui-dc-select-auto')) {
+        wrap.classList.add('is-auto');
+      }
+      if (sel.style.flex) wrap.style.flex = sel.style.flex;
+      if (sel.style.minWidth) wrap.style.minWidth = sel.style.minWidth;
+      p.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      var caret = document.createElement('span');
+      caret.className = 'ui-select-caret';
+      caret.setAttribute('aria-hidden', 'true');
+      caret.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5l3 3 3-3"/></svg>';
+      wrap.appendChild(caret);
+    });
+  }
+
+  function wireSelectCarets() {
+    enhanceSelectCarets(document);
+    if (window.MutationObserver && document.body) {
+      new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var added = mutations[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            if (added[j] && added[j].nodeType === 1) enhanceSelectCarets(added[j]);
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
   function boot() {
     wireMobileDrawer();
     wireAccountDropdown();
@@ -1815,6 +1896,7 @@
     wireSearchPage();
     wireScrollMotion();
     wireBookedSlotPopovers();
+    wireSelectCarets();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

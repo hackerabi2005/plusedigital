@@ -123,7 +123,7 @@ nav.navbar-fixed-top {
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--ui-line);
   color: var(--ui-ink);
-  z-index: var(--ui-z-sticky);
+  z-index: calc(var(--ui-z-sticky) + 2);
   transition: box-shadow var(--ui-med) var(--ui-ease);
 }
 
@@ -429,6 +429,10 @@ textarea::placeholder {
     display: none !important;
   }
 
+  #headerIcons > header.main-header {
+    padding-left: calc(var(--ui-sidebar-rail) + var(--ui-s4));
+  }
+
   body #dekstopmenu,
   body #dekstopmenu:hover,
   body.sidebar-mini.sidebar-collapse #dekstopmenu,
@@ -694,7 +698,20 @@ main .mainContentRow {
     padding: 0 var(--ui-s2) 0 0;
     background: var(--ui-surface);
     border-bottom: 1px solid var(--ui-line);
-    z-index: calc(var(--ui-z-sticky) - 1);
+    z-index: calc(var(--ui-z-sticky) + 2);
+  }
+
+  #mobSearch .ui-search-dropdown {
+    position: fixed;
+    top: calc(var(--ui-header-h) + 52px);
+    left: var(--ui-s2);
+    right: var(--ui-s2);
+    max-height: calc(100vh - var(--ui-header-h) - 68px);
+  }
+
+  #mobSearch .ui-search-item {
+    flex-wrap: wrap;
+    min-height: var(--ui-tap);
   }
 
   #mobSearch .search_input-group-btn,
@@ -1069,9 +1086,13 @@ select.ui-select,
   appearance: none !important;
   float: none;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto !important;
   min-height: 38px;
-  padding: 0 32px 0 12px !important;
-  line-height: 1.4;
+  padding: 7px 40px 7px 12px !important;
+  line-height: 1.45 !important;
+  box-sizing: border-box;
   font-size: var(--ui-text-sm);
   color: var(--ui-ink);
   border: 1px solid var(--ui-line-strong);
@@ -1081,10 +1102,56 @@ select.ui-select,
   overflow: hidden;
   text-overflow: ellipsis;
   background:
-    linear-gradient(45deg, transparent 50%, var(--ui-ink-secondary) 50%) calc(100% - 16px) 50% / 5px 5px no-repeat,
-    linear-gradient(135deg, var(--ui-ink-secondary) 50%, transparent 50%) calc(100% - 11px) 50% / 5px 5px no-repeat,
+    linear-gradient(45deg, transparent 50%, var(--ui-ink-secondary) 50%) calc(100% - 17px) 50% / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--ui-ink-secondary) 50%, transparent 50%) calc(100% - 12px) 50% / 5px 5px no-repeat,
     var(--ui-surface) !important;
   transition: border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+select.form-control-sm,
+select.ui-srch-size {
+  height: auto !important;
+  min-height: 34px;
+  padding: 5px 40px 5px 12px !important;
+  line-height: 1.4 !important;
+}
+
+select.ui-srch-size,
+select.ui-dc-select-auto {
+  width: auto !important;
+}
+
+.ui-select-wrap {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.ui-select-wrap.is-auto {
+  width: auto;
+}
+
+.ui-select-wrap > select {
+  background-image: none !important;
+  background: var(--ui-surface) !important;
+}
+
+.ui-select-caret {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  width: 34px;
+  padding-left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border-radius: 0 calc(var(--ui-r-control) - 2px) calc(var(--ui-r-control) - 2px) 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, var(--ui-surface) 30%, var(--ui-surface) 100%);
+  color: var(--ui-ink-secondary);
 }
 
 select::picker-icon {
@@ -2293,9 +2360,12 @@ ul.timeline > li > .timeline-panel {
 
 .tooth img {
   display: block;
+  pointer-events: none;
+}
+
+.tooth:not(:has(.ui-dc-tooth-art)) img {
   max-width: 100%;
   height: auto;
-  pointer-events: none;
 }
 
 .ConditionListContainer {
@@ -2463,6 +2533,11 @@ ul.timeline > li > .timeline-panel {
     padding: var(--ui-s1);
     justify-content: center;
     align-items: center;
+  }
+
+  .teethchartContainer button.tooth {
+    min-width: 48px;
+    min-height: 124px;
   }
 
   .ConditionListContainer,
@@ -2649,6 +2724,14 @@ ul.timeline > li > .timeline-panel {
   #AppointmentListTable .btn-toolbar > a,
   #topbuttonGroup .btn {
     min-height: var(--ui-tap) !important;
+  }
+
+  select,
+  select.form-control,
+  select.form-control-sm,
+  select.ui-select {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
   }
 
   button:not(.close),

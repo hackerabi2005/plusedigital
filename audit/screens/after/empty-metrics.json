@@ -7,10 +7,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 24,
-    "bytes": 1546731,
+    "bytes": 1553299,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 872,
+    "loadMs": 914,
     "title": "Clinic Dashboard — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Dashboard"
@@ -19,7 +19,7 @@
     "docHeight": 3470,
     "stylesheets": 6,
     "scripts": 7,
-    "domNodes": 444,
+    "domNodes": 448,
     "distinctTextColors": 7,
     "distinctBg": 7,
     "distinctFontSizes": [
@@ -53,10 +53,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 1086467,
+    "bytes": 1092771,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 773,
+    "loadMs": 825,
     "title": "Appointment Calendar — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointment Scheduling"
@@ -65,7 +65,7 @@
     "docHeight": 1792,
     "stylesheets": 7,
     "scripts": 8,
-    "domNodes": 439,
+    "domNodes": 447,
     "distinctTextColors": 5,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -99,10 +99,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 611201,
+    "bytes": 617877,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 678,
+    "loadMs": 767,
     "title": "Appointment List — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointments"
@@ -143,17 +143,17 @@
     "consoleErrors": [],
     "pageErrors": [],
     "emptyAssets": [],
-    "requests": 19,
-    "bytes": 610387,
+    "requests": 20,
+    "bytes": 620323,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 699,
+    "loadMs": 737,
     "title": "Patient Search — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Directory & Search"
     ],
     "overflowX": 0,
-    "docHeight": 1391,
+    "docHeight": 1339,
     "stylesheets": 6,
     "scripts": 5,
     "domNodes": 277,
@@ -189,10 +189,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 596436,
+    "bytes": 602740,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 672,
+    "loadMs": 731,
     "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Workspace"
@@ -234,10 +234,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 609295,
+    "bytes": 618359,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 651,
+    "loadMs": 794,
     "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Workspace"
@@ -279,10 +279,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 24,
-    "bytes": 1546731,
+    "bytes": 1553299,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 900,
+    "loadMs": 772,
     "title": "Clinic Dashboard — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Dashboard"
@@ -291,7 +291,7 @@
     "docHeight": 1783,
     "stylesheets": 6,
     "scripts": 7,
-    "domNodes": 444,
+    "domNodes": 448,
     "distinctTextColors": 7,
     "distinctBg": 7,
     "distinctFontSizes": [
@@ -324,10 +324,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 1086467,
+    "bytes": 1092771,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 748,
+    "loadMs": 826,
     "title": "Appointment Calendar — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointment Scheduling"
@@ -336,7 +336,7 @@
     "docHeight": 1387,
     "stylesheets": 7,
     "scripts": 8,
-    "domNodes": 463,
+    "domNodes": 471,
     "distinctTextColors": 5,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -370,10 +370,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 611201,
+    "bytes": 617877,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 709,
+    "loadMs": 1119,
     "title": "Appointment List — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointments"
@@ -414,11 +414,11 @@
     "consoleErrors": [],
     "pageErrors": [],
     "emptyAssets": [],
-    "requests": 19,
-    "bytes": 610387,
+    "requests": 20,
+    "bytes": 620323,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 647,
+    "loadMs": 822,
     "title": "Patient Search — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Directory & Search"
@@ -460,10 +460,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 596436,
+    "bytes": 602740,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 664,
+    "loadMs": 757,
     "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Workspace"
@@ -505,10 +505,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 609295,
+    "bytes": 618359,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 645,
+    "loadMs": 844,
     "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Workspace"

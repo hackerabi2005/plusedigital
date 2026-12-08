@@ -165,11 +165,15 @@
           .then(function (p) {
             if (!p) return;
             var c = p.counts || {};
+            var pCount = c.patients || 0;
+            var aCount = c.appointments || 0;
+            var lCount = c.labOrders || 0;
+            var vCount = p.state && p.state.videos ? p.state.videos.length : 0;
             document.getElementById('diagCountsText').textContent =
-              (c.patients || 0) + ' patients \u00B7 ' +
-              (c.appointments || 0) + ' appointments \u00B7 ' +
-              (c.labOrders || 0) + ' lab orders \u00B7 ' +
-              ((p.state && p.state.videos ? p.state.videos.length : 0)) + ' education topics';
+              pCount + (pCount === 1 ? ' patient' : ' patients') + ' \u00B7 ' +
+              aCount + (aCount === 1 ? ' appointment' : ' appointments') + ' \u00B7 ' +
+              lCount + (lCount === 1 ? ' lab order' : ' lab orders') + ' \u00B7 ' +
+              vCount + (vCount === 1 ? ' education topic' : ' education topics');
             renderTickets(p.state && p.state.supportTickets);
           })
           .catch(function () {});

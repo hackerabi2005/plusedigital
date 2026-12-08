@@ -24,7 +24,7 @@
       loadPromise = Promise.resolve(null);
       return loadPromise;
     }
-    var url = '/ui/pulse-compute.wasm';
+    var url = '/ui/pulse-compute.wasm?v=9';
     var instantiate = typeof WebAssembly.instantiateStreaming === 'function'
       ? WebAssembly.instantiateStreaming(fetch(url, { credentials: 'same-origin' })).catch(function () {
           return fetch(url, { credentials: 'same-origin' })
@@ -181,7 +181,7 @@
     }
     if (bestTok > 0) return bestTok;
     if (t.indexOf(q) > 0) return isId ? 72 : 60;
-    if (q.length >= 2 && !/\s/.test(q)) {
+    if (!isId && q.length >= 2 && !/\s/.test(q)) {
       var qi = 0, first = -1, last = -1;
       for (var hi = 0; hi < t.length && qi < q.length; hi++) {
         if (t[hi] === q[qi]) {
@@ -208,8 +208,22 @@
     return 0;
   }
 
+  function normalizeSearchQuery(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    // Keep explicit '#1001' file# prefix so '#1001' matches file #1001 rather than substrings inside mobile numbers;
+    // normalize hyphenated phone queries like '98765-43210' and optional '+91' country prefix.
+    s = s.replace(/(?:^|\s)\+?91[\s\-]*(?=\d{6,})/g, ' ').trim();
+    if (s.indexOf('#') === -1 && /^[\d\s\-()+.]+$/.test(s) && s.replace(/\D/g, '').length >= 3) {
+      s = s.replace(/\D/g, '');
+    } else {
+      s = s.replace(/(\d)-(\d)/g, '$1$2');
+    }
+    return s.trim();
+  }
+
   function scoreMatch(query, text) {
-    var q = String(query || '').trim();
+    var q = normalizeSearchQuery(query);
     var t = String(text || '');
     if (!q) return 100;
     if (!t) return 0;
@@ -238,6 +252,7 @@
       item.fullName || item.name || item.title,
       item.mobile || item.phone,
       item.fileNumber,
+      item.fileNumber ? ('#' + item.fileNumber) : '',
       item.id,
       item.labName,
       item.patientName,
@@ -260,7 +275,7 @@
       records = Array.isArray(arg2) ? arg2 : [];
     }
 
-    var query = String(opts.query || '').trim();
+    var query = normalizeSearchQuery(opts.query);
     var facetMask = (Number(opts.facetMask) || 0) >>> 0;
     var limit = Number(opts.limit) > 0 ? Number(opts.limit) : records.length;
     var getText = typeof opts.getText === 'function' ? opts.getText : defaultRecordText;
@@ -400,7 +415,7 @@
 
   function rankPatients(query, patients, limit) {
     var list = Array.isArray(patients) ? patients : [];
-    var q = String(query || '').trim();
+    var q = normalizeSearchQuery(query);
     var max = Number(limit) > 0 ? Number(limit) : 8;
     if (!list.length) return [];
 
@@ -408,7 +423,15 @@
       query: q,
       limit: max,
       getText: function (p) {
-        return [p.firstName, p.fullName || p.name, p.mobile, p.fileNumber, p.id].filter(Boolean).join(' ');
+        return [
+          p.firstName,
+          p.fullName || p.name,
+          p.mobile,
+          p.fileNumber,
+          p.fileNumber ? ('#' + p.fileNumber) : '',
+          p.email,
+          p.id
+        ].filter(Boolean).join(' ');
       }
     });
 

@@ -78,10 +78,13 @@
   }
 
   function renderToothRow(teeth, arch, folder, prefix) {
-    return '<div class="d-flex flex-nowrap justify-content-start justify-content-lg-center ui-dc-tooth-row">' +
-      teeth.map(function (t) {
-        return '<button type="button" id="' + prefix + t + '" data-tooth="' + t + '" class="tooth" role="checkbox" aria-checked="false" aria-label="Tooth ' + t + '">' +
-          '<img src="/Content/images/dental/' + folder + '/' + t + '.svg" class="' + arch + '" alt="" aria-hidden="true">' +
+    var rowCls = 'ui-dc-tooth-row' + (teeth.length <= 10 ? ' ui-dc-tooth-row-ped' : '');
+    return '<div class="' + rowCls + '">' +
+      teeth.map(function (t, idx) {
+        var midCls = idx === (Math.floor(teeth.length / 2) - 1) ? ' ui-dc-mid-left' : '';
+        return '<button type="button" id="' + prefix + t + '" data-tooth="' + t + '" class="tooth' + midCls + '" role="checkbox" aria-checked="false" aria-label="Tooth ' + t + '">' +
+          '<span class="ui-dc-tooth-check" aria-hidden="true"></span>' +
+          '<span class="ui-dc-tooth-art ' + arch + '"><img src="/Content/images/dental/' + folder + '/' + t + '.svg" class="' + arch + '" alt="" aria-hidden="true"></span>' +
           '<span class="ui-dc-tooth-num tabular-nums">' + t + '</span>' +
         '</button>';
       }).join('') +

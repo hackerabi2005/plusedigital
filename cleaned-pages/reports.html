@@ -172,20 +172,20 @@
       }
 
       function renderPatientRows() {
-        var q = (keywordInput.value || '').trim();
+        var q = (keywordInput.value || '').trim().replace(/#(?=\d)/g, '');
         var rows = basePatientRows;
         if (q) {
           if (window.pulseWasm && typeof window.pulseWasm.filterRecords === 'function') {
             rows = window.pulseWasm.filterRecords(basePatientRows, {
               query: q,
               getText: function (p) {
-                return [p.FileNumber, p.FirstName, p.LastName, p.Mobile, p.FileLocation, p.Gender, p.Email].filter(Boolean).join(' ');
+                return [p.FileNumber, p.FileNumber ? ('#' + p.FileNumber) : '', p.FirstName, p.LastName, p.Mobile, p.FileLocation, p.Gender, p.Email].filter(Boolean).join(' ');
               }
             }).items;
           } else {
             var ql = q.toLowerCase();
             rows = basePatientRows.filter(function (p) {
-              return [p.FileNumber, p.FirstName, p.LastName, p.Mobile, p.FileLocation].join(' ').toLowerCase().indexOf(ql) >= 0;
+              return [p.FileNumber, p.FileNumber ? ('#' + p.FileNumber) : '', p.FirstName, p.LastName, p.Mobile, p.FileLocation].join(' ').toLowerCase().indexOf(ql) >= 0;
             });
           }
         }

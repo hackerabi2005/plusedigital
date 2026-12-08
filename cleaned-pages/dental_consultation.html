@@ -17,10 +17,23 @@
     .ui-dc-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--ui-line, rgba(18,33,31,.1)); }
     .ui-dc-tabs .nav-link { white-space: nowrap; flex: 0 0 auto; border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--ui-ink-secondary, #3E504D); min-height: 38px; display: inline-flex; align-items: center; }
     .ui-dc-tabs .nav-link.active { background: var(--ui-teal, #0B6466); color: var(--ui-on-accent, #fff); font-weight: 600; }
-    .ui-dc-tooth-row { overflow-x: auto; gap: 2px; padding: 4px 2px; }
-    .ui-dc-tooth-row .tooth { flex-direction: column; min-width: 34px; padding: 4px 2px; }
-    .ui-dc-tooth-row .tooth img { width: 24px; height: 34px; object-fit: contain; }
-    .ui-dc-tooth-num { font-size: 12px; color: var(--ui-muted, #556663); font-weight: 600; line-height: 1.1; margin-top: 2px; }
+    .ui-dc-tooth-row { display: grid; grid-auto-flow: column; grid-auto-columns: 52px; gap: 6px; overflow-x: auto; padding: 8px 4px; -webkit-overflow-scrolling: touch; }
+    .ui-dc-tooth-row + .ui-dc-tooth-row { border-top: 1px dashed var(--ui-line, rgba(18,33,31,.12)); margin-top: 6px; padding-top: 10px; }
+    @media (min-width: 992px) {
+      .ui-dc-tooth-row { grid-auto-flow: row; grid-template-columns: repeat(16, minmax(0, 1fr)); overflow-x: visible; gap: 5px; }
+      .ui-dc-tooth-row.ui-dc-tooth-row-ped { grid-template-columns: repeat(10, minmax(48px, 68px)); justify-content: center; gap: 8px; }
+    }
+    .ui-dc-tooth-row .tooth { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; min-width: 44px; min-height: 128px; margin: 0; padding: 6px 2px 5px; border-radius: 8px; border: 1px solid var(--ui-line, rgba(18,33,31,.14)); background: var(--ui-dental-enamel, #fcfdfd); }
+    .ui-dc-tooth-row .tooth.ui-dc-mid-left { margin-right: 4px; }
+    .ui-dc-tooth-check { position: absolute; top: 4px; right: 4px; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--ui-line-strong, rgba(18,33,31,.28)); background: var(--ui-surface, #fff); pointer-events: none; transition: background-color 140ms ease, border-color 140ms ease; }
+    .ui-dc-tooth-row .tooth:hover .ui-dc-tooth-check { border-color: var(--ui-teal, #0B6466); }
+    .ui-dc-tooth-row .tooth.selected .ui-dc-tooth-check { background: var(--ui-teal, #0B6466); border-color: var(--ui-teal, #0B6466); }
+    .ui-dc-tooth-row .tooth.selected .ui-dc-tooth-check::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid var(--ui-on-accent, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .ui-dc-tooth-art { position: relative; display: block; width: 42px; height: 86px; margin-top: 10px; overflow: hidden; pointer-events: none; flex-shrink: 0; }
+    .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { position: absolute; left: 50%; transform: translateX(-50%); width: 46px; height: 154px; max-width: none; object-fit: contain; pointer-events: none; }
+    .ui-dc-tooth-art.upper img { top: -22px; }
+    .ui-dc-tooth-art.lower img { top: -36px; }
+    .ui-dc-tooth-num { font-size: 13px; color: var(--ui-ink, #12211F); font-weight: 700; line-height: 1.1; margin-top: 4px; }
     .ui-dc-modal-dialog { width: 100%; max-width: 680px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
     .ui-dc-modal-body { overflow-y: auto; padding: 16px; }
     #dcChartFocusWrap.border-danger { border-color: var(--ui-danger, #B42318) !important; box-shadow: 0 0 0 2px rgba(180,35,24,.18); }
@@ -165,7 +178,7 @@
         var pill = document.createElement('span');
         pill.id = 'dcWasmBillingSummary';
         pill.className = 'badge badge-pill badge-info tabular-nums';
-        pill.textContent = sum.count + ' items · Net ₹' + Number(sum.net || 0).toLocaleString('en-IN');
+        pill.textContent = sum.count + (sum.count === 1 ? ' item' : ' items') + ' · Net ₹' + Number(sum.net || 0).toLocaleString('en-IN');
         hdr.appendChild(pill);
       }
     }
@@ -226,18 +239,34 @@
       if (bodyEl) bodyEl.innerHTML = '<div class="p-3 text-muted small">Loading...</div>';
       if (window.uiOpenModal) window.uiOpenModal('#dcClinicalModal', opener);
 
-      fetch(url, { credentials: 'same-origin' })
-        .then(function (r) { return r.text(); })
-        .then(function (html) {
-          if (!bodyEl) return;
-          bodyEl.innerHTML = html;
-          if (prefillTeeth) {
-            var tInput = bodyEl.querySelector('input[name="teeth"]');
-            if (tInput && !tInput.value.trim()) tInput.value = prefillTeeth;
-          }
-        }).catch(function () {
-          if (bodyEl) bodyEl.innerHTML = '<div class="alert alert-danger m-0">Unable to load clinical dialog.</div>';
-        });
+      function loadDialogBody(savedMessage) {
+        fetch(url, { credentials: 'same-origin' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            if (!bodyEl) return;
+            bodyEl.innerHTML = html;
+            if (prefillTeeth) {
+              var tInput = bodyEl.querySelector('input[name="teeth"]');
+              if (tInput && !tInput.value.trim()) tInput.value = prefillTeeth;
+            }
+            if (savedMessage) {
+              var fb = bodyEl.querySelector('.ui-clinical-feedback');
+              if (fb) {
+                fb.className = 'ui-clinical-feedback alert alert-success mt-2 py-2 px-3';
+                fb.textContent = savedMessage;
+              }
+            }
+            var form = bodyEl.querySelector('form');
+            if (form) {
+              form.addEventListener('ui:clinical-saved', function (ev) {
+                loadDialogBody((ev && ev.detail && ev.detail.message) || 'Saved to local clinic store.');
+              });
+            }
+          }).catch(function () {
+            if (bodyEl) bodyEl.innerHTML = '<div class="alert alert-danger m-0">Unable to load clinical dialog.</div>';
+          });
+      }
+      loadDialogBody('');
     }
     window.dcOpenClinicalDialog = openClinicalDialog;
 

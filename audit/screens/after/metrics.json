@@ -7,10 +7,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 15,
-    "bytes": 364578,
+    "bytes": 370896,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 658,
+    "loadMs": 782,
     "title": "Sign In — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Dr. Naveena Ramnath Dental Clinic"
@@ -53,10 +53,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 28,
-    "bytes": 1575250,
+    "bytes": 1581820,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 719,
+    "loadMs": 824,
     "title": "Clinic Dashboard — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Dashboard"
@@ -65,7 +65,7 @@
     "docHeight": 3606,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 741,
+    "domNodes": 745,
     "distinctTextColors": 9,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -102,10 +102,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 1090520,
+    "bytes": 1096825,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 735,
+    "loadMs": 987,
     "title": "Appointment Calendar — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointment Scheduling"
@@ -114,7 +114,7 @@
     "docHeight": 1514,
     "stylesheets": 7,
     "scripts": 8,
-    "domNodes": 439,
+    "domNodes": 447,
     "distinctTextColors": 5,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -147,10 +147,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 620665,
+    "bytes": 627342,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 678,
+    "loadMs": 714,
     "title": "Appointment List — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointments"
@@ -191,20 +191,20 @@
     "consoleErrors": [],
     "pageErrors": [],
     "emptyAssets": [],
-    "requests": 19,
-    "bytes": 616718,
+    "requests": 20,
+    "bytes": 626172,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 656,
+    "loadMs": 763,
     "title": "Patient Search — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Directory & Search"
     ],
     "overflowX": 0,
-    "docHeight": 1637,
+    "docHeight": 1585,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 324,
+    "domNodes": 302,
     "distinctTextColors": 6,
     "distinctBg": 7,
     "distinctFontSizes": [
@@ -236,19 +236,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 664278,
+    "bytes": 671207,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 735,
+    "loadMs": 844,
     "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
     "overflowX": 0,
-    "docHeight": 3523,
+    "docHeight": 3575,
     "stylesheets": 7,
     "scripts": 5,
-    "domNodes": 492,
+    "domNodes": 497,
     "distinctTextColors": 8,
     "distinctBg": 10,
     "distinctFontSizes": [
@@ -283,19 +283,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 658808,
+    "bytes": 665736,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 674,
+    "loadMs": 771,
     "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
     "overflowX": 0,
-    "docHeight": 2556,
+    "docHeight": 2608,
     "stylesheets": 7,
     "scripts": 5,
-    "domNodes": 427,
+    "domNodes": 432,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -330,19 +330,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 76,
-    "bytes": 965002,
+    "bytes": 974323,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 811,
+    "loadMs": 1053,
     "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
     "overflowX": 0,
-    "docHeight": 1783,
+    "docHeight": 1936,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 730,
+    "domNodes": 942,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -358,7 +358,7 @@
     "tinyTextNodes": 0,
     "interactive": 81,
     "targetsUnder24": 0,
-    "targetsUnder44": 36,
+    "targetsUnder44": 4,
     "dupIds": [],
     "dupIdCount": 0,
     "visibleBrandLogos": [],
@@ -376,19 +376,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 76,
-    "bytes": 962930,
+    "bytes": 972251,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 758,
+    "loadMs": 922,
     "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
     "overflowX": 0,
-    "docHeight": 1680,
+    "docHeight": 1833,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 684,
+    "domNodes": 896,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -404,7 +404,7 @@
     "tinyTextNodes": 0,
     "interactive": 80,
     "targetsUnder24": 0,
-    "targetsUnder44": 35,
+    "targetsUnder44": 3,
     "dupIds": [],
     "dupIdCount": 0,
     "visibleBrandLogos": [],
@@ -422,10 +422,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 592418,
+    "bytes": 598724,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 689,
+    "loadMs": 701,
     "title": "Patient Communication — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Communication — Ms. Ananya Rao (9876500111)"
@@ -453,7 +453,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Patient Communication — Ms. Ananya Rao (9876500111) Back to Patient SMS reminder message Send SMS DATE TYPE RECIPIENT MESSAGE STATUS 8/12/2026, 9:14:57 pm SMS Ms. Ananya Rao (9876500111) Reminder for your follow-up dental visit. Sent (",
+    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Patient Communication — Ms. Ananya Rao (9876500111) Back to Patient SMS reminder message Send SMS DATE TYPE RECIPIENT MESSAGE STATUS 8/12/2026, 10:50:44 pm SMS Ms. Ananya Rao (9876500111) Reminder for your follow-up dental visit. Sent ",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/patient-communication-360.png"
@@ -466,10 +466,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 627810,
+    "bytes": 634133,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 663,
+    "loadMs": 793,
     "title": "Dental Laboratory — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Dental Laboratory & Orders"
@@ -478,7 +478,7 @@
     "docHeight": 1806,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 322,
+    "domNodes": 346,
     "distinctTextColors": 5,
     "distinctBg": 7,
     "distinctFontSizes": [
@@ -511,19 +511,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 22,
-    "bytes": 641973,
+    "bytes": 648297,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 701,
+    "loadMs": 745,
     "title": "Patient Connect — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Connect"
     ],
     "overflowX": 0,
-    "docHeight": 2517,
+    "docHeight": 2538,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 305,
+    "domNodes": 321,
     "distinctTextColors": 6,
     "distinctBg": 8,
     "distinctFontSizes": [
@@ -558,10 +558,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 604890,
+    "bytes": 611303,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 689,
+    "loadMs": 727,
     "title": "Reports — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Reports"
@@ -570,7 +570,7 @@
     "docHeight": 1643,
     "stylesheets": 5,
     "scripts": 5,
-    "domNodes": 261,
+    "domNodes": 277,
     "distinctTextColors": 6,
     "distinctBg": 8,
     "distinctFontSizes": [
@@ -603,10 +603,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 41,
-    "bytes": 634906,
+    "bytes": 640995,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 726,
+    "loadMs": 1006,
     "title": "Clinic Posters — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Posters & Greeting Cards"
@@ -649,10 +649,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 37,
-    "bytes": 645446,
+    "bytes": 651323,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 815,
+    "loadMs": 1001,
     "title": "Patient Education Video Library — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Education Library"
@@ -695,10 +695,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 599281,
+    "bytes": 605586,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 654,
+    "loadMs": 701,
     "title": "Settings — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Master Settings"
@@ -740,10 +740,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 593309,
+    "bytes": 599614,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 676,
+    "loadMs": 735,
     "title": "Clinic Users & Practitioners — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Users & Practitioners"
@@ -784,10 +784,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 596023,
+    "bytes": 602328,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 649,
+    "loadMs": 787,
     "title": "Procedures & Pricing Catalog — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Procedures & Pricing Catalog"
@@ -828,10 +828,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 595191,
+    "bytes": 601496,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 635,
+    "loadMs": 709,
     "title": "Medical Conditions Master — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Medical Conditions Master"
@@ -872,10 +872,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 614857,
+    "bytes": 621180,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 696,
+    "loadMs": 792,
     "title": "Account & Local Data — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Account & Local Data"
@@ -918,10 +918,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 613223,
+    "bytes": 619821,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 648,
+    "loadMs": 703,
     "title": "Clinic Notes & Local Issue Log — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Notes & Local Issue Log"
@@ -963,10 +963,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 938449,
+    "bytes": 944754,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 700,
+    "loadMs": 724,
     "title": "Clinic FAQ — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Workstation Guide & FAQ"
@@ -1009,10 +1009,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 14,
-    "bytes": 342499,
+    "bytes": 348817,
     "status": 404,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 610,
+    "loadMs": 680,
     "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Page Not Found"
@@ -1054,10 +1054,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 14,
-    "bytes": 342482,
+    "bytes": 348800,
     "status": 404,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 642,
+    "loadMs": 660,
     "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Page Not Found"
@@ -1099,10 +1099,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 15,
-    "bytes": 364578,
+    "bytes": 370896,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 635,
+    "loadMs": 775,
     "title": "Sign In — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Dr. Naveena Ramnath Dental Clinic"
@@ -1145,10 +1145,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 28,
-    "bytes": 1575250,
+    "bytes": 1581820,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 725,
+    "loadMs": 786,
     "title": "Clinic Dashboard — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Dashboard"
@@ -1157,7 +1157,7 @@
     "docHeight": 3028,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 756,
+    "domNodes": 760,
     "distinctTextColors": 9,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -1194,10 +1194,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 1090520,
+    "bytes": 1096825,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 682,
+    "loadMs": 769,
     "title": "Appointment Calendar — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointment Scheduling"
@@ -1206,7 +1206,7 @@
     "docHeight": 1392,
     "stylesheets": 7,
     "scripts": 8,
-    "domNodes": 463,
+    "domNodes": 471,
     "distinctTextColors": 5,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -1239,10 +1239,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 620665,
+    "bytes": 627342,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 675,
+    "loadMs": 750,
     "title": "Appointment List — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointments"
@@ -1283,20 +1283,20 @@
     "consoleErrors": [],
     "pageErrors": [],
     "emptyAssets": [],
-    "requests": 19,
-    "bytes": 616718,
+    "requests": 20,
+    "bytes": 626172,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 659,
+    "loadMs": 812,
     "title": "Patient Search — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Directory & Search"
     ],
     "overflowX": 0,
-    "docHeight": 1245,
+    "docHeight": 1075,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 324,
+    "domNodes": 302,
     "distinctTextColors": 6,
     "distinctBg": 7,
     "distinctFontSizes": [
@@ -1328,19 +1328,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 664278,
+    "bytes": 671207,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 741,
+    "loadMs": 842,
     "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
     "overflowX": 0,
-    "docHeight": 3071,
+    "docHeight": 3123,
     "stylesheets": 7,
     "scripts": 5,
-    "domNodes": 492,
+    "domNodes": 497,
     "distinctTextColors": 8,
     "distinctBg": 10,
     "distinctFontSizes": [
@@ -1375,19 +1375,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 658808,
+    "bytes": 665736,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 690,
+    "loadMs": 811,
     "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
     "overflowX": 0,
-    "docHeight": 2221,
+    "docHeight": 2273,
     "stylesheets": 7,
     "scripts": 5,
-    "domNodes": 427,
+    "domNodes": 432,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -1422,19 +1422,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 76,
-    "bytes": 965002,
+    "bytes": 974323,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 928,
+    "loadMs": 912,
     "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
     "overflowX": 0,
-    "docHeight": 1290,
+    "docHeight": 1386,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 730,
+    "domNodes": 942,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -1450,7 +1450,7 @@
     "tinyTextNodes": 0,
     "interactive": 81,
     "targetsUnder24": 0,
-    "targetsUnder44": 36,
+    "targetsUnder44": 4,
     "dupIds": [],
     "dupIdCount": 0,
     "visibleBrandLogos": [],
@@ -1468,19 +1468,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 76,
-    "bytes": 962930,
+    "bytes": 972251,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 952,
+    "loadMs": 1135,
     "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
     "overflowX": 0,
-    "docHeight": 1237,
+    "docHeight": 1332,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 684,
+    "domNodes": 896,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -1496,7 +1496,7 @@
     "tinyTextNodes": 0,
     "interactive": 80,
     "targetsUnder24": 0,
-    "targetsUnder44": 36,
+    "targetsUnder44": 4,
     "dupIds": [],
     "dupIdCount": 0,
     "visibleBrandLogos": [],
@@ -1514,10 +1514,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 592418,
+    "bytes": 598724,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 647,
+    "loadMs": 704,
     "title": "Patient Communication — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Communication — Ms. Ananya Rao (9876500111)"
@@ -1545,7 +1545,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Patient Communication — Ms. Ananya Rao (9876500111) Back to Patient SMS reminder message Send SMS DATE TYPE RECIPIENT MESSAGE STATUS 8/12/2026, 9:14:57 pm SMS Ms. Ananya Rao (9876500111) Reminder for your follow-up dental visit. Sent (",
+    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Patient Communication — Ms. Ananya Rao (9876500111) Back to Patient SMS reminder message Send SMS DATE TYPE RECIPIENT MESSAGE STATUS 8/12/2026, 10:50:44 pm SMS Ms. Ananya Rao (9876500111) Reminder for your follow-up dental visit. Sent ",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/patient-communication-768.png"
@@ -1558,10 +1558,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 627810,
+    "bytes": 634133,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 715,
+    "loadMs": 711,
     "title": "Dental Laboratory — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Dental Laboratory & Orders"
@@ -1570,7 +1570,7 @@
     "docHeight": 1024,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 322,
+    "domNodes": 346,
     "distinctTextColors": 5,
     "distinctBg": 7,
     "distinctFontSizes": [
@@ -1603,10 +1603,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 22,
-    "bytes": 641973,
+    "bytes": 648297,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 678,
+    "loadMs": 857,
     "title": "Patient Connect — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Connect"
@@ -1615,7 +1615,7 @@
     "docHeight": 1946,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 305,
+    "domNodes": 321,
     "distinctTextColors": 6,
     "distinctBg": 8,
     "distinctFontSizes": [
@@ -1650,10 +1650,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 604890,
+    "bytes": 611303,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 688,
+    "loadMs": 724,
     "title": "Reports — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Reports"
@@ -1662,7 +1662,7 @@
     "docHeight": 1024,
     "stylesheets": 5,
     "scripts": 5,
-    "domNodes": 261,
+    "domNodes": 277,
     "distinctTextColors": 6,
     "distinctBg": 8,
     "distinctFontSizes": [
@@ -1695,10 +1695,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 41,
-    "bytes": 634906,
+    "bytes": 640995,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 718,
+    "loadMs": 847,
     "title": "Clinic Posters — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Posters & Greeting Cards"
@@ -1741,10 +1741,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 37,
-    "bytes": 645446,
+    "bytes": 651323,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 751,
+    "loadMs": 876,
     "title": "Patient Education Video Library — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Education Library"
@@ -1787,10 +1787,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 599281,
+    "bytes": 605586,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 684,
+    "loadMs": 719,
     "title": "Settings — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Master Settings"
@@ -1832,10 +1832,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 593309,
+    "bytes": 599614,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 643,
+    "loadMs": 685,
     "title": "Clinic Users & Practitioners — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Users & Practitioners"
@@ -1876,10 +1876,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 596023,
+    "bytes": 602328,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 698,
+    "loadMs": 778,
     "title": "Procedures & Pricing Catalog — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Procedures & Pricing Catalog"
@@ -1920,10 +1920,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 595191,
+    "bytes": 601496,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 648,
+    "loadMs": 713,
     "title": "Medical Conditions Master — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Medical Conditions Master"
@@ -1964,10 +1964,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 614857,
+    "bytes": 621180,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 698,
+    "loadMs": 758,
     "title": "Account & Local Data — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Account & Local Data"
@@ -2010,10 +2010,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 613223,
+    "bytes": 619821,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 651,
+    "loadMs": 830,
     "title": "Clinic Notes & Local Issue Log — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Notes & Local Issue Log"
@@ -2055,10 +2055,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 938449,
+    "bytes": 944754,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 688,
+    "loadMs": 844,
     "title": "Clinic FAQ — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Workstation Guide & FAQ"
@@ -2101,10 +2101,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 14,
-    "bytes": 342499,
+    "bytes": 348817,
     "status": 404,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 618,
+    "loadMs": 733,
     "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Page Not Found"
@@ -2146,10 +2146,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 14,
-    "bytes": 342482,
+    "bytes": 348800,
     "status": 404,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 612,
+    "loadMs": 669,
     "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Page Not Found"
@@ -2191,10 +2191,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 15,
-    "bytes": 364578,
+    "bytes": 370896,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 650,
+    "loadMs": 699,
     "title": "Sign In — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Dr. Naveena Ramnath Dental Clinic"
@@ -2237,10 +2237,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 28,
-    "bytes": 1575250,
+    "bytes": 1581820,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 742,
+    "loadMs": 804,
     "title": "Clinic Dashboard — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Dashboard"
@@ -2249,7 +2249,7 @@
     "docHeight": 1959,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 777,
+    "domNodes": 781,
     "distinctTextColors": 9,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -2286,10 +2286,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 1090520,
+    "bytes": 1096825,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 716,
+    "loadMs": 753,
     "title": "Appointment Calendar — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointment Scheduling"
@@ -2298,7 +2298,7 @@
     "docHeight": 1191,
     "stylesheets": 7,
     "scripts": 8,
-    "domNodes": 463,
+    "domNodes": 471,
     "distinctTextColors": 5,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -2331,10 +2331,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 620665,
+    "bytes": 627342,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 673,
+    "loadMs": 735,
     "title": "Appointment List — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Appointments"
@@ -2375,11 +2375,11 @@
     "consoleErrors": [],
     "pageErrors": [],
     "emptyAssets": [],
-    "requests": 19,
-    "bytes": 616718,
+    "requests": 20,
+    "bytes": 626172,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 710,
+    "loadMs": 798,
     "title": "Patient Search — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Directory & Search"
@@ -2388,7 +2388,7 @@
     "docHeight": 900,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 324,
+    "domNodes": 302,
     "distinctTextColors": 6,
     "distinctBg": 7,
     "distinctFontSizes": [
@@ -2420,10 +2420,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 664278,
+    "bytes": 671207,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 715,
+    "loadMs": 813,
     "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
@@ -2432,7 +2432,7 @@
     "docHeight": 1343,
     "stylesheets": 7,
     "scripts": 5,
-    "domNodes": 492,
+    "domNodes": 497,
     "distinctTextColors": 8,
     "distinctBg": 10,
     "distinctFontSizes": [
@@ -2467,19 +2467,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 23,
-    "bytes": 658808,
+    "bytes": 665736,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 710,
+    "loadMs": 755,
     "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
     "overflowX": 0,
-    "docHeight": 1086,
+    "docHeight": 1118,
     "stylesheets": 7,
     "scripts": 5,
-    "domNodes": 427,
+    "domNodes": 432,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -2514,19 +2514,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 76,
-    "bytes": 965002,
+    "bytes": 974323,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 892,
+    "loadMs": 1185,
     "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
     "overflowX": 0,
-    "docHeight": 1087,
+    "docHeight": 1026,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 730,
+    "domNodes": 942,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -2542,7 +2542,7 @@
     "tinyTextNodes": 0,
     "interactive": 81,
     "targetsUnder24": 0,
-    "targetsUnder44": 67,
+    "targetsUnder44": 35,
     "dupIds": [],
     "dupIdCount": 0,
     "visibleBrandLogos": [],
@@ -2560,19 +2560,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 76,
-    "bytes": 962930,
+    "bytes": 972251,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 881,
+    "loadMs": 1145,
     "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
     "overflowX": 0,
-    "docHeight": 1087,
+    "docHeight": 1026,
     "stylesheets": 7,
     "scripts": 7,
-    "domNodes": 684,
+    "domNodes": 896,
     "distinctTextColors": 7,
     "distinctBg": 9,
     "distinctFontSizes": [
@@ -2588,7 +2588,7 @@
     "tinyTextNodes": 0,
     "interactive": 80,
     "targetsUnder24": 0,
-    "targetsUnder44": 67,
+    "targetsUnder44": 35,
     "dupIds": [],
     "dupIdCount": 0,
     "visibleBrandLogos": [],
@@ -2606,10 +2606,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 592418,
+    "bytes": 598724,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 702,
+    "loadMs": 758,
     "title": "Patient Communication — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Communication — Ms. Ananya Rao (9876500111)"
@@ -2637,7 +2637,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content Advanced Search NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Patient Communication — Ms. Ananya Rao (9876500111) Back to Patient SMS reminder message Send SMS DATE TYPE RECIPIENT MESSAGE STATUS 8/12/2026, 9:14:57 pm SMS Ms. Ananya Rao (9876500111) Reminder for your follow-up dent",
+    "visibleText": "Skip to main content Advanced Search NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Patient Communication — Ms. Ananya Rao (9876500111) Back to Patient SMS reminder message Send SMS DATE TYPE RECIPIENT MESSAGE STATUS 8/12/2026, 10:50:44 pm SMS Ms. Ananya Rao (9876500111) Reminder for your follow-up den",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/patient-communication-1440.png"
@@ -2650,10 +2650,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 627810,
+    "bytes": 634133,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 652,
+    "loadMs": 729,
     "title": "Dental Laboratory — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Dental Laboratory & Orders"
@@ -2662,7 +2662,7 @@
     "docHeight": 900,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 322,
+    "domNodes": 346,
     "distinctTextColors": 5,
     "distinctBg": 7,
     "distinctFontSizes": [
@@ -2695,19 +2695,19 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 22,
-    "bytes": 641973,
+    "bytes": 648297,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 719,
+    "loadMs": 907,
     "title": "Patient Connect — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Connect"
     ],
     "overflowX": 0,
-    "docHeight": 1197,
+    "docHeight": 1185,
     "stylesheets": 6,
     "scripts": 5,
-    "domNodes": 305,
+    "domNodes": 321,
     "distinctTextColors": 6,
     "distinctBg": 8,
     "distinctFontSizes": [
@@ -2742,10 +2742,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 604890,
+    "bytes": 611303,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 643,
+    "loadMs": 807,
     "title": "Reports — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Reports"
@@ -2754,7 +2754,7 @@
     "docHeight": 900,
     "stylesheets": 5,
     "scripts": 5,
-    "domNodes": 261,
+    "domNodes": 277,
     "distinctTextColors": 6,
     "distinctBg": 8,
     "distinctFontSizes": [
@@ -2787,10 +2787,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 41,
-    "bytes": 634906,
+    "bytes": 640995,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 785,
+    "loadMs": 852,
     "title": "Clinic Posters — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Posters & Greeting Cards"
@@ -2833,10 +2833,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 37,
-    "bytes": 645446,
+    "bytes": 651323,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 709,
+    "loadMs": 888,
     "title": "Patient Education Video Library — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Patient Education Library"
@@ -2879,10 +2879,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 599281,
+    "bytes": 605586,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 677,
+    "loadMs": 834,
     "title": "Settings — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Master Settings"
@@ -2924,10 +2924,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 593309,
+    "bytes": 599614,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 650,
+    "loadMs": 816,
     "title": "Clinic Users & Practitioners — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Users & Practitioners"
@@ -2968,10 +2968,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 596023,
+    "bytes": 602328,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 648,
+    "loadMs": 736,
     "title": "Procedures & Pricing Catalog — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Procedures & Pricing Catalog"
@@ -3012,10 +3012,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 18,
-    "bytes": 595191,
+    "bytes": 601496,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 662,
+    "loadMs": 746,
     "title": "Medical Conditions Master — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Medical Conditions Master"
@@ -3056,10 +3056,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 614857,
+    "bytes": 621180,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 663,
+    "loadMs": 718,
     "title": "Account & Local Data — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Account & Local Data"
@@ -3102,10 +3102,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 613223,
+    "bytes": 619821,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 693,
+    "loadMs": 871,
     "title": "Clinic Notes & Local Issue Log — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Notes & Local Issue Log"
@@ -3147,10 +3147,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 19,
-    "bytes": 938449,
+    "bytes": 944754,
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 669,
+    "loadMs": 814,
     "title": "Clinic FAQ — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Clinic Workstation Guide & FAQ"
@@ -3193,10 +3193,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 14,
-    "bytes": 342499,
+    "bytes": 348817,
     "status": 404,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 706,
+    "loadMs": 651,
     "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Page Not Found"
@@ -3238,10 +3238,10 @@
     "pageErrors": [],
     "emptyAssets": [],
     "requests": 14,
-    "bytes": 342482,
+    "bytes": 348800,
     "status": 404,
     "contentType": "text/html; charset=utf-8",
-    "loadMs": 610,
+    "loadMs": 755,
     "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
     "h1": [
       "Page Not Found"

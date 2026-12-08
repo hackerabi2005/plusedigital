@@ -281,6 +281,10 @@ fn score_single_token(q: &[u8], text: &[u8]) -> i32 {
         return if id_like { 72 } else { 60 };
     }
 
+    if id_like {
+        return 0;
+    }
+
     subsequence_score(text, q)
 }
 
@@ -634,6 +638,14 @@ mod tests {
         assert!(multi >= 85);
         let multi_miss = score_match(b"yal 9999".as_ptr(), 8, b"Ms. Yalini 7548801024 7241".as_ptr(), 26);
         assert_eq!(multi_miss, 0);
+
+        // Identifier / phone / file# must NOT scatter-match unrelated numbers via subsequence
+        let file_exact = score_match(b"1001".as_ptr(), 4, b"Mr. Karthik Nair 9876543210 1001 2224001".as_ptr(), 40);
+        let file_false = score_match(b"1001".as_ptr(), 4, b"Mr. Test Patient10 9876500112 1012 2224012".as_ptr(), 42);
+        let phone_false = score_match(b"9876543210".as_ptr(), 10, b"Mr. Test Patient04 9876500104 1006 2224006".as_ptr(), 42);
+        assert!(file_exact >= 100);
+        assert_eq!(file_false, 0);
+        assert_eq!(phone_false, 0);
     }
 
     #[test]

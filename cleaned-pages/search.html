@@ -9,13 +9,14 @@
   <link rel="stylesheet" href="/Content/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
   <style>
-    #livePatientsFallback { display: none; }
     .ui-srch-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .ui-srch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .ui-srch-size { width: auto; min-width: 74px; min-height: 34px; }
+    .ui-srch-size-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; white-space: nowrap; }
+    select.ui-srch-size { width: auto !important; min-width: 78px; min-height: 34px; flex: 0 0 auto; }
     .ui-srch-avatar { width: 30px; height: 30px; border-radius: 999px; background: var(--ui-mint-soft, #F0F7F6); color: var(--ui-teal, #0B6466); border: 1px solid var(--ui-teal-border, rgba(11,100,102,.28)); font-size: 12px; font-weight: 700; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; margin-right: 8px; }
     .ui-srch-name-link { font-weight: 600; color: var(--ui-teal, #0B6466); min-height: 28px; display: inline-flex; align-items: center; }
-    .ui-srch-row-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .ui-srch-row-actions { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; white-space: nowrap; }
+    @media (max-width: 640px) { .ui-srch-row-actions { flex-wrap: wrap; white-space: normal; } }
     .ui-srch-row-actions .btn,
     #searchPagination .page-link { min-height: 30px; display: inline-flex; align-items: center; justify-content: center; }
     .ui-srch-modal-dialog { width: 100%; max-width: 500px; }
@@ -76,8 +77,8 @@
         <div class="col-lg-8 col-12" id="checkDisplay">
           <div class="card">
             <div class="card-header py-2 px-3 d-flex flex-wrap align-items-center justify-content-between ui-srch-actions">
-              <div class="cardHeadingText mb-0">Patients <span id="searchPatientBadge" class="badge badge-pill badge-secondary ml-1 tabular-nums">0</span></div>
-              <div class="d-flex align-items-center small ui-srch-actions">
+              <div class="cardHeadingText mb-0"><span id="searchPanelTitle">Patients</span> <span id="searchPatientBadge" class="badge badge-pill badge-secondary ml-1 tabular-nums">0</span></div>
+              <div class="ui-srch-size-row small">
                 <label for="searchPageSize" class="mb-0 text-muted">Show</label>
                 <select id="searchPageSize" class="form-control form-control-sm ui-srch-size" aria-label="Entries per page">
                   <option value="10" selected>10</option>
@@ -95,10 +96,10 @@
                   <thead>
                     <tr>
                       <th scope="col">Name</th>
-                      <th scope="col">File #</th>
-                      <th scope="col">Mobile</th>
+                      <th scope="col" class="text-nowrap">File #</th>
+                      <th scope="col" class="text-nowrap">Mobile</th>
                       <th scope="col">Location</th>
-                      <th scope="col" class="text-right">Actions</th>
+                      <th scope="col" class="text-right text-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="searchTableBody"></tbody>
@@ -177,8 +178,11 @@
 
     var allPatients = [];
     var filteredPatients = [];
+    var viewMode = 'active';
     var pageSize = 10;
     var currentPage = 1;
+    var isLoading = false;
+    var isSubmittingAdd = false;
 
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -187,6 +191,33 @@
     function initialBadge(p) {
       var ch = esc((p.avatar || (p.firstName || 'P')[0] || 'P').toUpperCase());
       return '<span class="ui-srch-avatar" aria-hidden="true">' + ch + '</span>';
+    }
+
+    function normalizePhoneDigits(v) {
+      var d = String(v || '').replace(/\D/g, '');
+      if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+      return d;
+    }
+
+    function normalizeKeyword(v) {
+      return String(v || '').trim().replace(/(?:^|\s)\+?91[\s\-]*(?=\d{6,})/g, ' ').replace(/(\d)-(\d)/g, '$1$2').trim();
+    }
+
+    function hasActiveFilters() {
+      return ['firstName', 'lastName', 'fileNumber', 'cellPhone', 'email'].some(function (id) {
+        var el = document.getElementById(id);
+        return el && el.value.trim();
+      });
+    }
+
+    function syncModeChrome() {
+      var titleEl = document.getElementById('searchPanelTitle');
+      var btnAct = document.getElementById('btnActive');
+      if (titleEl) titleEl.textContent = viewMode === 'deactivated' ? 'Deactivated Patients' : 'Patients';
+      if (btnAct) {
+        btnAct.setAttribute('data-mode', viewMode);
+        btnAct.textContent = viewMode === 'deactivated' ? 'Show Active Patients' : 'Show Deactivated Patients';
+      }
     }
 
     function renderPage() {
@@ -198,25 +229,40 @@
       if (badgeEl) badgeEl.textContent = String(total);
       if (!tbody) return;
 
+      if (isLoading) {
+        tbody.innerHTML = '<tr><td colspan="5" data-label="Patients" class="text-center text-muted py-4">Loading patients...</td></tr>';
+        if (info) info.textContent = 'Loading patients...';
+        if (pag) pag.innerHTML = '';
+        return;
+      }
+
       if (total === 0) {
-        var hasFilters = ['firstName', 'lastName', 'fileNumber', 'cellPhone', 'email'].some(function (id) {
-          var el = document.getElementById(id);
-          return el && el.value.trim();
-        });
+        var filtersOn = hasActiveFilters();
+        var title, desc, actions;
+        if (allPatients.length === 0 && viewMode === 'deactivated') {
+          title = 'No deactivated patients';
+          desc = 'All registered patients are currently active.';
+          actions = '<button type="button" class="btn btn-sm btn-outline-secondary" id="emptyShowActiveBtn">Show Active Patients</button>';
+        } else if (allPatients.length === 0) {
+          title = 'No patients registered yet';
+          desc = 'Your local patient directory is empty. Add your first patient to start charting and scheduling.';
+          actions = '<button type="button" class="btn btn-sm btn-primary" id="emptyAddPatientBtn">+ Add Patient</button>';
+        } else {
+          title = viewMode === 'deactivated' ? 'No matching deactivated patients' : 'No matching patients found';
+          desc = 'No records matched your search criteria. Clear filters or review all records.';
+          actions =
+            (filtersOn ? '<button type="button" class="btn btn-sm btn-outline-secondary" id="emptyClearFiltersBtn">Clear Filters</button>' : '') +
+            (viewMode === 'active' ? '<button type="button" class="btn btn-sm btn-primary" id="emptyAddPatientBtn">+ Add Patient</button>' : '');
+        }
         tbody.innerHTML =
           '<tr><td colspan="5" data-label="Patients" class="p-3">' +
             '<div class="ui-empty-state" role="status">' +
-              '<p class="ui-empty-state-title">' + (allPatients.length === 0 ? 'No patients registered yet' : 'No matching patients found') + '</p>' +
-              '<p class="ui-empty-state-desc">' + (allPatients.length === 0
-                ? 'Your local patient directory is empty. Add your first patient to start charting and scheduling.'
-                : 'No active patients matched your search criteria. Clear filters or register a new patient.') + '</p>' +
-              '<div class="ui-empty-state-actions">' +
-                (hasFilters ? '<button type="button" class="btn btn-sm btn-outline-secondary" id="emptyClearFiltersBtn">Clear Filters</button>' : '') +
-                '<button type="button" class="btn btn-sm btn-primary" id="emptyAddPatientBtn">+ Add Patient</button>' +
-              '</div>' +
+              '<p class="ui-empty-state-title">' + esc(title) + '</p>' +
+              '<p class="ui-empty-state-desc">' + esc(desc) + '</p>' +
+              '<div class="ui-empty-state-actions">' + actions + '</div>' +
             '</div>' +
           '</td></tr>';
-        if (info) info.textContent = 'Showing 0 of 0 patients';
+        if (info) info.textContent = viewMode === 'deactivated' ? 'Showing 0 deactivated patients' : 'Showing 0 of 0 patients';
         if (pag) pag.innerHTML = '';
         return;
       }
@@ -228,17 +274,19 @@
       var slice = filteredPatients.slice(startIdx, startIdx + perPage);
 
       tbody.innerHTML = slice.map(function (p) {
+        var rowActions = viewMode === 'deactivated'
+          ? '<a href="/patient/detail?patientid=' + encodeURIComponent(p.id) + '" class="btn btn-sm btn-outline-secondary">Profile</a>' +
+            '<button type="button" class="btn btn-sm btn-primary search-reactivate-btn" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '">Reactivate</button>'
+          : '<a href="/patient/detail?patientid=' + encodeURIComponent(p.id) + '" class="btn btn-sm btn-outline-secondary">Profile</a>' +
+            '<a href="/dental/consultation?patientid=' + encodeURIComponent(p.id) + '" class="btn btn-sm btn-primary">Consult</a>' +
+            '<button type="button" class="btn btn-sm btn-outline-secondary search-quick-book" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '">Book</button>';
         return '<tr data-patientid="' + esc(p.id) + '">' +
           '<td data-label="Name"><div class="d-flex align-items-center">' + initialBadge(p) +
             '<a href="/patient/detail?patientid=' + encodeURIComponent(p.id) + '" class="AlPatientName ui-srch-name-link">' + esc(p.fullName) + '</a></div></td>' +
           '<td data-label="File #" class="tabular-nums">' + esc(p.fileNumber || '—') + '</td>' +
           '<td data-label="Mobile" class="Tabphonenumber tabular-nums">' + esc(p.mobile || '—') + '</td>' +
           '<td data-label="Location">' + esc(p.locationName || '—') + '</td>' +
-          '<td data-label="Actions" class="text-right ui-card-actions"><div class="ui-srch-row-actions">' +
-            '<a href="/patient/detail?patientid=' + encodeURIComponent(p.id) + '" class="btn btn-sm btn-outline-secondary">Profile</a>' +
-            '<a href="/dental/consultation?patientid=' + encodeURIComponent(p.id) + '" class="btn btn-sm btn-primary">Consult</a>' +
-            '<button type="button" class="btn btn-sm btn-outline-secondary search-quick-book" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '">Book</button>' +
-          '</div></td>' +
+          '<td data-label="Actions" class="text-right ui-card-actions"><div class="ui-srch-row-actions">' + rowActions + '</div></td>' +
         '</tr>';
       }).join('');
 
@@ -255,16 +303,23 @@
     }
 
     function applyFilters() {
-      var fn = (document.getElementById('firstName').value || '').trim();
+      var fnRaw = (document.getElementById('firstName').value || '').trim();
+      var fn = normalizeKeyword(fnRaw);
       var ln = (document.getElementById('lastName').value || '').trim().toLowerCase();
-      var fnum = (document.getElementById('fileNumber').value || '').trim().toLowerCase();
-      var mob = (document.getElementById('cellPhone').value || '').trim().toLowerCase();
+      var fnum = (document.getElementById('fileNumber').value || '').trim().toLowerCase().replace(/^#+/, '');
+      var mobRaw = (document.getElementById('cellPhone').value || '').trim().toLowerCase();
+      var mobDigits = normalizePhoneDigits(mobRaw);
       var em = (document.getElementById('email').value || '').trim().toLowerCase();
 
       var subset = allPatients.filter(function (p) {
         if (ln && String(p.lastName || '').toLowerCase().indexOf(ln) === -1 && String(p.fullName || '').toLowerCase().indexOf(ln) === -1) return false;
         if (fnum && String(p.fileNumber || '').toLowerCase().indexOf(fnum) === -1) return false;
-        if (mob && String(p.mobile || '').toLowerCase().indexOf(mob) === -1) return false;
+        if (mobRaw) {
+          var pMob = String(p.mobile || '').toLowerCase();
+          var pDigits = normalizePhoneDigits(pMob);
+          var mobMatched = pMob.indexOf(mobRaw) !== -1 || (mobDigits.length >= 2 && pDigits.indexOf(mobDigits) !== -1);
+          if (!mobMatched) return false;
+        }
         if (em && String(p.email || '').toLowerCase().indexOf(em) === -1) return false;
         return true;
       });
@@ -273,7 +328,9 @@
         if (window.pulseWasm && typeof window.pulseWasm.filterRecords === 'function') {
           var res = window.pulseWasm.filterRecords(subset, {
             query: fn,
-            getText: function (p) { return [p.fullName, p.firstName, p.lastName, p.mobile, p.fileNumber, p.email].filter(Boolean).join(' '); }
+            getText: function (p) {
+              return [p.fullName, p.firstName, p.lastName, p.mobile, p.fileNumber, p.fileNumber ? ('#' + p.fileNumber) : '', p.email].filter(Boolean).join(' ');
+            }
           });
           filteredPatients = res ? res.items : subset;
         } else if (window.pulseWasm && typeof window.pulseWasm.rankPatients === 'function') {
@@ -281,7 +338,7 @@
         } else {
           var fl = fn.toLowerCase();
           filteredPatients = subset.filter(function (p) {
-            return [p.fullName, p.mobile, p.fileNumber, p.email].join(' ').toLowerCase().indexOf(fl) !== -1;
+            return [p.fullName, p.mobile, p.fileNumber, p.fileNumber ? ('#' + p.fileNumber) : '', p.email].join(' ').toLowerCase().indexOf(fl) !== -1;
           });
         }
       } else {
@@ -293,12 +350,18 @@
     }
 
     function loadLivePatients() {
-      fetch('/api/patients?active=true', { credentials: 'same-origin' })
+      isLoading = true;
+      syncModeChrome();
+      renderPage();
+      var url = '/api/patients?active=' + (viewMode === 'deactivated' ? 'false' : 'true');
+      fetch(url, { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : { patients: [] }; })
         .then(function (resp) {
+          isLoading = false;
           allPatients = (resp && Array.isArray(resp.patients)) ? resp.patients : [];
           applyFilters();
         }).catch(function () {
+          isLoading = false;
           var tbody = document.getElementById('searchTableBody');
           if (tbody) tbody.innerHTML = '<tr><td colspan="5" data-label="Error" class="p-3 text-danger">Unable to load patient directory.</td></tr>';
         });
@@ -307,6 +370,19 @@
     function openAddModal(opener) {
       document.getElementById('searchAddErr').classList.add('d-none');
       if (window.uiOpenModal) window.uiOpenModal('#searchAddPatientModal', opener);
+      var firstInp = document.getElementById('srchAddFirst');
+      if (firstInp) setTimeout(function () { try { firstInp.focus(); } catch (e) {} }, 40);
+    }
+
+    function clearAllSearchFilters() {
+      ['firstName', 'lastName', 'fileNumber', 'cellPhone', 'email'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (window.location.search && window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+      applyFilters();
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -321,33 +397,18 @@
 
       document.getElementById('searchPatientForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        document.getElementById('showDeactivateContainer').classList.add('d-none');
-        document.getElementById('checkDisplay').classList.remove('d-none');
-        var btnAct = document.getElementById('btnActive');
-        btnAct.setAttribute('data-mode', 'active');
-        btnAct.textContent = 'Show Deactivated Patients';
         applyFilters();
       });
 
       ['firstName', 'lastName', 'fileNumber', 'cellPhone', 'email'].forEach(function (id) {
         var el = document.getElementById(id);
-        if (el) el.addEventListener('input', function () {
-          requestAnimationFrame(applyFilters);
-        });
+        if (el) {
+          el.addEventListener('input', function () { requestAnimationFrame(applyFilters); });
+          el.addEventListener('search', applyFilters);
+        }
       });
 
-      var btnSearch = document.getElementById('btnSearch');
-      if (btnSearch) btnSearch.addEventListener('click', function () { requestAnimationFrame(applyFilters); });
-
-      document.getElementById('btnResetSearch').addEventListener('click', function () {
-        document.getElementById('searchPatientForm').reset();
-        document.getElementById('showDeactivateContainer').classList.add('d-none');
-        document.getElementById('checkDisplay').classList.remove('d-none');
-        var btnAct = document.getElementById('btnActive');
-        btnAct.setAttribute('data-mode', 'active');
-        btnAct.textContent = 'Show Deactivated Patients';
-        applyFilters();
-      });
+      document.getElementById('btnResetSearch').addEventListener('click', clearAllSearchFilters);
 
       document.getElementById('searchPageSize').addEventListener('change', function (e) {
         pageSize = parseInt(e.target.value, 10) || 10;
@@ -371,15 +432,27 @@
 
       document.getElementById('searchAddPatientForm').addEventListener('submit', function (e) {
         e.preventDefault();
+        if (isSubmittingAdd) return;
         var err = document.getElementById('searchAddErr');
+        var submitBtn = document.getElementById('srchAddSubmit');
         err.classList.add('d-none');
         var fn = document.getElementById('srchAddFirst').value.trim();
-        var mob = document.getElementById('srchAddMobile').value.replace(/\D/g, '');
-        if (mob.length > 10 && mob.indexOf('91') === 0) mob = mob.slice(2);
+        var mob = normalizePhoneDigits(document.getElementById('srchAddMobile').value);
+        var emailVal = document.getElementById('srchAddEmail').value.trim();
         if (!fn || mob.length !== 10) {
           err.textContent = 'Enter patient First Name and a 10-digit mobile number.';
           err.classList.remove('d-none');
           return;
+        }
+        if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+          err.textContent = 'Enter a valid email address or leave email blank.';
+          err.classList.remove('d-none');
+          return;
+        }
+        isSubmittingAdd = true;
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Saving...';
         }
         fetch('/home/quickaddpatient', {
           method: 'POST',
@@ -389,7 +462,7 @@
             FirstName: fn,
             LastName: document.getElementById('srchAddLast').value.trim(),
             CellPhone: mob,
-            Email: document.getElementById('srchAddEmail').value.trim(),
+            Email: emailVal,
             Location: document.getElementById('srchAddLoc').value,
             Gender: document.getElementById('srchAddGender').value
           })
@@ -400,48 +473,69 @@
           document.getElementById('searchAddPatientForm').reset();
           if (window.uiCloseModal) window.uiCloseModal('#searchAddPatientModal');
           if (window.uiNotify) window.uiNotify('Patient "' + fn + '" registered.', 'success');
+          viewMode = 'active';
           if (window.pulseLocalStore && window.pulseLocalStore.sync) window.pulseLocalStore.sync();
-          loadLivePatients();
+          else loadLivePatients();
         }).catch(function (ex) {
           err.textContent = ex.message || 'Could not register patient.';
           err.classList.remove('d-none');
+        }).finally(function () {
+          isSubmittingAdd = false;
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Save Patient';
+          }
         });
       });
 
-      document.getElementById('btnActive').addEventListener('click', function (e) {
-        var btn = e.currentTarget;
-        var mode = btn.getAttribute('data-mode') || 'active';
-        var chk = document.getElementById('checkDisplay');
-        var deactWrap = document.getElementById('showDeactivateContainer');
-        var deact = document.getElementById('showDeactivate');
-        if (mode === 'deactivated') {
-          deactWrap.classList.add('d-none');
-          chk.classList.remove('d-none');
-          btn.setAttribute('data-mode', 'active');
-          btn.textContent = 'Show Deactivated Patients';
-          loadLivePatients();
-          return;
-        }
-        fetch('/home/getdeativatepatients', { credentials: 'same-origin' })
-          .then(function (r) { return r.text(); })
-          .then(function (html) {
-            chk.classList.add('d-none');
-            deact.innerHTML = html;
-            deactWrap.classList.remove('d-none');
-            if (window.htmx) window.htmx.process(deact);
-            btn.setAttribute('data-mode', 'deactivated');
-            btn.textContent = 'Show Active Patients';
-          }).catch(function () {});
+      document.getElementById('btnActive').addEventListener('click', function () {
+        viewMode = viewMode === 'deactivated' ? 'active' : 'deactivated';
+        currentPage = 1;
+        loadLivePatients();
+      });
+
+      document.addEventListener('pulse:local-store-sync', function () {
+        loadLivePatients();
       });
 
       document.addEventListener('click', function (e) {
         if (e.target && e.target.closest('#emptyClearFiltersBtn')) {
-          document.getElementById('btnResetSearch').click();
+          clearAllSearchFilters();
+          return;
+        }
+        if (e.target && e.target.closest('#emptyShowActiveBtn')) {
+          viewMode = 'active';
+          currentPage = 1;
+          loadLivePatients();
           return;
         }
         var emptyAdd = e.target && e.target.closest ? e.target.closest('#emptyAddPatientBtn') : null;
         if (emptyAdd) {
           openAddModal(emptyAdd);
+          return;
+        }
+        var reactBtn = e.target && e.target.closest ? e.target.closest('.search-reactivate-btn') : null;
+        if (reactBtn) {
+          var rpid = reactBtn.getAttribute('data-patientid') || '';
+          var rname = reactBtn.getAttribute('data-patientname') || 'Patient';
+          if (!rpid) return;
+          reactBtn.disabled = true;
+          fetch('/patient/activate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ patientId: rpid })
+          }).then(function (r) {
+            if (!r.ok) throw new Error('Could not reactivate');
+            return r.json();
+          }).then(function () {
+            if (window.uiNotify) window.uiNotify(rname + ' reactivated.', 'success');
+            if (window.pulseLocalStore && window.pulseLocalStore.sync) window.pulseLocalStore.sync();
+            else loadLivePatients();
+          }).catch(function () {
+            reactBtn.disabled = false;
+            if (window.uiNotify) window.uiNotify('Could not reactivate patient.', 'error');
+          });
           return;
         }
         var qb = e.target && e.target.closest ? e.target.closest('.search-quick-book') : null;
@@ -454,13 +548,6 @@
           } else {
             window.location.href = '/calendar/index';
           }
-        }
-      });
-
-      document.body.addEventListener('htmx:afterRequest', function (evt) {
-        var path = (evt.detail && evt.detail.pathInfo && evt.detail.pathInfo.requestPath) || '';
-        if (path.indexOf('/patient/activate') !== -1) {
-          setTimeout(loadLivePatients, 150);
         }
       });
     });

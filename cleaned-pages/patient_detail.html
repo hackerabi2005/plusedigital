@@ -349,23 +349,33 @@
       if (bodyEl) bodyEl.innerHTML = '<div class="p-3 text-muted small">Loading...</div>';
       if (window.uiOpenModal) window.uiOpenModal('#pdActionModal', opener);
 
-      fetch(url + (url.indexOf('?') !== -1 ? '&' : '?') + 'patientID=' + encodeURIComponent(pid), { credentials: 'same-origin' })
-        .then(function (r) { return r.text(); })
-        .then(function (html) {
-          if (!bodyEl) return;
-          bodyEl.innerHTML = html;
-          var form = bodyEl.querySelector('form');
-          if (form) {
-            form.addEventListener('submit', function () {
-              setTimeout(function () {
+      var fetchUrl = url + (url.indexOf('?') !== -1 ? '&' : '?') + 'patientID=' + encodeURIComponent(pid);
+      function loadPanelBody(savedMessage) {
+        fetch(fetchUrl, { credentials: 'same-origin' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            if (!bodyEl) return;
+            bodyEl.innerHTML = html;
+            if (savedMessage) {
+              var fb = bodyEl.querySelector('.ui-clinical-feedback');
+              if (fb) {
+                fb.className = 'ui-clinical-feedback alert alert-success mt-2 py-2 px-3';
+                fb.textContent = savedMessage;
+              }
+            }
+            var form = bodyEl.querySelector('form');
+            if (form) {
+              form.addEventListener('ui:clinical-saved', function (ev) {
                 loadTimelineView(activeFilter);
                 refreshAccordionsAndBilling();
-              }, 250);
-            });
-          }
-        }).catch(function () {
-          if (bodyEl) bodyEl.innerHTML = '<div class="alert alert-danger m-0">Unable to load clinical panel.</div>';
-        });
+                loadPanelBody((ev && ev.detail && ev.detail.message) || 'Saved to local clinic store.');
+              });
+            }
+          }).catch(function () {
+            if (bodyEl) bodyEl.innerHTML = '<div class="alert alert-danger m-0">Unable to load clinical panel.</div>';
+          });
+      }
+      loadPanelBody('');
     }
 
     function openEstimateManager(opener) {
@@ -635,6 +645,7 @@
             if (currentPatient) currentPatient.active = nextActive;
             hydrateHeaderSummary(currentPatient);
             refreshAccordionsAndBilling();
+            if (window.pulseLocalStore && window.pulseLocalStore.sync) window.pulseLocalStore.sync();
             if (window.uiNotify) window.uiNotify(nextActive ? 'Patient reactivated.' : 'Patient deactivated.', 'success');
           }).catch(function () {});
         };

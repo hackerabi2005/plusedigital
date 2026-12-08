@@ -704,6 +704,10 @@
       loadNextFileNumber();
       refreshDashboardCounts();
       hydrateWeeklyChart();
+      if (window.location.hash === '#quickAdd') {
+        var qaFn = document.getElementById('firstName2');
+        if (qaFn) setTimeout(function () { qaFn.scrollIntoView({ behavior: 'smooth', block: 'center' }); qaFn.focus(); }, 80);
+      }
     });
   })();
   </script>
