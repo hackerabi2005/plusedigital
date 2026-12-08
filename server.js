@@ -213,9 +213,11 @@ function applyPatientFieldEdit(patient, fieldName, rawVal) {
     const locId = val === '1396' || val.toLowerCase().includes('ooty') ? '1396' : '1395';
     patient.locationId = locId;
     patient.locationName = store.resolveLocationName(locId);
-  } else if (key === 'group') {
+  } else if (key === 'group' || key === 'patientgroup') {
     const grp = state.groupsList.find((g) => String(g.id) === val);
-    patient.group = grp ? grp.name : val;
+    const gVal = grp ? grp.name : val;
+    patient.group = gVal;
+    patient.patientGroup = gVal;
   } else if (key === 'patientnote' || key === 'note') patient.note = val;
   else if (key === 'referredby') {
     const ref = state.referralsList.find((r) => String(r.id) === val);
@@ -401,6 +403,19 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/home/search' || pathname === '/search') {
     return sendHtml(res, views.buildSearchPageHtml(readPage));
+  }
+  if (pathname === '/' || pathname === '/home/index') {
+    const anchorDate = store.getClinicAnchorDateDDMMYYYY();
+    const activeCount = state.patients.filter((pt) => pt.active !== false).length;
+    let html = readPage('home_index.html');
+    html = html
+      .replace(/<div class="d-flex flex-nowrap text-center DayScrollContainer"[^>]*>[\s\S]*?<\/div>/i, `<div class="d-flex flex-nowrap text-center DayScrollContainer" style="flex:1 1 auto;min-width:0;overflow-x:auto;">${views.buildDayScrollHtml(0)}</div>`)
+      .replace('<div class="row pt-3 pb-3 pr-2 pl-2" id="AppointmentTimingsdiv"></div>', `<div class="row pt-3 pb-3 pr-2 pl-2" id="AppointmentTimingsdiv">${views.buildAppointmentTimingsHtml(anchorDate)}</div>`)
+      .replace('<div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:44px;"></div><div class="ui-loading-skeleton" style="height:44px;"></div></div>', views.buildTodayAppointmentsHtml(readPartial))
+      .replace('<div class="p-3"><div class="ui-loading-skeleton" style="height:44px;"></div></div>', views.buildTodayCheckinsHtml())
+      .replace(/<span id="recentActivityCount"[^>]*>[^<]*<\/span>/i, `<span id="recentActivityCount" class="badge badge-pill badge-secondary no-dot tabular-nums">${activeCount}</span>`)
+      .replace('<div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:40px;"></div><div class="ui-loading-skeleton" style="height:40px;"></div></div>', views.buildRecentActivityHtml());
+    return sendHtml(res, html);
   }
   if (STATIC_PAGES[pathname]) return sendHtml(res, readPage(STATIC_PAGES[pathname]));
   if (SETTINGS_ROUTES[pathname]) return sendHtml(res, views.renderSettingsSubPage(SETTINGS_ROUTES[pathname], readPage));
@@ -640,7 +655,9 @@ const server = http.createServer(async (req, res) => {
       active: true, dob: String(body.dob || body.DOB || body.DateOfBirth2 || '').trim(), age: body.age ? Number(body.age) : undefined,
       maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
       country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
-      group: String(body.group || body.Group || 'Regular Patients').trim() || 'Regular Patients', note: '', referredBy: ''
+      group: String(body.group || body.Group || body.patientGroup || 'Regular Patients').trim() || 'Regular Patients',
+      patientGroup: String(body.patientGroup || body.group || body.Group || 'Regular Patients').trim() || 'Regular Patients',
+      note: '', referredBy: ''
     });
     saveState();
     return sendJson(res, newId);
