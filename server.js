@@ -53,8 +53,8 @@ const parseBody = (req) => new Promise((resolve) => {
   });
 });
 
-function sendHtml(res, html, status = 200) {
-  const out = shell.normalizeHtml(html);
+function sendHtml(res, html, status = 200, activeKey = res._shellActiveKey || '') {
+  const out = shell.normalizeHtml(html, activeKey);
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-cache',
@@ -75,6 +75,25 @@ function sendJson(res, data, status = 200) {
     if ((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']'))) return res.end(t);
   }
   res.end(JSON.stringify(data));
+}
+
+function isJsonRequest(req, query = {}) {
+  if (String(query.format || '').toLowerCase() === 'json') return true;
+  const accept = String(req.headers['accept'] || '').toLowerCase();
+  const ct = String(req.headers['content-type'] || '').toLowerCase();
+  return accept.includes('application/json') || ct.includes('application/json');
+}
+
+function getReqPatient(query = {}, body = {}) {
+  const raw = body.patientId ?? body.patientID ?? body.patientid ?? body.PatientID ?? body.pk
+    ?? query.patientId ?? query.patientID ?? query.patientid ?? query.PatientID ?? query.pk ?? '';
+  const pid = store.resolvePatientId(raw, '');
+  return pid ? store.findPatient(pid) : null;
+}
+
+function sendPlain(res, text, status = 200) {
+  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+  res.end(String(text || ''));
 }
 
 function resolveStaticFile(pathname) {
@@ -194,9 +213,11 @@ function applyPatientFieldEdit(patient, fieldName, rawVal) {
     const locId = val === '1396' || val.toLowerCase().includes('ooty') ? '1396' : '1395';
     patient.locationId = locId;
     patient.locationName = store.resolveLocationName(locId);
-  } else if (key === 'group') {
+  } else if (key === 'group' || key === 'patientgroup') {
     const grp = state.groupsList.find((g) => String(g.id) === val);
-    patient.group = grp ? grp.name : val;
+    const gVal = grp ? grp.name : val;
+    patient.group = gVal;
+    patient.patientGroup = gVal;
   } else if (key === 'patientnote' || key === 'note') patient.note = val;
   else if (key === 'referredby') {
     const ref = state.referralsList.find((r) => String(r.id) === val);
@@ -280,6 +301,7 @@ const server = http.createServer(async (req, res) => {
   const parsed = url.parse(req.url, true);
   const pathname = parsed.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const query = parsed.query;
+  res._shellActiveKey = shell.resolveActiveKeyFromPath(pathname);
 
   // 1. Local Social Posters SVG Interception & Static Assets
   if (
@@ -323,7 +345,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (/\.(png|jpg|jpeg|gif|ico|svg|css|js)$/i.test(pathname)) {
     const ext = path.extname(pathname).toLowerCase();
-    if (ext === '.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#0B6466"/></svg>'); }
+    if (ext === '.svg') { const teal = views.getTokenColor('--ui-teal', 'rgb(11, 100, 102)'); res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="${teal}"/></svg>`); }
     if (ext === '.js' || ext === '.css') { res.writeHead(200, { 'Content-Type': MIME[ext] }); return res.end(''); }
     res.writeHead(200, { 'Content-Type': 'image/png' });
     return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
@@ -340,6 +362,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/api/local-store/reset' && req.method === 'POST') {
     store.resetState();
+    return sendJson(res, { ok: true, savedAt: store.getLastSavedAt(), counts: store.getStateCounts() });
+  }
+  if (pathname === '/api/local-store/clear-patients' && req.method === 'POST') {
+    store.clearPatientsState();
     return sendJson(res, { ok: true, savedAt: store.getLastSavedAt(), counts: store.getStateCounts() });
   }
   if (pathname === '/api/patients') {
@@ -377,6 +403,19 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/home/search' || pathname === '/search') {
     return sendHtml(res, views.buildSearchPageHtml(readPage));
+  }
+  if (pathname === '/' || pathname === '/home/index') {
+    const anchorDate = store.getClinicAnchorDateDDMMYYYY();
+    const activeCount = state.patients.filter((pt) => pt.active !== false).length;
+    let html = readPage('home_index.html');
+    html = html
+      .replace(/<div class="d-flex flex-nowrap text-center DayScrollContainer"[^>]*>[\s\S]*?<\/div>/i, `<div class="d-flex flex-nowrap text-center DayScrollContainer" style="flex:1 1 auto;min-width:0;overflow-x:auto;">${views.buildDayScrollHtml(0)}</div>`)
+      .replace('<div class="row pt-3 pb-3 pr-2 pl-2" id="AppointmentTimingsdiv"></div>', `<div class="row pt-3 pb-3 pr-2 pl-2" id="AppointmentTimingsdiv">${views.buildAppointmentTimingsHtml(anchorDate)}</div>`)
+      .replace('<div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:44px;"></div><div class="ui-loading-skeleton" style="height:44px;"></div></div>', views.buildTodayAppointmentsHtml(readPartial))
+      .replace('<div class="p-3"><div class="ui-loading-skeleton" style="height:44px;"></div></div>', views.buildTodayCheckinsHtml())
+      .replace(/<span id="recentActivityCount"[^>]*>[^<]*<\/span>/i, `<span id="recentActivityCount" class="badge badge-pill badge-secondary no-dot tabular-nums">${activeCount}</span>`)
+      .replace('<div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:40px;"></div><div class="ui-loading-skeleton" style="height:40px;"></div></div>', views.buildRecentActivityHtml());
+    return sendHtml(res, html);
   }
   if (STATIC_PAGES[pathname]) return sendHtml(res, readPage(STATIC_PAGES[pathname]));
   if (SETTINGS_ROUTES[pathname]) return sendHtml(res, views.renderSettingsSubPage(SETTINGS_ROUTES[pathname], readPage));
@@ -427,8 +466,8 @@ const server = http.createServer(async (req, res) => {
       notes: String(body.notes || '').trim()
     });
     saveState();
-    const rows = state.expensesList.map((e) => `<tr><td style="font-variant-numeric:tabular-nums;">${esc(store.formatDisplayDate(e.date))}</td><td>${esc(e.category)}</td><td>${esc(e.vendor)}</td><td style="font-variant-numeric:tabular-nums;"><strong>${esc(store.formatINR(e.amount))}</strong></td><td>${esc(e.mode)}</td><td>${esc(e.notes || '')}</td></tr>`).join('');
-    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Date</th><th>Category</th><th>Vendor</th><th>Amount</th><th>Mode</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    const rows = state.expensesList.map((e) => `<tr><td data-label="Date" style="font-variant-numeric:tabular-nums;">${esc(store.formatDisplayDate(e.date))}</td><td data-label="Category">${esc(e.category)}</td><td data-label="Vendor">${esc(e.vendor)}</td><td data-label="Amount" style="font-variant-numeric:tabular-nums;"><strong>${esc(store.formatINR(e.amount))}</strong></td><td data-label="Mode">${esc(e.mode)}</td><td data-label="Notes">${esc(e.notes || '')}</td></tr>`).join('');
+    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Date</th><th>Category</th><th>Vendor</th><th>Amount</th><th>Mode</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   }
   if (pathname === '/inventory/add' && req.method === 'POST') {
     const body = await parseBody(req);
@@ -446,9 +485,9 @@ const server = http.createServer(async (req, res) => {
     saveState();
     const rows = state.inventoryList.map((it) => {
       const low = Number(it.stock) <= Number(it.reorderLevel || 5);
-      return `<tr><td style="font-variant-numeric:tabular-nums;">${esc(it.sku)}</td><td><strong>${esc(it.name)}</strong></td><td>${esc(it.category)}</td><td style="font-variant-numeric:tabular-nums;">${esc(it.stock)} ${esc(it.unit || 'Units')}</td><td><span class="ui-status ${low ? 'ui-status-waiting' : 'ui-status-confirmed'}">${low ? 'Low Stock' : 'In Stock'}</span></td></tr>`;
+      return `<tr><td data-label="SKU" style="font-variant-numeric:tabular-nums;">${esc(it.sku)}</td><td data-label="Item"><strong>${esc(it.name)}</strong></td><td data-label="Category">${esc(it.category)}</td><td data-label="Available" style="font-variant-numeric:tabular-nums;">${esc(it.stock)} ${esc(it.unit || 'Units')}</td><td data-label="Status"><span class="ui-status ${low ? 'ui-status-waiting' : 'ui-status-confirmed'}">${low ? 'Low Stock' : 'In Stock'}</span></td></tr>`;
     }).join('');
-    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0"><thead><tr><th>SKU</th><th>Item</th><th>Category</th><th>Available</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>SKU</th><th>Item</th><th>Category</th><th>Available</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   }
 
   // Patient Detail & Scoped Partials (UX-01)
@@ -539,11 +578,7 @@ const server = http.createServer(async (req, res) => {
     return sendHtml(res, items);
   }
   if (pathname === '/home/getnextfilenumber') {
-    const maxFile = state.patients.reduce((max, p) => {
-      const n = parseInt(String(p.fileNumber || '').replace(/\D/g, ''), 10);
-      return Number.isFinite(n) && n > max ? n : max;
-    }, 7241);
-    return sendJson(res, String(maxFile + 1));
+    return sendJson(res, store.getNextFileNumber());
   }
   if (pathname === '/home/checkduplicatefilenumber') {
     const fn = String(query.FileNumber || query.fileNumber || query.filenumber || '').trim().toLowerCase();
@@ -557,15 +592,20 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/home/getpatientpendingbill') {
     const body = req.method === 'POST' ? await parseBody(req) : {};
     const term = String(query.name || (typeof body === 'string' ? body : body.name) || '').trim().toLowerCase();
-    const p = state.patients.find((x) => x.id === term || x.fullName.toLowerCase().includes(term) || x.mobile === term) || state.patients[0];
+    const p = term
+      ? state.patients.find((x) => x.id === term || x.fullName.toLowerCase().includes(term) || x.mobile === term)
+      : null;
+    if (!p) return sendJson(res, '0--patient@clinic.local-0.00');
     const pending = store.getPatientPendingAmount(p.id);
     return sendJson(res, `${p.id}-${p.mobile}-${p.email || 'patient@clinic.local'}-${pending.toFixed(2)}`);
   }
 
   if (pathname === '/home/patientcheckin') {
-    const pid = store.resolvePatientId(query.patientID || query.patientid);
-    if (state.checkins.some((c) => c.patientId === pid)) return sendHtml(res, 'False');
-    const p = store.findPatient(pid) || state.patients[0];
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const p = getReqPatient(query, body);
+    if (!p || state.checkins.some((c) => String(c.patientId) === String(p.id))) {
+      return isJsonRequest(req, query) ? sendJson(res, { ok: Boolean(p), patientId: p ? p.id : '', alreadyCheckedIn: Boolean(p), count: state.checkins.length }) : sendPlain(res, p ? 'True' : 'False');
+    }
     state.checkins.push({
       checkInId: String(Date.now()),
       patientId: p.id,
@@ -577,16 +617,25 @@ const server = http.createServer(async (req, res) => {
       consultationCode: 'dental'
     });
     saveState();
-    return sendHtml(res, 'True');
+    return isJsonRequest(req, query) ? sendJson(res, { ok: true, patientId: p.id, count: state.checkins.length }) : sendPlain(res, 'True');
   }
-  if (pathname === '/home/patientcheckout' || pathname === '/home/patientremovecheckin') {
-    const cid = query.patientCheckInID || query.patientCheckinID;
-    if (cid) { state.checkins = state.checkins.filter((c) => c.checkInId !== String(cid)); saveState(); }
-    return sendHtml(res, 'True');
+  if (pathname === '/home/patientcheckout' || pathname === '/home/patientremovecheckin' || pathname === '/home/deletepatientqueue') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const cid = String(body.patientCheckInID || body.patientCheckinID || query.patientCheckInID || query.patientCheckinID || '').trim();
+    const pid = store.resolvePatientId(body.patientID || body.patientId || query.patientID || query.patientid || '', '');
+    if (cid || pid) {
+      state.checkins = state.checkins.filter((c) => {
+        if (cid && String(c.checkInId) === cid) return false;
+        if (pid && String(c.patientId) === String(pid)) return false;
+        return true;
+      });
+      saveState();
+    }
+    return isJsonRequest(req, query) ? sendJson(res, { ok: true, count: state.checkins.length }) : sendPlain(res, 'True');
   }
 
   if (pathname === '/home/quickaddpatient') {
-    if (req.method !== 'POST') return sendJson(res, state.patients[0]?.id || '2223997');
+    if (req.method !== 'POST') return sendJson(res, state.patients[0]?.id || '');
     const body = await parseBody(req);
     const fn = String(body.FirstName || body.firstName2 || query.FirstName || '').trim();
     const ln = String(body.LastName || body.lastName2 || query.LastName || '').trim();
@@ -596,16 +645,19 @@ const server = http.createServer(async (req, res) => {
     if (!fn || mobile.length !== 10) return sendJson(res, { error: 'Enter first name and a 10-digit mobile number' }, 400);
     const locRaw = String(body.Location || body.LocationID || body.Lname2 || query.Location || '1395');
     const locId = locRaw.toLowerCase().includes('ooty') || locRaw === '1396' ? '1396' : '1395';
-    const newId = String(2224000 + state.patients.length);
+    const newId = store.getNextPatientId();
     state.patients.unshift({
       id: newId, title, firstName: fn, lastName: ln, fullName: `${title} ${fn} ${ln}`.replace(/\s+/g, ' ').trim(),
       gender, mobile, email: String(body.Email || '').trim(),
-      fileNumber: String(body.FileNumber || body.fileNumber2 || '').trim() || String(7242 + state.patients.length),
+      fileNumber: String(body.FileNumber || body.fileNumber2 || '').trim() || store.getNextFileNumber(),
       locationId: locId, locationName: store.resolveLocationName(locId),
-      addedDate: store.getClinicTodayDDMMYYYY(), avatar: fn[0].toUpperCase(), color: 'rgb(165, 118, 224)',
-      active: true, dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
+      addedDate: store.getClinicTodayDDMMYYYY(), avatar: fn[0].toUpperCase(), color: 'var(--ui-teal)',
+      active: true, dob: String(body.dob || body.DOB || body.DateOfBirth2 || '').trim(), age: body.age ? Number(body.age) : undefined,
+      maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
       country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
-      group: 'Regular Patients', note: '', referredBy: ''
+      group: String(body.group || body.Group || body.patientGroup || 'Regular Patients').trim() || 'Regular Patients',
+      patientGroup: String(body.patientGroup || body.group || body.Group || 'Regular Patients').trim() || 'Regular Patients',
+      note: '', referredBy: ''
     });
     saveState();
     return sendJson(res, newId);
@@ -630,12 +682,12 @@ const server = http.createServer(async (req, res) => {
   // 5. Calendar APIs (UX-02 & UX-11)
   if (pathname === '/calendar/procedureautocomplete') return sendJson(res, { data: state.proceduresMasterList.map((p) => p.name) });
   if (pathname === '/calendar/getmobilenumber') {
-    const p = store.findPatient(query.name) || state.patients[0];
-    return sendJson(res, p.mobile);
+    const p = store.findPatient(query.name || query.patientId);
+    return sendJson(res, p ? p.mobile : '');
   }
   if (pathname === '/calendar/getlocation') {
-    const p = store.findPatient(query.name) || state.patients[0];
-    return sendJson(res, p.locationId || '1395');
+    const p = store.findPatient(query.name || query.patientId);
+    return sendJson(res, p ? (p.locationId || '1395') : '1395');
   }
   if (pathname === '/calendar/getappointmenttimingscalendar') {
     return sendHtml(res, views.buildAppointmentTimingsHtml(query.date, readPartial));
@@ -694,11 +746,11 @@ const server = http.createServer(async (req, res) => {
       if (!p) {
         const title = String(body.Gender || '1') === '2' ? 'Ms.' : 'Mr.';
         p = {
-          id: String(2224000 + state.patients.length), title, firstName, lastName: ln,
+          id: store.getNextPatientId(), title, firstName, lastName: ln,
           fullName: `${title} ${firstName} ${ln}`.replace(/\s+/g, ' ').trim(), gender: String(body.Gender || '1'),
-          mobile: normMobile, email: '', fileNumber: String(body.FileNumber || '').trim() || String(7242 + state.patients.length),
+          mobile: normMobile, email: '', fileNumber: String(body.FileNumber || '').trim() || store.getNextFileNumber(),
           locationId: locId, locationName: locName, addedDate: store.getClinicTodayDDMMYYYY(),
-          avatar: firstName[0].toUpperCase(), color: 'rgb(165, 118, 224)', active: true,
+          avatar: firstName[0].toUpperCase(), color: 'var(--ui-teal)', active: true,
           dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
           country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
           group: 'Regular Patients', note: '', referredBy: ''
@@ -724,11 +776,11 @@ const server = http.createServer(async (req, res) => {
         const lastName = parts.slice(1).join(' ');
         const title = /^ms\.?|^mrs\.?/i.test(rawTitle) ? 'Ms.' : (String(body.Gender || '1') === '2' ? 'Ms.' : 'Mr.');
         p = {
-          id: String(2224000 + state.patients.length), title, firstName, lastName,
+          id: store.getNextPatientId(), title, firstName, lastName,
           fullName: `${title} ${firstName} ${lastName}`.replace(/\s+/g, ' ').trim(), gender: String(body.Gender || '1'),
-          mobile: normMobile, email: '', fileNumber: String(7242 + state.patients.length),
+          mobile: normMobile, email: '', fileNumber: store.getNextFileNumber(),
           locationId: locId, locationName: locName, addedDate: store.getClinicTodayDDMMYYYY(),
-          avatar: firstName[0].toUpperCase(), color: 'rgb(165, 118, 224)', active: true,
+          avatar: firstName[0].toUpperCase(), color: 'var(--ui-teal)', active: true,
           dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
           country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
           group: 'Regular Patients', note: '', referredBy: ''
@@ -741,8 +793,12 @@ const server = http.createServer(async (req, res) => {
       return sendHtml(res, 'Select an existing patient from the list, or switch to New Patient and enter a 10-digit mobile number.', 400);
     }
 
+    const nextApptId = state.appointments.reduce((mx, a) => {
+      const n = parseInt(String(a.id || '').replace(/\D/g, ''), 10);
+      return Number.isFinite(n) && n > mx ? n : mx;
+    }, 900100) + 1;
     state.appointments.push({
-      id: String(900100 + state.appointments.length + 1),
+      id: String(nextApptId),
       patientId: p.id, title: p.fullName, mobile: normMobile.length === 10 ? normMobile : p.mobile,
       doctorId, doctorName: state.doctor.name,
       locationId: locId, locationName: locName, date: normDate, time: eventTime, duration,
@@ -777,7 +833,7 @@ const server = http.createServer(async (req, res) => {
           start: store.formatLocalISO(start),
           end: store.formatLocalISO(end),
           allDay: false,
-          color: '#0B6466',
+          color: 'var(--ui-teal)',
           patientId: a.patientId,
           mobile: a.mobile,
           locationId: a.locationId,
@@ -796,7 +852,7 @@ const server = http.createServer(async (req, res) => {
         start: store.formatLocalISO(start),
         end: store.formatLocalISO(end),
         allDay: false,
-        color: '#B42318',
+        color: 'var(--ui-danger)',
         blocked: true
       });
     }
@@ -808,7 +864,7 @@ const server = http.createServer(async (req, res) => {
     const pid = rawPid ? store.resolvePatientId(rawPid, '') : '';
     const eid = String(query.eventID || query.eventId || '0').trim();
     const ex = eid !== '0' ? state.appointments.find((a) => a.id === eid) : null;
-    const p = ex ? (store.findPatient(ex.patientId) || state.patients[0]) : (pid ? store.findPatient(pid) : null);
+    const p = ex ? store.findPatient(ex.patientId) : (pid ? store.findPatient(pid) : null);
     const loc = ex?.locationId || p?.locationId || '1395';
     const preDate = ex ? ex.date : (query.date ? store.normalizeDateDDMMYYYY(query.date) : store.getClinicAnchorDateDDMMYYYY());
     const dateInfo = getBookedTimesForDate(preDate);
@@ -908,12 +964,15 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/sendcommunication') {
     const body = await parseBody(req);
     const pid = store.resolvePatientId(body.patientId || body.patientID || query.patientid || query.patientID, '');
+    const p = pid ? store.findPatient(pid) : null;
+    const recName = String(body.name || (p && p.fullName) || 'Patient').trim();
+    const recMob = String(body.mobile || (p && p.mobile) || '').trim();
     state.communicationsList.unshift({
       id: Date.now(),
       patientId: pid || undefined,
       date: new Date().toLocaleString(),
-      type: 'SMS',
-      recipient: `${String(body.name || 'Patient').trim()} (${String(body.mobile || '7548801024').trim()})`,
+      type: String(body.type || 'SMS').trim(),
+      recipient: recMob ? `${recName} (${recMob})` : recName,
       message: String(body.message || 'Clinic reminder').trim(),
       status: 'Delivered'
     });
@@ -922,21 +981,23 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/patient/savepatientnote') {
     const body = await parseBody(req);
-    const pid = store.resolvePatientId(body.patientId || body.patientID || query.patientid || query.patientID);
+    const p = getReqPatient(query, body);
+    if (!p) return sendJson(res, { error: 'Patient not found' }, 400);
     const note = String(body.note || '').trim();
     if (note) {
-      state.notes.unshift({ id: Date.now(), patientId: pid, date: store.getClinicTodayDDMMYYYY(), note });
+      state.notes.unshift({ id: Date.now(), patientId: p.id, date: store.getClinicTodayDDMMYYYY(), note });
       saveState();
     }
     return sendJson(res, true);
   }
   if (pathname === '/patient/savebill') {
     const body = await parseBody(req);
-    const pid = store.resolvePatientId(body.patientId || body.patientID || query.patientid || query.patientID);
+    const p = getReqPatient(query, body);
+    if (!p) return sendJson(res, { error: 'Patient not found' }, 400);
     const amt = Math.max(0, Number(body.amount || 0));
     const mode = String(body.mode || 'UPI / GPay').trim();
     const unpaid = /unpaid|due/i.test(mode);
-    (state.patientBills[pid] = state.patientBills[pid] || []).unshift({
+    (state.patientBills[p.id] = state.patientBills[p.id] || []).unshift({
       id: Date.now(),
       date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY()),
       title: String(body.title || 'Dental Procedure').trim(),
@@ -951,17 +1012,78 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/getpendingamount') {
     return sendJson(res, store.getPatientPendingAmount(query.patientID || query.patientid));
   }
-  if (pathname === '/patient/payment' || pathname === '/patient/saveestimate') {
+  if (pathname === '/patient/payment') {
     const pid = store.resolvePatientId(query.patientID || query.patientid, '');
     const amt = Number(query.amount || 0);
-    if (pathname === '/patient/payment' && pid && amt > 0) {
+    if (pid && amt > 0) {
       let rem = amt;
       for (const b of state.patientBills[pid] || []) {
-        if (b.balance > 0 && rem > 0) { const take = Math.min(b.balance, rem); b.balance -= take; b.paid += take; rem -= take; }
+        if (b.balance > 0 && rem > 0) { const take = Math.min(b.balance, rem); b.balance -= take; b.paid += take; b.status = b.balance <= 0 ? 'Paid' : 'Pending'; rem -= take; }
       }
       saveState();
     }
     return sendJson(res, true);
+  }
+  if (pathname === '/patient/getestimate') {
+    const p = getReqPatient(query);
+    const items = p ? (state.patientEstimates[p.id] || []) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', items });
+    return sendHtml(res, views.renderClinicalTableHtml(
+      ['Date', 'Estimate', 'Total', 'Status'],
+      items.map((e) => [esc(e.createdAt || '—'), `<strong>${esc(e.name)}</strong>`, esc(store.formatINR(e.total)), views.apptStatusChip(e.active === false ? 'Cancelled' : 'Confirmed')]),
+      'No estimates recorded',
+      'Create a treatment cost estimate from Dental Consultation or Patient Chart.'
+    ));
+  }
+  if (pathname === '/patient/saveestimate') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+    const est = {
+      id: String(Date.now()),
+      patientId: p.id,
+      name: String(params.name || params.Name || 'Treatment Estimate').trim(),
+      total: Math.max(0, Number(params.total || params.amount || 0) || 0),
+      active: true,
+      items: Array.isArray(params.items) ? params.items : [],
+      createdAt: store.formatDisplayDate(store.getClinicTodayDDMMYYYY())
+    };
+    (state.patientEstimates[p.id] = state.patientEstimates[p.id] || []).unshift(est);
+    saveState();
+    return sendJson(res, { ok: true, message: 'Estimate saved locally.', estimate: est, items: state.patientEstimates[p.id] });
+  }
+  if (pathname === '/patient/activateestimate') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const eid = String(params.estimateID || params.estimateId || params.id || '').trim();
+    const active = store.parseBool(params.active, true);
+    let found = null;
+    for (const list of Object.values(state.patientEstimates || {})) {
+      const m = (list || []).find((e) => String(e.id) === eid);
+      if (m) { m.active = active; found = m; break; }
+    }
+    if (!found && eid) {
+      const p = getReqPatient(query, body);
+      if (p) {
+        found = { id: eid, patientId: p.id, name: 'Treatment Estimate', total: 0, active, createdAt: store.formatDisplayDate(store.getClinicTodayDDMMYYYY()) };
+        (state.patientEstimates[p.id] = state.patientEstimates[p.id] || []).push(found);
+      }
+    }
+    saveState();
+    return sendJson(res, { ok: true, estimateId: eid, active, estimate: found });
+  }
+  if (pathname === '/dental/deleteestimate') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const eid = String(params.estimateID || params.estimateId || params.id || '').trim();
+    if (eid) {
+      for (const [pidKey, list] of Object.entries(state.patientEstimates || {})) {
+        state.patientEstimates[pidKey] = (list || []).filter((e) => String(e.id) !== eid);
+      }
+      saveState();
+    }
+    return sendJson(res, { ok: true, deletedId: eid });
   }
   if (pathname === '/patient/getmedicalconditionlist') {
     const pid = store.resolvePatientId(query.patientID || query.patientid);
@@ -1013,6 +1135,514 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, { ok: true, patientId: p.id, active: p.active });
   }
 
+  if (pathname === '/patient/getclinicalexamination') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const exam = {
+        id: String(Date.now()),
+        patientId: p.id,
+        date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY()),
+        chiefComplaint: String(params.chiefComplaint || params.complaint || '').trim(),
+        oralExam: String(params.oralExam || params.findings || '').trim(),
+        diagnosis: String(params.diagnosis || '').trim(),
+        treatmentPlan: String(params.treatmentPlan || params.plan || '').trim(),
+        notes: String(params.notes || '').trim(),
+        bp: String(params.bp || '').trim(),
+        pulse: String(params.pulse || '').trim(),
+        temp: String(params.temp || '').trim()
+      };
+      (state.clinicalExams = state.clinicalExams || []).unshift(exam);
+      saveState();
+      return sendJson(res, { ok: true, message: 'Clinical examination saved locally.', exam, items: state.clinicalExams.filter((x) => x.patientId === p.id) });
+    }
+    const items = p ? (state.clinicalExams || []).filter((x) => x.patientId === p.id) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', items });
+    return sendHtml(res, views.buildClinicalExamPanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/getaddprocedure') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const cost = Math.max(0, Number(params.cost || 1000) || 0);
+      const discount = Math.max(0, Number(params.discount || 0) || 0);
+      const procedure = {
+        id: Date.now(),
+        patientId: p.id,
+        teeth: String(params.teeth || '16').trim() || '16',
+        name: String(params.name || 'Consultation').trim(),
+        cost,
+        discount,
+        total: Math.max(0, cost - discount),
+        notes: String(params.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY())}`).trim()
+      };
+      state.dentalProcedures.unshift(procedure);
+      saveState();
+      return sendJson(res, { ok: true, message: 'Procedure saved locally.', procedure, items: state.dentalProcedures.filter((x) => x.patientId === p.id) });
+    }
+    const items = p ? state.dentalProcedures.filter((x) => x.patientId === p.id) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', catalog: state.proceduresMasterList, items });
+    return sendHtml(res, views.buildProcedurePanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/getaddprescription') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const medicine = String(params.medicine || params.drugName || '').trim();
+      if (!medicine) return sendJson(res, { ok: false, error: 'Medicine name is required' }, 400);
+      const prescription = {
+        id: Date.now(),
+        patientId: p.id,
+        medicine,
+        dosage: String(params.dosage || '1-0-1').trim(),
+        duration: String(params.duration || '5 Days').trim(),
+        instruction: String(params.instruction || params.instructions || 'After Food').trim(),
+        date: store.getClinicTodayDDMMYYYY()
+      };
+      state.prescriptions.unshift(prescription);
+      saveState();
+      return sendJson(res, { ok: true, message: 'Prescription saved locally.', prescription, items: state.prescriptions.filter((x) => x.patientId === p.id) });
+    }
+    const items = p ? state.prescriptions.filter((x) => x.patientId === p.id) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', catalog: state.medicinesMasterList, items });
+    return sendHtml(res, views.buildPrescriptionPanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/getaddbill' || pathname === '/patient/getaddindoorbill' || pathname === '/dermatology/getaddbill') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    const invType = pathname.includes('indoor') ? 'indoor' : 'op';
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const amount = Math.max(0, Number(params.total ?? params.amount ?? 0) || 0);
+      const paid = Math.max(0, Number(params.paid ?? 0) || 0);
+      const balance = Math.max(0, amount - paid);
+      const title = String(params.description || params.title || (invType === 'indoor' ? 'Indoor Care' : 'Dental Procedure')).trim();
+      const bill = {
+        id: String(Date.now()),
+        billNo: `INV-${String(Date.now()).slice(-6)}`,
+        date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY()),
+        title,
+        description: title,
+        amount,
+        paid,
+        balance,
+        mode: String(params.mode || (balance > 0 ? 'Pending' : 'UPI / GPay')).trim(),
+        notes: String(params.notes || '').trim(),
+        invoiceType: invType,
+        status: balance <= 0 ? 'Paid' : 'Pending'
+      };
+      (state.patientBills[p.id] = state.patientBills[p.id] || []).unshift(bill);
+      saveState();
+      return sendJson(res, { ok: true, message: 'Bill saved locally.', bill, pending: store.getPatientPendingAmount(p.id), bills: state.patientBills[p.id] });
+    }
+    const bills = p ? (state.patientBills[p.id] || []) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', pending: p ? store.getPatientPendingAmount(p.id) : 0, bills });
+    return sendHtml(res, views.buildBillPanelHtml(p ? p.id : '', invType));
+  }
+
+  if (pathname === '/home/updatebill') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const billId = String(params.billID || params.billId || params.id || '').trim();
+    const p = getReqPatient(query, body);
+    let ownerPid = p ? p.id : '';
+    let bill = null;
+    const candidates = ownerPid ? [[ownerPid, state.patientBills[ownerPid] || []]] : Object.entries(state.patientBills || {});
+    for (const [pidKey, list] of candidates) {
+      const m = (list || []).find((b) => (billId ? (String(b.id) === billId || String(b.billNo || '') === billId) : true));
+      if (m) { ownerPid = pidKey; bill = m; break; }
+    }
+    if (!bill) return sendJson(res, { ok: false, error: 'Bill not found' }, 404);
+    const other = Number(params.otherAmount ?? 0) || 0;
+    const deduct = Number(params.deduct ?? 0) || 0;
+    if (params.amount !== undefined || params.total !== undefined) {
+      bill.amount = Math.max(0, Number(params.amount ?? params.total) || 0);
+    } else if (other !== 0) {
+      bill.amount = Math.max(0, Number(bill.amount || 0) + other);
+    }
+    if (params.paid !== undefined) {
+      bill.paid = Math.max(0, Number(params.paid) || 0);
+    } else if (deduct !== 0) {
+      bill.paid = Math.max(0, Number(bill.paid || 0) + deduct);
+    }
+    bill.balance = Math.max(0, Number(bill.amount || 0) - Number(bill.paid || 0));
+    bill.status = params.status ? String(params.status) : (bill.balance <= 0 ? 'Paid' : 'Pending');
+    saveState();
+    return sendJson(res, { ok: true, message: 'Bill updated locally.', patientId: ownerPid, bill, pending: store.getPatientPendingAmount(ownerPid) });
+  }
+
+  if (pathname === '/patient/getpatientnotes') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const noteText = String(params.note || params.text || '').trim();
+      if (!noteText) return sendJson(res, { ok: false, error: 'Note text is required' }, 400);
+      const noteRec = {
+        id: Date.now(),
+        patientId: p.id,
+        arch: String(params.arch || 'General').trim(),
+        title: String(params.title || '').trim(),
+        note: noteText,
+        date: store.getClinicTodayDDMMYYYY(),
+        createdAt: new Date().toISOString()
+      };
+      state.notes.unshift(noteRec);
+      saveState();
+      return sendJson(res, { ok: true, message: 'Note saved locally.', note: noteRec, items: state.notes.filter((n) => n.patientId === p.id) });
+    }
+    const items = p ? state.notes.filter((n) => n.patientId === p.id) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', items });
+    return sendHtml(res, views.buildPatientNotesPanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/addpatientlaborder' || pathname === '/patient/savepatientlaborder') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      const patientName = p ? p.fullName : String(params.patientName || params.PatientName || '').trim();
+      if (!p && !patientName) return sendJson(res, { ok: false, error: 'Patient is required for lab order' }, 400);
+      const order = {
+        id: String(Date.now()),
+        labId: String(params.labId || params.LabID || '3422'),
+        labName: String(params.labName || params.LabName || 'Dentcare Dental Lab').trim(),
+        date: store.normalizeDateDDMMYYYY(params.orderDate || params.dueDate || store.getClinicTodayDDMMYYYY()),
+        patientId: p ? p.id : undefined,
+        patientName,
+        title: String(params.title || params.workType || params.Title || 'Dental Prosthesis').trim(),
+        tooth: String(params.tooth || '').trim(),
+        cost: Math.max(0, Number(params.cost || 0) || 0),
+        status: String(params.status || params.OrderStatus || 'Ordered').trim(),
+        message: String(params.notes || params.message || params.Message || '').trim()
+      };
+      state.labOrders.unshift(order);
+      if (p) (state.patientLabs[p.id] = state.patientLabs[p.id] || []).unshift(order);
+      saveState();
+      if (pathname === '/patient/savepatientlaborder' && !isJsonRequest(req, query)) {
+        return sendHtml(res, '<div class="alert alert-success">Lab order saved locally.</div>');
+      }
+      return sendJson(res, { ok: true, message: 'Lab order saved locally.', order, items: p ? (state.patientLabs[p.id] || []) : state.labOrders });
+    }
+    const items = p ? (state.patientLabs[p.id] || state.labOrders.filter((o) => String(o.patientId) === String(p.id))) : state.labOrders;
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', items });
+    return sendHtml(res, views.buildLabOrderPanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/addpatientvitals1') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const entry = {
+        id: String(Date.now()),
+        date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY()),
+        bp: String(params.bp || '').trim(),
+        pulse: String(params.pulse || '').trim(),
+        temp: String(params.temp || '').trim(),
+        spo2: String(params.spo2 || '').trim(),
+        weight: String(params.weight || '').trim(),
+        height: String(params.height || '').trim(),
+        recordedAt: new Date().toISOString()
+      };
+      (state.patientVitals[p.id] = state.patientVitals[p.id] || []).unshift(entry);
+      saveState();
+      return sendJson(res, { ok: true, message: 'Vitals saved locally.', vitals: entry, items: state.patientVitals[p.id] });
+    }
+    const items = p ? (state.patientVitals[p.id] || []) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', items });
+    return sendHtml(res, views.buildVitalsPanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/addpatientfile' || pathname === '/patient/addpatientreport') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    const kind = pathname.includes('report') ? 'report' : 'file';
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const entry = {
+        id: String(Date.now()),
+        kind,
+        date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY()),
+        title: String(params.title || params.fileName || 'Clinical Record').trim(),
+        fileName: String(params.fileName || '').trim(),
+        notes: String(params.notes || '').trim(),
+        mimeType: String(params.mimeType || 'application/octet-stream').trim(),
+        uploadedAt: new Date().toISOString()
+      };
+      (state.patientFiles[p.id] = state.patientFiles[p.id] || []).unshift(entry);
+      saveState();
+      return sendJson(res, { ok: true, message: 'File metadata saved locally.', file: entry, items: (state.patientFiles[p.id] || []).filter((f) => f.kind === kind || kind === 'file') });
+    }
+    const items = p ? (state.patientFiles[p.id] || []).filter((f) => (kind === 'report' ? f.kind === 'report' : f.kind !== 'report')) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', items });
+    return sendHtml(res, views.buildFileReportPanelHtml(p ? p.id : '', kind));
+  }
+
+  if (pathname === '/patient/addpatienttoqueue') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const p = getReqPatient(query, body);
+    if (!p) return req.method === 'POST' ? sendJson(res, { ok: false, error: 'Patient not found' }, 400) : sendHtml(res, views.buildNoPatientSelectedHtml('waiting queue'));
+    if (!state.checkins.some((c) => String(c.patientId) === String(p.id))) {
+      state.checkins.push({
+        checkInId: String(Date.now()),
+        patientId: p.id,
+        patientName: p.fullName,
+        mobile: p.mobile,
+        doctorId: '17472',
+        doctorName: state.doctor.name,
+        time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        consultationCode: 'dental'
+      });
+      saveState();
+    }
+    return isJsonRequest(req, query) || req.method === 'POST'
+      ? sendJson(res, { ok: true, message: 'Patient added to waiting queue.', patientId: p.id, count: state.checkins.length, checkins: state.checkins })
+      : sendPlain(res, 'True');
+  }
+
+  if (pathname === '/patient/sendmessage') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const entry = {
+        id: Date.now(),
+        patientId: p.id,
+        date: new Date().toLocaleString(),
+        type: String(params.type || 'SMS').trim(),
+        recipient: p.mobile ? `${p.fullName} (${p.mobile})` : p.fullName,
+        message: String(params.message || 'Clinic message').trim(),
+        status: 'Sent (Local)'
+      };
+      state.communicationsList.unshift(entry);
+      saveState();
+      return sendJson(res, { ok: true, message: 'Message logged locally.', entry });
+    }
+    const items = p ? state.communicationsList.filter((c) => String(c.patientId) === String(p.id)) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', items });
+    return sendHtml(res, views.buildSendMessagePanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/emailconsent') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const p = getReqPatient(query, body);
+    if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+    state.patientConsents[p.id] = {
+      ...(state.patientConsents[p.id] || {}),
+      emailConsent: true,
+      emailSentAt: new Date().toISOString(),
+      email: p.email || ''
+    };
+    state.communicationsList.unshift({
+      id: Date.now(),
+      patientId: p.id,
+      date: new Date().toLocaleString(),
+      type: 'Email Consent',
+      recipient: p.email ? `${p.fullName} (${p.email})` : p.fullName,
+      message: 'Digital consent summary logged locally.',
+      status: 'Sent (Local)'
+    });
+    saveState();
+    return isJsonRequest(req, query)
+      ? sendJson(res, { ok: true, patientId: p.id, consent: state.patientConsents[p.id] })
+      : sendPlain(res, 'true');
+  }
+
+  if (pathname === '/patient/editconsentlist') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const cur = state.patientConsents[p.id] || {};
+      const next = {
+        ...cur,
+        treatmentConsent: params.treatmentConsent !== undefined ? store.parseBool(params.treatmentConsent, true) : cur.treatmentConsent,
+        photoConsent: params.photoConsent !== undefined ? store.parseBool(params.photoConsent, true) : cur.photoConsent,
+        smsConsent: params.smsConsent !== undefined ? store.parseBool(params.smsConsent, true) : cur.smsConsent,
+        emailConsent: params.emailConsent !== undefined ? store.parseBool(params.emailConsent, true) : cur.emailConsent,
+        notes: params.notes !== undefined ? String(params.notes).trim() : (cur.notes || ''),
+        updatedAt: new Date().toISOString()
+      };
+      state.patientConsents[p.id] = next;
+      saveState();
+      return sendJson(res, { ok: true, message: 'Consents updated locally.', patientId: p.id, consent: next });
+    }
+    const consent = p ? (state.patientConsents[p.id] || {}) : {};
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', consent });
+    return sendHtml(res, views.buildConsentListPanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/editotherinformation') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      for (const k of ['allergies', 'medicalHistory', 'bloodGroup', 'patientGroup', 'occupation', 'emergencyContact', 'notes']) {
+        if (params[k] !== undefined) p[k] = String(params[k]).trim();
+      }
+      saveState();
+      return sendJson(res, { ok: true, message: 'Patient clinical profile saved.', patient: p });
+    }
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', patient: p });
+    return sendHtml(res, views.buildOtherInfoPanelHtml(p ? p.id : ''));
+  }
+
+  if (pathname === '/patient/updatepatientactive') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+    p.active = store.parseBool(params.active, true);
+    saveState();
+    return sendJson(res, { ok: true, patientId: p.id, active: p.active });
+  }
+
+  if (pathname === '/patient/getpaymentrequests') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const reqRec = {
+        id: String(Date.now()),
+        patientId: p.id,
+        date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY()),
+        amount: Math.max(0, Number(params.amount || 0) || 0),
+        status: String(params.status || 'Requested (Local)').trim(),
+        notes: String(params.notes || '').trim()
+      };
+      (state.paymentRequests = state.paymentRequests || []).unshift(reqRec);
+      saveState();
+      return sendJson(res, { ok: true, request: reqRec, items: state.paymentRequests.filter((r) => r.patientId === p.id) });
+    }
+    const items = p ? (state.paymentRequests || []).filter((r) => r.patientId === p.id) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', items });
+    return sendHtml(res, views.renderClinicalTableHtml(
+      ['Date', 'Amount', 'Status', 'Notes'],
+      items.map((r) => [esc(r.date), esc(store.formatINR(r.amount)), views.apptStatusChip(r.status), esc(r.notes || '—')]),
+      'No payment requests',
+      'Local payment links or reminders will appear here when created.'
+    ));
+  }
+
+  if (pathname === '/home/getappointmentdetail') {
+    const p = getReqPatient(query);
+    const items = p ? state.appointments.filter((a) => String(a.patientId) === String(p.id)) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patientId: p ? p.id : '', appointments: items });
+    return sendHtml(res, views.renderClinicalTableHtml(
+      ['Date', 'Time', 'Treatment', 'Status'],
+      items.map((a) => [esc(store.formatDisplayDate(a.date)), esc(a.time), esc(a.treatment || 'Consultation'), views.apptStatusChip(a.status)]),
+      'No appointments scheduled',
+      'Schedule a follow-up visit from the Calendar or Quick Book dialog.'
+    ));
+  }
+
+  if (pathname === '/home/quickconsultationpatientdetails') {
+    const p = getReqPatient(query);
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, patient: p });
+    if (!p) return sendHtml(res, views.buildNoPatientSelectedHtml('quick consultation'));
+    return sendHtml(res, `<div class="card p-3" style="border:1px solid var(--ui-line);background:var(--ui-surface);">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <strong style="color:var(--ui-ink);">${esc(p.fullName)}</strong>
+        <span class="ui-chip ui-chip-mint">#${esc(p.fileNumber)}</span>
+      </div>
+      <div class="small" style="color:var(--ui-muted);">${esc(p.mobile)} · ${esc(p.locationName)}</div>
+      <div class="small mt-1" style="color:var(--ui-ink-secondary);">Allergies: ${esc(p.allergies || 'None reported')}</div>
+    </div>`);
+  }
+
+  if (pathname === '/patient/getheaingcentreclinicalexamination' || pathname === '/patient/gethomeopathyclinicalexamination') {
+    return sendHtml(res, `<div class="ui-empty-state"><p class="ui-empty-state-title">Dental clinic workspace</p><p class="ui-empty-state-desc">Use Clinical Examination or Dental Consultation to record findings.</p></div>`);
+  }
+
+  if (pathname === '/dental/completeconsultation') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    const consultationId = String(params.consultationID || params.consultationId || Date.now()).trim();
+    const followupDate = String(params.followupDate || params.followDate || '').trim();
+    const existing = (state.consultations = state.consultations || []).find((c) => String(c.id) === consultationId);
+    const rec = existing || { id: consultationId };
+    rec.patientId = p ? p.id : (rec.patientId || '');
+    rec.patientName = p ? p.fullName : (rec.patientName || '');
+    rec.date = String(params.consultationDate || rec.date || store.getClinicTodayDDMMYYYY()).trim();
+    rec.followupDate = followupDate;
+    rec.selectChart = String(params.selectChart || rec.selectChart || 'adult').trim();
+    rec.status = 'Completed';
+    rec.completedAt = new Date().toISOString();
+    if (!existing) state.consultations.unshift(rec);
+    if (p) {
+      const apptId = String(params.appointmentId || params.appointmentID || '').trim();
+      const targetAppt = apptId
+        ? state.appointments.find((a) => String(a.id) === apptId)
+        : state.appointments.find((a) => String(a.patientId) === String(p.id) && !/complete|cancel/i.test(String(a.status || '')));
+      if (targetAppt) targetAppt.status = 'Completed';
+      state.checkins = state.checkins.filter((c) => String(c.patientId) !== String(p.id));
+    }
+    saveState();
+    return sendJson(res, { ok: true, consultationId, patientId: rec.patientId, status: 'Completed', followupDate });
+  }
+
+  if (pathname === '/dental/patientdentalnotesupper' || pathname === '/dental/patientdentalnoteslower') {
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const p = getReqPatient(query, body);
+    const arch = pathname.endsWith('upper') ? 'Upper' : 'Lower';
+    const consultationId = String(params.consultationID || params.consultationId || '').trim();
+    if (req.method === 'POST') {
+      if (!p) return sendJson(res, { ok: false, error: 'Patient not found' }, 400);
+      const noteText = String(params.note || params.notes || params.text || '').trim();
+      const teeth = String(params.teeth || '').trim();
+      if (!noteText && !teeth) return sendJson(res, { ok: false, error: `${arch} arch note is required` }, 400);
+      const rec = {
+        id: Date.now(),
+        patientId: p.id,
+        consultationId,
+        arch,
+        teeth,
+        note: noteText,
+        date: store.getClinicTodayDDMMYYYY(),
+        createdAt: new Date().toISOString()
+      };
+      state.notes.unshift(rec);
+      if (teeth || params.conditionName) {
+        state.dentalConditions.unshift({
+          id: Date.now() + 1,
+          patientId: p.id,
+          consultationId,
+          arch,
+          teeth: teeth || arch,
+          conditionName: String(params.conditionName || `${arch} Arch Note`).trim(),
+          note: noteText,
+          date: store.getClinicTodayDDMMYYYY()
+        });
+      }
+      saveState();
+      const archNotes = state.notes.filter((n) => n.patientId === p.id && String(n.arch || '').toLowerCase() === arch.toLowerCase());
+      return sendJson(res, { ok: true, message: `${arch} arch note saved locally.`, arch, consultationId, patientId: p.id, note: rec, notes: archNotes });
+    }
+    const items = p ? state.notes.filter((n) => n.patientId === p.id && String(n.arch || '').toLowerCase() === arch.toLowerCase()) : [];
+    if (isJsonRequest(req, query)) return sendJson(res, { ok: true, arch, consultationId, patientId: p ? p.id : '', notes: items });
+    return sendHtml(res, views.buildDentalArchNotesPanelHtml(p ? p.id : '', consultationId, arch));
+  }
+
   // Dental Chairside Endpoints (Patient-Scoped UX-01)
   if (pathname === '/dental/conditions') {
     if (req.method === 'POST') { await parseBody(req); return sendJson(res, true); }
@@ -1050,17 +1680,18 @@ const server = http.createServer(async (req, res) => {
     const t = String(query.teethNumber || '18').replace(/[^0-9]/g, '') || '18';
     const cls = ['1', '2', '5', '6'].includes(t[0]) ? 'upper' : 'lower';
     const hasCond = state.dentalConditions.some((c) => c.patientId === pid && String(c.teeth || '').split(',').map((x) => x.trim()).includes(t));
-    return sendHtml(res, `<img src="/Content/images/dental/normal/${esc(t)}.svg" class="${cls}" style="${hasCond ? 'filter:drop-shadow(0 0 4px #B42318) sepia(0.6);' : ''}" alt="Tooth ${esc(t)}">`);
+    return sendHtml(res, `<img src="/Content/images/dental/normal/${esc(t)}.svg" class="${cls}" style="${hasCond ? 'filter:drop-shadow(0 0 4px var(--ui-danger)) sepia(0.6);' : ''}" alt="Tooth ${esc(t)}">`);
   }
   if (pathname === '/dental/addprocedure') {
     const body = await parseBody(req);
-    const pid = store.resolvePatientId(body.patientId || body.patientID || query.patientid || query.patientID);
+    const p = getReqPatient(query, body);
+    if (!p) return sendJson(res, { error: 'Patient not found' }, 400);
     const cost = Math.max(0, Number(body.cost || 1000));
     const discount = Math.max(0, Number(body.discount || 0));
     const total = Math.max(0, cost - discount);
     state.dentalProcedures.push({
       id: Date.now(),
-      patientId: pid,
+      patientId: p.id,
       teeth: String(body.teeth || '16').trim() || '16',
       name: String(body.name || 'Consultation').trim(),
       cost,
@@ -1069,16 +1700,17 @@ const server = http.createServer(async (req, res) => {
       notes: String(body.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY())}`).trim()
     });
     saveState();
-    return sendJson(res, { ok: true, patientId: pid, count: state.dentalProcedures.filter((x) => x.patientId === pid).length });
+    return sendJson(res, { ok: true, patientId: p.id, count: state.dentalProcedures.filter((x) => x.patientId === p.id).length });
   }
   if (pathname === '/dental/addprescription') {
     const body = await parseBody(req);
-    const pid = store.resolvePatientId(body.patientId || body.patientID || query.patientid || query.patientID);
+    const p = getReqPatient(query, body);
+    if (!p) return sendJson(res, { error: 'Patient not found' }, 400);
     const medicine = String(body.medicine || '').trim();
     if (medicine) {
       state.prescriptions.push({
         id: Date.now(),
-        patientId: pid,
+        patientId: p.id,
         medicine,
         dosage: String(body.dosage || '1-0-1').trim(),
         duration: String(body.duration || '5 Days').trim(),
@@ -1086,7 +1718,7 @@ const server = http.createServer(async (req, res) => {
       });
       saveState();
     }
-    return sendJson(res, { ok: true, patientId: pid, count: state.prescriptions.filter((x) => x.patientId === pid).length });
+    return sendJson(res, { ok: true, patientId: p.id, count: state.prescriptions.filter((x) => x.patientId === p.id).length });
   }
   if (pathname === '/dental/procedures') return sendHtml(res, views.buildProceduresHtml(query.patientid || query.patientID));
   if (pathname === '/dental/prescriptionremedies') return sendHtml(res, views.buildPrescriptionsHtml(query.patientid || query.patientID));
@@ -1095,8 +1727,8 @@ const server = http.createServer(async (req, res) => {
 
   // Lab Endpoints (UX-11 & XSS Fix)
   if (pathname === '/lab/getlabs') {
-    const rows = state.suppliersList.map((l) => `<tr><td><strong>${esc(l.name)}</strong></td><td>${esc(l.contactPerson || '—')}</td><td style="font-variant-numeric:tabular-nums;">${esc(l.phone || '—')}</td><td>${esc(l.email || '—')}</td><td>${esc(l.category || 'Dental Lab')}</td></tr>`).join('');
-    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Lab Name</th><th>Contact</th><th>Phone</th><th>Email</th><th>Category</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    const rows = state.suppliersList.map((l) => `<tr><td data-label="Lab Name"><strong>${esc(l.name)}</strong></td><td data-label="Contact">${esc(l.contactPerson || '—')}</td><td data-label="Phone" style="font-variant-numeric:tabular-nums;">${esc(l.phone || '—')}</td><td data-label="Email">${esc(l.email || '—')}</td><td data-label="Category">${esc(l.category || 'Dental Lab')}</td></tr>`).join('');
+    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Lab Name</th><th>Contact</th><th>Phone</th><th>Email</th><th>Category</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   }
   if (pathname === '/lab/checkduplicatelab') {
     const name = String(query.LabName || query.labName || '').trim().toLowerCase();
@@ -1105,8 +1737,11 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/lab/laborders') {
     let html = readPartial('lab_divlaborder.html');
-    const extra = state.labOrders.slice(4).map((o) => `<tr><td style="display:none">${esc(o.labId)}</td><td style="display:none">${esc(o.id)}</td><td style="font-variant-numeric:tabular-nums;">${esc(store.formatDisplayDate(o.date))}</td><td><strong>${esc(o.patientName)}</strong></td><td>${esc(o.labName)}</td><td>${esc(o.title)}</td><td>${views.apptStatusChip(o.status)}</td><td style="display:none">${esc(o.message)}</td></tr>`).join('');
-    return sendHtml(res, extra ? html.replace('<tbody>', `<tbody>${extra}`) : html);
+    const labRows = state.labOrders.length
+      ? state.labOrders.map((o) => `<tr><td style="display:none">${esc(o.labId)}</td><td style="display:none">${esc(o.id)}</td><td data-label="Date" class="tabular-nums">${esc(store.formatDisplayDate(o.date))}</td><td data-label="Patient"><strong>${esc(o.patientName)}</strong></td><td data-label="Lab Partner">${esc(o.labName)}</td><td data-label="Order Title">${esc(o.title)}</td><td data-label="Status">${views.apptStatusChip(o.status)}</td><td style="display:none">${esc(o.message)}</td></tr>`).join('')
+      : `<tr><td colspan="5" data-label="Lab Orders" class="text-center text-muted py-3">No lab orders recorded yet.</td></tr>`;
+    html = html.replace(/<tbody>[\s\S]*?<\/tbody>/i, `<tbody>${labRows}</tbody>`);
+    return sendHtml(res, html);
   }
   if (pathname === '/lab/labnameautocomplete') {
     return sendJson(res, state.suppliersList.map((l) => `${l.id}-${l.name}-${l.phone || ''}`));
@@ -1130,18 +1765,27 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/lab/addlaborder') {
     const body = await parseBody(req);
-    const rawPatient = String(body.PatientName || 'Ms. Yalini');
-    const pName = (rawPatient.split(' - ')[1] || rawPatient).trim();
-    state.labOrders.push({
+    const rawPatient = String(body.PatientName || body.patientName || '').trim();
+    const rawPid = body.PatientID || body.patientId || (rawPatient.includes(' - ') ? rawPatient.split(' - ')[0].trim() : '');
+    const pid = store.resolvePatientId(rawPid, '');
+    const p = pid ? store.findPatient(pid) : null;
+    const pName = p ? p.fullName : (rawPatient.includes(' - ') ? rawPatient.split(' - ').slice(1).join(' - ').trim() : rawPatient);
+    if (!pName) return sendJson(res, { error: 'Patient is required for lab order' }, 400);
+    const order = {
       id: String(100 + state.labOrders.length + 1),
       labId: String(body.LabID || '3422'),
       labName: String(body.LabName || 'Dentcare').trim(),
       date: store.normalizeDateDDMMYYYY(body.OrderDate || store.getClinicTodayDDMMYYYY()),
+      patientId: p ? p.id : (pid || undefined),
       patientName: pName,
       title: String(body.Title || 'Dental Crown').trim(),
       status: String(body.OrderStatus || 'New').trim(),
       message: String(body.Message || '').trim()
-    });
+    };
+    state.labOrders.push(order);
+    if (order.patientId) {
+      (state.patientLabs[order.patientId] = state.patientLabs[order.patientId] || []).unshift(order);
+    }
     saveState();
     return sendHtml(res, '<div class="alert alert-success">Lab order saved successfully</div>');
   }
@@ -1157,18 +1801,40 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Patient Connect, Social, Support & Videos (UX-07 & UX-11)
+  if (pathname === '/api/patientconnect/audience' || pathname === '/patientconnect/templates') {
+    const lang = String(query.lang || 'all').trim().toLowerCase();
+    const presets = lang === 'en' || lang === 'ta'
+      ? views.PATIENT_CONNECT_PRESETS.filter((p) => p.lang === lang)
+      : views.PATIENT_CONNECT_PRESETS;
+    if (pathname === '/patientconnect/templates' && !isJsonRequest(req, query)) {
+      const chips = presets.map((pr) => `<button type="button" class="btn btn-sm btn-outline-secondary" data-preset-id="${esc(pr.id)}" data-preset-lang="${esc(pr.lang)}" lang="${esc(pr.lang)}" style="font-family:${esc(pr.fontFamily)};" data-template-text="${esc(pr.text)}">${esc(pr.title)}</button>`).join('');
+      return sendHtml(res, `<div class="d-flex flex-wrap" style="gap:8px;">${chips}</div>`);
+    }
+    const filtered = views.filterAudiencePatients(query);
+    return sendJson(res, {
+      ok: true,
+      count: filtered.patients.length,
+      patients: filtered.patients.map((p) => ({
+        id: p.id,
+        fileNumber: p.fileNumber,
+        fullName: p.fullName,
+        mobile: p.mobile,
+        gender: p.gender,
+        age: views.computePatientAgeYears(p),
+        locationId: p.locationId,
+        locationName: p.locationName,
+        patientGroup: p.patientGroup || 'General',
+        addedDate: p.addedDate,
+        conditions: (state.patientConditions[p.id] || []).map((c) => c.name)
+      })),
+      filters: { ...filtered.filters, lang: lang || 'all' },
+      presets
+    });
+  }
   if (pathname === '/patientconnect/getbulkpatientcount') {
-    const body = await parseBody(req);
-    const gender = String(body.Gender || '').trim();
-    const loc = String(body.ClinicLocation || '').trim().toLowerCase();
-    const count = state.patients.filter((p) => {
-      if (p.active === false) return false;
-      if (gender === '1' && p.gender !== '1') return false;
-      if (gender === '2' && p.gender !== '2') return false;
-      if (loc && loc !== 'all' && loc !== 'n/a' && !p.locationName.toLowerCase().includes(loc) && p.locationId !== loc) return false;
-      return true;
-    }).length;
-    return sendJson(res, count);
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const filtered = views.filterAudiencePatients({ ...query, ...body });
+    return sendJson(res, filtered.patients.length);
   }
   if (pathname === '/patientconnect/addcredit') {
     const body = req.method === 'POST' ? await parseBody(req) : {};
@@ -1189,19 +1855,39 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, { ok: true, walletBalance: state.walletBalance, transactions: state.walletTransactions });
   }
   if (pathname === '/patientconnect/sendbulkpatientmessage') {
-    const body = await parseBody(req);
-    const msg = String(body.Message || body.message || 'Clinic update').trim();
-    const cnt = Number(body.PatientCount || state.patients.length) || state.patients.length;
-    state.communicationsList.unshift({
-      id: Date.now(),
-      date: new Date().toLocaleString(),
-      type: 'Bulk SMS',
-      recipient: `${cnt} Clinic Patients`,
-      message: msg,
-      status: 'Delivered'
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const lang = String(params.lang || 'en').trim().toLowerCase() === 'ta' ? 'ta' : 'en';
+    const rawTemplate = String(params.Message || params.message || '').trim();
+    const preset = params.templateId ? views.PATIENT_CONNECT_PRESETS.find((t) => t.id === params.templateId) : null;
+    const msgTemplate = rawTemplate || (preset && preset.text) || (lang === 'ta'
+      ? 'வணக்கம் {Patient Name}, டாக்டர் நவீனா ராம்நாத் பல் மருத்துவமனையிலிருந்து நினைவூட்டல்.'
+      : 'Clinic update from Dr. Naveena Ramnath Dental Clinic');
+    const filtered = views.filterAudiencePatients(params);
+    const recipients = filtered.patients;
+    const nowLabel = new Date().toLocaleString();
+    if (recipients.length > 0) {
+      state.communicationsList.unshift({
+        id: Date.now(),
+        date: nowLabel,
+        type: lang === 'ta' ? 'Bulk SMS (Tamil)' : 'Bulk SMS',
+        lang,
+        recipient: `${recipients.length} Filtered Patient${recipients.length === 1 ? '' : 's'}`,
+        recipientIds: recipients.map((p) => p.id),
+        message: msgTemplate,
+        status: 'Sent (Local)'
+      });
+      saveState();
+    }
+    return sendJson(res, {
+      ok: true,
+      sent: recipients.length,
+      audienceCount: recipients.length,
+      audienceIds: recipients.map((p) => p.id),
+      lang,
+      filters: filtered.filters,
+      message: msgTemplate
     });
-    saveState();
-    return sendJson(res, { ok: true, sent: cnt });
   }
   if (pathname === '/patientconnect/smshistorydetail') {
     return sendHtml(res, views.buildPatientCommunicationFragment(query.patientid || query.patientID || 'all'));
