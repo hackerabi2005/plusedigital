@@ -227,20 +227,35 @@
       }
 
       function renderGrid() {
-        var q = searchQuery.trim().toLowerCase();
-        var filtered = allVideos.filter(function (v) {
-          if (activeCategory !== 'All' && (v.category || 'Dental Care') !== activeCategory) return false;
-          if (!q) return true;
-          return (v.title || '').toLowerCase().indexOf(q) >= 0 ||
-                 (v.category || '').toLowerCase().indexOf(q) >= 0 ||
-                 (v.summary || '').toLowerCase().indexOf(q) >= 0;
-        });
+        var q = searchQuery.trim();
+        var catFiltered = activeCategory === 'All'
+          ? allVideos
+          : allVideos.filter(function (v) { return (v.category || 'Dental Care') === activeCategory; });
+
+        var filtered = catFiltered;
+        if (q) {
+          if (window.pulseWasm && typeof window.pulseWasm.filterRecords === 'function') {
+            filtered = window.pulseWasm.filterRecords(catFiltered, {
+              query: q,
+              getText: function (v) {
+                return [v.title, v.category, v.summary].filter(Boolean).join(' ');
+              }
+            }).items;
+          } else {
+            var ql = q.toLowerCase();
+            filtered = catFiltered.filter(function (v) {
+              return (v.title || '').toLowerCase().indexOf(ql) >= 0 ||
+                     (v.category || '').toLowerCase().indexOf(ql) >= 0 ||
+                     (v.summary || '').toLowerCase().indexOf(ql) >= 0;
+            });
+          }
+        }
 
         countEl.textContent = filtered.length + (filtered.length === 1 ? ' topic' : ' topics');
 
         if (!filtered.length) {
           gridEl.innerHTML = '';
-          emptyEl.style.display = 'block';
+          emptyEl.style.display = 'flex';
           return;
         }
         emptyEl.style.display = 'none';

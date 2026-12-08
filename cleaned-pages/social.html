@@ -161,18 +161,33 @@
       }
 
       function renderGrid() {
-        var q = searchQuery.trim().toLowerCase();
-        var filtered = POSTERS.filter(function (p) {
-          if (activeCategory !== 'All' && p.category !== activeCategory) return false;
-          if (!q) return true;
-          return p.title.toLowerCase().indexOf(q) >= 0 || p.category.toLowerCase().indexOf(q) >= 0;
-        });
+        var q = searchQuery.trim();
+        var catFiltered = activeCategory === 'All'
+          ? POSTERS
+          : POSTERS.filter(function (p) { return p.category === activeCategory; });
+
+        var filtered = catFiltered;
+        if (q) {
+          if (window.pulseWasm && typeof window.pulseWasm.filterRecords === 'function') {
+            filtered = window.pulseWasm.filterRecords(catFiltered, {
+              query: q,
+              getText: function (p) {
+                return [p.title, p.category].filter(Boolean).join(' ');
+              }
+            }).items;
+          } else {
+            var ql = q.toLowerCase();
+            filtered = catFiltered.filter(function (p) {
+              return p.title.toLowerCase().indexOf(ql) >= 0 || p.category.toLowerCase().indexOf(ql) >= 0;
+            });
+          }
+        }
 
         countEl.textContent = filtered.length + (filtered.length === 1 ? ' poster' : ' posters');
 
         if (!filtered.length) {
           gridEl.innerHTML = '';
-          emptyEl.style.display = 'block';
+          emptyEl.style.display = 'flex';
           return;
         }
 

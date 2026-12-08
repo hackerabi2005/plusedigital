@@ -112,15 +112,16 @@
               </div>
 
               <div id="reportEmptyState" class="ui-empty-state" style="display:none;">
-                <p class="ui-empty-state-title mb-1">No patients match these filters</p>
-                <p class="ui-empty-state-desc mb-3">Try broadening your gender, location, status, or date range criteria.</p>
+                <p id="reportEmptyTitle" class="ui-empty-state-title mb-1">No patients in clinic store yet</p>
+                <p id="reportEmptyDesc" class="ui-empty-state-desc mb-3">Register your first patient on the Dashboard or adjust the report filters.</p>
                 <div class="ui-empty-state-actions">
-                  <button type="button" id="emptyResetFiltersBtn" class="btn btn-sm btn-primary">Reset Filters</button>
+                  <a href="/home/index" class="btn btn-sm btn-primary">Register First Patient</a>
+                  <button type="button" id="emptyResetFiltersBtn" class="btn btn-sm btn-outline-secondary">Reset Filters</button>
                 </div>
               </div>
 
               <div id="reportTableWrapper" class="table-responsive" tabindex="0" aria-label="Report results table">
-                <table id="patientReportTable" class="table table-sm table-hover table-bordered mb-0">
+                <table id="patientReportTable" class="table table-sm table-hover table-bordered mb-0 ui-responsive-cards">
                   <thead>
                     <tr>
                       <th>File #</th>
@@ -157,12 +158,65 @@
       var loadingEl = document.getElementById('reportLoadingState');
       var errorEl = document.getElementById('reportErrorState');
       var emptyEl = document.getElementById('reportEmptyState');
+      var emptyTitleEl = document.getElementById('reportEmptyTitle');
+      var emptyDescEl = document.getElementById('reportEmptyDesc');
       var tableWrap = document.getElementById('reportTableWrapper');
+      var keywordInput = document.getElementById('reportKeyword');
+      var basePatientRows = [];
+      var recordsTotalCount = 0;
 
       function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
           return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
         });
+      }
+
+      function renderPatientRows() {
+        var q = (keywordInput.value || '').trim();
+        var rows = basePatientRows;
+        if (q) {
+          if (window.pulseWasm && typeof window.pulseWasm.filterRecords === 'function') {
+            rows = window.pulseWasm.filterRecords(basePatientRows, {
+              query: q,
+              getText: function (p) {
+                return [p.FileNumber, p.FirstName, p.LastName, p.Mobile, p.FileLocation, p.Gender, p.Email].filter(Boolean).join(' ');
+              }
+            }).items;
+          } else {
+            var ql = q.toLowerCase();
+            rows = basePatientRows.filter(function (p) {
+              return [p.FileNumber, p.FirstName, p.LastName, p.Mobile, p.FileLocation].join(' ').toLowerCase().indexOf(ql) >= 0;
+            });
+          }
+        }
+
+        countEl.textContent = rows.length + (rows.length === 1 ? ' patient' : ' patients');
+        if (!rows.length) {
+          tbody.innerHTML = '';
+          tableWrap.style.display = 'none';
+          var storeEmpty = recordsTotalCount === 0;
+          if (emptyTitleEl) emptyTitleEl.textContent = storeEmpty ? 'No patients registered yet' : 'No patients match these filters';
+          if (emptyDescEl) emptyDescEl.textContent = storeEmpty ? 'Register your first patient on the Dashboard to start generating clinical reports.' : 'Try broadening your gender, location, status, keyword, or date range criteria.';
+          emptyEl.style.display = 'flex';
+          return;
+        }
+        emptyEl.style.display = 'none';
+        tbody.innerHTML = rows.map(function (p) {
+          var full = (p.FirstName + ' ' + (p.LastName || '')).trim();
+          var statusHtml = p.Active
+            ? '<span class="ui-status ui-status-confirmed">Active</span>'
+            : '<span class="ui-status ui-status-cancelled">Deactivated</span>';
+          return '<tr>' +
+            '<td data-label="File #" class="tabular-nums">' + esc(p.FileNumber) + '</td>' +
+            '<td data-label="Patient Name"><a href="/patient/detail?patientid=' + encodeURIComponent(p.PatientID) + '" class="d-inline-flex align-items-center" style="font-weight:600;min-height:28px;">' + esc(full) + '</a></td>' +
+            '<td data-label="Gender">' + esc(p.Gender) + '</td>' +
+            '<td data-label="Location">' + esc(p.FileLocation) + '</td>' +
+            '<td data-label="Mobile" class="tabular-nums">' + esc(p.Mobile) + '</td>' +
+            '<td data-label="Added Date" class="tabular-nums">' + esc(p.CreatedDate) + '</td>' +
+            '<td data-label="Status">' + statusHtml + '</td>' +
+            '</tr>';
+        }).join('');
+        tableWrap.style.display = 'block';
       }
 
       function loadPatientReport() {
@@ -177,37 +231,17 @@
           patient: document.getElementById('reportStatus').value,
           DateOfBirthStart: document.getElementById('reportFromDate').value.trim(),
           DateOfBirthEnd: document.getElementById('reportToDate').value.trim(),
-          search: document.getElementById('reportKeyword').value.trim(),
-          length: '200'
+          search: '',
+          length: '500'
         });
 
         fetch('/report/patientreportresult?' + qs.toString(), { credentials: 'same-origin' })
           .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
           .then(function (payload) {
             loadingEl.style.display = 'none';
-            var rows = Array.isArray(payload.data) ? payload.data : [];
-            countEl.textContent = rows.length + (rows.length === 1 ? ' patient' : ' patients');
-            if (!rows.length) {
-              tbody.innerHTML = '';
-              emptyEl.style.display = 'block';
-              return;
-            }
-            tbody.innerHTML = rows.map(function (p) {
-              var full = (p.FirstName + ' ' + (p.LastName || '')).trim();
-              var statusHtml = p.Active
-                ? '<span class="ui-status ui-status-confirmed">Active</span>'
-                : '<span class="ui-status ui-status-cancelled">Deactivated</span>';
-              return '<tr>' +
-                '<td class="tabular-nums">' + esc(p.FileNumber) + '</td>' +
-                '<td><a href="/patient/detail?patientid=' + encodeURIComponent(p.PatientID) + '" style="font-weight:600;">' + esc(full) + '</a></td>' +
-                '<td>' + esc(p.Gender) + '</td>' +
-                '<td>' + esc(p.FileLocation) + '</td>' +
-                '<td class="tabular-nums">' + esc(p.Mobile) + '</td>' +
-                '<td class="tabular-nums">' + esc(p.CreatedDate) + '</td>' +
-                '<td>' + statusHtml + '</td>' +
-                '</tr>';
-            }).join('');
-            tableWrap.style.display = 'block';
+            recordsTotalCount = Number(payload.recordsTotal || 0);
+            basePatientRows = Array.isArray(payload.data) ? payload.data : [];
+            renderPatientRows();
           })
           .catch(function () {
             loadingEl.style.display = 'none';
@@ -256,6 +290,7 @@
       }
 
       form.addEventListener('submit', function (e) { e.preventDefault(); loadPatientReport(); });
+      keywordInput.addEventListener('input', renderPatientRows);
       document.getElementById('resetReportFiltersBtn').addEventListener('click', resetFilters);
       document.getElementById('emptyResetFiltersBtn').addEventListener('click', resetFilters);
       document.getElementById('retryReportBtn').addEventListener('click', loadPatientReport);
