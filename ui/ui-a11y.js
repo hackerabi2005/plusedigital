@@ -1,4 +1,4 @@
-/* ui/ui-a11y.js - Accessible clinical runtime: focus traps, focus restoration, scrollable regions, ARIA & keyboard nav */
+/* ui/ui-a11y.js - Accessible clinical runtime: unified modal focus trap & scroll lock, drawer trap, tablist roving nav, scrollable regions & ARIA */
 (function (window, document) {
   'use strict';
 
@@ -11,8 +11,31 @@
     '[tabindex]:not([tabindex="-1"])'
   ].join(', ');
 
+  var CUSTOM_MODAL_SELECTOR = [
+    '.ui-modal-backdrop[data-ui-modal="open"]',
+    '.ui-modal-backdrop.is-open',
+    '.lab-modal-backdrop.is-open',
+    '.vid-modal-backdrop.is-open',
+    '.profile-modal-backdrop.is-open',
+    '.local-modal-backdrop.is-open'
+  ].join(', ');
+
+  var DIALOG_INNER_SELECTOR = [
+    '[role="dialog"]',
+    '[role="alertdialog"]',
+    '.ui-confirm-dialog',
+    '.lab-modal',
+    '.vid-modal',
+    '.profile-modal',
+    '.local-modal'
+  ].join(', ');
+
+  var modalStack = [];
   var lastModalTrigger = null;
-  var currentOpenModal = null;
+  var currentOpenBsModal = null;
+  var savedBodyOverflow = null;
+  var savedHtmlOverflow = null;
+  var scrollLocked = false;
   var tooltipEl = null;
 
   function isVisible(el) {
@@ -20,6 +43,12 @@
     var style = window.getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
     return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  }
+
+  function resolveElement(elOrSelector) {
+    if (!elOrSelector) return null;
+    if (typeof elOrSelector === 'string') return document.querySelector(elOrSelector);
+    return elOrSelector.nodeType === 1 ? elOrSelector : null;
   }
 
   function visibleFocusables(root) {
@@ -31,7 +60,11 @@
 
   function focusInto(container) {
     if (!container || !isVisible(container)) return;
-    if (container.contains(document.activeElement)) return;
+    if (container.contains(document.activeElement) && document.activeElement !== container) return;
+    var auto = container.querySelector('[autofocus]');
+    if (auto && isVisible(auto) && !auto.hasAttribute('disabled')) {
+      try { auto.focus(); return; } catch (e) {}
+    }
     var list = visibleFocusables(container);
     var target = list[0] || container;
     if (target === container && !container.hasAttribute('tabindex')) {
@@ -63,11 +96,41 @@
     }
   }
 
+  function lockBodyScroll() {
+    if (scrollLocked || !document.body) return;
+    savedBodyOverflow = document.body.style.overflow;
+    savedHtmlOverflow = document.documentElement ? document.documentElement.style.overflow : '';
+    document.body.classList.add('ui-modal-open');
+    document.body.style.overflow = 'hidden';
+    if (document.documentElement) document.documentElement.style.overflow = 'hidden';
+    scrollLocked = true;
+  }
+
+  function unlockBodyScrollIfNoneOpen() {
+    if (!scrollLocked) return;
+    if (modalStack.length > 0 || getActiveCustomModal() || getActiveBootstrapModal()) return;
+    if (document.body) {
+      document.body.classList.remove('ui-modal-open');
+      document.body.style.overflow = savedBodyOverflow !== null ? savedBodyOverflow : '';
+    }
+    if (document.documentElement) {
+      document.documentElement.style.overflow = savedHtmlOverflow !== null ? savedHtmlOverflow : '';
+    }
+    savedBodyOverflow = null;
+    savedHtmlOverflow = null;
+    scrollLocked = false;
+  }
+
+  function getModalDialogContainer(backdrop) {
+    if (!backdrop) return null;
+    return backdrop.querySelector(DIALOG_INNER_SELECTOR) || backdrop;
+  }
+
   function getActiveCustomModal() {
-    var backdrops = document.querySelectorAll('.ui-modal-backdrop[data-ui-modal="open"]');
+    var backdrops = document.querySelectorAll(CUSTOM_MODAL_SELECTOR);
     for (var i = backdrops.length - 1; i >= 0; i--) {
       if (isVisible(backdrops[i])) {
-        return backdrops[i].querySelector('[role="dialog"], [role="alertdialog"], .ui-confirm-dialog') || backdrops[i];
+        return getModalDialogContainer(backdrops[i]);
       }
     }
     return null;
@@ -91,6 +154,100 @@
     return open ? drawer : null;
   }
 
+  function bindModalBackdropOnce(backdrop) {
+    if (!backdrop || backdrop.dataset.uiModalControllerBound === '1') return;
+    backdrop.dataset.uiModalControllerBound = '1';
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) {
+        if (backdrop.getAttribute('data-ui-modal-static') === '1') return;
+        closeModal(backdrop);
+        return;
+      }
+      var closeHit = e.target && e.target.closest ? e.target.closest('[data-ui-modal-close]') : null;
+      if (closeHit && backdrop.contains(closeHit)) {
+        closeModal(backdrop);
+      }
+    });
+  }
+
+  function openModal(elOrSelector, openerEl) {
+    var backdrop = resolveElement(elOrSelector);
+    if (!backdrop) return null;
+
+    var trigger = resolveElement(openerEl) ||
+      (document.activeElement && document.activeElement !== document.body && !backdrop.contains(document.activeElement)
+        ? document.activeElement
+        : null);
+
+    // Move existing entry to top of stack or push new entry
+    modalStack = modalStack.filter(function (entry) { return entry.el !== backdrop; });
+    modalStack.push({ el: backdrop, opener: trigger });
+
+    bindModalBackdropOnce(backdrop);
+
+    if (backdrop.classList.contains('ui-modal-backdrop') || !/-(modal-backdrop)/.test(backdrop.className)) {
+      backdrop.setAttribute('data-ui-modal', 'open');
+    }
+    backdrop.classList.add('is-open');
+    backdrop.setAttribute('aria-hidden', 'false');
+    if (window.getComputedStyle(backdrop).display === 'none' || backdrop.style.display === 'none') {
+      backdrop.style.display = 'flex';
+    }
+
+    var dialog = getModalDialogContainer(backdrop);
+    if (dialog && !dialog.getAttribute('role')) dialog.setAttribute('role', 'dialog');
+    if (dialog) dialog.setAttribute('aria-modal', 'true');
+
+    lockBodyScroll();
+    hideTooltip();
+
+    setTimeout(function () {
+      if (isVisible(backdrop)) focusInto(dialog || backdrop);
+    }, 20);
+    return backdrop;
+  }
+
+  function closeModal(elOrSelector, opts) {
+    var cfg = opts || {};
+    var backdrop = resolveElement(elOrSelector);
+    if (!backdrop && modalStack.length) {
+      backdrop = modalStack[modalStack.length - 1].el;
+    }
+    if (!backdrop) {
+      var activeDialog = getActiveCustomModal();
+      backdrop = activeDialog ? (activeDialog.closest('.ui-modal-backdrop, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || activeDialog) : null;
+    }
+    if (!backdrop) return false;
+
+    var entry = null;
+    for (var i = modalStack.length - 1; i >= 0; i--) {
+      if (modalStack[i].el === backdrop) {
+        entry = modalStack[i];
+        modalStack.splice(i, 1);
+        break;
+      }
+    }
+
+    if (backdrop.getAttribute('data-ui-modal') === 'open') {
+      backdrop.setAttribute('data-ui-modal', 'closed');
+    }
+    backdrop.classList.remove('is-open');
+    backdrop.setAttribute('aria-hidden', 'true');
+    backdrop.style.display = 'none';
+
+    unlockBodyScrollIfNoneOpen();
+
+    try {
+      backdrop.dispatchEvent(new CustomEvent('ui:modal-close', { bubbles: true }));
+    } catch (e) {}
+
+    var restoreTarget = resolveElement(cfg.openerEl) || (entry && entry.opener);
+    if (cfg.restoreFocus !== false && restoreTarget && document.contains(restoreTarget) && typeof restoreTarget.focus === 'function') {
+      setTimeout(function () { try { restoreTarget.focus(); } catch (e) {} }, 25);
+    }
+    return true;
+  }
+
   function closeBootstrapModal(modal) {
     if (!modal) return;
     var closeBtn = modal.querySelector('.close, [data-dismiss="modal"], .btn-close');
@@ -107,32 +264,53 @@
       document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
     }
     restoreModalFocus();
+    unlockBodyScrollIfNoneOpen();
   }
 
   function restoreModalFocus() {
     var trig = lastModalTrigger;
     lastModalTrigger = null;
-    currentOpenModal = null;
+    currentOpenBsModal = null;
     if (trig && document.contains(trig) && typeof trig.focus === 'function') {
       setTimeout(function () { try { trig.focus(); } catch (e) {} }, 30);
     }
   }
 
   function syncModalFocusState() {
-    var openModal = getActiveBootstrapModal();
-    if (openModal !== currentOpenModal) {
-      if (openModal) {
+    var openBs = getActiveBootstrapModal();
+    if (openBs !== currentOpenBsModal) {
+      if (openBs) {
         var act = document.activeElement;
-        if (act && act !== document.body && !openModal.contains(act)) {
+        if (act && act !== document.body && !openBs.contains(act)) {
           lastModalTrigger = act;
         }
-        currentOpenModal = openModal;
-        if (!openModal.getAttribute('role')) openModal.setAttribute('role', 'dialog');
-        openModal.setAttribute('aria-modal', 'true');
-        setTimeout(function () { focusInto(openModal); }, 40);
+        currentOpenBsModal = openBs;
+        if (!openBs.getAttribute('role')) openBs.setAttribute('role', 'dialog');
+        openBs.setAttribute('aria-modal', 'true');
+        lockBodyScroll();
+        setTimeout(function () { focusInto(openBs); }, 40);
       } else {
         restoreModalFocus();
+        unlockBodyScrollIfNoneOpen();
       }
+    }
+
+    // Track declarative .ui-modal-backdrop[data-ui-modal="open"] or legacy .is-open modals opened outside uiOpenModal
+    var activeCustom = getActiveCustomModal();
+    if (activeCustom) {
+      var bd = activeCustom.closest('.ui-modal-backdrop, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || activeCustom;
+      var tracked = modalStack.some(function (m) { return m.el === bd; });
+      if (!tracked) {
+        var opener = document.activeElement && document.activeElement !== document.body && !bd.contains(document.activeElement)
+          ? document.activeElement
+          : null;
+        modalStack.push({ el: bd, opener: opener });
+        bindModalBackdropOnce(bd);
+        lockBodyScroll();
+      }
+    } else if (modalStack.length > 0) {
+      modalStack = modalStack.filter(function (m) { return isVisible(m.el); });
+      unlockBodyScrollIfNoneOpen();
     }
   }
 
@@ -157,29 +335,44 @@
   }
 
   function enhanceSidebarNav() {
-    var path = (window.location.pathname || '/').toLowerCase();
+    var path = (window.location.pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
     var settingsPaths = [
-      '/home/settings', '/home/users', '/home/locations', '/home/fees',
-      '/home/appointmenttimings', '/home/consent', '/home/groups', '/home/procedure',
-      '/home/medicalconditions', '/home/remedies', '/home/suppliers', '/home/referrals',
-      '/home/packageremedies'
+      '/home/settings', '/settings',
+      '/home/users', '/users',
+      '/home/locations', '/locations',
+      '/home/fees', '/fees',
+      '/home/appointmenttiming', '/home/consents', '/consents',
+      '/home/groups', '/groups',
+      '/home/procedure', '/home/procedures', '/procedure', '/home/treatmentpackages', '/treatmentpackages',
+      '/home/medicalconditions', '/medicalconditions',
+      '/home/remedies', '/remedies',
+      '/inventory/supplier', '/home/supplier', '/supplier',
+      '/home/referral', '/referral',
+      '/home/packageremedies', '/packageremedies'
     ];
-    var patientPaths = ['/home/search', '/patient/detail', '/dental/consultation', '/patient/patientcommunication'];
+    var patientPaths = ['/home/search', '/search', '/patient/detail', '/patient/patientdetail', '/dental/consultation', '/patient/patientcommunication'];
+    var profilePaths = ['/home/profileview', '/profileview', '/home/profile', '/home/myaccount', '/home/usage', '/home/usageview', '/home/paymenthistory', '/home/expenses', '/expense/expense', '/expense/index', '/inventory/index', '/inventory/inventory'];
 
     document.querySelectorAll('#dekstopmenu .sidebar-menu a, aside.main-sidebar .sidebar-menu a').forEach(function (a) {
-      var href = (a.getAttribute('href') || '').toLowerCase().split('?')[0];
+      var href = (a.getAttribute('href') || '').toLowerCase().split('?')[0].replace(/\/+$/, '') || '/';
       var isCurrent = false;
-      if (href === path || (href === '/home/index' && (path === '/' || path === '/home/index'))) {
+      if (href === path || (href === '/home/index' && (path === '/' || path === '/home' || path === '/home/index'))) {
         isCurrent = true;
       } else if (href === '/home/search' && patientPaths.indexOf(path) >= 0) {
         isCurrent = true;
       } else if (href === '/home/settings' && settingsPaths.indexOf(path) >= 0) {
         isCurrent = true;
+      } else if (href === '/home/profileview' && profilePaths.indexOf(path) >= 0) {
+        isCurrent = true;
       }
+
       if (isCurrent) {
         a.setAttribute('aria-current', 'page');
       } else {
         a.removeAttribute('aria-current');
+      }
+      if (a.parentElement && a.parentElement.tagName === 'LI') {
+        a.parentElement.classList.toggle('active', isCurrent);
       }
 
       var label = a.getAttribute('aria-label') || a.getAttribute('title') || a.getAttribute('data-original-title') || (a.textContent || '').replace(/\s+/g, ' ').trim();
@@ -223,6 +416,49 @@
       }
       if (!existing || usedLabels[key] > 1) {
         wrap.setAttribute('aria-label', unique || ('Scrollable data table ' + (idx + 1)));
+      }
+    });
+  }
+
+  function getTabItems(tablist) {
+    if (!tablist) return [];
+    var items = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"], > button, > a'));
+    return items.filter(function (el) {
+      return !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true' && isVisible(el);
+    });
+  }
+
+  function syncTablistRovingIndex(tablist) {
+    var tabs = getTabItems(tablist);
+    if (!tabs.length) return;
+    var activeIdx = -1;
+    tabs.forEach(function (tab, idx) {
+      if (!tab.getAttribute('role')) tab.setAttribute('role', 'tab');
+      var selected = tab.getAttribute('aria-selected') === 'true' ||
+        tab.classList.contains('is-active') ||
+        tab.classList.contains('active');
+      if (selected && activeIdx === -1) activeIdx = idx;
+    });
+    if (activeIdx === -1) activeIdx = 0;
+    tabs.forEach(function (tab, idx) {
+      var isAct = idx === activeIdx;
+      tab.setAttribute('tabindex', isAct ? '0' : '-1');
+      if (!tab.hasAttribute('aria-selected')) {
+        tab.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      }
+    });
+  }
+
+  function enhanceTablists() {
+    document.querySelectorAll('[role="tablist"]').forEach(function (tablist) {
+      syncTablistRovingIndex(tablist);
+      if (!tablist.dataset.uiTabNavBound) {
+        tablist.dataset.uiTabNavBound = '1';
+        tablist.addEventListener('click', function (e) {
+          var hit = e.target && e.target.closest ? e.target.closest('[role="tab"], button, a') : null;
+          if (!hit || !tablist.contains(hit)) return;
+          setTimeout(function () { syncTablistRovingIndex(tablist); }, 0);
+        });
       }
     });
   }
@@ -306,12 +542,13 @@
     });
 
     enhanceScrollableRegions();
+    enhanceTablists();
     fixZingChartRegion();
     enhanceSidebarNav();
     syncModalFocusState();
   }
 
-  // Global keyboard handler: Tab focus trap, Escape close topmost overlay, Enter/Space on role="button" anchors
+  // Global keyboard handler: Tab focus trap, Escape close topmost overlay, Tablist Arrow/Home/End roving nav, Enter/Space on role="button" anchors
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Tab') {
       var customModal = getActiveCustomModal();
@@ -327,10 +564,19 @@
       hideTooltip();
       var custom = getActiveCustomModal();
       if (custom) {
-        var backdrop = custom.closest('.ui-modal-backdrop') || custom;
+        var backdrop = custom.closest('.ui-modal-backdrop, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || custom;
+        e.preventDefault();
         var closeBtn = backdrop.querySelector('[data-ui-modal-close]');
-        if (closeBtn) { e.preventDefault(); closeBtn.click(); return; }
-        backdrop.dispatchEvent(new CustomEvent('ui:escape-modal', { bubbles: true }));
+        if (closeBtn) {
+          closeBtn.click();
+          if (isVisible(backdrop)) closeModal(backdrop);
+          return;
+        }
+        var ev = new CustomEvent('ui:escape-modal', { bubbles: true, cancelable: true });
+        backdrop.dispatchEvent(ev);
+        if (!ev.defaultPrevented && isVisible(backdrop)) {
+          closeModal(backdrop);
+        }
         return;
       }
       var bs = getActiveBootstrapModal();
@@ -355,6 +601,36 @@
       return;
     }
 
+    // WAI-ARIA Tablist roving keyboard navigation (ArrowLeft / ArrowRight / ArrowUp / ArrowDown / Home / End)
+    var tablist = e.target && e.target.closest ? e.target.closest('[role="tablist"]') : null;
+    if (tablist) {
+      var tabs = getTabItems(tablist);
+      var currentTab = e.target.closest('[role="tab"], button, a');
+      var curIdx = currentTab ? tabs.indexOf(currentTab) : -1;
+      if (curIdx >= 0 && tabs.length > 1) {
+        var isVertical = tablist.getAttribute('aria-orientation') === 'vertical';
+        var nextIdx = -1;
+        if (e.key === 'ArrowRight' || (isVertical && e.key === 'ArrowDown')) {
+          nextIdx = (curIdx + 1) % tabs.length;
+        } else if (e.key === 'ArrowLeft' || (isVertical && e.key === 'ArrowUp')) {
+          nextIdx = (curIdx - 1 + tabs.length) % tabs.length;
+        } else if (e.key === 'Home') {
+          nextIdx = 0;
+        } else if (e.key === 'End') {
+          nextIdx = tabs.length - 1;
+        }
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          var targetTab = tabs[nextIdx];
+          tabs.forEach(function (t, idx) { t.setAttribute('tabindex', idx === nextIdx ? '0' : '-1'); });
+          try { targetTab.focus(); } catch (err) {}
+          targetTab.click();
+          syncTablistRovingIndex(tablist);
+          return;
+        }
+      }
+    }
+
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.tagName === 'A' && e.target.getAttribute('role') === 'button') {
       e.preventDefault();
       e.target.click();
@@ -363,8 +639,15 @@
 
   // Track Bootstrap modal triggers & focus restoration
   document.addEventListener('click', function (e) {
-    var trig = e.target && e.target.closest ? e.target.closest('[data-toggle="modal"], [data-bs-toggle="modal"]') : null;
-    if (trig) lastModalTrigger = trig;
+    var trig = e.target && e.target.closest ? e.target.closest('[data-toggle="modal"], [data-bs-toggle="modal"], [data-ui-modal-open]') : null;
+    if (trig) {
+      lastModalTrigger = trig;
+      var modalTarget = trig.getAttribute('data-ui-modal-open');
+      if (modalTarget) {
+        e.preventDefault();
+        openModal(modalTarget, trig);
+      }
+    }
   }, true);
 
   function boot() {
@@ -387,18 +670,24 @@
           raf = 0;
           fixZingChartRegion();
           enhanceScrollableRegions();
+          enhanceTablists();
           syncModalFocusState();
         });
       });
-      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'data-ui-modal'] });
     }
   }
 
+  window.uiOpenModal = openModal;
+  window.uiCloseModal = closeModal;
   window.uiA11y = {
     enhance: enhanceA11y,
     visibleFocusables: visibleFocusables,
     focusInto: focusInto,
-    trapFocus: trapFocus
+    trapFocus: trapFocus,
+    openModal: openModal,
+    closeModal: closeModal,
+    syncTablist: syncTablistRovingIndex
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
