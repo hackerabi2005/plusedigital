@@ -1,0 +1,24 @@
+{
+  "before": {
+    "captures": 72,
+    "axeViolations": 16,
+    "axePages": 8,
+    "overflowPages": 0,
+    "externalRequests": 0,
+    "consoleOrPageErrors": 0,
+    "tinyTextNodes": 29,
+    "visibleBrandLogos": 0,
+    "placeholder1x1": 51
+  },
+  "after": {
+    "captures": 72,
+    "axeViolations": 0,
+    "axePages": 0,
+    "overflowPages": 0,
+    "externalRequests": 0,
+    "consoleOrPageErrors": 0,
+    "tinyTextNodes": 0,
+    "visibleBrandLogos": 0,
+    "placeholder1x1": 0
+  }
+}
