@@ -1,1388 +1,320 @@
-
-
-
-<style>
-
-    .btn-select-circle {
-        width: 30px !important;
-        height: 30px !important;
-        text-align: center !important;
-        padding: 6px 0 !important;
-        font-size: 12px !important;
-        line-height: 1.428571429 !important;
-        border-radius: 15px !important;
-        padding-top: 7px !important;
-    }
-
-    .opacityNone {
-        opacity: 0;
-    }
-
-    .tooth.ui-tooth-has-condition { background: var(--ui-danger-soft, #FCECEB); border: 1.5px solid var(--ui-danger-border, #F5C2BE); }
-    .opacityVisible {
-        opacity: 1;
-    }
-
-    @media screen and (max-width: 767px) {
-        #mobilePediatricChart .tooth>img{margin:0 !important}
-    }
-</style>
-
-<div class="row">
-
-
-    <div class="col-lg-10 col-md-12 col-sm-12 col-xs-12 teethchartContainer">
-        <div class="row">
-
-                <div class="col-lg-5 col-md-12 col-sm-12 col-xs-12 d-flex SelectConsultationDate mb-2">
-                    <div class="input-group w-100" style="gap: var(--ui-s2); align-items: center; flex-wrap: nowrap;">
-                        <div class="input-group-prepend flex-shrink-0">
-                            <span class="input-group-text custom-inline-label">Consultation:</span>
-                        </div>
-                        <input class="form-control onFocus" type="text" name="consultationDated" id="consultationDated" aria-label="Consultation Date" style="margin-left:0 !important;flex:1 1 112px;min-width:112px;" value="24/10/2026">
-                        
-                    </div>
-                </div>
-
-            <div class="col-lg-7 col-md-12 col-sm-12 col-xs-12 mb-2">
-                <!--dental chart menu start-->
-
-                <div class="input-group w-100" style="gap: var(--ui-s2); align-items: center; flex-wrap: nowrap;">
-                    <div class="input-group-prepend flex-shrink-0">
-                        <span class="input-group-text custom-inline-label">Dental chart:</span>
-                    </div>
-                    <select class="form-control" id="selectChart" name="selectChart" aria-label="Select Dental Chart" onchange="GetChartforSelectedValue(this)" style="flex:1 1 144px;min-width:144px;">
-
-                        <option value="DC">Dental Chart</option>
-                        <option value="PDC">Pediatric Dental Chart</option>
-                        <option value="both">Both</option>
-                    </select>
-                    
-                </div>
-
-                <!--Mobile View select all and remove condition buttons start-->
-                
-                <!--Mobile View select all and remove condition buttons end-->
-                <!--condition button start-->
-                
-                <!--condition button end-->
-                <!--end-->
-            </div>
-
-            <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
-                
-                
-                
-                
-                
-            </div>
-
-        </div>
-
-
-
-        
-        
-            <div class="d-lg-none small text-muted mb-1 px-2" aria-hidden="true"><i class="fas fa-arrows-alt-h mr-1"></i>Swipe horizontally to view all 32 teeth</div>
-            <div id="desktopDentalChart" class="row chart" tabindex="0" role="region" aria-label="32-tooth permanent dental odontogram">
-
-
-                <div class="col-md-12 col-sm-12 col-xs-12" style="margin-bottom: 12px;">
-                    <div class="row mb-2">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div class="">
-                                <span id="18" data-tooth="18" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 18">
-                                    <span class="infoIconUpper opacityNone" id="N18"></span>
-                                    <img src="/Content/images/dental/normal/18.svg" class="upper">
-                                </span>
-                                <span id="17" data-tooth="17" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 17">
-                                    <span class="infoIconUpper opacityNone" id="N17"></span>
-                                    <img src="/Content/images/dental/normal/17.svg" class="upper">
-                                </span>
-                                <span id="16" data-tooth="16" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 16">
-                                    <span class="infoIconUpper opacityNone" id="N16"></span>
-                                    <img src="/Content/images/dental/normal/16.svg" class="upper">
-                                </span>
-                                <span id="15" data-tooth="15" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 15">
-                                    <span class="infoIconUpper opacityNone" id="N15"></span>
-                                    <img src="/Content/images/dental/normal/15.svg" class="upper">
-                                </span>
-                                <span id="14" data-tooth="14" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 14">
-                                    <span class="infoIconUpper opacityNone" id="N14"></span>
-                                    <img src="/Content/images/dental/normal/14.svg" class="upper">
-                                </span>
-                                <span id="13" data-tooth="13" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 13">
-                                    <span class="infoIconUpper opacityNone" id="N13"></span>
-                                    <img src="/Content/images/dental/normal/13.svg" class="upper">
-                                </span>
-                                <span id="12" data-tooth="12" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 12">
-                                    <span class="infoIconUpper opacityNone" id="N12"></span>
-                                    <img src="/Content/images/dental/normal/12.svg" class="upper">
-                                </span>
-                                <span id="11" data-tooth="11" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 11">
-                                    <span class="infoIconUpper opacityNone" id="N11"></span>
-                                    <img src="/Content/images/dental/normal/11.svg" class="upper ">
-                                </span>
-
-
-                                <span id="21" data-tooth="21" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 21">
-                                    <span class="infoIconUpper opacityNone" id="N21"></span>
-                                    <img src="/Content/images/dental/normal/21.svg" class="upper ">
-                                </span>
-                                <span id="22" data-tooth="22" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 22">
-                                    <span class="infoIconUpper opacityNone" id="N22"></span>
-                                    <img src="/Content/images/dental/normal/22.svg" class="upper">
-                                </span>
-                                <span id="23" data-tooth="23" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 23">
-                                    <span class="infoIconUpper opacityNone" id="N23"></span>
-                                    <img src="/Content/images/dental/normal/23.svg" class="upper">
-                                </span>
-                                <span id="24" data-tooth="24" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 24">
-                                    <span class="infoIconUpper opacityNone" id="N24"></span>
-                                    <img src="/Content/images/dental/normal/24.svg" class="upper">
-                                </span>
-                                <span id="25" data-tooth="25" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 25">
-                                    <span class="infoIconUpper opacityNone" id="N25"></span>
-                                    <img src="/Content/images/dental/normal/25.svg" class="upper">
-                                </span>
-                                <span id="26" data-tooth="26" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 26">
-                                    <span class="infoIconUpper opacityNone" id="N26"></span>
-                                    <img src="/Content/images/dental/normal/26.svg" class="upper">
-                                </span>
-                                <span id="27" data-tooth="27" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 27">
-                                    <span class="infoIconUpper opacityNone" id="N27"></span>
-                                    <img src="/Content/images/dental/normal/27.svg" class="upper">
-                                </span>
-                                <span id="28" data-tooth="28" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 28">
-                                    <span class="infoIconUpper opacityNone" id="N28"></span>
-                                    <img src="/Content/images/dental/normal/28.svg" class="upper">
-                                </span>
-
-                                
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row mt-2">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div class="">
-
-                                <span id="48" data-tooth="48" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 48">
-                                    <span class="infoIconLower opacityNone" id="N48"></span>
-                                    <img src="/Content/images/dental/normal/48.svg" class="lower">
-                                </span>
-                                <span id="47" data-tooth="47" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 47">
-                                    <span class="infoIconLower opacityNone" id="N47"></span>
-                                    <img src="/Content/images/dental/normal/47.svg" class="lower">
-                                </span>
-                                <span id="46" data-tooth="46" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 46">
-                                    <span class="infoIconLower opacityNone" id="N46"></span>
-                                    <img src="/Content/images/dental/normal/46.svg" class="lower">
-                                </span>
-                                <span id="45" data-tooth="45" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 45">
-                                    <span class="infoIconLower opacityNone" id="N45"></span>
-                                    <img src="/Content/images/dental/normal/45.svg" class="lower">
-                                </span>
-                                <span id="44" data-tooth="44" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 44">
-                                    <span class="infoIconLower opacityNone" id="N44"></span>
-                                    <img src="/Content/images/dental/normal/44.svg" class="lower">
-                                </span>
-                                <span id="43" data-tooth="43" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 43">
-                                    <span class="infoIconLower opacityNone" id="N43"></span>
-                                    <img src="/Content/images/dental/normal/43.svg" class="lower">
-                                </span>
-                                <span id="42" data-tooth="42" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 42">
-                                    <span class="infoIconLower opacityNone" id="N42"></span>
-                                    <img src="/Content/images/dental/normal/42.svg" class="lower">
-                                </span>
-                                <span id="41" data-tooth="41" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 41">
-                                    <span class="infoIconLower opacityNone" id="N41"></span>
-                                    <img src="/Content/images/dental/normal/41.svg" class="lower ">
-                                </span>
-
-                                <span id="31" data-tooth="31" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 31">
-                                    <span class="infoIconLower opacityNone" id="N31"></span>
-                                    <img src="/Content/images/dental/normal/31.svg" class="lower ">
-                                </span>
-                                <span id="32" data-tooth="32" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 32">
-                                    <span class="infoIconLower opacityNone" id="N32"></span>
-                                    <img src="/Content/images/dental/normal/32.svg" class="lower">
-                                </span>
-                                <span id="33" data-tooth="33" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 33">
-                                    <span class="infoIconLower opacityNone" id="N33"></span>
-                                    <img src="/Content/images/dental/normal/33.svg" class="lower">
-                                </span>
-                                <span id="34" data-tooth="34" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 34">
-                                    <span class="infoIconLower opacityNone" id="N34"></span>
-                                    <img src="/Content/images/dental/normal/34.svg" class="lower">
-                                </span>
-                                <span id="35" data-tooth="35" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 35">
-                                    <span class="infoIconLower opacityNone" id="N35"></span>
-                                    <img src="/Content/images/dental/normal/35.svg" class="lower">
-                                </span>
-                                <span id="36" data-tooth="36" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 36">
-                                    <span class="infoIconLower opacityNone" id="N36"></span>
-                                    <img src="/Content/images/dental/normal/36.svg" class="lower">
-                                </span>
-                                <span id="37" data-tooth="37" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 37">
-                                    <span class="infoIconLower opacityNone" id="N37"></span>
-                                    <img src="/Content/images/dental/normal/37.svg" class="lower">
-                                </span>
-                                <span id="38" data-tooth="38" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 38">
-                                    <span class="infoIconLower opacityNone" id="N38"></span>
-                                    <img src="/Content/images/dental/normal/38.svg" class="lower">
-                                </span>
-
-                                
-                            </div>
-
-
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div id="desktopPediatricChart" class="row chart" style="display: none">
-                <div class="col-md-12 col-sm-12 col-xs-12" style="margin-bottom: 12px;">
-                    <div class="row mb-2">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div class="">
-                                <span id="55" data-tooth="55" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 55">
-                                    <span class="infoIconUpper opacityNone" id="N55"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/55.svg" class="upper">
-                                </span>
-
-                                <span id="54" data-tooth="54" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 54">
-                                    <span class="infoIconUpper opacityNone" id="N54"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/54.svg" class="upper">
-                                </span>
-
-                                <span id="53" data-tooth="53" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 53">
-                                    <span class="infoIconUpper opacityNone" id="N53"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/53.svg" class="upper">
-                                </span>
-
-                                <span id="52" data-tooth="52" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 52">
-                                    <span class="infoIconUpper opacityNone" id="N52"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/52.svg" class="upper">
-                                </span>
-
-                                <span id="51" data-tooth="51" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 51">
-                                    <span class="infoIconUpper opacityNone" id="N51"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/51.svg" class="upper">
-                                </span>
-
-                                <span id="61" data-tooth="61" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 61">
-                                    <span class="infoIconUpper opacityNone" id="N61"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/61.svg" class="upper ">
-                                </span>
-
-                                <span id="62" data-tooth="62" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 62">
-                                    <span class="infoIconUpper opacityNone" id="N62"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/62.svg" class="upper">
-                                </span>
-
-                                <span id="63" data-tooth="63" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 63">
-                                    <span class="infoIconUpper opacityNone" id="N63"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/63.svg" class="upper">
-                                </span>
-
-                                <span id="64" data-tooth="64" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 64">
-                                    <span class="infoIconUpper opacityNone" id="N64"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/64.svg" class="upper">
-                                </span>
-
-                                <span id="65" data-tooth="65" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 65">
-                                    <span class="infoIconUpper opacityNone" id="N65"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/65.svg" class="upper">
-                                </span>
-
-                                
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row mt-2">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div class="">
-
-                                <span id="85" data-tooth="85" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 85">
-                                    <span class="infoIconLower opacityNone" id="N85"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/85.svg" class="lower">
-                                </span>
-
-                                <span id="84" data-tooth="84" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 84">
-                                    <span class="infoIconLower opacityNone" id="N84"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/84.svg" class="lower">
-                                </span>
-
-                                <span id="83" data-tooth="83" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 83">
-                                    <span class="infoIconLower opacityNone" id="N83"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/83.svg" class="lower">
-                                </span>
-
-                                <span id="82" data-tooth="82" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 82">
-                                    <span class="infoIconLower opacityNone" id="N82"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/82.svg" class="lower">
-                                </span>
-
-                                <span id="81" data-tooth="81" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 81">
-                                    <span class="infoIconLower opacityNone" id="N81"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/81.svg" class="lower">
-                                </span>
-
-
-                                <span id="71" data-tooth="71" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 71">
-                                    <span class="infoIconLower opacityNone" id="N71"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/71.svg" class="lower ">
-                                </span>
-
-                                <span id="72" data-tooth="72" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 72">
-                                    <span class="infoIconLower opacityNone" id="N72"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/72.svg" class="lower">
-                                </span>
-
-                                <span id="73" data-tooth="73" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 73">
-                                    <span class="infoIconLower opacityNone" id="N73"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/73.svg" class="lower">
-                                </span>
-
-                                <span id="74" data-tooth="74" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 74">
-                                    <span class="infoIconLower opacityNone" id="N74"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/74.svg" class="lower">
-                                </span>
-
-                                <span id="75" data-tooth="75" class="tooth" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 75">
-                                    <span class="infoIconLower opacityNone" id="N75"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/75.svg" class="lower">
-                                </span>
-
-
-
-                                
-                            </div>
-
-
-                        </div>
-                    </div>
-
-                </div>
-
-
-            </div>
-            <div id="desktopBothDentalChart" class="row chart" style="display: none">
-                <div class="col-md-12 col-sm-12 col-xs-12" style="margin-bottom: 12px;">
-                    <div class="row mb-2">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div style="padding:0 10%">
-                                <span id="both-55" data-tooth="55" class="tooth B55" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 55">
-                                    <span class="infoIconUpper opacityNone" id="NN55"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/55.svg" class="upper">
-                                </span>
-
-                                <span id="both-54" data-tooth="54" class="tooth B54" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 54">
-                                    <span class="infoIconUpper opacityNone" id="NN54"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/54.svg" class="upper">
-                                </span>
-
-                                <span id="both-53" data-tooth="53" class="tooth B53" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 53">
-                                    <span class="infoIconUpper opacityNone" id="NN53"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/53.svg" class="upper">
-                                </span>
-
-                                <span id="both-52" data-tooth="52" class="tooth B52" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 52">
-                                    <span class="infoIconUpper opacityNone" id="NN52"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/52.svg" class="upper">
-                                </span>
-
-                                <span id="both-51" data-tooth="51" class="tooth B51" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 51">
-                                    <span class="infoIconUpper opacityNone" id="NN51"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/51.svg" class="upper">
-                                </span>
-                                <span id="both-61" data-tooth="61" class="tooth B61" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 61">
-                                    <span class="infoIconUpper opacityNone" id="NN61"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/61.svg" class="upper ">
-                                </span>
-
-                                <span id="both-62" data-tooth="62" class="tooth B62" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 62">
-                                    <span class="infoIconUpper opacityNone" id="NN62"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/62.svg" class="upper">
-                                </span>
-
-                                <span id="both-63" data-tooth="63" class="tooth B63" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 63">
-                                    <span class="infoIconUpper opacityNone" id="NN63"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/63.svg" class="upper">
-                                </span>
-
-                                <span id="both-64" data-tooth="64" class="tooth B64" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 64">
-                                    <span class="infoIconUpper opacityNone" id="NN64"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/64.svg" class="upper">
-                                </span>
-
-                                <span id="both-65" data-tooth="65" class="tooth B65" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 65">
-                                    <span class="infoIconUpper opacityNone" id="NN65"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/65.svg" class="upper">
-                                </span>
-
-
-
-                                
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row mt-2 mb-2">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div class="">
-                                <span id="both-18" data-tooth="18" class="tooth B18" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 18">
-                                    <span class="infoIconUpper opacityNone" id="NN18"></span>
-                                    <img src="/Content/images/dental/normal/18.svg" class="upper">
-                                </span>
-                                <span id="both-17" data-tooth="17" class="tooth B17" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 17">
-                                    <span class="infoIconUpper opacityNone" id="NN17"></span>
-                                    <img src="/Content/images/dental/normal/17.svg" class="upper">
-                                </span>
-                                <span id="both-16" data-tooth="16" class="tooth B16" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 16">
-                                    <span class="infoIconUpper opacityNone" id="NN16"></span>
-                                    <img src="/Content/images/dental/normal/16.svg" class="upper">
-                                </span>
-                                <span id="both-15" data-tooth="15" class="tooth B15" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 15">
-                                    <span class="infoIconUpper opacityNone" id="NN15"></span>
-                                    <img src="/Content/images/dental/normal/15.svg" class="upper">
-                                </span>
-                                <span id="both-14" data-tooth="14" class="tooth B14" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 14">
-                                    <span class="infoIconUpper opacityNone" id="NN14"></span>
-                                    <img src="/Content/images/dental/normal/14.svg" class="upper">
-                                </span>
-                                <span id="both-13" data-tooth="13" class="tooth B13" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 13">
-                                    <span class="infoIconUpper opacityNone" id="NN13"></span>
-                                    <img src="/Content/images/dental/normal/13.svg" class="upper">
-                                </span>
-                                <span id="both-12" data-tooth="12" class="tooth B12" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 12">
-                                    <span class="infoIconUpper opacityNone" id="NN12"></span>
-                                    <img src="/Content/images/dental/normal/12.svg" class="upper">
-                                </span>
-                                <span id="both-11" data-tooth="11" class="tooth B11" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 11">
-                                    <span class="infoIconUpper opacityNone" id="NN11"></span>
-                                    <img src="/Content/images/dental/normal/11.svg" class="upper ">
-                                </span>
-
-
-                                <span id="both-21" data-tooth="21" class="tooth B21" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 21">
-                                    <span class="infoIconUpper opacityNone" id="NN21"></span>
-                                    <img src="/Content/images/dental/normal/21.svg" class="upper ">
-                                </span>
-                                <span id="both-22" data-tooth="22" class="tooth B22" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 22">
-                                    <span class="infoIconUpper opacityNone" id="NN22"></span>
-                                    <img src="/Content/images/dental/normal/22.svg" class="upper">
-                                </span>
-                                <span id="both-23" data-tooth="23" class="tooth B23" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 23">
-                                    <span class="infoIconUpper opacityNone" id="NN23"></span>
-                                    <img src="/Content/images/dental/normal/23.svg" class="upper">
-                                </span>
-                                <span id="both-24" data-tooth="24" class="tooth B24" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 24">
-                                    <span class="infoIconUpper opacityNone" id="NN24"></span>
-                                    <img src="/Content/images/dental/normal/24.svg" class="upper">
-                                </span>
-                                <span id="both-25" data-tooth="25" class="tooth B25" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 25">
-                                    <span class="infoIconUpper opacityNone" id="NN25"></span>
-                                    <img src="/Content/images/dental/normal/25.svg" class="upper">
-                                </span>
-                                <span id="both-26" data-tooth="26" class="tooth B26" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 26">
-                                    <span class="infoIconUpper opacityNone" id="NN26"></span>
-                                    <img src="/Content/images/dental/normal/26.svg" class="upper">
-                                </span>
-                                <span id="both-27" data-tooth="27" class="tooth N27" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 27">
-                                    <span class="infoIconUpper opacityNone" id="NN27"></span>
-                                    <img src="/Content/images/dental/normal/27.svg" class="upper">
-                                </span>
-                                <span id="both-28" data-tooth="28" class="tooth N28" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 28">
-                                    <span class="infoIconUpper opacityNone" id="NN28"></span>
-                                    <img src="/Content/images/dental/normal/28.svg" class="upper">
-                                </span>
-
-                                
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row mt-2 mb-2">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div class="">
-
-                                <span id="both-48" data-tooth="48" class="tooth B48" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 48">
-                                    <span class="infoIconLower opacityNone" id="NN48"></span>
-                                    <img src="/Content/images/dental/normal/48.svg" class="lower">
-                                </span>
-                                <span id="both-47" data-tooth="47" class="tooth B47" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 47">
-                                    <span class="infoIconLower opacityNone" id="NN47"></span>
-                                    <img src="/Content/images/dental/normal/47.svg" class="lower">
-                                </span>
-                                <span id="both-46" data-tooth="46" class="tooth B46" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 46">
-                                    <span class="infoIconLower opacityNone" id="NN46"></span>
-                                    <img src="/Content/images/dental/normal/46.svg" class="lower">
-                                </span>
-                                <span id="both-45" data-tooth="45" class="tooth B45" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 45">
-                                    <span class="infoIconLower opacityNone" id="NN45"></span>
-                                    <img src="/Content/images/dental/normal/45.svg" class="lower">
-                                </span>
-                                <span id="both-44" data-tooth="44" class="tooth B44" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 44">
-                                    <span class="infoIconLower opacityNone" id="NN44"></span>
-                                    <img src="/Content/images/dental/normal/44.svg" class="lower">
-                                </span>
-                                <span id="both-43" data-tooth="43" class="tooth B43" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 43">
-                                    <span class="infoIconLower opacityNone" id="NN43"></span>
-                                    <img src="/Content/images/dental/normal/43.svg" class="lower">
-                                </span>
-                                <span id="both-42" data-tooth="42" class="tooth B42" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 42">
-                                    <span class="infoIconLower opacityNone" id="NN42"></span>
-                                    <img src="/Content/images/dental/normal/42.svg" class="lower">
-                                </span>
-                                <span id="both-41" data-tooth="41" class="tooth B41" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 41">
-                                    <span class="infoIconLower opacityNone" id="NN41"></span>
-                                    <img src="/Content/images/dental/normal/41.svg" class="lower ">
-                                </span>
-
-                                <span id="both-31" data-tooth="31" class="tooth B31" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 31">
-                                    <span class="infoIconLower opacityNone" id="NN31"></span>
-                                    <img src="/Content/images/dental/normal/31.svg" class="lower ">
-                                </span>
-                                <span id="both-32" data-tooth="32" class="tooth B32" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 32">
-                                    <span class="infoIconLower opacityNone" id="NN32"></span>
-                                    <img src="/Content/images/dental/normal/32.svg" class="lower">
-                                </span>
-                                <span id="both-33" data-tooth="33" class="tooth B33" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 33">
-                                    <span class="infoIconLower opacityNone" id="NN33"></span>
-                                    <img src="/Content/images/dental/normal/33.svg" class="lower">
-                                </span>
-                                <span id="both-34" data-tooth="34" class="tooth B34" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 34">
-                                    <span class="infoIconLower opacityNone" id="NN34"></span>
-                                    <img src="/Content/images/dental/normal/34.svg" class="lower">
-                                </span>
-                                <span id="both-35" data-tooth="35" class="tooth B35" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 35">
-                                    <span class="infoIconLower opacityNone" id="NN35"></span>
-                                    <img src="/Content/images/dental/normal/35.svg" class="lower">
-                                </span>
-                                <span id="both-36" data-tooth="36" class="tooth B36" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 36">
-                                    <span class="infoIconLower opacityNone" id="NN36"></span>
-                                    <img src="/Content/images/dental/normal/36.svg" class="lower">
-                                </span>
-                                <span id="both-37" data-tooth="37" class="tooth B37" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 37">
-                                    <span class="infoIconLower opacityNone" id="NN37"></span>
-                                    <img src="/Content/images/dental/normal/37.svg" class="lower">
-                                </span>
-                                <span id="both-38" data-tooth="38" class="tooth B38" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 38">
-                                    <span class="infoIconLower opacityNone" id="NN38"></span>
-                                    <img src="/Content/images/dental/normal/38.svg" class="lower">
-                                </span>
-
-                                
-                            </div>
-
-
-                        </div>
-                    </div>
-
-                    <div class="row mt-2">
-                        <div class="col-md-12 col-sm-12 col-xs-12">
-                            <div style="padding:0 10%">
-
-                                <span id="both-85" data-tooth="85" class="tooth B85" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 85">
-                                    <span class="infoIconLower opacityNone" id="NN85"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/85.svg" class="lower">
-                                </span>
-
-                                <span id="both-84" data-tooth="84" class="tooth B84" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 84">
-                                    <span class="infoIconLower opacityNone" id="NN84"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/84.svg" class="lower">
-                                </span>
-
-                                <span id="both-83" data-tooth="83" class="tooth B83" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 83">
-                                    <span class="infoIconLower opacityNone" id="NN83"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/83.svg" class="lower">
-                                </span>
-
-                                <span id="both-82" data-tooth="82" class="tooth B82" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 82">
-                                    <span class="infoIconLower opacityNone" id="NN82"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/82.svg" class="lower">
-                                </span>
-
-                                <span id="both-81" data-tooth="81" class="tooth B81" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 81">
-                                    <span class="infoIconLower opacityNone" id="NN81"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/81.svg" class="lower">
-                                </span>
-
-
-                                <span id="both-71" data-tooth="71" class="tooth B71" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 71">
-                                    <span class="infoIconLower opacityNone" id="NN71"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/71.svg" class="lower ">
-                                </span>
-
-                                <span id="both-72" data-tooth="72" class="tooth B72" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 72">
-                                    <span class="infoIconLower opacityNone" id="NN72"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/72.svg" class="lower">
-                                </span>
-
-                                <span id="both-73" data-tooth="73" class="tooth B73" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 73">
-                                    <span class="infoIconLower opacityNone" id="NN73"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/73.svg" class="lower">
-                                </span>
-
-                                <span id="both-74" data-tooth="74" class="tooth B74" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 74">
-                                    <span class="infoIconLower opacityNone" id="NN74"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/74.svg" class="lower">
-                                </span>
-
-                                <span id="both-75" data-tooth="75" class="tooth B75" role="checkbox" aria-checked="false" tabindex="0" aria-label="Tooth 75">
-                                    <span class="infoIconLower opacityNone" id="NN75"></span>
-                                    <img src="/Content/images/dental/normal/pediatric/75.svg" class="lower">
-                                </span>
-
-
-
-                                
-                            </div>
-
-
-                        </div>
-                    </div>
-
-                </div>
-
-
-            </div>
-
-        <div class="row mt-2">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <div class="btn-group mb-0 conditionBtnGroup" role="toolbar" aria-label="Odontogram Selection Controls">
-                    <div class="btnMobileHide">
-                        <a href="javascript:void(0)" id="selectAll" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Select All Teeth">Select All</a>
-                        <a href="javascript:void(0)" id="clearSelection" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Clear Selection - Teeth">Clear Selection</a>
-                    </div>
-                    <a href="javascript:void(0)" id="removeConditions" class="btn btn-sm conditionMenuButton btn-outline-danger action" data-ui-confirm="Remove all dental conditions for this patient? This action cannot be undone." role="button" tabindex="0" aria-label="Remove All Conditions">Remove All Conditions</a>
-                    <div class="btnMobileHide btnTabHide">
-                        <a href="javascript:void(0)" id="teethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Upper Teeth">Notes - Upper</a>
-                        <a href="javascript:void(0)" id="teethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Lower Teeth">Notes - Lower</a>
-                        <a href="javascript:void(0)" id="pediatricTeethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Upper Pediatric Teeth" style="display:none;">Notes - Upper</a>
-                        <a href="javascript:void(0)" id="pediatricTeethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Lower Pediatric Teeth" style="display:none;">Notes - Lower</a>
-                        <a href="javascript:void(0)" id="BothTeethNotesUpper" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Upper Mixed Dentition" style="display:none;">Notes - Upper</a>
-                        <a href="javascript:void(0)" id="BothTeethNotesLower" class="btn btn-sm conditionMenuButton btn-outline-secondary" role="button" tabindex="0" aria-label="Notes - Lower Mixed Dentition" style="display:none;">Notes - Lower</a>
-                    </div>
-                    <input type="text" style="display:none" id="mobileView" name="mobileView" value="0">
-                </div>
-            </div>
-        </div>
+<div id="dcSection1Root" class="ui-dc-root">
+  <input type="hidden" id="selectChart" value="adult">
+  <div id="dcChartAlert" class="alert alert-danger d-none mb-2 py-2 px-3" role="alert"></div>
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-dc-gap-sm">
+    <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm">
+      <label for="dcChartTypeSelect" class="small font-weight-bold mb-0">Dentition:</label>
+      <select id="dcChartTypeSelect" class="form-control form-control-sm ui-dc-select-auto" aria-label="Dentition chart type">
+        <option value="adult" selected>Permanent (32 Teeth)</option>
+        <option value="pediatric">Pediatric (20 Teeth)</option>
+        <option value="both">Mixed Dentition (52 Teeth)</option>
+      </select>
+      <span id="dcSelectedTeethBadge" class="badge badge-pill badge-info tabular-nums" role="status" aria-live="polite">0 teeth selected</span>
+      <span id="dcChartedSummaryBadge" class="badge badge-pill badge-secondary tabular-nums">0 charted</span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm">
+      <button type="button" id="selectAll" class="btn btn-sm btn-outline-secondary">Select All</button>
+      <button type="button" id="clearSelection" class="btn btn-sm btn-outline-secondary">Clear</button>
+      <button type="button" id="teethNotesUpper" class="btn btn-sm btn-outline-secondary"><i class="far fa-sticky-note mr-1" aria-hidden="true"></i>Upper Notes</button>
+      <button type="button" id="teethNotesLower" class="btn btn-sm btn-outline-secondary"><i class="far fa-sticky-note mr-1" aria-hidden="true"></i>Lower Notes</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-9 col-12 mb-3 mb-lg-0">
+      <div class="d-lg-none small text-muted mb-1" aria-hidden="true"><i class="fas fa-arrows-alt-h mr-1"></i>Swipe horizontally to view full arch</div>
+      <div id="dcChartFocusWrap" class="teethchartContainer border rounded p-2 mb-3" tabindex="-1">
+        <div id="desktopDentalChart" class="chart" role="region" aria-label="32-tooth permanent dental odontogram"></div>
+        <div id="desktopPediatricChart" class="chart d-none" role="region" aria-label="20-tooth pediatric dental odontogram"></div>
+        <div id="desktopBothDentalChart" class="chart d-none" role="region" aria-label="Mixed permanent and pediatric odontogram"></div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-dc-gap-sm">
+        <h2 class="h6 m-0">Recorded Dental Conditions</h2>
+        <button type="button" id="dcSaveAndContinue" class="btn btn-sm btn-primary">Save &amp; Continue to Procedures <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i></button>
+      </div>
+      <div id="detailConditionsWrap"></div>
     </div>
 
-    <div class="col-lg-2 col-md-12 col-sm-4 col-xs-12 ConditionListContainer">
-
-        <div class="desktopConditionbutton" style="padding:12px" id="diseasebutton">
-            <div class="list-group ConditionList" role="group" aria-label="Clinical Conditions Palette">
-                <a href="javascript:void(0)" id="caries" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Caries condition" style="">
-                    <img id="cariesIcon" style="" class="" src="/Content/images/svg/Conditionicons/caries.svg" title="Caries" alt="" aria-hidden="true">
-                    <div class="title">Caries</div>
-                </a>
-                <a href="javascript:void(0)" id="fracture" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Fracture condition" style="">
-                    <img id="fractureIcon" style="" class="" src="/Content/images/svg/Conditionicons/fracture.svg" title="Fracture" alt="" aria-hidden="true">
-
-                    <div class="title">Fracture</div>
-                </a>
-                <a href="javascript:void(0)" id="mobility" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Mobility condition" style="">
-                    <img id="mobilityIcon" style="" class="" src="/Content/images/svg/Conditionicons/mobility.svg" title="Mobility" alt="" aria-hidden="true">
-                    <div class="title">Mobility</div>
-                </a>
-                <a href="javascript:void(0)" id="rootStump" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Root Stump condition" style="">
-                    <img id="rootStumpIcon" style="" class="" src="/Content/images/svg/Conditionicons/rootstump.svg" title="Root Stump" alt="" aria-hidden="true">
-                    <div class="title">Root Stump</div>
-                </a>
-                <a href="javascript:void(0)" id="missingTooth" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Missing Tooth condition" style="">
-                    <img id="missingToothIcon" style="" class="" src="/Content/images/svg/Conditionicons/missing.svg" title="Missing Tooth" alt="" aria-hidden="true">
-                    <div class="title">Missing Tooth</div>
-                </a>
-                <a href="javascript:void(0)" style="display: none" id="abrasion" class=" list-group-item-action action" aria-hidden="true">Abrasion</a>
-                <a href="javascript:void(0)" style="display: none" id="attrition" class=" list-group-item-action action" aria-hidden="true">Attrition</a>
-                <a href="javascript:void(0)" id="impacted" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Impacted condition" style="">
-                    <img id="impactedIcon" style="" class="" src="/Content/images/svg/Conditionicons/impacted.svg" title="Impacted" alt="" aria-hidden="true">
-                    <div class="title">Impacted</div>
-                </a>
-                <a href="javascript:void(0)" id="supraErupted" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Supra Erupted condition" style="">
-                    <img id="supraEruptedIcon" style="" class="" src="/Content/images/svg/Conditionicons/supraerupted.svg" title="Supra Erupted" alt="" aria-hidden="true">
-                    <div class="title">Supra Erupted</div>
-                </a>
-                <a href="javascript:void(0)" id="periapicalAbscess" class="list-group-item list-group-item-action action" role="button" tabindex="0" aria-label="Mark Periapical Abscess condition" style="white-space:normal;">
-
-                    <img id="periapicalAbscessIcon" style="" class="" src="/Content/images/svg/Conditionicons/periapicalabscess.svg" title="Periapical Abscess" alt="" aria-hidden="true">
-                    <div class="title">Periapical Abscess</div>
-                </a>
-            </div>
+    <div class="col-lg-3 col-12">
+      <div class="ConditionListContainer card p-2" id="diseasebutton">
+        <div class="small font-weight-bold text-muted px-2 pb-1 text-uppercase">Apply Condition</div>
+        <div class="ConditionList list-group list-group-flush" role="group" aria-label="Dental conditions">
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="1" data-cond-cls="ui-tooth-caries"><span class="title">Caries</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="2" data-cond-cls="ui-tooth-caries"><span class="title">Fracture</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="3" data-cond-cls="ui-tooth-bleeding"><span class="title">Mobility</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="4" data-cond-cls="ui-tooth-extraction"><span class="title">Root Stump</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="5" data-cond-cls="ui-tooth-extraction"><span class="title">Missing Tooth</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="6" data-cond-cls="ui-tooth-dentin"><span class="title">Abrasion</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="7" data-cond-cls="ui-tooth-dentin"><span class="title">Attrition</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="8" data-cond-cls="ui-tooth-rct"><span class="title">Impacted</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="9" data-cond-cls="ui-tooth-crown"><span class="title">Supra Erupted</span></button>
+          <button type="button" class="list-group-item list-group-item-action action" data-condition-id="10" data-cond-cls="ui-tooth-bleeding"><span class="title">Periapical Abscess</span></button>
         </div>
-
-
-        
-
-
-        
+        <hr class="my-2">
+        <button type="button" id="removeConditions" class="btn btn-sm btn-outline-danger btn-block action" data-condition-id="0">Remove All Conditions</button>
+      </div>
     </div>
+  </div>
 </div>
-<div class="row mt-2">
-    <div class="col-md-12 col-sm-12 col-xs-12">
-        <div class="form-group label-static is-empty" id="consultationNotes1">
-            <label for="consultationNotes" class="control-label">Chief Complaints</label>
-            <textarea id="consultationNotes" name="consultationNote" class="form-control" rows="3" placeholder="Enter patient's chief complaints..."></textarea>
-        </div>
-    </div>
-
-    <div class="col-md-12 col-sm-12 col-xs-12">
-        <div class="form-group label-static is-empty" id="consultationadvice1">
-            <label for="consultationadvice" class="control-label">Advice</label>
-            <textarea id="consultationadvice" name="consultationadvices" class="form-control" rows="3" placeholder="Enter post-visit advice or instructions..."></textarea>
-        </div>
-    </div>
-
-    <div class="col-md-12 col-sm-12 col-xs-12">
-        <div class="form-group label-static is-empty" id="consultationonexamination1">
-            <label for="consultationonexamination" class="control-label">On Examination</label>
-            <textarea id="consultationonexamination" name="consultationonexamination" class="form-control" rows="3" placeholder="Enter clinical examination findings..."></textarea>
-        </div>
-    </div>
-</div>
-
-<div class="row mb-3 mt-2 mt-md-0 mt-lg-0 mb-md-0 mb-lg-0">
-    <div class="pull-right col-md-12 col-sm-12 col-xs-12" id="nextCondition1">
-        <button type="button" id="nextCondition" class="btn btn-lg btn-primary  mR5 pull-right savePrescription">Save And Continue <i style="padding-left: 3px" class="fa fa-arrow-circle-right"></i></button>
-    </div>
-</div>
-
-
-<div class="card mt-3 p-2">
-    <div id="detailConditions"></div>
-</div>
-
-<div class="modal fade in modalopenmobile" id="viewteethfiledetail" style="" aria-hidden="false" tabindex="-1" role="dialog" aria-modal="true">
-    <div role="document" class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" style="text-align: left;">Notes</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">×</span>
-                </button>
-            </div>
-            <div class="modal-body" style="padding:10px !important">
-                <div class="card">
-                    <div id="detailConditionsModal">
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-
 
 <script>
+(function () {
+  'use strict';
 
-    var Teeths1 = [];
-    Teeths1 = [];
-    Notes1 = [];
+  var ADULT_UPPER = ['18', '17', '16', '15', '14', '13', '12', '11', '21', '22', '23', '24', '25', '26', '27', '28'];
+  var ADULT_LOWER = ['48', '47', '46', '45', '44', '43', '42', '41', '31', '32', '33', '34', '35', '36', '37', '38'];
+  var PED_UPPER = ['55', '54', '53', '52', '51', '61', '62', '63', '64', '65'];
+  var PED_LOWER = ['85', '84', '83', '82', '81', '71', '72', '73', '74', '75'];
 
-    $(document).ready(function () {
-        if (screen.availWidth <= 767) {
-            $('.desktopviewcondition').remove();
-             $('#nextCondition').click(function (e) {
-             $('#section1').css('display', 'none');
-                 $('#section2').css('display', 'block');
-                 $('#changelabelonclick').html('Procedures');
-                 GetTreatmentPlan();
-             });
-        }
-        else {
-            $('.mobileviewcondition').remove();
-             $('#nextCondition').click(function (e) {
-             e.preventDefault();
-             $('#tabs1 a[href="#section2"]').tab('show');
-             });
-        }
+  function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
+  function activeChartEl() {
+    var mode = (document.getElementById('selectChart') || {}).value || 'adult';
+    if (mode === 'pediatric') return document.getElementById('desktopPediatricChart');
+    if (mode === 'both') return document.getElementById('desktopBothDentalChart');
+    return document.getElementById('desktopDentalChart');
+  }
 
+  function renderToothRow(teeth, arch, folder, prefix) {
+    return '<div class="d-flex flex-nowrap justify-content-start justify-content-lg-center ui-dc-tooth-row">' +
+      teeth.map(function (t) {
+        return '<button type="button" id="' + prefix + t + '" data-tooth="' + t + '" class="tooth" role="checkbox" aria-checked="false" aria-label="Tooth ' + t + '">' +
+          '<img src="/Content/images/dental/' + folder + '/' + t + '.svg" class="' + arch + '" alt="" aria-hidden="true">' +
+          '<span class="ui-dc-tooth-num tabular-nums">' + t + '</span>' +
+        '</button>';
+      }).join('') +
+    '</div>';
+  }
 
+  function buildCharts() {
+    var adultEl = document.getElementById('desktopDentalChart');
+    var pedEl = document.getElementById('desktopPediatricChart');
+    var bothEl = document.getElementById('desktopBothDentalChart');
+    if (adultEl) adultEl.innerHTML = renderToothRow(ADULT_UPPER, 'upper', 'normal', 't-') + renderToothRow(ADULT_LOWER, 'lower', 'normal', 't-');
+    if (pedEl) pedEl.innerHTML = renderToothRow(PED_UPPER, 'upper', 'pediatric', 'ped-') + renderToothRow(PED_LOWER, 'lower', 'pediatric', 'ped-');
+    if (bothEl) {
+      bothEl.innerHTML =
+        renderToothRow(ADULT_UPPER, 'upper', 'normal', 'ba-') +
+        renderToothRow(PED_UPPER, 'upper', 'pediatric', 'bp-') +
+        renderToothRow(PED_LOWER, 'lower', 'pediatric', 'bp-') +
+        renderToothRow(ADULT_LOWER, 'lower', 'normal', 'ba-');
+    }
+  }
 
-        if (screen.availWidth >= 980) {
-            $('#mobileConditionbutton').show();
-            $('.MobileSelectAllClearSelection').remove();
-            $('.mobileConditionbutton').remove();
-        }
-        if (screen.availWidth <= 979) {
-            $('.MobileSelectAllClearSelection').remove();
-            $('.mobileConditionbutton').remove();
-        }
+  function getSelectedTeeth() {
+    var host = activeChartEl();
+    if (!host) return [];
+    var seen = {};
+    var out = [];
+    qsa('.tooth.selected', host).forEach(function (el) {
+      var t = el.getAttribute('data-tooth');
+      if (t && !seen[t]) { seen[t] = true; out.push(t); }
+    });
+    return out;
+  }
 
-        var IsPediatric = "False";
+  function updateSelectedBadge() {
+    var badge = document.getElementById('dcSelectedTeethBadge');
+    if (!badge) return;
+    var selected = getSelectedTeeth();
+    if (!selected.length) {
+      badge.textContent = '0 teeth selected';
+      return;
+    }
+    if (window.pulseWasm && typeof window.pulseWasm.summarizeTeethMask === 'function') {
+      var sum = window.pulseWasm.summarizeTeethMask(selected);
+      var parts = [];
+      if (sum.upper) parts.push(sum.upper + ' upper');
+      if (sum.lower) parts.push(sum.lower + ' lower');
+      badge.textContent = selected.length + ' selected' + (parts.length ? ' (' + parts.join(', ') + ')' : '') + ': ' + selected.join(', ');
+    } else {
+      badge.textContent = selected.length + ' selected: ' + selected.join(', ');
+    }
+  }
 
-        DetailConditions();
-        TeethNotes();
+  function refreshDentalConditionsTable() {
+    var pid = (document.getElementById('patientID') || {}).value || '';
+    if (!pid) return;
+    fetch('/dental/getdentalconditions?patientID=' + encodeURIComponent(pid), { credentials: 'same-origin' })
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        var wrap = document.getElementById('detailConditionsWrap');
+        if (wrap) wrap.innerHTML = html;
 
-        if (IsPediatric.toLocaleLowerCase()=="true")
-        {
-            $('#selectChart').val("PDC");
+        qsa('.tooth', document.getElementById('dcChartFocusWrap')).forEach(function (el) {
+          el.classList.remove('ui-tooth-has-condition', 'ui-tooth-caries', 'ui-tooth-rct', 'ui-tooth-crown', 'ui-tooth-dentin', 'ui-tooth-extraction', 'ui-tooth-bleeding');
+        });
 
-            $('#desktopDentalChart').hide();//hide dental chart
-            $('#desktopPediatricChart').show();//show pediatric dental chart
-            $('#desktopBothDentalChart').hide();//show Both dental chart
-            $('#mobileDentalChart').hide();//hide dental chart
-            $('#mobileBothDentalChart').hide()//hide Both dental chart
-            $('#mobilePediatricChart').show();//show pediatric dental chart
-
-            //pulse 3.0
-            $('#teethNotesUpper').hide();
-            $('#teethNotesLower').hide();
-            $('#BothTeethNotesUpper').hide();
-            $('#BothTeethNotesLower').hide();
-            $('#pediatricTeethNotesUpper').show();
-            $('#pediatricTeethNotesLower').show();
-            $('#diseasebutton').show();
-
-            DetailConditions();
-        }
-
-        $(function () {
-            $("#consultationDated").datepicker({
-                minDate: "-90Y",
-                maxDate: "-1D",
-                changeMonth: true,
-                changeYear: true,
-                dateFormat: 'dd/mm/yy',
-                yearRange: "-100:+0",
-                onSelect: function (date) {
-                    $("#consultationDate").val(date);
-                },
+        var chartedTeeth = [];
+        if (wrap) {
+          qsa('tbody tr', wrap).forEach(function (tr) {
+            var toothCell = tr.querySelector('td');
+            if (!toothCell) return;
+            var matches = (toothCell.textContent || '').match(/\d{2}/g) || [];
+            matches.forEach(function (t) {
+              chartedTeeth.push(t);
+              qsa('.tooth[data-tooth="' + t + '"]', document.getElementById('dcChartFocusWrap')).forEach(function (tile) {
+                tile.classList.add('ui-tooth-has-condition');
+              });
             });
-        });
+          });
+        }
+        var cBadge = document.getElementById('dcChartedSummaryBadge');
+        if (cBadge) {
+          if (window.pulseWasm && typeof window.pulseWasm.summarizeTeethMask === 'function' && chartedTeeth.length) {
+            var s = window.pulseWasm.summarizeTeethMask(chartedTeeth);
+            cBadge.textContent = s.total + ' charted (' + s.upper + 'U / ' + s.lower + 'L)';
+          } else {
+            cBadge.textContent = chartedTeeth.length ? (chartedTeeth.length + ' entries') : '0 charted';
+          }
+        }
+      }).catch(function () {});
+  }
 
-    });
+  function clearChartAlert() {
+    var alertEl = document.getElementById('dcChartAlert');
+    var wrap = document.getElementById('dcChartFocusWrap');
+    if (alertEl) { alertEl.classList.add('d-none'); alertEl.textContent = ''; }
+    if (wrap) wrap.classList.remove('border-danger');
+  }
 
-    function TeethNotes() {
-        $('.infoIconUpper').addClass('opacityNone');
-        $('.infoIconUpper').removeClass('opacityVisible');
-        $('.infoIconLower').addClass('opacityNone');
-        $('.infoIconLower').removeClass('opacityVisible');
-        
-        var i = 0;
-        $.each(Teeths1, function (value, data) {
-            $('#N' + data).removeClass('opacityNone');
-            $('#N' + data).addClass('opacityVisible');
-            $('#N' + data).parent().attr("title", Notes1[i]);
-            $('#NN' + data).removeClass('opacityNone');
-            $('#NN' + data).addClass('opacityVisible');
-            $('#NN' + data).parent().attr("title", Notes1[i]);
-            i++;
-        });
+  function wireOdontogram() {
+    buildCharts();
+    updateSelectedBadge();
+    refreshDentalConditionsTable();
+    if (window.pulseWasm && window.pulseWasm.ready) {
+      window.pulseWasm.ready.then(function () {
+        updateSelectedBadge();
+        refreshDentalConditionsTable();
+      });
     }
 
-    // FDI Tooth Anatomy Names dictionary (Permanent 11-48, Primary 51-85)
-    var FDI_TOOTH_NAMES = {
-        '18': 'Upper Right Third Molar (Wisdom)', '17': 'Upper Right Second Molar', '16': 'Upper Right First Molar',
-        '15': 'Upper Right Second Premolar', '14': 'Upper Right First Premolar', '13': 'Upper Right Canine',
-        '12': 'Upper Right Lateral Incisor', '11': 'Upper Right Central Incisor',
-        '21': 'Upper Left Central Incisor', '22': 'Upper Left Lateral Incisor', '23': 'Upper Left Canine',
-        '24': 'Upper Left First Premolar', '25': 'Upper Left Second Premolar', '26': 'Upper Left First Molar',
-        '27': 'Upper Left Second Molar', '28': 'Upper Left Third Molar (Wisdom)',
-        '31': 'Lower Left Central Incisor', '32': 'Lower Left Lateral Incisor', '33': 'Lower Left Canine',
-        '34': 'Lower Left First Premolar', '35': 'Lower Left Second Premolar', '36': 'Lower Left First Molar',
-        '37': 'Lower Left Second Molar', '38': 'Lower Left Third Molar (Wisdom)',
-        '41': 'Lower Right Central Incisor', '42': 'Lower Right Lateral Incisor', '43': 'Lower Right Canine',
-        '44': 'Lower Right First Premolar', '45': 'Lower Right Second Premolar', '46': 'Lower Right First Molar',
-        '47': 'Lower Right Second Molar', '48': 'Lower Right Third Molar (Wisdom)',
-        '55': 'Upper Right Second Primary Molar', '54': 'Upper Right First Primary Molar', '53': 'Upper Right Primary Canine',
-        '52': 'Upper Right Primary Lateral Incisor', '51': 'Upper Right Primary Central Incisor',
-        '61': 'Upper Left Primary Central Incisor', '62': 'Upper Left Primary Lateral Incisor', '63': 'Upper Left Primary Canine',
-        '64': 'Upper Left Primary First Molar', '65': 'Upper Left Primary Second Molar',
-        '71': 'Lower Left Primary Central Incisor', '72': 'Lower Left Primary Lateral Incisor', '73': 'Lower Left Primary Canine',
-        '74': 'Lower Left Primary First Molar', '75': 'Lower Left Primary Second Molar',
-        '81': 'Lower Right Primary Central Incisor', '82': 'Lower Right Primary Lateral Incisor', '83': 'Lower Right Primary Canine',
-        '84': 'Lower Right Primary First Molar', '85': 'Lower Right Primary Second Primary Molar'
-    };
-
-    function initToothAccessibility() {
-        $('.tooth').each(function () {
-            var $t = $(this);
-            var id = $t.attr('id');
-            var name = FDI_TOOTH_NAMES[id] || ('Tooth ' + id);
-            $t.attr({
-                'tabindex': '0',
-                'role': 'checkbox',
-                'aria-checked': $t.hasClass('selected') ? 'true' : 'false',
-                'aria-label': 'Tooth ' + id + ' - ' + name
-            });
-            $t.find('img').attr('alt', '').attr('aria-hidden', 'true');
-        });
+    var selChart = document.getElementById('dcChartTypeSelect');
+    if (selChart) {
+      selChart.addEventListener('change', function () {
+        var mode = selChart.value || 'adult';
+        var hid = document.getElementById('selectChart');
+        if (hid) hid.value = mode;
+        document.getElementById('desktopDentalChart').classList.toggle('d-none', mode !== 'adult');
+        document.getElementById('desktopPediatricChart').classList.toggle('d-none', mode !== 'pediatric');
+        document.getElementById('desktopBothDentalChart').classList.toggle('d-none', mode !== 'both');
+        updateSelectedBadge();
+      });
     }
 
-    $(document).ready(function () {
-        initToothAccessibility();
-    });
-
-    // Full keyboard navigation for odontogram (Tab, Space, Enter, Arrow keys)
-    $(document).off('keydown.tooth').on('keydown.tooth', '.tooth', function (e) {
-        if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
-            e.preventDefault();
-            $(this).trigger('click');
-            return;
+    var focusWrap = document.getElementById('dcChartFocusWrap');
+    if (focusWrap) {
+      focusWrap.addEventListener('click', function (e) {
+        var tile = e.target && e.target.closest ? e.target.closest('.tooth') : null;
+        if (!tile) return;
+        clearChartAlert();
+        var on = tile.classList.toggle('selected');
+        tile.setAttribute('aria-checked', on ? 'true' : 'false');
+        updateSelectedBadge();
+      });
+      focusWrap.addEventListener('keydown', function (e) {
+        var host = activeChartEl();
+        var teeth = qsa('.tooth', host);
+        var idx = teeth.indexOf(document.activeElement);
+        if (idx === -1) return;
+        if (e.key === 'ArrowRight' && idx + 1 < teeth.length) { e.preventDefault(); teeth[idx + 1].focus(); }
+        else if (e.key === 'ArrowLeft' && idx - 1 >= 0) { e.preventDefault(); teeth[idx - 1].focus(); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          var half = Math.floor(teeth.length / 2);
+          var nextIdx = e.key === 'ArrowDown' ? idx + half : idx - half;
+          if (nextIdx >= 0 && nextIdx < teeth.length) { e.preventDefault(); teeth[nextIdx].focus(); }
         }
-
-        var $currentChart = $(this).closest('.chart');
-        var $visibleTeeth = $currentChart.find('.tooth:visible');
-        var index = $visibleTeeth.index(this);
-        if (index === -1) return;
-
-        if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            if (index + 1 < $visibleTeeth.length) {
-                $visibleTeeth.eq(index + 1).focus();
-            }
-        } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            if (index - 1 >= 0) {
-                $visibleTeeth.eq(index - 1).focus();
-            }
-        } else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            var step = Math.floor($visibleTeeth.length / 2);
-            if (index + step < $visibleTeeth.length) {
-                $visibleTeeth.eq(index + step).focus();
-            }
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            var step = Math.floor($visibleTeeth.length / 2);
-            if (index - step >= 0) {
-                $visibleTeeth.eq(index - step).focus();
-            }
-        }
-    });
-
-    // Keyboard support for condition action buttons
-    $(document).off('keydown.action').on('keydown.action', '.action, .conditionMenuButton', function (e) {
-        if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
-            e.preventDefault();
-            $(this).trigger('click');
-        }
-    });
-
-    $(document).off('click.tooth').on('click.tooth', '.tooth', function () {
-        if ($(this).hasClass('selected')) {
-            $(this).removeClass('selected');
-            $(this).attr('aria-checked', 'false');
-        }
-        else {
-            $(this).addClass('selected');
-            $(this).attr('aria-checked', 'true');
-        }
-    });
-
-    $(document).off('click.selectAll').on('click.selectAll', '#selectAll', function () {
-        $('.tooth').addClass('selected').attr('aria-checked', 'true');
-    });
-
-    $(document).off('click.clearSelection').on('click.clearSelection', '#clearSelection', function () {
-        $('.tooth').removeClass('selected').attr('aria-checked', 'false');
-    });
-
-    $('#teethNotesUpper').on("click", function () {
-
-        var url = "../dental/patientdentalnotesUpper?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&selectChart=" + $("#selectChart").val();
-        showUrlInDialog(url, { error: function () { DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd) } });
-        //alert('test edite');
-    });
-
-    $('#pediatricTeethNotesUpper').on("click", function () {
-        var url = "../dental/patientdentalnotesUpper?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&selectChart=" + $("#selectChart").val();
-        //console.log(url);
-        showUrlInDialog(url, { error: function () { DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd) } });
-        //alert('test edite');
-    });
-
-    $('#BothTeethNotesUpper').on("click", function () {
-
-        var url = "../dental/patientdentalnotesUpper?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&selectChart=" + $("#selectChart").val();
-        showUrlInDialog(url, { error: function () { DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd) } });
-        //alert('test edite');
-    });
-
-    $('#teethNotesLower').on("click", function () {
-
-        var url = "../dental/patientdentalnotesLower?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&selectChart=" + $("#selectChart").val();
-        showUrlInDialog(url, { error: function () { DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd) } });
-        //alert('test edite');
-    });
-
-    $('#pediatricTeethNotesLower').on("click", function () {
-
-        var url = "../dental/patientdentalnotesLower?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&selectChart=" + $("#selectChart").val();
-        showUrlInDialog(url, { error: function () { DisplayMessage(ErrorCross + SpanStart +"Something went wrong! Please try again." + SpanEnd) } });
-        //alert('test edite');
-    });
-
-    $('#BothTeethNotesLower').on("click", function () {
-
-        var url = "../dental/patientdentalnotesLower?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&selectChart=" + $("#selectChart").val();
-        showUrlInDialog(url, { error: function () { DisplayMessage(ErrorCross + SpanStart + "Something went wrong! Please try again." + SpanEnd) } });
-        //alert('test edite');
-    });
-
-    $('.action').on("click", function () {
-        var selected = "";
-        var dentalCondition = "";
-        var actionClicked = "";
-        $(".selected").each(function (index) {
-            selected += $(this).attr('id') + ",";
-        });
-        $('#loadingConsultation').show();
-        actionClicked = $(this).attr('id');
-
-        switch (actionClicked) {
-            case "caries":
-                dentalCondition = "1";
-                break;
-            case "fracture":
-                dentalCondition = "2";
-                break;
-            case "mobility":
-                dentalCondition = "3";
-                break;
-            case "rootStump":
-                dentalCondition = "4";
-                break;
-            case "missingTooth":
-                dentalCondition = "5";
-                break;
-            case "abrasion":
-                dentalCondition = "6";
-                break;
-            case "attrition":
-                dentalCondition = "7";
-                break;
-            case "impacted":
-                dentalCondition = "8";
-                break;
-            case "supraErupted":
-                dentalCondition = "9";
-                break;
-            case "periapicalAbscess":
-                dentalCondition = "10";
-                break;
-
-            case "removeConditions":
-                if (!window.confirm('Remove all dental conditions from the selected teeth? This action cannot be undone.')) {
-                    $('#loadingConsultation').hide();
-                    return false;
-                }
-                dentalCondition = "0";
-                break;
-        }
-
-        var formData = {
-            'CreateDateTime': $("#consultationDate").val(),
-            'consultationID': $('#consultationID').val(),
-            'patientID': $('#patientID').val(),
-            'dentalConditionID': dentalCondition,
-            'teethNumbers': selected,
-        }
-
-        // process the form
-        $.ajax({
-            type: 'POST', // define the type of HTTP verb we want to use (POST for our form)
-            url: '../dental/PatientDentalDetailConditions', // the url where we want to POST
-            data: formData, // our data object
-            async: true,
-            encode: true,
-            success: function (data, textStatus, jqXHR) {
-
-                $(".selected").each(function (index) {
-                    GetTeethImage($(this).attr('data-tooth') || $(this).attr('id'), dentalCondition);
-                });
-                $('#loadingConsultation').hide();
-                $('.tooth').removeClass('selected').attr('aria-checked', 'false');
-                DetailConditions();
-            },
-            error: function (jqXHR, textStatus, errorThrown) {
-                $('#loadingConsultation').hide();
-                DisplayMessage(ErrorCross + SpanStart + "Unable to update dental conditions. Please try again." + SpanEnd);
-                //alert("Failed to get data. Please contact support team.")
-                //if fails
-            }
-        });
-
-
-    });
-
-
-
-    function GetTeethImage(teethNumber, dentalCondition) {
-        var mobile = $('#mobileView').val();
-        var url = '';
-
-        if (mobile != "1") {
-            url = "../dental/GetTeethImage?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&teethNumber=" + teethNumber;
-        }
-        else {
-            url = "../dental/GetTeethImage?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&teethNumber=" + teethNumber + "&mobile=1";
-        }
-
-        $.get(url, function (data) {
-            $('#' + teethNumber).html(data);
-            $('.B' + teethNumber).html(data);
-
-            if (dentalCondition == "0") {
-
-                if ($("#selectChart").val() == 'both') {
-                    if (teethNumber[0] == "1" || teethNumber[0] == "2") {
-                        $("<span class='infoIconUpper opacityNone' id='NN" + teethNumber + "'></span>").prependTo(".B" + teethNumber).children();
-                    }
-                    else if (teethNumber[0] == "3" || teethNumber[0] == "4") {
-                        $("<span class='infoIconLower opacityNone' id='NN" + teethNumber + "'></span>").prependTo(".B" + teethNumber).children();
-                    }
-                    else if (teethNumber[0] == "5" || teethNumber[0] == "6") {
-                        $("<span class='infoIconUpper opacityNone' id='NN" + teethNumber + "'></span>").prependTo(".B" + teethNumber).children();
-                    }
-                    else {
-                        $("<span class='infoIconLower opacityNone' id='NN" + teethNumber + "'></span>").prependTo(".B" + teethNumber).children();
-                    }
-                }
-                else {
-                    if (teethNumber[0] == "1" || teethNumber[0] == "2") {
-                        $("<span class='infoIconUpper opacityNone' id='N" + teethNumber + "'></span>").prependTo("#" + teethNumber).children();
-                    }
-                    else if (teethNumber[0] == "3" || teethNumber[0] == "4") {
-                        $("<span class='infoIconLower opacityNone' id='N" + teethNumber + "'></span>").prependTo("#" + teethNumber).children();
-                    }
-                    else if (teethNumber[0] == "5" || teethNumber[0] == "6") {
-                        $("<span class='infoIconUpper opacityNone' id='N" + teethNumber + "'></span>").prependTo("#" + teethNumber).children();
-                    }
-                    else {
-                        $("<span class='infoIconLower opacityNone' id='N" + teethNumber + "'></span>").prependTo("#" + teethNumber).children();
-                    }
-                }
-
-                if ($.inArray(parseInt(teethNumber), Teeths1) !== -1) {
-                    var teethindex = parseInt(teethNumber.trim('"'));
-                    var index = Teeths1.indexOf(teethindex);
-                    Teeths1.splice(index, 1);
-                    Notes1.splice(index, 1);
-                    $('#N' + teethindex).parent().removeAttr("title");
-                    $('#NN' + teethindex).parent().removeAttr("title");
-                }
-
-                TeethNotes1(Teeths1, Notes1);
-            }
-            else {
-                if ($("#selectChart").val() == 'both') {
-                    if (teethNumber[0] == "1" || teethNumber[0] == "2") {
-                        $("<span class='infoIconUpper opacityNone' id='NN" + teethNumber + "'></span>").prependTo(".B" + teethNumber).children();
-                    }
-                    else if (teethNumber[0] == "3" || teethNumber[0] == "4") {
-                        $("<span class='infoIconLower opacityNone' id='NN" + teethNumber + "'></span>").prependTo(".B" + teethNumber).children();
-                    }
-                    else if (teethNumber[0] == "5" || teethNumber[0] == "6") {
-                        $("<span class='infoIconUpper opacityNone' id='NN" + teethNumber + "'></span>").prependTo(".B" + teethNumber).children();
-                    }
-                    else {
-                        $("<span class='infoIconLower opacityNone' id='NN" + teethNumber + "'></span>").prependTo(".B" + teethNumber).children();
-                    }
-                }
-                else {
-                    if (teethNumber[0] == "1" || teethNumber[0] == "2") {
-                        $("<span class='infoIconUpper opacityNone' id='N" + teethNumber + "'></span>").prependTo("#" + teethNumber).children();
-                    }
-                    else if (teethNumber[0] == "3" || teethNumber[0] == "4") {
-                        $("<span class='infoIconLower opacityNone' id='N" + teethNumber + "'></span>").prependTo("#" + teethNumber).children();
-                    }
-                    else if (teethNumber[0] == "5" || teethNumber[0] == "6") {
-                        $("<span class='infoIconUpper opacityNone' id='N" + teethNumber + "'></span>").prependTo("#" + teethNumber).children();
-                    }
-                    else {
-                        $("<span class='infoIconLower opacityNone' id='N" + teethNumber + "'></span>").prependTo("#" + teethNumber).children();
-                    }
-                }
-                TeethNotes();
-            }
-        });
+      });
     }
 
-    function TeethNotes1(Teeths1, Notes1) {
-        var i = 0;
-        $.each(Teeths1, function (value, data) {
-            $('#N' + data).removeClass('opacityNone');
-            $('#N' + data).addClass('opacityVisible');
-            $('#N' + data).parent().attr("title", Notes1[i]);
-            $('#NN' + data).removeClass('opacityNone');
-            $('#NN' + data).addClass('opacityVisible');
-            $('#NN' + data).parent().attr("title", Notes1[i]);
-            i++;
-        });
-    }
-
-    $("#nextCondition").click(function () {
-        $("#nextCondition").attr('disabled', 'disabled');
-        // debugger;
-        var dataToSend = {
-            'consultationNote': $("#consultationNotes").val().trim(),
-            'consultationAdvice': $("#consultationadvice").val().trim(),
-            'consultationOnExamination': $("#consultationonexamination").val().trim(),
-        };
-
-        console.log(dataToSend);
-
-        $.ajax({
-            type: "POST",
-            url: '../dental/conditions?consultationID=' + $("#consultationID").val() + '&patientID=' + $("#patientID").val() + "&selectChart=" + $("#selectChart").val() + "&CreateDateTime=" + $("#consultationDate").val(),
-            data: JSON.stringify(dataToSend),
-            contentType: "application/json; charset=utf-8",
-            success: function (data) {
-                $("#nextCondition").removeAttr('disabled');
-                DisplayMessage(SuccessCheck + SpanStart +"Consultation notes have been saved successfully." + SpanEnd);
-            }
-        })
-
+    document.getElementById('selectAll').addEventListener('click', function () {
+      clearChartAlert();
+      qsa('.tooth', activeChartEl()).forEach(function (el) { el.classList.add('selected'); el.setAttribute('aria-checked', 'true'); });
+      updateSelectedBadge();
     });
 
+    document.getElementById('clearSelection').addEventListener('click', function () {
+      qsa('.tooth', document.getElementById('dcChartFocusWrap')).forEach(function (el) { el.classList.remove('selected'); el.setAttribute('aria-checked', 'false'); });
+      updateSelectedBadge();
+    });
 
-    //function to get data according to selected dental chart from dropdown
-    var selectedValue;
-    function GetChartforSelectedValue(selectChart) {
-        selectedValue = selectChart.value;
-        if (selectedValue == "DC") {
-            $('#desktopPediatricChart').hide();//hide pediatric dental chart
-            $('#desktopDentalChart').show();//show dental chart
-            $('#desktopBothDentalChart').hide();//show Both dental chart
-            $('#mobilePediatricChart').hide();//hide mobile pediatric dental chart
-            $('#mobileBothDentalChart').hide()//hide Both dental chart
-            $('#mobileDentalChart').show();//show mobile dental chart
-            //$('#pediatricDentalDetailView').hide();//hide pediatric dental chart notes table
-            //$('#dentalDetailView').show();//show dental chart notes table
+    document.getElementById('diseasebutton').addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.action') : null;
+      if (!btn) return;
+      var cid = btn.getAttribute('data-condition-id') || '1';
+      var pid = (document.getElementById('patientID') || {}).value || '';
+      var selected = getSelectedTeeth();
 
-            //pulse 3.0
+      function submitCondition() {
+        fetch('/dental/patientdentaldetailconditions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            CreateDateTime: (document.getElementById('consultationDate') || {}).value || '',
+            consultationID: (document.getElementById('consultationID') || {}).value || '',
+            patientID: pid,
+            dentalConditionID: cid,
+            teethNumbers: selected.join(',')
+          })
+        }).then(function () {
+          qsa('.tooth', document.getElementById('dcChartFocusWrap')).forEach(function (el) { el.classList.remove('selected'); el.setAttribute('aria-checked', 'false'); });
+          updateSelectedBadge();
+          refreshDentalConditionsTable();
+          if (window.uiNotify) window.uiNotify(cid === '0' ? 'Dental conditions cleared.' : 'Condition recorded on tooth ' + selected.join(', ') + '.', 'success');
+        }).catch(function () {
+          if (window.uiNotify) window.uiNotify('Could not save dental condition.', 'error');
+        });
+      }
 
-            $('#pediatricTeethNotesUpper').hide();
-            $('#pediatricTeethNotesLower').hide();
-            $('#BothTeethNotesUpper').hide();
-            $('#BothTeethNotesLower').hide();
-            $('#teethNotesUpper').show();
-            $('#teethNotesLower').show();
+      if (cid === '0') {
+        if (typeof window.uiConfirm === 'function') {
+          window.uiConfirm({
+            title: 'Remove All Dental Conditions',
+            message: 'Remove all charted dental conditions for this patient? This action cannot be undone.',
+            confirmLabel: 'Remove All',
+            danger: true
+          }).then(function (ok) { if (ok) submitCondition(); });
+        } else { submitCondition(); }
+        return;
+      }
 
-            $('#diseasebutton').show();
-            DetailConditions();
-        }
-        if (selectedValue == "PDC") {
+      if (!selected.length) {
+        var alertEl = document.getElementById('dcChartAlert');
+        var msg = 'Select at least one tooth on the odontogram before applying a condition.';
+        if (alertEl) { alertEl.textContent = msg; alertEl.classList.remove('d-none'); }
+        if (focusWrap) focusWrap.classList.add('border-danger');
+        var firstTooth = activeChartEl() && activeChartEl().querySelector('.tooth');
+        if (firstTooth) firstTooth.focus();
+        if (window.uiNotify) window.uiNotify(msg, 'error');
+        return;
+      }
 
+      clearChartAlert();
+      submitCondition();
+    });
 
-            $('#desktopDentalChart').hide();//hide dental chart
-            $('#desktopPediatricChart').show();//show pediatric dental chart
-            $('#desktopBothDentalChart').hide();//show Both dental chart
-            $('#mobileDentalChart').hide();//hide dental chart
-            $('#mobileBothDentalChart').hide()//hide Both dental chart
-            $('#mobilePediatricChart').show();//show pediatric dental chart
-            //$('#dentalDetailView').hide();//hide dental chart notes table
-            //$('#pediatricDentalDetailView').show();//show pediatric dental chart notes table
-
-            //pulse3.0
-            $('#teethNotesUpper').hide();
-            $('#teethNotesLower').hide();
-            $('#BothTeethNotesUpper').hide();
-            $('#BothTeethNotesLower').hide();
-            $('#pediatricTeethNotesUpper').show();
-            $('#pediatricTeethNotesLower').show();
-
-            $('#diseasebutton').show();
-            DetailConditions();
-
-        }
-
-        if (selectedValue == "both") {
-
-
-            $('#desktopDentalChart').hide();//hide dental chart
-            $('#desktopPediatricChart').hide();//show pediatric dental chart
-
-            $('#mobileDentalChart').hide();//hide dental chart
-            $('#mobilePediatricChart').hide();//show pediatric dental chart
-            $('#desktopBothDentalChart').show();//show Both dental chart
-            $('#mobileBothDentalChart').show()//show Both dental chart
-            //$('#dentalDetailView').hide();//hide dental chart notes table
-            //$('#pediatricDentalDetailView').show();//show pediatric dental chart notes table
-
-            //pulse3.0
-            $('#teethNotesUpper').hide();
-            $('#teethNotesLower').hide();
-            $('#pediatricTeethNotesUpper').hide();
-            $('#pediatricTeethNotesLower').hide();
-            $('#BothTeethNotesUpper').show();
-            $('#BothTeethNotesLower').show();
-            $('#diseasebutton').show();
-            DetailConditions();
-
-        }
-
+    function openArchNotes(arch, opener) {
+      var pid = (document.getElementById('patientID') || {}).value || '';
+      var cid = (document.getElementById('consultationID') || {}).value || '';
+      var endpoint = arch === 'Lower' ? '/dental/patientdentalnoteslower' : '/dental/patientdentalnotesupper';
+      if (window.dcOpenClinicalDialog) {
+        window.dcOpenClinicalDialog(arch + ' Arch Teeth Notes', endpoint + '?patientID=' + encodeURIComponent(pid) + '&consultationID=' + encodeURIComponent(cid), opener, getSelectedTeeth().join(', '));
+      }
     }
 
-    //function end
+    document.getElementById('teethNotesUpper').addEventListener('click', function (e) { openArchNotes('Upper', e.currentTarget); });
+    document.getElementById('teethNotesLower').addEventListener('click', function (e) { openArchNotes('Lower', e.currentTarget); });
+    document.getElementById('dcSaveAndContinue').addEventListener('click', function () {
+      var tab2 = document.getElementById('tab2');
+      if (tab2) { tab2.click(); tab2.focus(); }
+      if (window.uiNotify) window.uiNotify('Proceeding to Procedures.', 'success');
+    });
+  }
 
-
-    function syncChartToothHighlights(conditionsHtml) {
-        var text = $('<div>').html(conditionsHtml || '').text();
-        var matches = text.match(/Tooth\s*#[0-9,\s]+/gi) || [];
-        var nums = {};
-        matches.forEach(function (m) {
-            (m.match(/\d{2}/g) || []).forEach(function (t) { nums[t] = true; });
-        });
-        $('.tooth').removeClass('ui-tooth-has-condition');
-        Object.keys(nums).forEach(function (t) {
-            var $el = $('#' + t);
-            if ($el.length) {
-                $el.addClass('ui-tooth-has-condition');
-                GetTeethImage(t, '1');
-            }
-        });
-    }
-
-    function DetailConditions() {
-        url = "../dental/GetDentalConditions?consultationID=" + $("#consultationID").val() + "&patientID=" + $("#patientID").val() + "&selectChart=" + $("#selectChart").val();
-        $('#loadingConsultation').show();
-
-
-
-
-        //console.log(url);
-        //var arr = url.split('&');
-        //console.log(arr[0]);
-        //console.log(arr[1]);
-        //console.log(arr[2]);
-        //if (arr[2] == "PDC")
-        //{
-        //    $('#desktopDentalChart').hide();//hide dental chart
-        //    $('#desktopPediatricChart').show();//show pediatric dental chart
-        //}
-        //if (arr[2] == "DC") {
-        //    $('#desktopPediatricChart').hide();//hide pediatric dental chart
-        //    $('#desktopDentalChart').show();//show dental chart
-        //}
-
-        $.ajax(
-        {
-            url: url,
-            type: "GET",
-            async: true,
-            success: function (data, textStatus, jqXHR) {
-                $("#detailConditions").html(data);
-                $('#loadingConsultation').hide();
-                syncChartToothHighlights(data);
-                //data: return data from server
-            },
-            error: function (jqXHR, textStatus, errorThrown) {
-                DisplayMessage(ErrorCross + SpanStart +"Something went wrong! Please try again." + SpanEnd);
-                //alert("Failed to get data. Please contact support team.")
-                //if fails
-            }
-        });
-    }
-
-
-
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireOdontogram);
+  else wireOdontogram();
+})();
 </script>
