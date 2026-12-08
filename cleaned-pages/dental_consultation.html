@@ -277,20 +277,24 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+      var workspace = document.getElementById('dcWorkspace');
+      if (!workspace) return;
       var pid = resolvePatientId();
       if (!pid) {
-        document.getElementById('dcWorkspace').classList.add('d-none');
+        workspace.classList.add('d-none');
         var emp = document.getElementById('dcEmptyState');
-        emp.classList.remove('d-none');
-        emp.innerHTML =
-          '<div class="ui-empty-state" role="status">' +
-            '<p class="ui-empty-state-title">Select a patient before starting chairside charting</p>' +
-            '<p class="ui-empty-state-desc">Open Patient Search or register a patient first to launch Dental Consultation.</p>' +
-            '<div class="ui-empty-state-actions">' +
-              '<a href="/home/search" class="btn btn-sm btn-primary">Open Patient Search</a>' +
-              '<a href="/home/index#quickAdd" class="btn btn-sm btn-outline-secondary">Register Patient</a>' +
-            '</div>' +
-          '</div>';
+        if (emp) {
+          emp.classList.remove('d-none');
+          emp.innerHTML =
+            '<div class="ui-empty-state" role="status">' +
+              '<p class="ui-empty-state-title">Select a patient before starting chairside charting</p>' +
+              '<p class="ui-empty-state-desc">Open Patient Search or register a patient first to launch Dental Consultation.</p>' +
+              '<div class="ui-empty-state-actions">' +
+                '<a href="/home/search" class="btn btn-sm btn-primary">Open Patient Search</a>' +
+                '<a href="/home/index#quickAdd" class="btn btn-sm btn-outline-secondary">Register Patient</a>' +
+              '</div>' +
+            '</div>';
+        }
         return;
       }
 
@@ -315,21 +319,32 @@
         }
       });
 
-      document.getElementById('medicalConditions').addEventListener('click', function (e) {
-        openClinicalDialog('Medical History & Allergies', '/patient/editotherinformation?patientID=' + encodeURIComponent(pid), e.currentTarget);
-      });
+      var medCondBtn = document.getElementById('medicalConditions');
+      if (medCondBtn) {
+        medCondBtn.addEventListener('click', function (e) {
+          openClinicalDialog('Medical History & Allergies', '/patient/editotherinformation?patientID=' + encodeURIComponent(pid), e.currentTarget);
+        });
+      }
 
-      document.getElementById('dcBtnVitals').addEventListener('click', function (e) {
-        openClinicalDialog('Patient Vitals', '/patient/addpatientvitals1?patientID=' + encodeURIComponent(pid), e.currentTarget);
-      });
+      var vitalsBtn = document.getElementById('dcBtnVitals');
+      if (vitalsBtn) {
+        vitalsBtn.addEventListener('click', function (e) {
+          openClinicalDialog('Patient Vitals', '/patient/addpatientvitals1?patientID=' + encodeURIComponent(pid), e.currentTarget);
+        });
+      }
 
-      document.getElementById('scheduleAppointmentTop').addEventListener('click', function () {
-        if (window.uiOpenQuickBook) {
-          window.uiOpenQuickBook({ patientId: pid, patientName: currentPatient ? currentPatient.fullName : '' });
-        }
-      });
+      var schedBtn = document.getElementById('scheduleAppointmentTop');
+      if (schedBtn) {
+        schedBtn.addEventListener('click', function () {
+          if (window.uiOpenQuickBook) {
+            window.uiOpenQuickBook({ patientId: pid, patientName: currentPatient ? currentPatient.fullName : '' });
+          }
+        });
+      }
 
-      document.getElementById('completeConsultation').addEventListener('click', function () {
+      var completeBtn = document.getElementById('completeConsultation');
+      if (completeBtn) {
+        completeBtn.addEventListener('click', function () {
         var btn = this;
         var fDate = (document.getElementById('followDate') || {}).value || '';
         var cid = (document.getElementById('consultationID') || {}).value || String(Date.now());
@@ -372,6 +387,7 @@
           doComplete();
         }
       });
+      }
     });
   })();
   </script>

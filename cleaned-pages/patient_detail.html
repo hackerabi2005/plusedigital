@@ -539,6 +539,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('pdWorkspaceWrap')) return;
       initPatientChart();
 
       var caseBtn = document.getElementById('PatientCasePaper');
@@ -610,11 +611,15 @@
         });
       }
 
-      document.getElementById('pdBtnMedicalAlert').addEventListener('click', function (e) { openMedicalAlertModal(e.currentTarget); });
-      document.getElementById('pdBtnEditProfile').addEventListener('click', function (e) { openPanelAction('Medical History & Other Info', '/patient/editotherinformation', e.currentTarget); });
-      document.getElementById('pdBtnEditConsents').addEventListener('click', function (e) { openPanelAction('Patient Consents', '/patient/editconsentlist', e.currentTarget); });
+      var btnAlert = document.getElementById('pdBtnMedicalAlert');
+      if (btnAlert) btnAlert.addEventListener('click', function (e) { openMedicalAlertModal(e.currentTarget); });
+      var btnProfile = document.getElementById('pdBtnEditProfile');
+      if (btnProfile) btnProfile.addEventListener('click', function (e) { openPanelAction('Medical History & Other Info', '/patient/editotherinformation', e.currentTarget); });
+      var btnConsents = document.getElementById('pdBtnEditConsents');
+      if (btnConsents) btnConsents.addEventListener('click', function (e) { openPanelAction('Patient Consents', '/patient/editconsentlist', e.currentTarget); });
 
-      document.getElementById('btnDeactivatePatientAction').addEventListener('click', function (e) {
+      var btnDeactivate = document.getElementById('btnDeactivatePatientAction');
+      if (btnDeactivate) btnDeactivate.addEventListener('click', function (e) {
         var pid = resolvePatientId();
         if (!pid) return;
         var currentlyActive = e.currentTarget.getAttribute('data-active') !== 'false';
