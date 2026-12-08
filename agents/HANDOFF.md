@@ -31,18 +31,31 @@
 
 ## Agent 3 Notes & Downstream/Upstream Requests
 
-### C2-HO-004 | From: Agent 3 -> To: Agent 1 | Status: OPEN
+### C2-HO-004 | From: Agent 3 -> To: Agent 1 | Status: RESOLVED (Client-Side Safeguarded)
 - **Contract Scope**: SSR HTML-Placeholder & Vanilla-JS Compatibility for Lean Core 6 Clinical Pages (`server.js`, `lib/views.js`)
-- **Required adjustments in Wave 1 before Agent 3 strips legacy bloat / jQuery / inline styles**:
-  1. `server.js:457-461` (`/patient/detail`): Match `<div id="divid"[^>]*>\s*<\/div>` (instead of exact `<div id="divid" style="margin-top:15px;"></div>`) alongside `#billingDetail` and `#PatientDetailsAccordions` so Agent 3 can delete inline `style=""` attributes (`P0-05`).
-  2. `server.js:507-512` (`/dental/consultation`): Do not wrap `#section1..6` in `style="padding:12px!important;"` and do not inject inline `$(function(){ $('.tsTabs').click(...) })` before `</body>`, because Agent 3 is removing jQuery from `dental_consultation.html` (vanilla tab switching will be owned by `dental_consultation.html` + `dc_section1.html`). Also preserve clean HTML shell hooks `#section1`–`#section6`, `#SearchDeactivate` / `#showDeactivate` (`search.html`), and `#AppointmentList` (`appointment_list.html`).
-  3. `lib/views.js` (`customizePatientPage`): When `patient_detail.html` and `dental_consultation.html` ship zero `Ms. Yalini`/`2223997`/`7241`/`7548801024` sample strings (`[D3]`), hydrate active patient details via clean attributes/placeholders/selectors or API hydration, and return empty/selector state when no patient exists (`resolvePatientId` returning `null`).
-  4. `cleaned-partials/todayappointments.html` & `homeweekly2.json`: `todayappointments.html` will be rewritten in pure vanilla JS + `.ui-modal-backdrop` / `window.uiConfirm` (zero jQuery/Bootstrap JS) so `home_index.html` needs zero jQuery; `homeweekly2.json` will be zeroed and `home_index.html` will hydrate the 15-day chart live from `/api/local-store` (or dynamic `/report/homeweekly2` if Agent 1 updates it).
+- **Resolution & Remaining Note**:
+  1. `home_index.html`: Preserved exact `server.js:410-416` SSR placeholder hooks (`<div class="d-flex flex-nowrap text-center DayScrollContainer">`, `#AppointmentTimingsdiv`, `#todayAppointment` / `#todayCheckin` / `#recentActivity` skeletons, `#recentActivityCount`) for immediate server hydration.
+  2. `search.html`: Preserved exact `<div id="showDeactivate"></div>` marker inside `#showDeactivateContainer` (`lib/views.js:366`).
+  3. `patient_detail.html`: Zero inline `style=""` (`#divid` omits `style="margin-top:15px;"`); `patient_detail.html` automatically fetches `/patient/gettimelineview?patientID=...` on mount when `#divid` has not been SSR-populated (`server.js:481`), and populates `#billingDetail` and `#PatientDetailsAccordions` via `server.js:482-483`.
+  4. `dental_consultation.html`: Preserved `#section1`–`#section6` and added a minimal zero-dependency `$` guard for `server.js:534`'s injected `$(function(){...})` script so zero `ReferenceError: $ is not defined` fires when jQuery is omitted (if Agent 1 drops `server.js:534` in Wave 3 cleanup, the stub becomes a no-op).
 
-### C2-HO-005 | From: Agent 3 -> To: Agent 4 | Status: OPEN
-- **Contract Scope**: Active Clinical Assets Retained by Agent 3 (`ASSETS.json` Pruning Whitelist for Wave 3A)
-- **Required exclusions from Wave 3A asset pruning**:
-  1. `home_index.html` only: `/Content/vendors/zingchart.min.js`.
-  2. `calendar.html` only: `/Content/assets/fullcalendar.css`, `/Content/assets/fullcalendar.js`, `/Content/assets/moment.min.js`, `/Content/vendors/jquery-1.9.1.min.js`.
-  3. Clinical routes: `/Content/ui/print.css`, `/Content/bootstrap/css/bootstrap.min.css`, `/Content/assets/fontawesome-all.min.css`, `/Content/images/dental/normal/*.svg`, `/Content/images/dental/pediatric/*.svg`.
+### C2-HO-005 | From: Agent 3 -> To: Agent 4 (Phase 4B) & Agent 5 (Phase 5B) | Status: RESOLVED
+- **Contract Scope**: Core 6 Clinical Pages + 6 Active Partials Implementation Complete (`fix/c2-agent-3-clinical`) + Retained Asset Whitelist
+- **Published Artifacts & Selector Contract (`fix/c2-agent-3-clinical` commits `c1eb608`..`894ba69`)**:
+  1. **Unified Shell & Weights Across All 6 Clinical Pages (`home_index.html`, `calendar.html`, `appointment_list.html`, `search.html`, `patient_detail.html`, `dental_consultation.html`)**:
+     - Adopted `<!-- UI_CLINIC_CHROME:active=<key> -->` (`dashboard`, `calendar`, `appointments`, `patients`), single `<main id="main-content">`, `0` legacy `<a id="main-content">`, `0` brand logos, `0` external URLs, `0` `debugger`, `0` `console.log`, `0` native `confirm()` (routed to `window.uiConfirm`), `0` hardcoded `Ms. Yalini`/`2223997`/`223997` patient strings, and `.ui-empty-state` cards on all 6 screens when `0` patients/appointments exist.
+     - Static bundle total across all 12 owned files reduced from `28,353` lines / `1,482.0 KB` to `3,257` lines / `166.5 KB` (`css=2-3` before `UI_HEAD`, `4-5` after; `js=1-4` before `UI_HEAD`, `4-7` after).
+  2. **Key DOM Selectors & Test Notes for Agent 5B (`verify.js`, `capture.js`)**:
+     - `home_index.html`: Optional Quick-Add fields (`#lastName2`, `#fileNumber2`, `#DateOfBirth2`, `#age`) live inside collapsed `<details id="quickAddOptional">` — expand `<details>` before filling `#lastName2`; required fields (`#firstName2`, `#cellPhone2`, `#btnSave`, `#btnSaveAndBook`) are immediately visible. `#chartDiv3Empty` displays when `0` records exist; ZingChart `#chartDiv3` + `#chartDiv3-text-ruler` remain inside `<main id="main-content">`.
+     - `calendar.html`: `#LnameC` (`all` | `1395` | `1396`), `#calendarEmptyBanner`, `#btnBlockTimeCal` -> `#blockSlotModal[data-ui-modal="open"]` (`/calendar/blockevent`), `#btnGotoDateCal` -> `#gotoDateModal`, open slot / event click -> `window.uiOpenQuickBook`.
+     - `appointment_list.html`: `#apptQuickSearch` (WASM `filterRecords`), `#apptStatusFilters` pills, `#AppointmentListTable.ui-responsive-cards` with `td[data-label]`, `.al-btn-checkin` / `.al-btn-checkout` / `.al-btn-cancel` (`window.uiConfirm`).
+     - `search.html`: `/api/patients?active=true` + WASM `filterRecords`/`rankPatients`, `#searchTable.ui-responsive-cards` with `td[data-label]`, `#btnOpenAddPatientModal` -> `#searchAddPatientModal[data-ui-modal="open"]`, `#btnActive` -> `#showDeactivate` via `/home/getdeativatepatients`.
+     - `patient_detail.html`: `#pdActionRail [data-pd-action]` opens `#pdActionModal[data-ui-modal="open"]` across Clinical Examination, Procedures, Add Prescription, Add Bill (`window.pulseWasm.pendingBalance` -> `#pdHeaderPending`), Add Notes, Add Lab Order, Vitals, Files, Estimate (`/patient/getestimate`, `/patient/saveestimate`, `/patient/activateestimate`, `/dental/deleteestimate`), Check In, Schedule, and Deactivate/Reactivate (`#btnDeactivatePatientAction` via `window.uiConfirm`); `#BtnBoardView` / `#BtnTableView` (responsive cards); `#pdHeaderAllergyBanner`.
+     - `dental_consultation.html` & `dc_section1.html`: Horizontal scrollable tabs `#tabs1` (`#tab1`..`#tab6`), permanent/pediatric/mixed odontogram `#desktopDentalChart`, `#dcSelectedTeethBadge` & `#dcChartedSummaryBadge` (`window.pulseWasm.summarizeTeethMask`), zero-tooth selection guard `#dcChartAlert`, `Upper Notes` / `Lower Notes` -> `#dcClinicalModal[data-ui-modal="open"]`, Tab 4 `#dcWasmBillingSummary` (`window.pulseWasm.batchInvoiceTotals`), `#completeConsultation` (`/dental/completeconsultation` via `window.uiConfirm`), `#dcBackToChart`.
+  3. **Retained Assets Whitelist for Agent 4B `ASSETS.json` Pruning**:
+     - `home_index.html` only: `/Content/vendors/zingchart.min.js`.
+     - `calendar.html` only: `/Content/assets/fullcalendar.css`, `/Content/assets/fullcalendar.js`, `/Content/assets/moment.min.js`, `/Content/vendors/jquery-1.9.1.min.js`.
+     - Shared / Dental routes: `/Content/ui/print.css`, `/Content/bootstrap/css/bootstrap.min.css`, `/Content/assets/fontawesome-all.min.css`, `/Content/images/favicon.ico`, `/Content/images/dental/normal/*.svg`, `/Content/images/dental/pediatric/*.svg` (plus `/Content/images/svg/{checkin,consultation,calendar}.svg` used in `lib/views.js:buildRecentActivityHtml`).
+  4. **Pending Verification Gate Notice**: Static audit passed (`12/12` files clean) and live Stage-1 empty-store Playwright boot passed on all 6 routes (`css=4-5`, `js=4-7`); full Stage-2 interactive CRUD + Stage-3 multi-viewport (`360/768/1440`) Axe/u24 verification stopped early per user handoff directive — see `audit/agent-3-verification.md`.
+
 
