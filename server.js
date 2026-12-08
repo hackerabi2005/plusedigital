@@ -53,8 +53,8 @@ const parseBody = (req) => new Promise((resolve) => {
   });
 });
 
-function sendHtml(res, html, status = 200) {
-  const out = shell.normalizeHtml(html);
+function sendHtml(res, html, status = 200, activeKey = res._shellActiveKey || '') {
+  const out = shell.normalizeHtml(html, activeKey);
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-cache',
@@ -299,6 +299,7 @@ const server = http.createServer(async (req, res) => {
   const parsed = url.parse(req.url, true);
   const pathname = parsed.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const query = parsed.query;
+  res._shellActiveKey = shell.resolveActiveKeyFromPath(pathname);
 
   // 1. Local Social Posters SVG Interception & Static Assets
   if (
@@ -342,7 +343,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (/\.(png|jpg|jpeg|gif|ico|svg|css|js)$/i.test(pathname)) {
     const ext = path.extname(pathname).toLowerCase();
-    if (ext === '.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#0B6466"/></svg>'); }
+    if (ext === '.svg') { const teal = views.getTokenColor('--ui-teal', 'rgb(11, 100, 102)'); res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="${teal}"/></svg>`); }
     if (ext === '.js' || ext === '.css') { res.writeHead(200, { 'Content-Type': MIME[ext] }); return res.end(''); }
     res.writeHead(200, { 'Content-Type': 'image/png' });
     return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
@@ -450,8 +451,8 @@ const server = http.createServer(async (req, res) => {
       notes: String(body.notes || '').trim()
     });
     saveState();
-    const rows = state.expensesList.map((e) => `<tr><td style="font-variant-numeric:tabular-nums;">${esc(store.formatDisplayDate(e.date))}</td><td>${esc(e.category)}</td><td>${esc(e.vendor)}</td><td style="font-variant-numeric:tabular-nums;"><strong>${esc(store.formatINR(e.amount))}</strong></td><td>${esc(e.mode)}</td><td>${esc(e.notes || '')}</td></tr>`).join('');
-    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Date</th><th>Category</th><th>Vendor</th><th>Amount</th><th>Mode</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    const rows = state.expensesList.map((e) => `<tr><td data-label="Date" style="font-variant-numeric:tabular-nums;">${esc(store.formatDisplayDate(e.date))}</td><td data-label="Category">${esc(e.category)}</td><td data-label="Vendor">${esc(e.vendor)}</td><td data-label="Amount" style="font-variant-numeric:tabular-nums;"><strong>${esc(store.formatINR(e.amount))}</strong></td><td data-label="Mode">${esc(e.mode)}</td><td data-label="Notes">${esc(e.notes || '')}</td></tr>`).join('');
+    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Date</th><th>Category</th><th>Vendor</th><th>Amount</th><th>Mode</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   }
   if (pathname === '/inventory/add' && req.method === 'POST') {
     const body = await parseBody(req);
@@ -469,9 +470,9 @@ const server = http.createServer(async (req, res) => {
     saveState();
     const rows = state.inventoryList.map((it) => {
       const low = Number(it.stock) <= Number(it.reorderLevel || 5);
-      return `<tr><td style="font-variant-numeric:tabular-nums;">${esc(it.sku)}</td><td><strong>${esc(it.name)}</strong></td><td>${esc(it.category)}</td><td style="font-variant-numeric:tabular-nums;">${esc(it.stock)} ${esc(it.unit || 'Units')}</td><td><span class="ui-status ${low ? 'ui-status-waiting' : 'ui-status-confirmed'}">${low ? 'Low Stock' : 'In Stock'}</span></td></tr>`;
+      return `<tr><td data-label="SKU" style="font-variant-numeric:tabular-nums;">${esc(it.sku)}</td><td data-label="Item"><strong>${esc(it.name)}</strong></td><td data-label="Category">${esc(it.category)}</td><td data-label="Available" style="font-variant-numeric:tabular-nums;">${esc(it.stock)} ${esc(it.unit || 'Units')}</td><td data-label="Status"><span class="ui-status ${low ? 'ui-status-waiting' : 'ui-status-confirmed'}">${low ? 'Low Stock' : 'In Stock'}</span></td></tr>`;
     }).join('');
-    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0"><thead><tr><th>SKU</th><th>Item</th><th>Category</th><th>Available</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>SKU</th><th>Item</th><th>Category</th><th>Available</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   }
 
   // Patient Detail & Scoped Partials (UX-01)
@@ -815,7 +816,7 @@ const server = http.createServer(async (req, res) => {
           start: store.formatLocalISO(start),
           end: store.formatLocalISO(end),
           allDay: false,
-          color: '#0B6466',
+          color: 'var(--ui-teal)',
           patientId: a.patientId,
           mobile: a.mobile,
           locationId: a.locationId,
@@ -834,7 +835,7 @@ const server = http.createServer(async (req, res) => {
         start: store.formatLocalISO(start),
         end: store.formatLocalISO(end),
         allDay: false,
-        color: '#B42318',
+        color: 'var(--ui-danger)',
         blocked: true
       });
     }
@@ -1662,7 +1663,7 @@ const server = http.createServer(async (req, res) => {
     const t = String(query.teethNumber || '18').replace(/[^0-9]/g, '') || '18';
     const cls = ['1', '2', '5', '6'].includes(t[0]) ? 'upper' : 'lower';
     const hasCond = state.dentalConditions.some((c) => c.patientId === pid && String(c.teeth || '').split(',').map((x) => x.trim()).includes(t));
-    return sendHtml(res, `<img src="/Content/images/dental/normal/${esc(t)}.svg" class="${cls}" style="${hasCond ? 'filter:drop-shadow(0 0 4px #B42318) sepia(0.6);' : ''}" alt="Tooth ${esc(t)}">`);
+    return sendHtml(res, `<img src="/Content/images/dental/normal/${esc(t)}.svg" class="${cls}" style="${hasCond ? 'filter:drop-shadow(0 0 4px var(--ui-danger)) sepia(0.6);' : ''}" alt="Tooth ${esc(t)}">`);
   }
   if (pathname === '/dental/addprocedure') {
     const body = await parseBody(req);
@@ -1709,8 +1710,8 @@ const server = http.createServer(async (req, res) => {
 
   // Lab Endpoints (UX-11 & XSS Fix)
   if (pathname === '/lab/getlabs') {
-    const rows = state.suppliersList.map((l) => `<tr><td><strong>${esc(l.name)}</strong></td><td>${esc(l.contactPerson || '—')}</td><td style="font-variant-numeric:tabular-nums;">${esc(l.phone || '—')}</td><td>${esc(l.email || '—')}</td><td>${esc(l.category || 'Dental Lab')}</td></tr>`).join('');
-    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Lab Name</th><th>Contact</th><th>Phone</th><th>Email</th><th>Category</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    const rows = state.suppliersList.map((l) => `<tr><td data-label="Lab Name"><strong>${esc(l.name)}</strong></td><td data-label="Contact">${esc(l.contactPerson || '—')}</td><td data-label="Phone" style="font-variant-numeric:tabular-nums;">${esc(l.phone || '—')}</td><td data-label="Email">${esc(l.email || '—')}</td><td data-label="Category">${esc(l.category || 'Dental Lab')}</td></tr>`).join('');
+    return sendHtml(res, `<div class="table-responsive" tabindex="0"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Lab Name</th><th>Contact</th><th>Phone</th><th>Email</th><th>Category</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   }
   if (pathname === '/lab/checkduplicatelab') {
     const name = String(query.LabName || query.labName || '').trim().toLowerCase();
