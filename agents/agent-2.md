@@ -1,101 +1,116 @@
-# Agent 2 — Design System Tokens, Unified Shell CSS & Responsive Layout Foundation
+# Agent 2 — Design System Tokens, Unified Lean CSS, Mobile Stacked Cards & Touch Targets
 
-> **Paste-Ready Role Directive**: You are **Agent 2 (Wave 1 — Run in parallel with Agent 1)** of a 5-agent UI/UX overhaul for `c:\Users\Abish\Desktop\REA`. Work ONLY in worktree `..\REA-worktrees\agent-2` on branch `fix/agent-2-styles`, test on isolated port `3102` with `$env:CLINIC_STORE_PATH="$env:TEMP\pulse_agent_2.json"`, and edit ONLY your owned CSS/audit files below.
-> **Confirmed Owner Decisions**: (1) **NO BRAND LOGO** — completely hide/suppress `#PulseNavLogo`, `#desktopLogo`, and all header/login brand logo pills across desktop, tablet, mobile, and login; (2) **Light-first clinical mode only** — do NOT add a dark mode toggle or dark theme rules, while keeping `ui/tokens.css` clean and centralized; (3) **Local-first now, hosting-ready later** — zero external font/CDN `@import`s, relative local asset paths only.
+> **Branch**: `fix/c2-agent-2-styles` | **Worktree**: `..\REA-worktrees-c2\agent-2` | **Wave**: 1 | **Test Port**: `3112`
 
-## Mission
-Unify Pulse Clinic's fragmented three-layer stylesheet mess (`styles.min.css` + 10 inconsistently loaded `captured-public-assets/Content/ui/*.css` files carrying 580 `!important`s + `ui/ui.css` carrying 228 `!important`s) into one clean, token-driven clinical design system (`UX-10`). Fix the CSS specificity bugs that lock the mobile navigation drawer permanently off-screen at `x: -256px` (`UX-03`), hide `#menuAppointmentList` and `#menuSearch` on 12 of 16 pages (`UX-06`), render white-on-white invisible search placeholders (`UX-08`), crush the 360px Consultation odontogram and collapse condition chips into vertical 1-letter stacks (`UX-05`), hide Patient Detail's right EMR column at ≤768px (`UX-05`), clip the 3rd action icon on Dashboard's Recently Added Patients card (`UX-08`), and render missing glyph tofu boxes (`□`) and stray black select triangles (`UX-15`).
+---
 
-## Required Reading
-Read these files in full before writing any code:
-1. `audit/KNOWLEDGE.md` (especially Sections 4, 5: `UX-03`, `UX-05`, `UX-06`, `UX-08`, `UX-10`, `UX-13`, `UX-15`)
-2. `audit/DIRECTION.md` (palette, typography, spacing, button hierarchy, responsive breakpoints)
-3. `agents/PLAN.md`
-4. `ui/tokens.css` and `ui/ui.css`
-5. All 10 files in `captured-public-assets/Content/ui/*.css` (`tokens.css`, `typography.css`, `a11y.css`, `print.css`, `components.css`, `shell.css`, `page-dashboard.css`, `page-calendar.css`, `page-appointment-list.css`, `page-dental-consultation.css`)
-6. Baseline screenshots: `dashboard-{360,768,1440}.png`, `calendar-{360,1440}.png`, `consultation-{360,1440}.png`, `patient-detail-{360,768,1440}.png`, `appointment-list-1440.png`, `patientconnect-{360,1440}.png`, `reports-{360,1440}.png`, `lab-360.png`, `settings-1440.png`, `support-1440.png`.
+## 1. Mission
 
-## Owned Files
-You may ONLY create or edit:
+Eliminate the CSS specificity wars and layout defects caused by layered legacy Bootstrap/AdminLTE overrides inside `ui/ui.css` (`P0-06`, `P0-07`, `P1-12`): fix the `.form-control:not(...)` vs `select.form-control` specificity collision (`ui/ui.css:997` vs `2142`) that strips dropdown chevrons sitewide, slash the `1,077` `!important` overrides, deduplicate `8` repeated selector blocks, purge `88` unused CSS classes, wire the unused `--ui-dental-*` odontogram tokens in `ui/tokens.css`, fix all visual layout flaws (`dashboard` `310px` slot scroll trap, `Open/Booked` checkbox-like legend, `#firstName2` field artifact, `patient_detail` `.timeline-badge` overlap/border clipping & left-rail icon misalignment, `consultation` mobile stacked tabs & curved split chip borders), implement responsive `[data-label]` stacked mobile table cards (`<= 640px`, `P0-07`), and drive WCAG 2.2 `< 24×24px` interactive targets down from `61` instances to **`0`** (`P1-08`).
+
+---
+
+## 2. Required Reading (Read Before Editing)
+
+1. `audit/KNOWLEDGE.md` (`P0-06`, `P0-07`, `P1-08`, `P1-09`, `P1-10`, `P1-12`)
+2. `audit/DIRECTION.md`
+3. `agents/PLAN.md` & `agents/HANDOFF.md` (`C2-HO-002`)
+4. `ui/tokens.css` (153 lines)
+5. `ui/ui.css` (3,430 lines)
+6. `captured-public-assets/Content/ui/print.css`
+7. Screenshots in `audit/screens/before/`: `dashboard-{360,1440}.png`, `patient-detail-{360,1440}.png`, `consultation-{360,1440}.png`, `reports-360.png`, `search-360.png`, `lab-360.png`, `appointment-list-360.png`, `settings-360.png`, `calendar-{360,1440}.png`
+
+---
+
+## 3. Owned Files (Exclusive Write Set)
+
 - `ui/tokens.css`
 - `ui/ui.css`
-- `captured-public-assets/Content/ui/tokens.css`
-- `captured-public-assets/Content/ui/typography.css`
-- `captured-public-assets/Content/ui/a11y.css`
 - `captured-public-assets/Content/ui/print.css`
-- `captured-public-assets/Content/ui/components.css`
-- `captured-public-assets/Content/ui/shell.css`
-- `captured-public-assets/Content/ui/page-dashboard.css`
-- `captured-public-assets/Content/ui/page-calendar.css`
-- `captured-public-assets/Content/ui/page-appointment-list.css`
-- `captured-public-assets/Content/ui/page-dental-consultation.css`
-- `audit/agent-2-findings.md`
-- `audit/agent-2-verification.md`
-- `agents/HANDOFF.md` *(append-only CSS contract documentation & handoff requests)*
+- `audit/agent-2-findings.md` (created before coding)
+- `audit/agent-2-verification.md` (created after verification)
+- `agents/HANDOFF.md` (append ONLY under Agent 2 / `C2-HO-002` resolution)
 
-Do NOT edit `server.js`, `lib/*`, `ui/*.js`, `cleaned-pages/*`, or `cleaned-partials/*`.
+> **Strictly DO NOT touch**: `server.js`, `lib/*`, `ui/*.js`, `ui/*.wasm`, `cleaned-pages/*`, `cleaned-partials/*`, `ASSETS.json`, `verify.js`, `test_local_storage.js`.
 
-## Concrete Tasks
-1. **Make `ui/tokens.css` the Single Source of Truth (`UX-10`)**:
-   - Define the complete Ceramic Enamel & Clinical Teal token ramp in `ui/tokens.css`: neutrals (`--ui-enamel`, `--ui-surface`, `--ui-surface-subtle`, `--ui-ink`, `--ui-ink-secondary`, `--ui-muted`, `--ui-line`, `--ui-line-strong`), brand (`--ui-teal`, `--ui-teal-dark`, `--ui-mint`, `--ui-mint-soft`, `--ui-on-accent`), semantics (`--ui-ok`, `--ui-ok-dark`, `--ui-ok-soft`, `--ui-saffron`, `--ui-saffron-ink`, `--ui-saffron-soft`, `--ui-danger`, `--ui-danger-soft`), dental chart condition tokens, typography scale (`--ui-text-xs: 12px` through `--ui-text-xl: 24px`, weights 400/500/600/700), 4px spacing scale (`--ui-s1`–`--ui-s6`), radii (`--ui-r-control: 8px`, `--ui-r-card: 12px`, `--ui-r-panel: 12px`, `--ui-r-pill: 999px`), shadows, z-index layers (`sticky: 20`, `drawer: 35`, `backdrop: 34`, `modal: 50`, `toast: 60`), motion, and `--ui-tap: 44px`.
-   - Convert `captured-public-assets/Content/ui/tokens.css` into a pure alias bridge referencing `var(--ui-*)` from `ui/tokens.css` with **zero hard-coded hex colors** (and zero raw hex colors anywhere in `ui/ui.css` or any `Content/ui/*.css` file except `print.css` B&W print styles if needed).
-2. **Eliminate the 3-Layer CSS Conflict (`UX-10`, `UX-06`, `UX-03`)**:
-   - Audit `captured-public-assets/Content/ui/shell.css`, `components.css`, `page-*.css`, `a11y.css`, and `typography.css`: move all genuinely needed layout/print/a11y rules into `ui/ui.css` (loaded on **100% of pages** via `server.js:UI_HEAD`), and neutralize conflicting/duplicate overrides in `Content/ui/*.css` so all 16 pages receive identical shell, header, sidebar, card, button, and table styling regardless of which legacy `<link>` tags remain in `cleaned-pages/`.
-   - Remove all legacy purple/indigo border accents (`#3949AB`, `#3f51b5`, `#c7d2fe`, `#d7e1f1`) across card headers (`appointment_list`, `search`, `lab`, `reports`, `faq`, `support`), and style `.fa` / circular contact icons on Support in clinical teal tokens.
-3. **Remove All Brand Logos & Fix Mobile/Tablet Navigation Drawer & Header Collisions Across All 16 Pages (`UX-03`, `UX-06`, `UX-08`)**:
-   - **Owner mandate — NO brand logo**: Remove all `#PulseNavLogo` teal pill styling from `ui/ui.css:40-49, 513-514` and hide `#PulseNavLogo`, `#desktopLogo`, `.login-logo`, and any brand logo container cleanly across desktop, tablet, mobile, and login (`display: none !important;`), ensuring the header left edge aligns cleanly with the sidebar rail and the mobile hamburger button (`#dekstopMenuIcon`) with zero empty gap or bell collision!
-   - Fix the ID-specificity lock (`shell.css:633` vs `647`): ensure `#dekstopmenu` is hidden off-canvas at `<= 991px` on **every** page (no pinned 56px rail on `consultation`, `patient_detail`, `lab`, `reports`, `patientconnect`, `search`, `settings`), AND ensure `body.sidebar-open #dekstopmenu, #dekstopmenu.is-open` cleanly wins specificity and slides to `transform: translateX(0)` at `256px` width with visible icon + label links, paired with a `.ui-sidebar-backdrop` overlay!
-   - Fix the 360px header so the mobile search bar has visible placeholder text (`color: var(--ui-muted)`), top action icons (Bell, Quick Book, Avatar) align cleanly with zero collisions, and `<h1>Appointment Scheduling</h1>` on `calendar-360.png` has proper clearance below the fixed header/search bar!
-   - Fix the 768px tablet header (`dashboard-768.png`, `patient-detail-768.png`): keep top-right action icons visible (Bell, Quick Book, Avatar), keep header height crisp at 56px (zero 18×6px teal logo sliver!), and never clip `.Filter` behind the sidebar.
-   - Force `#menuAppointmentList`, `#menuSearch`, `#menuCalendar`, and `#bulkMessage` to be **always visible** in `#dekstopmenu` on all 16 pages (`UX-06`).
-   - Fix sidebar icon contrast: replace washed-out light grey sidebar icons with `--ui-ink-secondary` (`>= 4.5:1` non-text/text contrast), override the inline orange `#F9A01B` fill on `#bulkSMSIcon path` so it inherits `currentColor`, and ensure active `.sidebar-menu > li.active` highlights SVG paths (including `#AppointmentList path`) in `--ui-teal` on `--ui-mint` so the active Appointment List icon is crisp and unmistakable.
-4. **Fix Header Search Input, Dashboard Clipping & Select Carets (`UX-08`, `UX-15`)**:
-   - Fix `.search_form-control::placeholder` (remove white-on-white `rgba(255,255,255,0.75)` from `shell.css:167`) so the placeholder renders in `var(--ui-muted)` on all 16 pages, and fix `#desktopSearch` flex layout so `patientconnect-1440.png` never splits the search input from `Advanced Search`.
-   - Fix Dashboard `#recentActivityTable` row layout so all 3 action buttons (`Check In`, `Consult`, `Book Appointment`) sit cleanly inside the card width with 0px clipping at 1440px, 768px, and 360px (no 21px overflow, no awkward 2+1 wrapping).
-   - Fix `#quickAdd` Location select padding (`padding-right: 32px`) so text never collides with the dropdown chevron.
-   - Eliminate missing glyph tofu boxes (`□`) in `.dropdownjs` / `select` controls on `reports.html` and `patientconnect.html`, and suppress stray browser/legacy black triangles `▼` on `dental_consultation.html` and `patientconnect.html` so every select displays one clean CSS chevron inside the border.
-5. **Fix Responsive Consultation Odontogram, Patient Detail EMR & Touch Targets (`UX-05`, `UX-12`, `UX-13`)**:
-   - Provide clean responsive layout rules in `ui/ui.css` so at `<= 991px` and `360px`:
-     - Consultation odontogram teeth container remains visible (`display: block` / horizontal scroll strip with crisp 44px tooth targets, never hidden!)
-     - `.ConditionList` renders as a horizontal wrapping grid of readable pill buttons (`white-space: nowrap; flex-wrap: wrap; min-height: 44px`), NEVER 1-letter vertical columns!
-     - Consultation header (`Follow Up` date + `Complete Consultation` button) stacks cleanly with zero overlap.
-     - Patient Detail right EMR column (`#PatientDetailsAccordions`, `#billingDetail`) remains visible and stacks cleanly in normal document flow on `<= 991px` (never `display: none`).
-   - Enforce a clear 3-tier button hierarchy in `ui/ui.css`:
-     - Primary (`.btn-primary`, `.ui-btn-primary`): clinical teal fill
-     - Secondary (`.btn-outline-secondary`, `.btn-default`, `.ui-btn-secondary`): white surface, crisp border, dark ink
-     - Destructive (`.btn-danger`, `.btn-outline-danger`, `.ui-btn-danger`): soft danger tint with `--ui-danger` text/border (solid `--ui-danger` on hover)
-   - Enforce `font-variant-numeric: tabular-nums` on `.table td`, `.AppointmentTime`, `.dateSpan`, pricing/INR cells, and mobile numbers.
-   - Enforce minimum `12px` (`var(--ui-text-xs)`) on all visible text (zero sub-12px text nodes) and `min-height: 44px; min-width: 44px` on interactive controls at `<= 768px`.
-   - Provide reusable utility styles for Agents 3/4/5: `.ui-empty-state`, `.ui-loading-skeleton`, `.ui-error-banner`, `.ui-alert-pill-critical`, `.ui-alert-pill-high`, `.ui-modal-backdrop`, `.ui-confirm-dialog`, `.ui-search-dropdown`, `.ui-tooltip`.
+---
 
-## Method
-1. Work strictly in your dedicated worktree (`..\REA-worktrees\agent-2`, branch `fix/agent-2-styles`).
-2. Write `audit/agent-2-findings.md` before editing CSS, citing exact file:line conflicts and baseline screenshots.
-3. Make **one atomic commit per fix** (tokens → neutralize legacy `Content/ui/*.css` → shell/drawer/header → responsive consultation & patient detail → select carets, tables, hierarchy & utility classes).
-4. Start the server on port `3102` with `$env:CLINIC_STORE_PATH="$env:TEMP\pulse_agent_2.json"`, verify with `BASE_URL=http://localhost:3102 node verify.js`, `node test_local_storage.js`, and capture `node audit/tools/capture.js http://localhost:3102 audit/screens/after-agent-2`.
-5. Visually inspect before vs. after screenshots at 360px, 768px, and 1440px (especially `dashboard`, `calendar`, `consultation`, `patient-detail`, `patientconnect`, `reports`, `lab`, `appointment-list`).
-6. Append the complete token + utility class contract to `agents/HANDOFF.md` for Agents 3, 4, and 5.
+## 4. Concrete Tasks
 
-## Finding Format
-Use this exact pipe-delimited table format in `audit/agent-2-findings.md`:
+1. **Audit & Finalize `ui/tokens.css` (`P1-12`)**:
+   - Inspect all `84` tokens (`15` currently unused: `--ui-on-accent-muted`, `--ui-danger-dark`, `--ui-dental-enamel`, `--ui-dental-dentin`, `--ui-dental-caries`, `--ui-dental-restoration`, `--ui-dental-rct`, `--ui-dental-crown`, `--ui-dental-extraction`, `--ui-dental-implant`, `--ui-dental-bleeding`, `--ui-dental-calculus`, `--ui-text-lg`, `--ui-sidebar-w`, `--ui-focus-danger`).
+   - Wire `--ui-dental-*` into odontogram chart chips/teeth condition highlights, wire `--ui-sidebar-w`, `--ui-text-lg`, `--ui-focus-danger`, and `--ui-danger-dark` into real UI states, and delete any genuinely redundant/unused token so **100% of tokens defined in `ui/tokens.css` are actively referenced**.
+   - Confirm `--ui-font-sans` (`"Atkinson Hyperlegible Next"`) and `"Noto Sans Tamil"` load cleanly from local paths with `>= 12px` typography enforced everywhere (`tinyTextNodes === 0`) and `tabular-nums` applied to INR amounts, dates, times, file #s, and phone numbers.
+
+2. **Fix Global `<select>` Chevron Specificity Collision (`P0-06`)**:
+   - In `ui/ui.css:997`, `.form-control:not(.search_form-control):not(.searchfield):not(.searchfield1)` holds specificity `(0, 4, 0)` and declares `background: var(--ui-surface) !important; background-image: none !important; padding: 8px 12px !important;`. This overrides `ui/ui.css:2142` (`select.form-control` at `(0, 1, 1)`), wiping out dropdown arrows on `#reportModuleSelect`, `#reportGender`, `#reportLocation`, `#reportStatus`, Lab selects, DataTables length selects, and Patient Detail dropdowns.
+   - Refactor input vs. select rules cleanly (`input, textarea, .ui-input` separate from `select, select.form-control, .ui-select`) without specificity inflation, ensuring **every `<select>` on every viewport renders a single crisp CSS chevron with `32px` right padding** (`select[multiple]` excluded) and **0 tofu `□` boxes or stray triangles**.
+
+3. **Refactor & Slim `ui/ui.css` (`P1-12`)**:
+   - Merge the `8` duplicate selector blocks and delete the `88` unused CSS classes identified in static audits.
+   - Replace brute-force `!important` cascades (`1,077` down to `< 120` only where overriding 3rd-party FullCalendar/DataTables runtime inline styles) with clean, layered component classes for the unified single lean shell.
+   - Ensure **0 raw hex colors** (`#[0-9a-fA-F]{3,8}`) appear in `ui/ui.css` or non-media `print.css` rules (all colors consume `var(--ui-*)` tokens).
+   - Provide unified component styles for: `.ui-empty-state`, `.ui-error-banner`, `.ui-flow-toast`, `.ui-modal-backdrop[data-ui-modal="open"]`, `.ui-confirm-dialog`, `.ui-search-dropdown`, `.ui-quickbook-dialog`, `.ui-badge-*`, and crisp unified mobile/tablet top header bar (`#mobSearch` / `#MobileNavbarMenuSearchCol`, `#dekstopMenuIcon`, `#desktopSearch`, `#desktopNavMenu`, `NR` monogram badge).
+
+4. **Implement Stacked Mobile Card Tables (`<= 640px`) (`P0-07`, `[D6]`)**:
+   - Style `table.ui-responsive-cards` (and `.table-responsive table.ui-responsive-cards` at `@media (max-width: 640px)`) so each `<tbody> tr` becomes a crisp enamel card with `var(--ui-line)` border, radius, and padding, hiding `<thead>` accessibly and rendering each `<td data-label="...">` as a clear 2-column label/value row (with action groups aligned in a full-width footer strip).
+   - At `@media (min-width: 641px)` (`768px` tablet & `1440px` desktop), keep full dense tabular layout with horizontal scroll wrapper `tabindex="0"` where needed.
+
+5. **Zero Sub-24px Touch Targets (`targetsUnder24 === 0`) & Comfortable Clinical Targets (`P1-08`)**:
+   - Audit every `< 24px` element flagged in `probe_targets.js` (`#male`/`#female` 13×13 radio/checkboxes, table row `a.ui-sched-name`, `a.AlPatientName`, Reports/Appointment List patient links 18–22.5px high, icon buttons, DataTables pagination controls).
+   - Ensure every interactive control (`a`, `button`, `input`, `select`, `summary`, `[role="tab"]`, `[role="button"]`) meets **`>= 24×24px` (`min-height: 28px` / block hit-padding on table patient links; custom accessible `24×24px` visual wrapper/hit area around checkboxes & radios)** at ALL 3 viewports (`360px`, `768px`, `1440px`), and **`>= 44×44px` (`--ui-tap`)** on primary buttons, slot pills, tabs, and nav drawer links at `<= 768px`.
+
+6. **Fix Component Visual Defects Found in `audit/screens/before/` (`P0-09`, `P1-10`)**:
+   - **Dashboard (`home_index`)**: Replace the clipped `310px` `.ui-slots-scroll` trap with clean flow bands or generous toggleable groups showing Morning, Afternoon, and Evening clearly; fix `.ui-slot-legend` Open/Booked swatches (`border-radius: 999px` pills matching slot buttons instead of checkbox squares); clean up Quick-Add `#firstName2` padding/underline spacing.
+   - **Patient Detail (`patient_detail`)**: Fix `.timeline-badge` horizontal offset & z-index so it sits cleanly inside the vertical timeline rail without colliding with date headers or top borders; normalize `.fixedColumnSize-15 .list-group-item` Clinical Actions rail buttons so icon and label always align horizontally in one crisp row with consistent icon sizing; stack right-column `#AccordianContainer` below `992px` in clean normal flow.
+   - **Consultation (`dental_consultation`, `dc_section1`)**: Convert left vertical Consultation tabs into a compact scrollable pill bar on `<= 768px` (eliminating the 270px vertical push above the odontogram at `360px`), style the 8 condition buttons cleanly (no half-curved/split left borders) using `--ui-dental-*` tokens, align top action bar buttons (`Medical Conditions`, `Schedule Appointment`, `Follow Up`, `Complete Consultation`, `Back to Patient Chart`), and keep all 32 FDI teeth cleanly scannable at every width.
+   - **Calendar (`calendar`)**: Style FullCalendar (`fc-toolbar`, `fc-button-active`, `fc-agendaWeek`, `fc-time-grid`) for crisp teal contrast (`>= 4.5:1`) and comfortable vertical row height covering morning through evening hours.
+   - **Print Styles (`Content/ui/print.css`)**: Harmonize `@media print` rules for clean monochrome case-paper, consultation preview, prescription, and report printouts using tokenized/print-safe variables.
+
+---
+
+## 5. Method & Verification
+
+1. Create isolated worktree:
+   ```powershell
+   git worktree add -b fix/c2-agent-2-styles ..\REA-worktrees-c2\agent-2 ui-c2-integration
+   ```
+2. Audit and write `audit/agent-2-findings.md` before modifying CSS.
+3. Make one atomic commit per logical change (tokens, select chevron specificity & CSS dedup, mobile card table system & touch targets, clinical component fixes, print CSS).
+4. Publish final CSS class & mobile card conventions in `agents/HANDOFF.md` (`C2-HO-002`).
+5. Run verification against port `3112` (`$env:CLINIC_STORE_PATH = "$env:TEMP\pulse_c2_agent2.json"`):
+   - CSS checks: `0` raw hexes in `ui/ui.css`, `100%` brace balance, `< 120` `!important` declarations, all tokens in `ui/tokens.css` actively referenced.
+   - Playwright CSSOM & geometry checks across `/report/reports`, `/lab/laboratory`, `/home/search`, `/home/index`, `/patient/detail`, `/dental/consultation`, `/calendar/index` confirming `#reportModuleSelect` & all `<select>` elements compute non-`none` chevron `background-image` + `paddingRight === '32px'`.
+   - `node audit/tools/capture.js http://127.0.0.1:3112 audit/screens/after-agent-2` confirming `tinyTextNodes === 0`, `overflowX === 0` across 72 captures, dramatic drop in `targetsUnder24`, and `0` console/external errors.
+6. Write `audit/agent-2-verification.md` citing `before/` vs `after-agent-2/` screenshots and metrics.
+
+---
+
+## 6. Finding Format (`audit/agent-2-findings.md`)
+
 `ID | Severity (P0/P1/P2) | Location | Evidence | User impact | Exact fix | Effort`
 
-## Definition of Done
-- **Zero brand logos visible** across desktop (1440px), tablet (768px), mobile (360px), and `/account/login`.
-- **Zero hard-coded hex colors** outside `ui/tokens.css` (and `print.css` B&W rules); grep check returns 0 in `ui/ui.css` and `Content/ui/*.css`.
-- **0px horizontal overflow** across all 24 routes at 360px, 768px, and 1440px.
-- Clicking `#dekstopMenuIcon` at 360px moves `#dekstopmenu` from `x: -256` to `x: 0` (visible on-screen); `#dekstopmenu` is NOT pinned open on 360px on any of the 16 pages.
-- `#menuAppointmentList` and `#menuSearch` compute to visible (`display !== 'none'`) on all 16 pages at 1440px.
-- **0** sub-12px visible text nodes (`tinyTextNodes === 0` across all routes in `metrics.json`).
-- All text & status chips meet **≥4.5:1** contrast (and semantic chips ≥6.5:1); active sidebar icons are clearly visible.
-- Zero tofu boxes (`□`) or stray outside black triangles on selects across `reports`, `patientconnect`, and `dental_consultation`.
-- Consultation condition chips render horizontally (height ≤ 56px per chip, never vertical letter towers) and odontogram is visible at 360px.
-- `npm run verify` (42/42) and `node test_local_storage.js` pass.
+---
 
-## Deliverables
-- `audit/agent-2-findings.md` (before coding)
-- `audit/agent-2-verification.md` (after coding, with before/after screenshots & `metrics.json` diffs)
-- Token & CSS class contract appended to `agents/HANDOFF.md`
+## 7. Definition of Done
 
-## Local-First Rule
-Zero external `@import`s, zero Google Fonts, zero CDN stylesheets. Use only local `/ui/fonts/*.woff2` and local SVG assets.
+- `0` raw hex literals in `ui/ui.css` (`tokens.css` is the single color source of truth); `0` unused tokens in `ui/tokens.css`; `8` duplicate blocks merged & `88` dead CSS classes purged.
+- `!important` count in `ui/ui.css` reduced from `1,077` to `< 120`.
+- Every `<select>` on every route renders a visible dropdown chevron with `padding-right: 32px` at `360px`, `768px`, and `1440px`.
+- `.ui-responsive-cards` renders structured stacked cards cleanly at `<= 640px` and full tables at `>= 768px`.
+- `targetsUnder24` fixed at CSS/control level (`min-height >= 28px` links/buttons, `>= 24×24px` custom checkboxes/radios) with `0` horizontal overflow and `tinyTextNodes === 0`.
+
+---
+
+## 8. Deliverables
+
+1. `audit/agent-2-findings.md` (before coding)
+2. Atomic commits on branch `fix/c2-agent-2-styles`
+3. Resolved `C2-HO-002` CSS contract in `agents/HANDOFF.md`
+4. `audit/agent-2-verification.md` (before/after metrics + screenshot links)
+
+---
+
+## 9. Local-First Rule
+
+Zero `@import url(http...)` or external font/icon URLs. Only local bundled `/ui/fonts/*.woff2`, `/Content/ui/fonts/NotoSansTamil-Variable.ttf`, and SVG data URIs / CSS gradients.

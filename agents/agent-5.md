@@ -1,77 +1,127 @@
-# Agent 5 — Interactive Clinical Flows, Accessibility Runtime, Keyboard/Touch UX & QA Gate
+# Agent 5 — Rust `wasm32` Clinical Compute Kernel, Unified Client Flows, Accessibility & Full E2E QA Gate
 
-> **Paste-Ready Role Directive**: You are **Agent 5 (Wave 2 — Start AFTER Wave 1 merges into `ui-overhaul-integration`; run in parallel with Agents 3 and 4, then run the final Wave 3 verification after Wave 2 merges)** of a 5-agent UI/UX overhaul for `c:\Users\Abish\Desktop\REA`. Work ONLY in worktree `..\REA-worktrees\agent-5` on branch `fix/agent-5-flows-qa`, test on isolated port `3105` with `$env:CLINIC_STORE_PATH="$env:TEMP\pulse_agent_5.json"`, and edit ONLY your owned JS/test files below.
-> **Confirmed Owner Decisions**: (1) **NO BRAND LOGO** anywhere in headers or login — verify 0 visible brand logos in your QA suite; (2) **Light-first clinical mode only**; (3) **Local-first now, hosting-ready later** — verify 0 external network requests on page load, relative URLs only, and `require('./api/index.js')` loads cleanly without breaking `vercel.json`.
+> **Branch**: `fix/c2-agent-5-wasm-qa` | **Worktree**: `..\REA-worktrees-c2\agent-5` | **Wave**: 2 (Phase A) + Wave 3B (Phase B) | **Test Port**: `3115`
 
-## Mission
-Restore and elevate Pulse Clinic's client-side interaction and accessibility runtime (`ui/ui-flows.js`, `ui/ui-a11y.js`, `ui/pulse-wasm.js`) — recovering the critical keyboard/modal/drawer safeguards wiped out in commit `6eed116` — and build an automated verification gate (`verify.js`, `test_local_storage.js`, `audit/tools/capture.js`) that proves every single one of `UX-01` through `UX-15` stays fixed across 360px, 768px, and 1440px. Wire a working mobile off-canvas navigation drawer with backdrop + `Escape` + focus trap (`UX-03`), replace the broken `uiOpenQuickBook` redirect with a true in-page Quick-Book Appointment modal (`UX-11`), upgrade `Ctrl+K` global search into a live WASM-ranked keyboard-navigable patient picker (`UX-11`), add explicit confirmation dialogs for all destructive actions and inline loading/error/toast feedback (`UX-11`, `UX-13`), restore modal focus trapping + focus restoration + `scrollable-region-focusable` fixes (`UX-12`), and execute the final cross-repo verification after Wave 2 merges.
+---
 
-## Required Reading
-Read these files in full before writing any code:
-1. `audit/KNOWLEDGE.md` (all sections, especially `UX-03`, `UX-11`, `UX-12`, `UX-13`, and the `6eed116` regression history)
-2. `audit/DIRECTION.md`
-3. `agents/PLAN.md` and `agents/HANDOFF.md` (read Agent 1's API contracts and Agent 2's CSS utility/drawer classes!)
-4. `ui/ui-flows.js`, `ui/ui-a11y.js`, `ui/pulse-wasm.js`
-5. `verify.js`, `test_local_storage.js`, `audit/tools/capture.js`
-6. *(Optional reference via `git show`)* Inspect prior commit `f5ae1a8:ui/ui-a11y.js` and `39bcb27:ui/ui-flows.js` to see which accessibility/modal patterns previously existed before `6eed116` deleted them (do not blindly copy bloated code — keep it clean, surgical, and lean).
+## 1. Mission
 
-## Owned Files
-You may ONLY edit:
+Replace the tiny 357-byte manual `ui/pulse-compute.wasm` stub with a real, offline-compiled **Rust `wasm32-unknown-unknown` clinical compute kernel (`wasm/pulse-compute/`)** built with zero crates.io dependencies (`cargo 1.97.0` already installed) (`[D5]`, `P1-13`), expose high-speed WASM functions in `ui/pulse-wasm.js` for multi-field patient/report/lab/video/poster filtering & ranking, batch invoice/ledger math, clinic slot bitmask filtering, and 32-tooth FDI odontogram condition summaries; fix `ui/ui-a11y.js:161-166` wrong `settingsPaths`, unify modal focus trapping (`uiOpenModal`/`uiCloseModal`) and drawer/account listeners in `ui/ui-flows.js` (`P1-11`); and—in **Wave 3B after Wave 2 & Agent 4B asset pruning merge**—rewrite `verify.js`, `test_local_storage.js`, and `audit/tools/capture.js` to prove **zero-patient-seed clean startup (`[D3]`) -> full local CRUD E2E parity**, verify pruned `ASSETS.json`, purge stale Cycle-1 audit docs, and produce the final 72-screenshot `audit/screens/after/` gate with **`0` Axe violations and `0` `< 24px` touch targets**.
+
+---
+
+## 2. Required Reading (Read Before Editing)
+
+1. `audit/KNOWLEDGE.md` (Sections 2, 5–7; `P0-01`..`P2-15`)
+2. `audit/DIRECTION.md` & `agents/PLAN.md`
+3. `agents/HANDOFF.md` (`C2-HO-001`, `C2-HO-002`, `C2-HO-003`)
+4. `package.json`
+5. `ui/pulse-wasm.js`, `ui/pulse-compute.wasm`, `ui/ui-flows.js`, `ui/ui-a11y.js`
+6. `verify.js`, `test_local_storage.js`, `audit/tools/capture.js`
+7. Read-only reference: `api/index.js`, `vercel.json`
+
+---
+
+## 3. Owned Files (Exclusive Write Set)
+
+### Phase A (Wave 2 — Parallel)
+- `package.json` (add `wasm:build` and `wasm:test` offline Rust scripts; keep `start` & `verify`)
+- `wasm/pulse-compute/Cargo.toml` (zero external dependencies; `[lib] crate-type = ["cdylib"]`, `opt-level = "z"`, `lto = true`)
+- `wasm/pulse-compute/src/lib.rs` (pure `no_std`/core Rust kernel + `#[cfg(test)]` Rust unit tests!)
+- `wasm/pulse-compute/build.ps1` (runs `cargo test --offline`, `cargo build --target wasm32-unknown-unknown --release --offline`, copies `.wasm` -> `ui/pulse-compute.wasm`)
+- `ui/pulse-compute.wasm` (rebuilt binary committed directly for Vercel/Node zero-build runtime!)
+- `ui/pulse-wasm.js`
 - `ui/ui-flows.js`
 - `ui/ui-a11y.js`
-- `ui/pulse-wasm.js`
+
+### Phase B (Wave 3B — Strictly After Wave 2 & Agent 4B `ASSETS.json` Pruning Merge!)
 - `verify.js`
 - `test_local_storage.js`
 - `audit/tools/capture.js`
-- `audit/agent-5-findings.md`
-- `audit/agent-5-verification.md`
-- `agents/HANDOFF.md` *(append-only)*
+- `audit/screens/after/*` (regenerated final 72 PNGs + `metrics.json` on merged `ui-c2-integration`)
+- `audit/agent-5-findings.md` (before coding)
+- `audit/agent-5-verification.md` (final Wave 3B proof)
+- `agents/HANDOFF.md` (publish `C2-HO-003` at start of Wave 2)
 
-Do NOT edit `server.js`, `lib/*`, `ui/*.css`, `cleaned-pages/*`, `cleaned-partials/*`, or `captured-public-assets/*`.
+> **Strictly DO NOT touch**: `server.js`, `lib/*`, `ui/tokens.css`, `ui/ui.css`, `cleaned-pages/*`, `cleaned-partials/*`, `captured-public-assets/*`, `ASSETS.json`, `api/index.js`, `vercel.json`.
 
-## Concrete Tasks
-1. **Working Mobile/Tablet Off-Canvas Navigation Drawer (`ui/ui-flows.js`, `ui/ui-a11y.js`) — `UX-03`, `UX-12`**:
-   - Wire `#dekstopMenuIcon` (and any `[data-toggle="offcanvas"]`) so clicking it on `<= 991px` toggles `body.sidebar-open` AND `#dekstopmenu.is-open`, inserts/shows a `.ui-sidebar-backdrop`, sets `aria-expanded="true"`, traps focus inside `#dekstopmenu`, and closes cleanly on backdrop click, `Escape` key, or nav link activation — restoring focus back to `#dekstopMenuIcon`.
-   - Ensure the drawer works identically across all 16 pages without interfering with desktop `>= 992px` layout.
-2. **True In-Page Quick-Book Appointment Modal (`ui/ui-flows.js`) — `UX-11`**:
-   - Replace `window.uiOpenQuickBook` (`ui/ui-flows.js:161-164`, which currently ignores `date`/`time` and navigates away to `/calendar/index`) with a clean accessible in-page modal that fetches `/calendar/bookpatientappointment` (passing `patientid`, `date`, `time`), pre-fills date/time/patient, fetches patient safety/allergy summary from `/patient/getmedicalconditionlist` into `#uiQuickBookSafety` (removing the stuck `"Loading patient safety summary..."` text!), validates fields inline inside `#uiQuickBookError`, submits to `POST /calendar/saveevent`, refreshes active Dashboard/Calendar/Appointment views via HTMX/fetch, syncs `localStorage`, and shows `.ui-flow-toast` confirmation.
-3. **Live WASM-Ranked Global Patient Search Dropdown (`ui/ui-flows.js`, `ui/pulse-wasm.js`) — `UX-11`, `UX-12`**:
-   - Upgrade `#dashboardGlobalSearch` / `.searchfield` / `.searchfield1` (`Ctrl+K` and `/` shortcut): as the user types, query `/home/patientsearch` (cached/debounced locally), rank matches via `window.pulseWasm.scoreMatch`, and render a keyboard-navigable `.ui-search-dropdown` (`ArrowDown` / `ArrowUp` / `Enter` / `Escape`, `role="listbox"` / `role="option"`) with direct actions to open **Patient Detail** or **Start Consultation**, plus a clean *"No patients found — Quick Add"* empty state.
-4. **Destructive Action Confirmation Dialog & HTMX/Fetch Feedback (`ui/ui-flows.js`) — `UX-11`, `UX-13`**:
-   - Implement a reusable accessible confirmation modal (`window.uiConfirm({ title, message, confirmLabel, danger })`) automatically intercepting any control with `[data-ui-confirm]` as well as destructive controls (`Cancel` appointment, `Out` check-out, `Deactivate Patient`, `Remove All Conditions`, `Reset Demo Data`), replacing unguarded clicks and native `window.confirm`.
-   - Add unified HTMX/fetch loading indicators (`htmx:beforeRequest` / `htmx:afterRequest`), error banners (`htmx:responseError` / `htmx:sendError`), and accessible `role="status"` toast notifications (`.ui-flow-toast`), preserving `window.pulseLocalStore` sync and `.ui-scrolled` / `.ui-scrolled-deep` / `.ui-scroll-top`.
-5. **Restore Modal Focus Trapping, Keyboard Operability & Zero-Violation A11y Runtime (`ui/ui-a11y.js`) — `UX-12`**:
-   - Implement full **focus trap (`Tab` / `Shift+Tab`) and focus restoration** on all Bootstrap modals (`.modal.show`, `.modal.in`), custom modals (Quick-Book, Confirm), and the mobile off-canvas drawer; `Escape` closes the topmost open modal/drawer cleanly.
-   - Automatically add `tabindex="0"`, `role="region"`, and descriptive `aria-label` to every `.table-responsive` container (including dynamically swapped HTMX/AJAX tables) to eliminate all serious Axe `scrollable-region-focusable` violations (`reports@360`, `settings-*@360`).
-   - Automatically mark ZingChart hidden helper nodes (`#chartDiv3-text-ruler`, `[id$="-text-ruler"]`) with `aria-hidden="true"` (or move inside `<main>`) to eliminate the remaining Axe `region` violation on Dashboard (`dashboard@360/1440`).
-   - Add accessible tooltips/focus labels for desktop icon-rail links, ensure `aria-current="page"` on active sidebar nav links, and verify **every one of the 5 main clinical jobs can be completed by keyboard alone** (search patient → open patient detail → open consultation → switch tabs/chart condition → book appointment).
-6. **Upgrade Automated Verification Suites & Run Final Cross-Repo QA Gate (`verify.js`, `test_local_storage.js`, `audit/tools/capture.js`)**:
-   - Keep all 42 original parity checks in `verify.js` intact and passing, and add a new **Suite 5: UI/UX & Clinical Safety Regression Checks** (multi-patient isolation on `2223851` vs `2223997`, Calendar local time check for `11:30`/`14:15`/`16:00`, Dashboard Today's Schedule non-empty + booked slot highlighting, Social SVG non-1×1 posters, Reports JSON results, Video Library `/api/videos` JSON, HTTP 404 on unknown route, and `api/index.js` module load sanity check).
-   - Expand `test_local_storage.js` (while preserving all existing persistence, HTMX, WASM, and scroll-motion checks) to assert: 360px mobile drawer opens to `x === 0` and closes on `Escape`; Quick-Book modal opens in-page and saves an appointment; `Ctrl+K` search dropdown navigates by keyboard; **0 visible brand logos** (`#PulseNavLogo` / `clinic-logo.svg` not visible); 0 external network requests across all core flows.
-   - Enhance `audit/tools/capture.js` to also verify contrast/Axe on **all 3 widths** (360, 768, 1440) and output a summary diff table comparing `audit/screens/before/metrics.json` vs `audit/screens/after/metrics.json`.
-   - **Wave 3 Final Gate**: Once Agents 3, 4, and 5 are merged into `ui-overhaul-integration`, run the full suite and capture `audit/screens/after/` across all 24 routes × 3 viewports.
+---
 
-## Method
-1. Branch from merged Wave 1 (`ui-overhaul-integration`) in worktree `..\REA-worktrees\agent-5` (`fix/agent-5-flows-qa`).
-2. Write `audit/agent-5-findings.md` before coding.
-3. Make **one atomic commit per feature** (`drawer JS + focus trap`, `in-page QuickBook modal`, `WASM global search dropdown`, `confirmation modal + HTMX loading/error toasts`, `a11y runtime + scrollable-region/ZingChart fixes`, `expanded verify.js / test_local_storage.js / capture.js`).
-4. Start server on port `3105` (`$env:CLINIC_STORE_PATH="$env:TEMP\pulse_agent_5.json"`), run `BASE_URL=http://localhost:3105 node verify.js`, `node test_local_storage.js`, and `node audit/tools/capture.js http://localhost:3105 audit/screens/after-agent-5`.
-5. After Wave 2 merge, run final full-repo capture into `audit/screens/after/` and write `audit/agent-5-verification.md` with before/after proof for every `UX-01`–`UX-15` finding.
+## 4. Concrete Tasks — Phase A (Wave 2: Rust WASM + Shared Client Runtime)
 
-## Finding Format
-Use this exact pipe-delimited table format in `audit/agent-5-findings.md`:
+1. **Build Pure Offline Rust `wasm32` Crate (`wasm/pulse-compute/`, `[D5]`, `P1-13`)**:
+   - Create `wasm/pulse-compute/Cargo.toml` with **ZERO entries under `[dependencies]`** so `cargo build --target wasm32-unknown-unknown --release --offline` and `cargo test --offline` execute 100% locally with zero network access (`rustc 1.97.0` / `wasm32-unknown-unknown` pre-installed).
+   - Implement core clinical compute exports in `wasm/pulse-compute/src/lib.rs` (using fixed linear-memory scratch buffers cleanly exported for zero-dependency JS interop without `wasm-bindgen`):
+     - `net_amount(gross_cents: i32, discount_cents: i32) -> i32`
+     - `sum_pending(ptr: *const i32, len: usize) -> i32` (batch bill/payment difference aggregator)
+     - `batch_invoice_totals(costs_ptr, discounts_ptr, count, out_gross_ptr, out_discount_ptr, out_net_ptr)` (computes subtotal, total discount, net payable in one pass)
+     - `score_match(q_ptr, q_len, text_ptr, text_len) -> i32` (case-insensitive prefix/token/subsequence clinical fuzzy scorer + phone/file# exact boost)
+     - `filter_score_records(q_ptr, q_len, meta_flags_ptr, packed_strings_ptr, count, facet_mask, out_indices_ptr, out_scores_ptr) -> i32` (filters & ranks up to thousands of Patient, Lab Order, Report, Video, or Poster records in single WASM call)
+     - `filter_slots_mask(slot_periods_ptr, slot_booked_ptr, count, target_period, include_booked) -> i32` (instant slot visibility & open/booked tally bitmask)
+     - `summarize_teeth_mask(teeth_bitmask_u32: u32) -> u32` (returns packed total selected teeth count, upper arch count `[11..28]`, and lower arch count `[31..48]`)
+   - Add thorough `#[cfg(test)]` Rust unit tests covering edge cases (0 records, overflow bounds, 100% discounts, negative balances, case folding, 32-bit FDI bitmasks) and run `cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline`.
+   - Upgrade `ui/pulse-wasm.js` to load `/ui/pulse-compute.wasm` and expose clean JS wrappers: `netAmount`, `pendingBalance`, `scoreMatch`, `rankPatients`, `filterRecords`, `batchInvoiceTotals`, `filterSlotMask`, `summarizeTeethMask`, `wasmReady()`. Document the exact API immediately in `agents/HANDOFF.md` (`C2-HO-003`) for Agents 3 & 4!
+
+2. **Fix Accessibility Runtime Bugs (`ui/ui-a11y.js`, `P1-11`)**:
+   - Fix wrong `settingsPaths` at `ui/ui-a11y.js:161-166`: change `'/home/suppliers'` -> `'/inventory/supplier'`, `'/home/referrals'` -> `'/home/referral'`, `'/home/appointmenttimings'` -> `'/home/appointmenttiming'`, and `'/home/consent'` -> `'/home/consents'` so active sidebar `aria-current="page"` works across all 12 Settings sub-pages!
+   - Expose unified modal controller `window.uiOpenModal(el, openerEl)` and `window.uiCloseModal(el)` working cleanly on `.ui-modal-backdrop[data-ui-modal="open"]`, trapping `Tab`/`Shift+Tab`, blocking background scroll, closing on `Escape`/backdrop click, and restoring focus to `openerEl` (covering modals on Lab, Videos, Profile, Patient Detail, Quick-Book, `uiConfirm`, Settings).
+   - Keep ZingChart `[id$="-text-ruler"]` `aria-hidden="true"`, `.table-responsive` unique `aria-label` + `tabindex="0"`, and add roving `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard navigation on `[role="tablist"]` (`Appointment Slots` filters `All/Morning/Afternoon/Evening` fixed by Agent 1 in `P0-03`).
+
+3. **Unify Global Navigation, Search, Quick-Book & HTMX Flows (`ui/ui-flows.js`)**:
+   - Own the canonical `#dekstopMenuIcon` drawer toggle, `#UserdropdownMenuButton` account dropdown, `#mobSearch` mobile search bar toggle/submit, `#desktopSearch` `Ctrl+K` live WASM dropdown (handling `0` patients cleanly with `"No patients yet — Register Patient"` button!), `uiOpenQuickBook` (gracefully prompting `"Add a patient first"` or inline patient select when `state.patients.length === 0`), `uiConfirm`, and unified HTMX error/loading banners (`aria-busy`).
+   - Expose `window.pulseLocalStore` backup/clear sync utilities reflecting the zero-preloaded-patient model (`[D3]`).
+
+---
+
+## 5. Concrete Tasks — Phase B (Wave 3B: Empty-to-CRUD E2E QA Gate)
+
+> **Wait until Wave 2 AND Agent 4 Phase B (`ASSETS.json` pruning) have merged into `ui-c2-integration`!**
+
+1. **Update `verify.js` & `test_local_storage.js` for Zero-Patient Start + Rust WASM (`[D3]`, `[D4]`, `[D5]`)**:
+   - Replace hardcoded `2223997` / `"Ms. Yalini"` assertions in `verify.js` and `test_local_storage.js`:
+     - **Assertion Stage 1 (Fresh Empty Store)**: Boot against empty isolated store -> verify `/api/local-store` has **0 patients, 0 appointments, 0 bills**, and verify Dashboard / Search / Calendar / Appointment List / Patient Detail / Consultation render clean empty states with `0` errors.
+     - **Assertion Stage 2 (Full Local CRUD E2E)**: Programmatically create two ephemeral patients (`POST /home/addnewpatient`), test `Ctrl+K` WASM search, book an appointment via Quick-Book custom time picker, Check In -> Consult -> Patient Detail Clinical Actions (Exam, Procedure, Rx, Bill, Notes, Lab, Estimate, Vitals, Deactivate/Reactivate) -> Dental Consultation (`Upper/Lower Notes`, teeth charting, `Complete Consultation`) -> Patient Connect (4 demographic filters + Tamil template) -> Reports CSV export -> Settings CRUD -> JSON Backup & Clear All Patient Data!
+     - **Assertion Stage 3 (Assets & WASM & Hosting)**: Verify every surviving asset URL in Agent 4's updated `ASSETS.json` returns non-empty HTTP 200 (0 missing references), verify `ui/pulse-compute.wasm` executes all Rust WASM exports in Chromium, run `cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline`, and confirm `node -e "require('./api/index.js')"` returns `function`.
+
+2. **Audit Tooling Tightening (`audit/tools/capture.js`)**:
+   - Confirm `capture.js` checks Axe violations across all 3 widths (`360px`, `768px`, `1440px`), fails non-zero if `axeTotalNodes > 0`, `targetsUnder24 > 0`, `overflowX > 0`, `external.length > 0`, `consoleErrors.length > 0`, `pageErrors.length > 0`, `visibleBrandLogos.length > 0`, or `emptyAssets.length > 0`.
+   - Ensure `audit/tools/capture.js` captures BOTH a populated interactive demo flow screenshot set AND clean empty-state checks cleanly under `audit/screens/after/` (regenerated cleanly, overwriting any pre-Cycle-2 `after/` images!).
+
+---
+
+## 6. Method & Verification
+
+1. Wave 2 branch:
+   ```powershell
+   git worktree add -b fix/c2-agent-5-wasm-qa ..\REA-worktrees-c2\agent-5 ui-c2-integration
+   ```
+2. Audit first -> write `audit/agent-5-findings.md` before coding.
+3. Publish `C2-HO-003` in `agents/HANDOFF.md` immediately upon finishing Phase A (`ui/pulse-wasm.js`, `ui-flows.js`, `ui-a11y.js`).
+4. In Wave 3B against integrated `ui-c2-integration` on port `3115` (`$env:CLINIC_STORE_PATH = "$env:TEMP\pulse_c2_agent5.json"`):
+   - `cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline` -> ALL Rust tests PASS.
+   - `npm run wasm:build` -> rebuilds `ui/pulse-compute.wasm` offline with zero external fetches.
+   - `$env:BASE_URL="http://127.0.0.1:3115"; node verify.js` -> ALL checks PASS.
+   - `node test_local_storage.js` -> PASSES (exit 0).
+   - `node audit/tools/capture.js http://127.0.0.1:3115 audit/screens/after` -> **72/72 captures**, **`0` Axe violations**, **`0` `targetsUnder24`**, **`0px` overflow**, **`0` external requests**, **`0` console/page errors**, **`0` brand logos**.
+   - Visually inspect key `audit/screens/after/*-{360,1440}.png` screenshots to verify real visual polish (`select` chevrons present, `360px` topbar search/icons present, stacked mobile table cards readable, zero `timeline-badge` overlap, empty states clean).
+5. Write `audit/agent-5-verification.md` with full metrics comparison (`audit/screens/before/metrics.json` -> `audit/screens/after/metrics.json`).
+
+---
+
+## 7. Finding Format (`audit/agent-5-findings.md`)
+
 `ID | Severity (P0/P1/P2) | Location | Evidence | User impact | Exact fix | Effort`
 
-## Definition of Done
-- **0 Axe violations** across all 24 routes at 360px, 768px, and 1440px (down from 10 violations across `dashboard`, `reports`, `settings-*`, and `unknown-top`).
-- **Keyboard can complete all 5 main jobs** (verified in `test_local_storage.js` via Playwright keyboard events): `Ctrl+K` patient lookup, Quick-Book modal save + Escape close, mobile drawer open + Tab trap + Escape close, Consultation tab navigation, and destructive confirmation cancel/confirm.
-- **0 external network requests** recorded by `capture.js` across all 24 routes × 3 viewports.
-- **0 visible brand logos**, **0 broken 1×1 placeholder images**, **0px horizontal overflow**, **0 pageerrors/console errors**, and **0 sub-12px text nodes** across all 24 routes × 3 viewports.
-- `api/index.js` and `vercel.json` untouched and compatible; `npm run verify` (all original 42 + new Suite 5 checks) and `node test_local_storage.js` pass 100%.
+---
 
-## Deliverables
-- `audit/agent-5-findings.md` (before coding)
-- `audit/agent-5-verification.md` (after coding + final post-merge gate, including before/after `metrics.json` comparison table and screenshot links from `audit/screens/before/` vs `audit/screens/after/`)
+## 8. Deliverables
 
-## Local-First Rule
-Zero external requests, CDN scripts, or telemetry. `capture.js` MUST abort and fail verification if any non-`localhost`/`127.0.0.1` request is attempted by the app.
+1. `audit/agent-5-findings.md` (before coding)
+2. Atomic Phase A commits (Rust crate + WASM + `ui-wasm`/`ui-flows`/`ui-a11y`) & `C2-HO-003`
+3. Atomic Phase B QA commits (`verify.js`, `test_local_storage.js`, `capture.js`, `audit/screens/after/*`, `audit/agent-5-verification.md`)
+
+---
+
+## 9. Local-First Rule
+
+Rust crate MUST compile with `--offline` and **zero external crates**; zero CDN/telemetry requests at build or runtime; compiled `ui/pulse-compute.wasm` committed in repo for instant serverless execution.

@@ -1,99 +1,126 @@
-# Agent 3 — Core Clinical Workspace Pages & Partials
+# Agent 3 — Core 6 Clinical Pages Architecture Unification & Full In-Context Workflows
 
-> **Paste-Ready Role Directive**: You are **Agent 3 (Wave 2 — Start AFTER Wave 1 merges into `ui-overhaul-integration`; run in parallel with Agents 4 and 5)** of a 5-agent UI/UX overhaul for `c:\Users\Abish\Desktop\REA`. Work ONLY in worktree `..\REA-worktrees\agent-3` on branch `fix/agent-3-clinical`, test on isolated port `3103` with `$env:CLINIC_STORE_PATH="$env:TEMP\pulse_agent_3.json"`, and edit ONLY your owned files below.
-> **Confirmed Owner Decisions**: (1) **NO BRAND LOGO** — remove `#PulseNavLogo` and `clinic-logo.svg` from all 6 owned pages; (2) **Light-first clinical mode only**; (3) **Local-first now, hosting-ready later** — zero external scripts/links/banners, and use relative paths (never hardcoded `localhost` URLs) so future hosting works cleanly.
+> **Branch**: `fix/c2-agent-3-clinical` | **Worktree**: `..\REA-worktrees-c2\agent-3` | **Wave**: 2 *(branches from Wave-1 merged `ui-c2-integration`)* | **Test Port**: `3113`
 
-## Mission
-Overhaul the 6 highest-traffic clinical screens and their 12 HTML/JSON partials — Dashboard, Calendar, Appointment List, Patient Detail, Dental Consultation, and Patient Search — so front-desk and chairside staff can complete every daily job smoothly on desktop, tablet, and mobile. Eliminate the blank Today's Schedule and dead slot highlighting (`UX-04`), restore a usable mobile 32-tooth odontogram and visible Patient Detail EMR/allergy panels at 360px/768px (`UX-05`), upgrade Patient Detail & Consultation headers with unmistakable patient identity + medical alert banners (`UX-01`, `UX-13`), fix 100+ duplicate DOM IDs (`UX-12`), replace broken timeline SVG icons and cryptic icon-only action buttons (`UX-08`, `UX-13`), fix Search's duplicate pagination and static table (`UX-11`), and purge all external third-party banners/scripts from these 6 pages (`UX-09`).
+---
 
-## Required Reading
-Read these files in full (or targeted structural sections for multi-thousand-line legacy HTML) before editing:
-1. `audit/KNOWLEDGE.md` (`UX-01`, `UX-04`, `UX-05`, `UX-06`, `UX-08`, `UX-09`, `UX-11`, `UX-12`, `UX-13`)
+## 1. Mission
+
+Dismantle the 6 bloated, legacy-captured clinical monoliths totaling **25,322 lines / 1.33 MB of HTML** (`patient_detail.html`, `calendar.html`, `home_index.html`, `dental_consultation.html`, `appointment_list.html`, `search.html` — currently loading 38–43 stylesheets and 42–50 JS files / 3.60–4.19 MB per page!) (`P0-05`), migrate all 6 onto the unified lean clinical shell (`P0-04`), eradicate all **82 hardcoded sample-patient references (`Ms. Yalini` / `2223997`)**, **41 `debugger` statements**, **55 `console.log` calls**, **19 native `confirm()` dialogs**, duplicate `<a id="main-content" class="sr-only">` anchors, and **1,316+ inline `style=""` attributes** (`P0-02`, `P0-05`), implement first-class empty states across all 6 screens when `0` patients exist (`P2-15`), wire all **8 Patient Detail Clinical Actions** + **`Complete Consultation`** + **`Upper/Lower Notes`** + **WASM search/billing/slot/odontogram acceleration** (`P0-01`, `P1-13`), and add `data-label` responsive card attributes to every clinical table (`P0-07`).
+
+---
+
+## 2. Required Reading (Read Before Editing)
+
+1. `audit/KNOWLEDGE.md` (`P0-01`, `P0-02`, `P0-04`, `P0-05`, `P0-07`, `P0-09`, `P1-10`, `P1-13`, `P2-15`)
 2. `audit/DIRECTION.md`
-3. `agents/PLAN.md` and `agents/HANDOFF.md` (read Agent 1's API contracts and Agent 2's CSS tokens/classes!)
-4. Baseline screenshots: `dashboard-{360,768,1440}.png`, `calendar-{360,1440}.png`, `appointment-list-{360,1440}.png`, `search-{360,1440}.png`, `patient-detail-{360,768,1440}.png`, `patient-detail-other-1440.png`, `consultation-{360,1440}.png`, `consultation-other-1440.png`.
+3. `agents/PLAN.md` & `agents/HANDOFF.md` (**Wait for & read resolved `C2-HO-001`, `C2-HO-002`, and `C2-HO-003` contracts!**)
+4. Target pages: `cleaned-pages/home_index.html` (4,996 lines), `calendar.html` (4,855 lines), `appointment_list.html` (2,857 lines), `search.html` (2,696 lines), `patient_detail.html` (6,005 lines), `dental_consultation.html` (3,913 lines)
+5. Target partials: `cleaned-partials/dc_section1.html` (1,389 lines), `alertdetails.html`, `getdoctor.html`, `homeweekly2.json`, `patientqueue.html`, `todayappointments.html`
+6. Reference assets kept only where actively used: FullCalendar scripts/CSS (`calendar.html`), ZingChart (`home_index.html`), DataTables or lean JS (`search.html`/`appointment_list.html` — check if Rust WASM table rendering replaces heavy legacy DataTables or keeps `#searchTable`/`#AppointmentListTable` lean!), and odontogram tooth images (`/Content/images/teeth/*.png` / SVG).
 
-## Owned Files
-You may ONLY edit these 6 pages + 12 partials (plus your audit docs):
+---
+
+## 3. Owned Files (Exclusive Write Set)
+
 - `cleaned-pages/home_index.html`
 - `cleaned-pages/calendar.html`
 - `cleaned-pages/appointment_list.html`
+- `cleaned-pages/search.html`
 - `cleaned-pages/patient_detail.html`
 - `cleaned-pages/dental_consultation.html`
-- `cleaned-pages/search.html`
-- `cleaned-partials/appointment_timings.html`
-- `cleaned-partials/todayappointments.html`
-- `cleaned-partials/home_recentactivity.html`
+- `cleaned-partials/dc_section1.html`
 - `cleaned-partials/alertdetails.html`
 - `cleaned-partials/getdoctor.html`
-- `cleaned-partials/patientqueue.html`
 - `cleaned-partials/homeweekly2.json`
-- `cleaned-partials/pd_divid.html`
-- `cleaned-partials/pd_billingDetail.html`
-- `cleaned-partials/pd_PatientDetailsAccordions.html`
-- `cleaned-partials/dc_section1.html`
-- `cleaned-partials/dc_section6.html`
-- `audit/agent-3-findings.md`
-- `audit/agent-3-verification.md`
-- `agents/HANDOFF.md` *(append-only)*
+- `cleaned-partials/patientqueue.html`
+- `cleaned-partials/todayappointments.html`
+- `audit/agent-3-findings.md` (created before coding)
+- `audit/agent-3-verification.md` (created after verification)
+- `agents/HANDOFF.md` (append ONLY under Agent 3)
 
-Do NOT edit `server.js`, `lib/*`, `ui/*`, `captured-public-assets/*`, or Agent 4's pages.
+> **Strictly DO NOT touch**: `server.js`, `lib/*`, `ui/*`, `wasm/*`, the 10 operational/login pages in `cleaned-pages/`, unused `cleaned-partials/*` (owned by Agent 4), `captured-public-assets/*`, `ASSETS.json`, `verify.js`, `test_local_storage.js`.
 
-## Concrete Tasks
-1. **Dashboard Overhaul (`home_index.html`, `appointment_timings.html`, `todayappointments.html`, `home_recentactivity.html`, `homeweekly2.json`) — `UX-04`, `UX-08`, `UX-12`**:
-   - Ensure `#todayAppointment` and `#todayCheckin` load live HTMX/AJAX content from `/home/todayappointments` and `/home/todaycheckins` immediately on mount, update the badge counts dynamically (fix hardcoded Check Ins `2` when seed has `1`), and display clear empty states.
-   - Fix `cleaned-partials/appointment_timings.html`: replace `bookedAppointment` on all 76 slots with `NoAppointment` as default so Agent 1's `buildAppointmentTimingsHtml` accurately flips booked slots to `HasAppointment`; add clear legend (`Open Slot` vs `Booked`) above the grid.
-   - Fix `Recently Added Patients` (`home_index.html:1613-1928` and `home_recentactivity.html`): remove duplicate `id="CalenderIcon" id="2223997"` (two `id` attributes on the same `<a>` tag!), remove duplicate `id="RAPButtons"` and `id="CheckIn"` across rows, use flex layout so all 3 action buttons fit cleanly inside the card without clipping, and hydrate from `/home/getrecentactivity` after Quick Add Patient saves.
-   - Rebalance the Dashboard 2-column grid so the right column (Today's Schedule + Recent Activity / Quick Stats) fills sensibly alongside the left column instead of leaving a 1,500px white void (`dashboard-1440.png`).
-   - Fix the ZingChart Axe `region` violation (`#chartDiv3-text-ruler` outside `<main>` or inside a proper landmark — ensure `#chartDiv3` stays inside `<main>` and add `aria-label` to chart container).
-2. **Patient Detail Overhaul (`patient_detail.html`, `pd_divid.html`, `pd_billingDetail.html`, `pd_PatientDetailsAccordions.html`) — `UX-01`, `UX-05`, `UX-08`, `UX-12`, `UX-13`**:
-   - Fix `<main id="main-content" ... id="contentPadding">` (duplicate `id` attribute on line 1477!) and deduplicate all 36 duplicate modal/element IDs (remove duplicate modal blocks like second `#AddEstimateDetail`, `#popupaddvitals`, `#AddReport`, `#Addfile`).
-   - Fix sidebar active state: highlight *Patients* (`#menuSearch`) instead of `#menuDashboard`.
-   - Upgrade the Patient Identity Banner (`patient_detail.html:1575-1600`) to display: Patient Full Name (with correct title), File #, Mobile, Location, Pending Balance (₹), and a persistent **Medical Conditions / Allergy Pill** loaded from `/patient/getmedicalconditionlist` so critical allergies (e.g., Penicillin Allergy) are visible immediately without scrolling.
-   - Fix `cleaned-partials/pd_divid.html:40,72`: replace broken `<use href="/ui/icons.svg#file-invoice">` and `#message-circle` with valid local FontAwesome / `/Content/ui/icons/icons.svg` symbols so the broken `^` artifacts disappear.
-   - Restructure the 12-item left Action Rail into clear hierarchy: Primary button (`Start Consultation`), grouped clinical actions (`Procedures`, `Add Prescription`, `Add Bill`, `Schedule Appointment`, `Check In`, `Add Notes`, `Add Lab Order`, `Patient Communication`, `Estimate`), and a visually separated destructive danger action (`Deactivate Patient`) with confirmation hook (`data-ui-confirm`).
-   - Ensure the right EMR column (`#billingDetail`, `#PatientDetailsAccordions`) is NEVER hidden at 768px or 360px — stack it cleanly below the patient header/actions or into accessible tabs/accordions on mobile/tablet.
-3. **Dental Consultation Overhaul (`dental_consultation.html`, `dc_section1.html`, `dc_section6.html`) — `UX-01`, `UX-05`, `UX-12`, `UX-13`**:
-   - Deduplicate all 66 duplicate IDs across `dental_consultation.html` and `dc_section1.html`.
-   - Fix patient banner: show dynamic patient initial (not hardcoded `Y`), full name, file #, mobile, and allergy warning pill; fix `Follow Up` + `Complete Consultation` layout so they never collide at 360px (`consultation-360.png`).
-   - Enforce **1 primary CTA per viewport**: demote `Medical Conditions`, `Schedule Appointment`, and `Select All` to secondary `.btn-outline-secondary`; keep `Save And Continue` / `Complete Consultation` as primary teal; keep `Remove All Conditions` as danger-outline with `data-ui-confirm`.
-   - Fix `dc_section1.html` mobile/tablet structure: ensure the 32-tooth SVG odontogram (`18–28`, `48–38`) stays visible inside a clean horizontally scrollable wrapper with a subtle swipe hint at 360px, render `.ConditionList` as clean horizontal-wrap pill buttons (zero 1-letter vertical stacks!), fetch `/dental/getteethimage` or apply visual highlight classes on load for teeth already in `dentalConditions`, and pass `patientId` on every condition/procedure/Rx/billing/history request.
-   - Fix Consultation Date and Dental Chart selects to eliminate stray black triangles `▼`.
-   - Highlight *Patients* in the sidebar so the user knows where they are.
-4. **Calendar & Appointment List Overhaul (`calendar.html`, `appointment_list.html`) — `UX-03`, `UX-06`, `UX-11`, `UX-13`**:
-   - On `calendar.html`: fix top padding/margin so `<h1>Appointment Scheduling</h1>` is never sliced behind the search bar at 360px (`calendar-360.png`); wire `Block Time` modal to Agent 1's `/calendar/blockevent`, wire `Go to date` cleanly, and make `Location` filter actually filter FullCalendar events.
-   - On `appointment_list.html`: remove the legacy purple/indigo top border and stray `—` dash; add a `+ Book Appointment` primary CTA + quick search/status filter bar (`All / Confirmed / Waiting / In Chair / Completed`); replace the 4 cryptic icon-only square buttons per row with clearly labeled accessible buttons (`Check In`, `Consult`, `Profile`, `Cancel` with `data-ui-confirm`).
-5. **Patient Search Overhaul (`search.html`) — `UX-11`, `UX-12`**:
-   - Eliminate the duplicate DataTables pagination footer (`search-1440.png` renders `Showing 1 to 10` + `Previous 1 Next` twice).
-   - Wire `#searchTable` to render live `state.patients` (with clickable patient name links to `/patient/detail?patientid=...` and quick `Consult` / `Book` actions) so newly added patients appear immediately, add a crisp empty state when filters match 0 patients, and wire `Show Deactivated Patients` to Agent 1's `/home/getdeativatepatients`.
-6. **Shell Cleanup, Logo Removal & Local-First Purge Across All 6 Owned Pages (`UX-09`, `UX-10`)**:
-   - **Owner mandate — NO brand logo**: Remove `#PulseNavLogo` / `clinic-logo.svg` from the header of all 6 owned pages.
-   - Strip `http://html5shim.googlecode.com/svn/trunk/html5.js`, the Razorpay `rzp.io/i/2mrxUj7kf` payment strip (`#SmalStrip`), the hidden `deals.mydigitalclinic.net` POST form (`#RedirectDeal`), commented `nba.com` refs, and duplicate `/Content/ui/(shell|components|page-.*).css` `<link>` tags from all 6 pages.
-   - Standardize the sidebar markup on all 6 pages so all nav items match `audit/DIRECTION.md` with clean `aria-current="page"` on the active item, no orange `#F9A01B` inline SVG fills, and zero duplicate IDs in desktop/mobile nav bars (`#desktopNavMenu`, `#top-book-appointment`, `#UserdropdownMenuCard`, `#srch-term`).
+---
 
-## Method
-1. Branch from merged Wave 1 (`ui-overhaul-integration`) in worktree `..\REA-worktrees\agent-3` (`fix/agent-3-clinical`).
-2. Write `audit/agent-3-findings.md` before coding.
-3. Make **one atomic commit per screen/fix** (Dashboard → Patient Detail → Consultation → Calendar → Appointment List → Search → Shell/local-first cleanup).
-4. Start server on port `3103` (`$env:CLINIC_STORE_PATH="$env:TEMP\pulse_agent_3.json"`), run `BASE_URL=http://localhost:3103 node verify.js`, `node test_local_storage.js`, and `node audit/tools/capture.js http://localhost:3103 audit/screens/after-agent-3`.
-5. Visually inspect before vs. after screenshots for all 6 pages across 360px, 768px, and 1440px.
+## 4. Concrete Tasks
 
-## Finding Format
-Use this exact pipe-delimited table format in `audit/agent-3-findings.md`:
+1. **Migrate All 6 Core Clinical Pages to One Lean Unified Shell (`P0-04`, `P0-05`)**:
+   - Strip the 30+ legacy AdminLTE / Bootstrap-Material / SweetAlert2 / Apple-launch-image / inline `<style>` (24–74 KB) bloat from all 6 HTML files so each page shrinks from `160–290 KB` (`2,696–6,005` lines) down to **`~20–55 KB` (`< 800` lines)**, loading **<= 6 stylesheets** and **<= 8 scripts** (only Bootstrap 4 + FontAwesome + page-required plugins: FullCalendar on `calendar.html`, ZingChart on `home_index.html` inside `<main>` with `#chartDiv3-text-ruler` aria-hidden, and `Content/ui/print.css` where printable!).
+   - Adopt Agent 1's shared chrome contract (`C2-HO-001`): single `#dekstopMenuIcon`, unified `#desktopSearch` (`Ctrl+K`) + `#mobSearch` mobile bar, notification bell, Quick-Book calendar button, **`NR` avatar** (eliminating cartoon doctor PNGs), 12-item sidebar including `#menuProfile`, `<main id="main-content">` without duplicate `<a id="main-content" class="sr-only">` (`P1-08`), and **0 inline `style=""` styling hacks / 0 brand logos**.
+   - Purge ALL **41 `debugger` statements**, **55 `console.log` debug lines**, and **19 native `window.confirm()` calls** (routing confirmations cleanly through `window.uiConfirm` via Agent 5's `C2-HO-003`).
+
+2. **Purge Hardcoded Patient Data & Add Day-1 Empty States (`P0-02`, `P2-15`)**:
+   - Delete every hardcoded occurrence of `Ms. Yalini`, `Abrahamthomas`, `7548801024`, `9842210451`, `2223997`, and `223997` across the 6 pages (originally `71` in `patient_detail.html`, `9` in `dental_consultation.html`, `2` in `home_index.html`, `4` in `appointment_list.html`, `1` in `search.html`).
+   - Specifically fix `GetTimelineView`, `GetTableView`, and `GetTimelineSMSView` in `patient_detail.html` (`lines 3123, 3667, 3687`) and `#ListItemStartConsultation` / `Patient Communication` / `Back to Patient Chart` links to use dynamic `patientID` from URL/DOM.
+   - Implement clean `.ui-empty-state` views when `0` patients or `0` appointments exist:
+     - **Dashboard**: Shows friendly `"No patients registered yet"` / `"No appointments today"` CTA focusing Quick-Add or Quick-Book.
+     - **Patient Detail** (when opened with no/unknown `patientid` in empty store): Renders interactive patient selector / `"No patients in local store yet — Register a patient or search directory"` instead of broken placeholders or phantom records.
+     - **Dental Consultation** (when no `patientid` is present): Shows clean `"Select a patient before starting chairside charting"` card with link to `/home/search`.
+
+3. **Dashboard (`home_index.html`) Fixes (`P0-09`, `P1-13`)**:
+   - Wire Quick-Add patient (`#btnSave`) with clean validation (duplicate check against `/home/checkduplicatepatient`), immediate WASM index refresh, HTMX/JS update of `#recentActivity` & Today's Schedule, and toast feedback — ensure `#firstName2` has clean border/focus state.
+   - Ensure `Appointment Slots` filters (`All`, `Morning`, `Afternoon`, `Evening`) work with Agent 1's `role="tab"` markup + keyboard Left/Right arrow navigation + Rust WASM `filterSlotMask` (`C2-HO-003`), clear legend pills (`Open` vs `Booked`), and prefilled click-to-Quick-Book (`uiOpenQuickBook({ date, time })`).
+   - Keep ZingChart `#chartDiv3` lightweight & inside `<main>` (zero `region` Axe violations).
+
+4. **Calendar (`calendar.html`) & Appointment List (`appointment_list.html`) + Mobile Card Tables (`P0-07`, `P0-09`)**:
+   - On `calendar.html`: configure FullCalendar clean local-ISO rendering (`08:00`–`21:00` clearly scannable, clickable open slots launch `uiOpenQuickBook({ date, time })`, Block Slot modal backed by `/calendar/blockevent`, empty schedule hint banner when 0 events exist, accessible `<select>` location filter with crisp chevron).
+   - On `appointment_list.html`: use `.table.ui-responsive-cards` with `td[data-label]` on every cell (`Time`, `Patient`, `Purpose`, `Status`, `Actions`), wire WASM `filterRecords` for instant client search/status filtering alongside HTMX Check-In / Check-Out / Cancel (`uiConfirm`) / Consult / Profile buttons.
+
+5. **Patient Search (`search.html`) WASM Directory & Mobile Cards (`P0-07`, `P1-13`)**:
+   - Replace slow jQuery DOM filtering with Rust WASM `window.pulseWasm.filterRecords` / `rankPatients` (`C2-HO-003`) over live `/api/patients` data (instant search-as-you-type across First Name, Last Name, File #, Mobile, Email + Active/Deactivated toggle), `.ui-responsive-cards` + `td[data-label]` for clean `360px` card stacks (showing full phone numbers and >=28px/44px action buttons), and empty state with `+ Add Patient` modal (uniform `.ui-modal-backdrop[data-ui-modal="open"]`).
+
+6. **Patient Detail (`patient_detail.html`) — Wire All 8 Left-Rail Clinical Actions In-Context (`P0-01`, `P1-10`, `[D6]`)**:
+   - Clean up the header summary (use patient initials avatar badge instead of `profile-pic-big.png` camera icon, allergy status chip, live pending balance formatted with `window.pulseWasm.pendingBalance`).
+   - Normalize left-rail `.fixedColumnSize-15` action buttons (`Patient Overview`, `Clinical Examination`, `Procedures`, `Add Prescription`, `Add Bill`, `Check In`, `Add Notes`, `Add Lab Order`, `Schedule Appointment`, `Patient Communication`, `Estimate`, `Deactivate Patient`) and wire ALL of them to crisp `.ui-modal-backdrop[data-ui-modal="open"]` dialogs or inline panels backed by Agent 1's new endpoints (`/patient/getclinicalexamination`, `/patient/getaddprocedure`, `/patient/getaddprescription`, `/patient/getaddbill`, `/patient/getpatientnotes`, `/patient/addpatientlaborder` + `/patient/savepatientlaborder`, `/patient/addpatientvitals1`, `/patient/addpatientfile`, `/dental/deleteestimate`, `/patient/activateestimate`, `/patient/updatepatientactive`). Remove hearing/homeopathy dead stubs cleanly.
+   - Wrap right-column EMR accordions (`Billing Details`, `Medical Conditions`, `Personal Details`, `Contact Details`, `Other Information`, `Consents`) cleanly for X-Editable / native inline save persistence and add `data-label` mobile cards to Table View (`#tableView`).
+
+7. **Dental Consultation (`dental_consultation.html` & `dc_section1.html`) (`P0-01`, `P0-09`, `P1-13`)**:
+   - Convert section navigation (`Clinical Examination`, `Procedures`, `Prescription`, `Billing`, `Preview`, `Consultation History`) into responsive horizontal tabs at `<= 768px`, keeping the 32-tooth FDI odontogram immediately above the fold on mobile (`360px`) & desktop (`1440px`).
+   - Require >= 1 selected tooth before applying a condition (inline validation toast + focus highlight instead of silently posting `teethNumbers=""`), wire `window.pulseWasm.summarizeTeethMask` & `batchInvoiceTotals` for instant live tooth summary badges and Consultation Billing totals, and wire **`Upper Notes`** (`/dental/patientdentalnotesupper`), **`Lower Notes`** (`/dental/patientdentalnoteslower`), **`Save And Continue`**, **`Complete Consultation`** (`/dental/completeconsultation`), and **`Back to Patient Chart`** cleanly with dynamic `patientID`.
+
+---
+
+## 5. Method & Verification
+
+1. Branch from **Wave-1 merged `ui-c2-integration`**:
+   ```powershell
+   git worktree add -b fix/c2-agent-3-clinical ..\REA-worktrees-c2\agent-3 ui-c2-integration
+   ```
+2. Audit first -> write `audit/agent-3-findings.md`.
+3. One atomic commit per page/partial group (`home_index`, `calendar`+`appointment_list`, `search`, `patient_detail`, `dental_consultation`+`dc_section1`).
+4. Run isolated server on port `3113` with `$env:CLINIC_STORE_PATH = "$env:TEMP\pulse_c2_agent3.json"` (**empty store!**):
+   - Test Page Weights & Assets: inspect `<link>` (`<= 6`) and `<script>` (`<= 8`) counts and transfer size across all 6 clinical routes (**target `< 0.9 MB`** vs before `3.60–4.19 MB`!).
+   - Test Empty First-Run + Full End-to-End Clinical Flow via Playwright script: create patient -> book appointment -> check in -> open Patient Detail -> record Clinical Exam + Procedure + Prescription + Bill + Notes + Lab Order + Estimate -> open Consultation -> select teeth + save condition + Upper/Lower Notes + Complete Consultation -> verify persistence across reload and **0 HTTP 404/500 responses**.
+   - Run `node audit/tools/capture.js http://127.0.0.1:3113 audit/screens/after-agent-3` and verify `0` Axe violations, `0` console/page errors, `0` external requests, `0px` horizontal overflow, `0` `targetsUnder24`, and `0` occurrences of `2223997`/`Yalini`/`debugger`.
+5. Write `audit/agent-3-verification.md` with before vs. after page-weight, 404, and screenshot comparisons.
+
+---
+
+## 6. Finding Format (`audit/agent-3-findings.md`)
+
 `ID | Severity (P0/P1/P2) | Location | Evidence | User impact | Exact fix | Effort`
 
-## Definition of Done
-- **0 duplicate IDs** across all 6 owned pages (`dupIdCount === 0` in `metrics.json` for `dashboard`, `calendar`, `appointment-list`, `search`, `patient-detail`, `consultation`).
-- **0 external URLs** (`rzp.io`, `deals.mydigitalclinic.net`, `html5shim.googlecode.com`) in all 6 pages and 12 partials.
-- Dashboard Today's Schedule renders live appointments; booked slots (`11:30 AM`, `04:00 PM`) visually stand out from open slots; Recently Added Patients has 0px icon clipping at 360/768/1440px.
-- Consultation 32-tooth odontogram and horizontal condition pills are visible and usable at 360px, 768px, and 1440px; `Follow Up` and `Complete Consultation` do not overlap.
-- Patient Detail shows Medical Conditions/Allergies and Billing on 360px, 768px, and 1440px, with 0 broken timeline icons and 0 wrong-patient leaks.
-- Search displays live newly-added patients, a single pagination bar, and an empty state on 0 matches.
-- **0 Axe violations** on all 6 pages at 360px and 1440px; `npm run verify` (42/42) and `node test_local_storage.js` pass.
+---
 
-## Deliverables
-- `audit/agent-3-findings.md` (before coding)
-- `audit/agent-3-verification.md` (after coding, with before/after screenshots and metric tables)
+## 7. Definition of Done
 
-## Local-First Rule
-No external URLs, embeds, payment links, or CDN assets. Every form, filter, and clinical action works 100% offline against `localhost`.
+- All 6 pages share exact canonical top header (`#mobSearch`, `#desktopSearch`, bell, Quick-Book, `NR` avatar) and 12-item sidebar (`#menuProfile` included); `<= 6` CSS & `<= 8` JS per route; page payloads `< 1.0 MB` (down from `3.60–4.19 MB`).
+- **0** occurrences of `2223997`, `223997`, `Yalini`, `Abrahamthomas`, `7548801024`, `9842210451`, `debugger`, raw `window.confirm(`, or duplicate `<a id="main-content">` across owned files.
+- All 8 Patient Detail Clinical Actions + Consultation Complete/Upper/Lower Notes execute end-to-end with **0 HTTP 404 responses**.
+- Every data table carries `.ui-responsive-cards` + `td[data-label]`, rendering clean readable stacked cards at `360px`.
+- Empty-store first-run renders actionable `.ui-empty-state` cards on all 6 routes with zero JS errors.
+
+---
+
+## 8. Deliverables
+
+1. `audit/agent-3-findings.md` (before coding)
+2. Atomic commits on `fix/c2-agent-3-clinical`
+3. `audit/agent-3-verification.md` (with before/after size, DOM, 404, and screenshot proof)
+
+---
+
+## 9. Local-First Rule
+
+Zero external scripts, fonts, CDNs, or network calls. Only local assets & WASM.
