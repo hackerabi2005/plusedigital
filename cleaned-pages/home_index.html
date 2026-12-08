@@ -366,7 +366,8 @@
         fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
       ]).then(function (pair) {
         var tpl = pair[0] || {};
-        var store = pair[1] || {};
+        var rawStore = pair[1] || {};
+        var store = (rawStore && rawStore.state) ? rawStore.state : rawStore;
         var today = new Date();
         today.setHours(0, 0, 0, 0);
         var labels = [];

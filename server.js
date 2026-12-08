@@ -494,7 +494,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/detail' || pathname === '/patient/patientdetail') {
     const pid = store.resolvePatientId(query.patientid || query.patientID || query.PatientID);
     let html = readPage('patient_detail.html')
-      .replace('<div id="divid" style="margin-top:15px;"></div>', `<div id="divid" style="margin-top:15px;">${views.buildPatientTimelineHtml(pid, 'all')}</div>`)
+      .replace(/<div id="divid"[^>]*><\/div>/, `<div id="divid">${views.buildPatientTimelineHtml(pid, 'all')}</div>`)
       .replace('<div id="billingDetail"></div>', `<div id="billingDetail">${views.buildPatientBillingHtml(pid)}</div>`)
       .replace('<div id="PatientDetailsAccordions"></div>', `<div id="PatientDetailsAccordions">${views.buildPatientAccordionsHtml(pid, 'all')}</div>`);
     return sendHtml(res, views.customizePatientPage(html, pid));
@@ -545,9 +545,11 @@ const server = http.createServer(async (req, res) => {
     ];
     let html = readPage('dental_consultation.html');
     tabs.forEach((content, i) => {
-      html = html.replace(new RegExp(`<div id="section${i + 1}"[^>]*>\\s*<\\/div>`), `<div id="section${i + 1}" class="tab-pane${i === 0 ? ' active' : ''}" style="padding:12px!important;">${content}</div>`);
+      html = html.replace(
+        new RegExp(`<div id="section${i + 1}"[^>]*>\\s*<\\/div>`),
+        `<div id="section${i + 1}" role="tabpanel" aria-labelledby="tab${i + 1}" class="tab-pane p-3${i === 0 ? ' active show' : ' d-none'}">${content}</div>`
+      );
     });
-    html = html.replace('</body>', `<script>$(function(){$('#tab1,#tab2,#tab3,#tab4,#tab5,#tab6').click(function(e){e.preventDefault();$('.tsTabs').removeClass('active').attr('aria-selected','false');$(this).addClass('active').attr('aria-selected','true');$('.tab-pane').removeClass('active show').hide();$($(this).attr('href')).addClass('active show').show();});});</script></body>`);
     return sendHtml(res, views.customizePatientPage(html, pid));
   }
   if (pathname === '/dental/consultationhistory') {

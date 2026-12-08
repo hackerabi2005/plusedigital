@@ -513,6 +513,7 @@
 
   function detectDestructiveControl(el) {
     if (!el || el.closest('.ui-confirm-dialog, .ui-quickbook-dialog')) return null;
+    if (el.hasAttribute('data-ui-self-confirm') || el.id === 'btnDeactivatePatientAction' || el.id === 'removeConditions' || el.id === 'clearLocalPatientsBtn') return null;
     if (el.hasAttribute('data-ui-confirm')) {
       return {
         title: el.getAttribute('data-ui-confirm-title') || 'Confirm Action',

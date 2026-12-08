@@ -65,8 +65,9 @@
       return fetch('/api/local-store', { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.json() : {}; })
         .then(function (st) {
+          var src = (st && st.state) ? st.state : (st || {});
           checkedInIds = {};
-          ((st && st.checkins) || []).forEach(function (c) {
+          (src.checkins || []).forEach(function (c) {
             if (c.patientId) checkedInIds[String(c.patientId)] = String(c.checkInId || '');
           });
         }).catch(function () {});
