@@ -137,8 +137,8 @@
 
 ## Wave 2 -> Wave 3A Handoff (Agent 4)
 
-### C2-HO-006 | From: Agent 4 -> To: Coordinator, Agents 3 & 5 | Status: PHASE A COMPLETE (Proceeding to Phase B / Wave 3A)
-- **Branch & Worktree**: `fix/c2-agent-4-ops` (`..\REA-worktrees-c2\agent-4`)
+### C2-HO-006 | From: Agent 4 -> To: Coordinator, Agents 3 & 5 | Status: RESOLVED (Phase A & Wave 3A Complete)
+- **Branch & Worktree**: `fix/c2-agent-4-ops` (`..\REA-worktrees-c2\agent-4`) -> integrated onto `ui-c2-integration`
 - **Commits Landed (Phase A)**:
   1. `b4566fd` — `audit/agent-4-findings.md` (Cycle-2 forensic audit ledger & file locks)
   2. `acf8259` — Unified `<!-- UI_CLINIC_CHROME:active=<key> -->` across 9 authenticated operational pages (`lab`, `patientconnect`, `reports`, `videos`, `social`, `settings`, `profileview`, `support`, `faq`), preserving `settings.html` `<!--new design start-->...<!--new Design End-->` and `h1.ui-page-title` for `lib/views.js:injectIntoSettingsShell()`, and stripped 943 lines of duplicated header/drawer/dropdown/Escape boilerplate.
@@ -148,5 +148,5 @@
 - **Phase A Verification Snapshot (Port `3114`, isolated overlay with `fix/c2-agent-1-backend`, `fix/c2-agent-2-styles`, `fix/c2-agent-5-wasm-qa`)**:
   - **39/39 route-viewport checks PASS** across `login`, `lab`, `patientconnect`, `reports`, `videos`, `social`, `settings`, `settings-users`, `settings-procedures`, `settings-medical`, `profile`, `support`, `faq` at `360px`, `768px`, and `1440px`: `0` Axe violations, `0` `targetsUnder24`, `0px` horizontal overflow, `0` duplicate IDs, `0` console/page/404/external errors, and full mobile chrome (`#mobSearch`, `#srch-term-mobile`, `#dekstopMenuIcon`, `#mobilealertsDropdown`, `#mobile-book-appointment`, `#UserdropdownMenuButtonMobile`) visible at `360px`.
   - **Functional E2E**: Empty boot (`0` patients/`0` lab orders/`.ui-empty-state`), Login modal Escape/focus restore, Patient Connect Age/Group/Tamil/Live Preview, Lab Add Partner/Add Order/Status/WASM search, Reports WASM search/CSV 200, Videos WASM search/guide modal, Social 23 SVGs/WASM filter, Support ticket submit, and Profile Export/Clear Data (`-> 0`) all passed (`30/34`; 4 Medical Condition/Date Window/Send Now test-script checks failed only because the ephemeral harness parsed `.patientId` instead of the bare string ID returned by `/home/quickaddpatient`).
-- **Next Step (Phase B / Wave 3A)**:
-  - Merge Wave 1 + Wave 2 into `ui-c2-integration`, delete the 8 orphaned `cleaned-partials/*.html` files (`138.5 KB`), scan all post-Wave-2 code to prune zero-reference `captured-public-assets/**` (strictly keeping `Content/ui/print.css`, `Content/ui/fonts/NotoSansTamil*`, `/Content/images/favicon.ico`, and any assets referenced by unified pages), regenerate `ASSETS.json`, run `capture.js` to `audit/screens/after-agent-4`, and publish `audit/agent-4-verification.md` before `Agent 5` runs Wave 3B.
+- **Phase B / Wave 3A Resolution**:
+  - Deleted all `8` orphaned `cleaned-partials/*.html` files (`138.5 KB`), pruned `266` zero-reference files (`6.72 MB`) from `captured-public-assets/` (`347 -> 81` files, `10.53 MB -> 3.81 MB`), regenerated `ASSETS.json` (`81/81` HTTP 200), verified `0` 404/console errors across all 16 HTML pages + pediatric/mixed odontogram views, and published `audit/agent-4-verification.md`. Ready for Wave 3B (`Agent 5`).

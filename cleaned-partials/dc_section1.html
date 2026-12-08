@@ -93,12 +93,12 @@
     var pedEl = document.getElementById('desktopPediatricChart');
     var bothEl = document.getElementById('desktopBothDentalChart');
     if (adultEl) adultEl.innerHTML = renderToothRow(ADULT_UPPER, 'upper', 'normal', 't-') + renderToothRow(ADULT_LOWER, 'lower', 'normal', 't-');
-    if (pedEl) pedEl.innerHTML = renderToothRow(PED_UPPER, 'upper', 'pediatric', 'ped-') + renderToothRow(PED_LOWER, 'lower', 'pediatric', 'ped-');
+    if (pedEl) pedEl.innerHTML = renderToothRow(PED_UPPER, 'upper', 'normal/pediatric', 'ped-') + renderToothRow(PED_LOWER, 'lower', 'normal/pediatric', 'ped-');
     if (bothEl) {
       bothEl.innerHTML =
         renderToothRow(ADULT_UPPER, 'upper', 'normal', 'ba-') +
-        renderToothRow(PED_UPPER, 'upper', 'pediatric', 'bp-') +
-        renderToothRow(PED_LOWER, 'lower', 'pediatric', 'bp-') +
+        renderToothRow(PED_UPPER, 'upper', 'normal/pediatric', 'bp-') +
+        renderToothRow(PED_LOWER, 'lower', 'normal/pediatric', 'bp-') +
         renderToothRow(ADULT_LOWER, 'lower', 'normal', 'ba-');
     }
   }

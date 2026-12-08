@@ -110,7 +110,7 @@ function resolveStaticFile(pathname) {
     if (fs.existsSync(direct) && fs.statSync(direct).isFile()) found = direct;
     else {
       const base = path.basename(clean);
-      for (const sub of ['Content/images', 'Content/css', 'Content', 'Scripts', 'Images', 'fonts', 'css', 'js']) {
+      for (const sub of ['', 'Content/images', 'Content/css', 'Content', 'Scripts', 'Images', 'fonts', 'css', 'js']) {
         const p = path.join(ASSETS_DIR, sub, base);
         if (fs.existsSync(p) && fs.statSync(p).isFile()) { found = p; break; }
       }
@@ -1681,8 +1681,9 @@ const server = http.createServer(async (req, res) => {
     const pid = store.resolvePatientId(query.patientID || query.patientid);
     const t = String(query.teethNumber || '18').replace(/[^0-9]/g, '') || '18';
     const cls = ['1', '2', '5', '6'].includes(t[0]) ? 'upper' : 'lower';
+    const sub = ['5', '6', '7', '8'].includes(t[0]) ? 'normal/pediatric' : 'normal';
     const hasCond = state.dentalConditions.some((c) => c.patientId === pid && String(c.teeth || '').split(',').map((x) => x.trim()).includes(t));
-    return sendHtml(res, `<img src="/Content/images/dental/normal/${esc(t)}.svg" class="${cls}" style="${hasCond ? 'filter:drop-shadow(0 0 4px var(--ui-danger)) sepia(0.6);' : ''}" alt="Tooth ${esc(t)}">`);
+    return sendHtml(res, `<img src="/Content/images/dental/${sub}/${esc(t)}.svg" class="${cls}" style="${hasCond ? 'filter:drop-shadow(0 0 4px var(--ui-danger)) sepia(0.6);' : ''}" alt="Tooth ${esc(t)}">`);
   }
   if (pathname === '/dental/addprocedure') {
     const body = await parseBody(req);
