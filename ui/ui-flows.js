@@ -344,6 +344,7 @@
         var card = document.getElementById(cardId) || btn.parentElement.querySelector('.accountSettingMenuCard, .accountSettingMenuCardMobile, [role="menu"]');
         if (card) {
           e.preventDefault();
+          e.stopPropagation();
           e.stopImmediatePropagation();
           toggleAccountMenu(btn, card);
           return;

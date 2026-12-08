@@ -351,7 +351,7 @@
       '/home/packageremedies', '/packageremedies'
     ];
     var patientPaths = ['/home/search', '/search', '/patient/detail', '/patient/patientdetail', '/dental/consultation', '/patient/patientcommunication'];
-    var profilePaths = ['/home/profileview', '/profileview', '/home/profile', '/home/myaccount', '/home/usage', '/home/usageview', '/home/paymenthistory', '/home/expenses', '/expense/expense', '/expense/index', '/inventory/index', '/inventory/inventory'];
+    var profilePaths = ['/home/profileview', '/profileview', '/home/profile', '/home/myaccount', '/home/usage', '/home/usageview', '/home/paymenthistory', '/home/expenses', '/expense/expense', '/expense/index', '/inventory/index', '/inventory/inventory', '/home/support', '/support', '/home/faq', '/faq'];
 
     document.querySelectorAll('#dekstopmenu .sidebar-menu a, aside.main-sidebar .sidebar-menu a').forEach(function (a) {
       var href = (a.getAttribute('href') || '').toLowerCase().split('?')[0].replace(/\/+$/, '') || '/';
