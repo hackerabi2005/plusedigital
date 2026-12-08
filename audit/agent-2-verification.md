@@ -15,6 +15,8 @@
 | `b6ef99c` | `feat(tokens): add --ui-font-sans alias in ui/tokens.css` |
 | `532f509` | `refactor(css): fix select chevrons, slim !important cascades, add mobile cards, zero sub-24px targets & fix clinical layouts` |
 | `53891d8` | `style(print): tokenize print.css and suppress non-print shell chrome` |
+| `03f1a8d` | `docs(handoff,qa): publish C2-HO-002 CSS contract and Agent 2 verification report` |
+| `624b2ff` | `fix(css): add aliases for Agent 1 shell and slot band classes` |
 
 ---
 
@@ -46,8 +48,8 @@
 | `axeViolations` | 15 | **15** | `0` CSS Axe violations across 69/72 views; remaining `15` are strictly `dashboard` `role="tablist"` nodes (5×3) owned by Agent 1 (`C2-A1-02`) |
 
 ### CSSOM & Component Geometry Verification (Port `3112`)
-- **`<select>` Specificity & Chevrons (`P0-06`)**: Verified across all 20 app routes × 3 viewports (`360px`, `768px`, `1440px`) — `badSelects: 0` (every visible single `<select>` including `#reportModuleSelect`, `#reportGender`, `#reportLocation`, `#reportStatus`, `#labPartnerFilter`, `#labStatusFilter`, `.js-order-status`, `#searchPageSize`, `#pcGroupSelect`/`#pcConditionSelect`/`#pcLocationSelect`/`#pcLanguageSelect`, `#Lname2`, `#LnameC`, `#selectChart`, and Patient Detail dropdowns renders non-`none` CSS chevron `background-image` with `paddingRight === "32px"`).
-- **Mobile Stacked Card Tables (`<= 640px`, `P0-07`)**: Verified `table.ui-responsive-cards` + `td[data-label]` on `/home/search` at `360px`: `thead` visually hidden (`clip: rect(0px, 0px, 0px, 0px)`), `tbody tr` renders as a stacked card (`display: flex`), `td` renders a 2-column grid with `::before` uppercase label (`content: "NAME"`), and `overflowX === 0`.
+- **`<select>` Specificity & Chevrons (`P0-06`)**: Verified post-final-edit (`624b2ff`) across 21 app routes × 3 viewports (`360px`, `768px`, `1440px`) — `checkedSelects: 48`, `badSelects: 0` (every visible single `<select>` renders non-`none` CSS chevron `background-image` with `paddingRight === "32px"`).
+- **Mobile Stacked Card Tables (`<= 640px`, `P0-07`)**: Verified `table.ui-responsive-cards` + `td[data-label]` on `/home/search` at `360px`: `thead` visually hidden (`clip: rect(0px, 0px, 0px, 0px)`), `tbody tr` renders as a stacked card (`display: flex`), `td` renders a 2-column grid with `::before` `content: "Name"` (`text-transform: uppercase`), and `overflowX === 0`.
 - **Component Visual Fixes (`P0-09`, `P1-10`)**:
   - **Dashboard**: `.ui-slots-scroll` unclipped (`max-height: none; scrollHeight === clientHeight`), `.ui-slot-swatch` styled as `22×12px` `999px` pill indicators, `#quickAdd` `#firstName2` / `#cellPhone2` focus/error spacing cleaned, `#appointmentDayScroll .DayScrollItem` unclipped at `360px` (`min-height: 82px`), `#btnSave` unclipped.
   - **Patient Detail**: `.timeline-badge` sits cleanly in the `52px` vertical rail (`left: -52px`, `0` overlap with `.timeline-date` or `.timeline-panel`), `.fixedColumnSize-15 .sidebar-list-item` renders single horizontal rows (`flex-wrap: nowrap`) on desktop and clean wrap pills on `<= 991px`, `#AccordianContainer` stacks cleanly below `992px`.
