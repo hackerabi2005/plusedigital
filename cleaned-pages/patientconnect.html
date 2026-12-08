@@ -34,6 +34,10 @@
       color: var(--ui-ink-secondary, #2B3D3A);
       white-space: pre-wrap;
     }
+    .pc-lang-ta {
+      font-family: var(--ui-font-tamil, "Noto Sans Tamil", "Nirmala UI", sans-serif) !important;
+      line-height: var(--ui-leading-tamil, 1.6) !important;
+    }
   </style>
 </head>
 <body class="skin-black">
@@ -47,7 +51,7 @@
           <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Patient Connect</h1>
           <p class="small text-muted m-0">Filter patients, compose clinic SMS reminders, and track local delivery logs &amp; SMS credits.</p>
         </div>
-        <span class="badge ui-badge ui-badge-teal tabular-nums" id="pcAudienceBadge">10 matching recipients</span>
+        <span class="badge ui-badge ui-badge-teal tabular-nums" id="pcAudienceBadge">0 matching recipients</span>
       </div>
 
       <div class="row">
@@ -157,6 +161,11 @@
             </div>
 
             <form id="pcSmsForm">
+              <div class="mb-2">
+                <div class="small text-muted mb-1">Quick Templates</div>
+                <div id="pcPresetChips" class="d-flex flex-wrap" style="gap:6px;"></div>
+              </div>
+
               <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:8px;">
                 <div class="d-flex flex-wrap align-items-center" style="gap:6px;">
                   <button type="button" id="pcInsertNameChip" class="pc-chip-btn">+ Insert Patient Name</button>
@@ -167,19 +176,19 @@
 
               <div class="form-group mb-2">
                 <label for="pcMessageInput" class="sr-only">SMS message text</label>
-                <textarea id="pcMessageInput" rows="4" class="form-control" placeholder="Write a polite appointment reminder or seasonal dental care message..." required>Dear {Patient Name}, this is a friendly reminder for your dental check-up at Dr. Naveena Ramnath Dental Clinic.</textarea>
+                <textarea id="pcMessageInput" rows="4" class="form-control" lang="en" placeholder="Write a polite appointment reminder or seasonal dental care message..." required>Vanakkam {Patient Name}, it is time for your 6-month dental checkup at Dr. Naveena Ramnath Dental Clinic.</textarea>
               </div>
 
               <div class="mb-3">
                 <div class="small font-weight-bold text-muted mb-1">Live Preview (Example Patient)</div>
-                <div id="pcMessagePreview" class="pc-preview-box"></div>
+                <div id="pcMessagePreview" class="pc-preview-box" lang="en"></div>
               </div>
 
               <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top" style="gap:8px;">
                 <div class="small text-muted tabular-nums">
-                  Recipients: <strong id="pcRecipientCount">10</strong> &middot;
-                  Est. Credits: <strong id="pcCreditEstimate">10</strong> &middot;
-                  Est. Cost: <strong id="pcCostEstimate">&#8377;5</strong>
+                  Recipients: <strong id="pcRecipientCount">0</strong> &middot;
+                  Est. Credits: <strong id="pcCreditEstimate">0</strong> &middot;
+                  Est. Cost: <strong id="pcCostEstimate">&#8377;0</strong>
                 </div>
                 <button type="submit" id="pcSendNowBtn" class="btn btn-primary btn-sm">Send Now</button>
               </div>
@@ -212,7 +221,7 @@
           <p class="ui-empty-state-desc mb-0">Add local SMS credits above to log your clinic wallet activity.</p>
         </div>
         <div id="pcTxTableWrap" class="table-responsive" tabindex="0" aria-label="Wallet transactions table">
-          <table class="table table-sm table-bordered mb-0">
+          <table class="table table-sm table-bordered mb-0 ui-responsive-cards">
             <thead>
               <tr>
                 <th>Date</th>
@@ -245,17 +254,108 @@
       var credEstEl = document.getElementById('pcCreditEstimate');
       var costEstEl = document.getElementById('pcCostEstimate');
       var badgeEl = document.getElementById('pcAudienceBadge');
-      var currentCount = 10;
+      var langSelect = document.getElementById('pcLanguageSelect');
+      var presetChipsEl = document.getElementById('pcPresetChips');
+
+      var currentCount = 0;
+      var allPatients = [];
+      var matchingPatients = [];
+      var groupsList = [];
+      var conditionsMaster = [];
+      var patientConditionsMap = {};
+      var allAppointments = [];
+      var audienceReqSeq = 0;
+
+      var BUILTIN_PRESETS = [
+        {
+          id: 'recall-en',
+          lang: 'en',
+          title: '6-Month Checkup Recall',
+          text: 'Vanakkam {Patient Name}, it is time for your 6-month dental checkup at Dr. Naveena Ramnath Dental Clinic.'
+        },
+        {
+          id: 'appt-en',
+          lang: 'en',
+          title: 'Appointment Reminder',
+          text: 'Dear {Patient Name}, your dental visit at Dr. Naveena Ramnath Dental Clinic is confirmed. Reply to reschedule.'
+        },
+        {
+          id: 'camp-en',
+          lang: 'en',
+          title: 'Preventive Scaling Notice',
+          text: 'Dear {Patient Name}, preventive oral screening slots are open at our Vaiyapuri Nagar & Ooty clinics this week.'
+        },
+        {
+          id: 'recall-ta',
+          lang: 'ta',
+          title: 'பல் பரிசோதனை நினைவூட்டல்',
+          text: 'வணக்கம் {Patient Name}, உங்கள் 6 மாத பல் மருத்துவப் பரிசோதனைக்கான நேரம் வந்துவிட்டது. டாக்டர் நவீனா ராம்நாத் பல் மருத்துவமனை.'
+        },
+        {
+          id: 'appt-ta',
+          lang: 'ta',
+          title: 'நேர ஒதுக்கீடு உறுதிப்படுத்தல்',
+          text: 'அன்புள்ள {Patient Name}, டாக்டர் நவீனா ராம்நாத் பல் மருத்துவமனையில் உங்கள் சந்திப்பு உறுதி செய்யப்பட்டுள்ளது.'
+        },
+        {
+          id: 'care-ta',
+          lang: 'ta',
+          title: 'சிகிச்சைக்குப் பிந்தைய கவனிப்பு',
+          text: 'வணக்கம் {Patient Name}, சிகிச்சைக்குப் பிறகு ஏதேனும் அசௌகரியம் இருந்தால் எங்கள் மருத்துவமனையைத் தொடர்பு கொள்ளவும்.'
+        }
+      ];
+      var activePresets = BUILTIN_PRESETS.slice();
+
+      function getExamplePatientName() {
+        if (matchingPatients.length && matchingPatients[0] && matchingPatients[0].fullName) {
+          return matchingPatients[0].fullName;
+        }
+        if (allPatients.length && allPatients[0] && allPatients[0].fullName) {
+          return allPatients[0].fullName;
+        }
+        return langSelect.value === 'ta' ? 'மாதிரி நோயாளி' : 'Sample Patient';
+      }
+
+      function getClinicLabel() {
+        return langSelect.value === 'ta'
+          ? 'டாக்டர் நவீனா ராம்நாத் பல் மருத்துவமனை'
+          : 'Dr. Naveena Ramnath Dental Clinic';
+      }
+
+      function applyLanguageStyling(lang) {
+        var isTamil = lang === 'ta';
+        msgInput.setAttribute('lang', isTamil ? 'ta' : 'en');
+        previewEl.setAttribute('lang', isTamil ? 'ta' : 'en');
+        msgInput.classList.toggle('pc-lang-ta', isTamil);
+        previewEl.classList.toggle('pc-lang-ta', isTamil);
+      }
+
+      function renderPresetChips(lang) {
+        var filtered = activePresets.filter(function (pr) { return pr.lang === lang; });
+        if (!filtered.length) filtered = BUILTIN_PRESETS.filter(function (pr) { return pr.lang === lang; });
+        presetChipsEl.innerHTML = filtered.map(function (pr) {
+          return '<button type="button" class="pc-chip-btn js-pc-preset' + (pr.lang === 'ta' ? ' pc-lang-ta' : '') + '" data-preset-id="' + esc(pr.id) + '" data-template-text="' + esc(pr.text) + '" lang="' + esc(pr.lang) + '">' + esc(pr.title) + '</button>';
+        }).join('');
+      }
+
+      function isKnownPresetText(txt) {
+        var norm = String(txt || '').trim();
+        if (!norm) return true;
+        if (norm === 'Dear {Patient Name}, this is a friendly reminder for your dental check-up at Dr. Naveena Ramnath Dental Clinic.') return true;
+        return activePresets.some(function (pr) { return pr.text.trim() === norm; }) ||
+               BUILTIN_PRESETS.some(function (pr) { return pr.text.trim() === norm; });
+      }
 
       function updatePreview() {
         var raw = msgInput.value || '';
         var rendered = raw
-          .replace(/\{Patient Name\}|%patientname%/gi, 'Ms. Yalini')
-          .replace(/\{Clinic Name\}/gi, 'Dr. Naveena Ramnath Dental Clinic');
+          .replace(/\{Patient Name\}|%patientname%/gi, getExamplePatientName())
+          .replace(/\{Clinic Name\}/gi, getClinicLabel());
         previewEl.textContent = rendered || '(Preview appears here as you type)';
         var len = rendered.length;
-        var segments = Math.max(1, Math.ceil(len / 160));
-        counterEl.textContent = len + ' / ' + (segments * 160) + ' chars (' + segments + ' SMS)';
+        var unit = langSelect.value === 'ta' ? 70 : 160;
+        var segments = Math.max(1, Math.ceil(len / unit));
+        counterEl.textContent = len + ' / ' + (segments * unit) + ' chars (' + segments + ' SMS)';
         var credits = currentCount * segments;
         credEstEl.textContent = String(credits);
         costEstEl.textContent = '\u20B9' + Math.ceil(credits * 0.5);
@@ -273,32 +373,201 @@
       document.getElementById('pcInsertClinicChip').addEventListener('click', function () { insertToken('{Clinic Name}'); });
       msgInput.addEventListener('input', updatePreview);
 
-      function updateAudienceCount() {
+      presetChipsEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('.js-pc-preset');
+        if (!btn) return;
+        msgInput.value = btn.getAttribute('data-template-text') || '';
+        updatePreview();
+        msgInput.focus();
+      });
+
+      langSelect.addEventListener('change', function () {
+        var lang = langSelect.value === 'ta' ? 'ta' : 'en';
+        applyLanguageStyling(lang);
+        renderPresetChips(lang);
+        if (isKnownPresetText(msgInput.value)) {
+          var first = activePresets.find(function (pr) { return pr.lang === lang; }) ||
+                      BUILTIN_PRESETS.find(function (pr) { return pr.lang === lang; });
+          if (first) msgInput.value = first.text;
+        }
+        updatePreview();
+      });
+
+      function parseDateMs(str) {
+        var raw = String(str || '').trim();
+        if (!raw) return 0;
+        var iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])).getTime();
+        var dmy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1])).getTime();
+        var ts = Date.parse(raw);
+        return Number.isFinite(ts) ? ts : 0;
+      }
+
+      function computeAgeYears(p) {
+        if (!p) return null;
+        if (p.age !== undefined && p.age !== null && String(p.age).trim() !== '' && Number.isFinite(Number(p.age))) {
+          return Math.max(0, Math.floor(Number(p.age)));
+        }
+        var rawDob = String(p.dob || '').trim();
+        if (!rawDob) return null;
+        var birth = null;
+        var iso = rawDob.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        var dmy = rawDob.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (iso) birth = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+        else if (dmy) birth = new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+        if (!birth || isNaN(birth.getTime()) || birth.getFullYear() < 1900) return null;
+        var now = new Date();
+        var years = now.getFullYear() - birth.getFullYear();
+        var m = now.getMonth() - birth.getMonth();
+        if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) years -= 1;
+        return Math.max(0, years);
+      }
+
+      function getFilterState() {
         var male = document.getElementById('pcGenderMale').checked;
         var female = document.getElementById('pcGenderFemale').checked;
-        var gender = male && !female ? '1' : (!male && female ? '2' : '');
-        var loc = document.getElementById('pcLocationSelect').value;
+        var gender = male && female ? 'all' : (male ? '1' : (female ? '2' : 'none'));
+        var dateRadio = document.querySelector('input[name="pcDateRange"]:checked');
+        var dateWindow = dateRadio ? dateRadio.value : 'all';
+        var rawMin = document.getElementById('pcAgeMin').value;
+        var rawMax = document.getElementById('pcAgeMax').value;
+        var ageMin = rawMin === '' ? 0 : Math.max(0, Math.min(100, Number(rawMin) || 0));
+        var ageMax = rawMax === '' ? 100 : Math.max(0, Math.min(120, Number(rawMax) || 100));
+        return {
+          dateWindow: dateWindow,
+          gender: gender,
+          ageMin: ageMin,
+          ageMax: ageMax,
+          patientGroup: document.getElementById('pcGroupSelect').value || 'all',
+          medicalCondition: document.getElementById('pcConditionSelect').value || 'all',
+          locationId: document.getElementById('pcLocationSelect').value || 'all',
+          lang: langSelect.value === 'ta' ? 'ta' : 'en'
+        };
+      }
 
-        fetch('/patientconnect/getbulkpatientcount', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({ Gender: gender, ClinicLocation: loc })
-        })
-          .then(function (r) { return r.json(); })
-          .then(function (cnt) {
-            currentCount = Number(cnt) || 0;
-            if (!male && !female) currentCount = 0;
-            recCountEl.textContent = String(currentCount);
-            badgeEl.textContent = currentCount + (currentCount === 1 ? ' matching recipient' : ' matching recipients');
-            updatePreview();
+      function buildPatientFlags(p) {
+        var flags = 0;
+        if (p.active !== false) flags |= 1;
+        if (String(p.gender) === '1') flags |= 2;
+        if (String(p.gender) === '2') flags |= 4;
+        if (String(p.locationId) === '1395') flags |= 8;
+        if (String(p.locationId) === '1396') flags |= 16;
+        return flags;
+      }
+
+      function filterLocalWithWasm(f) {
+        if (f.gender === 'none' || !allPatients.length) return [];
+        var facetMask = 1; // active
+        if (f.gender === '1') facetMask |= 2;
+        else if (f.gender === '2') facetMask |= 4;
+        if (f.locationId === '1395') facetMask |= 8;
+        else if (f.locationId === '1396') facetMask |= 16;
+
+        var candidates = (window.pulseWasm && typeof window.pulseWasm.filterRecords === 'function')
+          ? window.pulseWasm.filterRecords(allPatients, {
+              query: '',
+              facetMask: facetMask,
+              getFlags: buildPatientFlags
+            }).items
+          : allPatients.filter(function (p) { return (buildPatientFlags(p) & facetMask) === facetMask; });
+
+        var cutoffDays = f.dateWindow === '1' ? 30 : (f.dateWindow === '3' ? 90 : (f.dateWindow === '12' ? 365 : 0));
+        var nowMs = Date.now();
+        var ageFilterActive = f.ageMin > 0 || f.ageMax < 100;
+
+        var grpObj = f.patientGroup !== 'all'
+          ? groupsList.find(function (g) { return String(g.id) === String(f.patientGroup) || g.name.toLowerCase() === String(f.patientGroup).toLowerCase(); })
+          : null;
+        var grpTargets = f.patientGroup !== 'all'
+          ? [String(f.patientGroup).toLowerCase(), grpObj && grpObj.name.toLowerCase(), grpObj && String(grpObj.id)].filter(Boolean)
+          : [];
+
+        var condObj = f.medicalCondition !== 'all'
+          ? conditionsMaster.find(function (m) { return String(m.id) === String(f.medicalCondition) || m.name.toLowerCase() === String(f.medicalCondition).toLowerCase(); })
+          : null;
+        var condTargets = f.medicalCondition !== 'all'
+          ? [String(f.medicalCondition).toLowerCase(), condObj && condObj.name.toLowerCase(), condObj && String(condObj.id)].filter(Boolean)
+          : [];
+
+        return candidates.filter(function (p) {
+          if (ageFilterActive) {
+            var age = computeAgeYears(p);
+            if (age === null || age < f.ageMin || age > f.ageMax) return false;
+          }
+          if (grpTargets.length) {
+            var pg = String(p.patientGroup || p.groupId || p.group || '').toLowerCase();
+            if (grpTargets.indexOf(pg) === -1) return false;
+          }
+          if (condTargets.length) {
+            var pConds = patientConditionsMap[p.id] || [];
+            var hist = String(p.medicalHistory || '').toLowerCase();
+            var hit = pConds.some(function (c) {
+              return condTargets.indexOf(String(c.id || '').toLowerCase()) >= 0 ||
+                     condTargets.indexOf(String(c.name || '').toLowerCase()) >= 0;
+            }) || condTargets.some(function (t) { return hist.indexOf(t) >= 0; });
+            if (!hit) return false;
+          }
+          if (cutoffDays > 0) {
+            var latestMs = parseDateMs(p.lastVisitDate || p.addedDate);
+            for (var i = 0; i < allAppointments.length; i++) {
+              var a = allAppointments[i];
+              if (String(a.patientId) === String(p.id) && String(a.status || '').toLowerCase() !== 'cancelled') {
+                var ams = parseDateMs(a.date);
+                if (ams > latestMs) latestMs = ams;
+              }
+            }
+            if (!latestMs || (nowMs - latestMs) > cutoffDays * 86400000) return false;
+          }
+          return true;
+        });
+      }
+
+      function applyAudienceSummary(list) {
+        matchingPatients = Array.isArray(list) ? list : [];
+        currentCount = matchingPatients.length;
+        recCountEl.textContent = String(currentCount);
+        badgeEl.textContent = currentCount + (currentCount === 1 ? ' matching recipient' : ' matching recipients');
+        updatePreview();
+      }
+
+      function updateAudienceCount() {
+        var f = getFilterState();
+        // Instant local Rust WASM filtering feedback
+        applyAudienceSummary(filterLocalWithWasm(f));
+
+        var reqId = ++audienceReqSeq;
+        var qs = new URLSearchParams({
+          gender: f.gender,
+          locationId: f.locationId,
+          dateWindow: f.dateWindow,
+          ageMin: String(f.ageMin),
+          ageMax: String(f.ageMax),
+          patientGroup: f.patientGroup,
+          medicalCondition: f.medicalCondition,
+          lang: f.lang
+        });
+
+        fetch('/api/patientconnect/audience?' + qs.toString(), { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (res) {
+            if (!res || reqId !== audienceReqSeq) return;
+            if (Array.isArray(res.presets) && res.presets.length) {
+              // Merge server presets for current language without losing the other language
+              var other = activePresets.filter(function (pr) { return pr.lang !== f.lang; });
+              activePresets = other.concat(res.presets);
+              renderPresetChips(f.lang);
+            }
+            applyAudienceSummary(res.patients || []);
           })
           .catch(function () {});
       }
 
       ['pcDateAll', 'pcDate1m', 'pcDate3m', 'pcDate12m', 'pcGenderMale', 'pcGenderFemale', 'pcAgeMin', 'pcAgeMax', 'pcGroupSelect', 'pcConditionSelect', 'pcLocationSelect'].forEach(function (id) {
         var el = document.getElementById(id);
-        if (el) el.addEventListener('change', updateAudienceCount);
+        if (!el) return;
+        el.addEventListener('change', updateAudienceCount);
+        if (el.type === 'number') el.addEventListener('input', updateAudienceCount);
       });
 
       document.getElementById('pcResetFilters').addEventListener('click', function () {
@@ -337,7 +606,7 @@
         var wrapEl = document.getElementById('pcTxTableWrap');
         var tbody = document.getElementById('pcTxBody');
         if (!list.length) {
-          emptyEl.style.display = 'block';
+          emptyEl.style.display = 'flex';
           wrapEl.style.display = 'none';
           tbody.innerHTML = '';
           return;
@@ -346,11 +615,11 @@
         wrapEl.style.display = 'block';
         tbody.innerHTML = list.map(function (tx) {
           return '<tr>' +
-            '<td class="tabular-nums">' + esc(tx.date) + '</td>' +
-            '<td>' + esc(tx.product) + '</td>' +
-            '<td>' + esc(tx.type || 'Credit') + '</td>' +
-            '<td class="tabular-nums"><strong>\u20B9' + Number(tx.amount || 0).toLocaleString('en-IN') + '</strong></td>' +
-            '<td><span class="ui-status ui-status-confirmed">' + esc(tx.status || 'Completed') + '</span></td>' +
+            '<td data-label="Date" class="tabular-nums">' + esc(tx.date) + '</td>' +
+            '<td data-label="Product">' + esc(tx.product) + '</td>' +
+            '<td data-label="Type">' + esc(tx.type || 'Credit') + '</td>' +
+            '<td data-label="Amount" class="tabular-nums"><strong>\u20B9' + Number(tx.amount || 0).toLocaleString('en-IN') + '</strong></td>' +
+            '<td data-label="Status"><span class="ui-status ui-status-confirmed">' + esc(tx.status || 'Completed') + '</span></td>' +
             '</tr>';
         }).join('');
       }
@@ -360,21 +629,30 @@
           .then(function (r) { return r.json(); })
           .then(function (p) {
             if (p && p.state) {
+              allPatients = p.state.patients || [];
+              groupsList = p.state.groupsList || [];
+              conditionsMaster = p.state.medicalConditionsMaster || [];
+              patientConditionsMap = p.state.patientConditions || {};
+              allAppointments = p.state.appointments || [];
+
               renderWallet(p.state.walletBalance, p.state.walletTransactions);
               var grpSel = document.getElementById('pcGroupSelect');
-              (p.state.groupsList || []).forEach(function (g) {
+              grpSel.innerHTML = '<option value="all">All Groups</option>';
+              groupsList.forEach(function (g) {
                 var o = document.createElement('option');
                 o.value = String(g.id);
                 o.textContent = g.name;
                 grpSel.appendChild(o);
               });
               var condSel = document.getElementById('pcConditionSelect');
-              (p.state.medicalConditionsMaster || []).forEach(function (m) {
+              condSel.innerHTML = '<option value="all">All Conditions</option>';
+              conditionsMaster.forEach(function (m) {
                 var o = document.createElement('option');
                 o.value = String(m.id);
                 o.textContent = m.name;
                 condSel.appendChild(o);
               });
+              updateAudienceCount();
             }
           })
           .catch(function () {});
@@ -402,25 +680,44 @@
         e.preventDefault();
         var message = (msgInput.value || '').trim();
         if (!message) return;
+        if (currentCount === 0) {
+          if (window.uiNotify) window.uiNotify('No matching patients yet — register patients or adjust filters.');
+          return;
+        }
+        var f = getFilterState();
         fetch('/patientconnect/sendbulkpatientmessage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
-          body: JSON.stringify({ Message: message, PatientCount: currentCount || 1 })
+          body: JSON.stringify({
+            Message: message,
+            PatientCount: currentCount,
+            lang: f.lang,
+            gender: f.gender,
+            locationId: f.locationId,
+            dateWindow: f.dateWindow,
+            ageMin: f.ageMin,
+            ageMax: f.ageMax,
+            patientGroup: f.patientGroup,
+            medicalCondition: f.medicalCondition
+          })
         })
           .then(function (r) { return r.json(); })
-          .then(function () {
+          .then(function (res) {
             loadSmsHistory();
-            if (window.uiNotify) window.uiNotify('SMS logged locally for ' + currentCount + ' recipients');
+            var sent = (res && res.sent !== undefined) ? res.sent : currentCount;
+            if (window.uiNotify) window.uiNotify('SMS logged locally for ' + sent + ' recipients');
             if (window.pulseLocalStore) window.pulseLocalStore.sync();
           });
       });
 
       document.getElementById('pcRefreshHistoryBtn').addEventListener('click', loadSmsHistory);
 
+      applyLanguageStyling(langSelect.value === 'ta' ? 'ta' : 'en');
+      renderPresetChips(langSelect.value === 'ta' ? 'ta' : 'en');
       updatePreview();
-      updateAudienceCount();
       hydrateInitialData();
+      updateAudienceCount();
       loadSmsHistory();
     })();
   </script>
