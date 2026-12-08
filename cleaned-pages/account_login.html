@@ -156,19 +156,6 @@
     .login-error.is-visible {
       display: block;
     }
-    .local-modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: var(--ui-backdrop, rgba(18, 33, 31, 0.45));
-      z-index: 60;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .local-modal-backdrop.is-open {
-      display: flex;
-    }
     .local-modal {
       width: 100%;
       max-width: 420px;
@@ -289,11 +276,11 @@
     </section>
   </main>
 
-  <div id="forgotModalBackdrop" class="local-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="forgotModalTitle" aria-hidden="true">
-    <div class="local-modal">
+  <div id="forgotModalBackdrop" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
+    <div class="local-modal" role="dialog" aria-modal="true" aria-labelledby="forgotModalTitle">
       <div class="local-modal-header">
         <h2 id="forgotModalTitle" class="local-modal-title">Local Workstation Access</h2>
-        <button type="button" id="closeForgotBtn" class="local-modal-close" aria-label="Close dialog">&times;</button>
+        <button type="button" id="closeForgotBtn" class="local-modal-close" data-ui-modal-close aria-label="Close dialog">&times;</button>
       </div>
       <div class="local-modal-body">
         <p style="margin:0 0 10px 0;">This workstation runs locally on this computer with zero external cloud login servers.</p>
@@ -301,7 +288,7 @@
         <p style="margin:0;">Click <strong>Fill Local Credentials</strong> below to sign in immediately, or manage staff access under <strong>Settings &rarr; Users</strong> after signing in.</p>
       </div>
       <div class="local-modal-actions">
-        <button type="button" id="cancelForgotBtn" class="btn-local-secondary">Close</button>
+        <button type="button" id="cancelForgotBtn" class="btn-local-secondary" data-ui-modal-close>Close</button>
         <button type="button" id="fillLocalCredsBtn" class="btn-local-primary">Fill Local Credentials</button>
       </div>
     </div>
@@ -320,27 +307,31 @@
       var fillBtn = document.getElementById('fillLocalCredsBtn');
 
       function openModal() {
-        backdrop.classList.add('is-open');
-        backdrop.setAttribute('aria-hidden', 'false');
-        closeBtn.focus();
+        if (window.uiOpenModal) {
+          window.uiOpenModal(backdrop, openBtn);
+        } else {
+          backdrop.setAttribute('data-ui-modal', 'open');
+          backdrop.classList.add('is-open');
+          backdrop.setAttribute('aria-hidden', 'false');
+          backdrop.style.display = 'flex';
+          closeBtn.focus();
+        }
       }
       function closeModal() {
-        backdrop.classList.remove('is-open');
-        backdrop.setAttribute('aria-hidden', 'true');
-        openBtn.focus();
+        if (window.uiCloseModal) {
+          window.uiCloseModal(backdrop);
+        } else {
+          backdrop.setAttribute('data-ui-modal', 'closed');
+          backdrop.classList.remove('is-open');
+          backdrop.setAttribute('aria-hidden', 'true');
+          backdrop.style.display = 'none';
+          openBtn.focus();
+        }
       }
 
       if (openBtn) openBtn.addEventListener('click', openModal);
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
       if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
-      if (backdrop) {
-        backdrop.addEventListener('click', function (e) {
-          if (e.target === backdrop) closeModal();
-        });
-      }
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && backdrop.classList.contains('is-open')) closeModal();
-      });
       if (fillBtn) {
         fillBtn.addEventListener('click', function () {
           userInput.value = 'drnaveenaramnath@gmail.com';

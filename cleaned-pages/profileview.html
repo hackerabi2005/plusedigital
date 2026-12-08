@@ -36,28 +36,6 @@
       justify-content: center;
       margin-bottom: 12px;
     }
-    .profile-modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: var(--ui-backdrop, rgba(18, 33, 31, 0.5));
-      z-index: 60;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .profile-modal-backdrop.is-open {
-      display: flex;
-    }
-    .profile-modal {
-      width: 100%;
-      max-width: 440px;
-      background: var(--ui-surface, #FFFFFF);
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
-      border-radius: 12px;
-      box-shadow: var(--ui-shadow-2, 0 12px 32px rgba(18, 33, 31, 0.18));
-      padding: 22px;
-    }
   </style>
 </head>
 <body class="skin-black">
@@ -154,35 +132,22 @@
 
         <div class="d-flex flex-wrap align-items-center" style="gap:10px;">
           <a href="/api/local-store" download="pulse-clinic-backup.json" class="btn btn-sm btn-primary">
-            <i class="fas fa-download mr-1" aria-hidden="true"></i>Export Local Backup JSON
+            <i class="fas fa-download mr-1" aria-hidden="true"></i>Export Clinic Backup (JSON)
           </a>
-          <label for="importBackupInput" class="btn btn-sm btn-outline-secondary mb-0" style="cursor:pointer;">
-            <i class="fas fa-upload mr-1" aria-hidden="true"></i>Import Backup JSON
-          </label>
-          <input id="importBackupInput" type="file" accept=".json,application/json" class="sr-only">
-          <button type="button" id="openResetModalBtn" class="btn btn-sm btn-outline-danger">
-            <i class="fas fa-undo mr-1" aria-hidden="true"></i>Reset Demo Data
+          <button type="button" id="importBackupBtn" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-upload mr-1" aria-hidden="true"></i>Import Clinic Backup (JSON)
+          </button>
+          <input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true" tabindex="-1">
+          <button type="button" id="clearLocalPatientsBtn" class="btn btn-sm btn-outline-danger">
+            <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Clear All Local Patient Data
           </button>
         </div>
       </section>
     </div>
   </main>
 
-  <!-- Reset Confirmation Modal -->
-  <div id="resetConfirmModal" class="profile-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle" aria-hidden="true">
-    <div class="profile-modal">
-      <h2 id="resetModalTitle" class="h5 mb-2" style="font-weight:700;color:var(--ui-ink);">Reset Local Clinic Data?</h2>
-      <p class="small text-muted mb-4">This restores the default seed patients, appointments, lab orders, and settings. Export a JSON backup first if you want to keep recent local edits.</p>
-      <div class="d-flex justify-content-end" style="gap:8px;">
-        <button type="button" id="cancelResetBtn" class="btn btn-sm btn-outline-secondary">Cancel</button>
-        <button type="button" id="confirmResetBtn" class="btn btn-sm btn-danger">Yes, Reset Demo Data</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     (function () {
-      var resetModal = document.getElementById('resetConfirmModal');
 
       function refreshMetrics() {
         fetch('/api/local-store', { credentials: 'same-origin' })
@@ -203,6 +168,10 @@
         el.textContent = text;
         el.style.display = 'block';
       }
+
+      document.getElementById('importBackupBtn').addEventListener('click', function () {
+        document.getElementById('importBackupInput').click();
+      });
 
       document.getElementById('importBackupInput').addEventListener('change', function (e) {
         var file = e.target.files && e.target.files[0];
@@ -236,34 +205,36 @@
         e.target.value = '';
       });
 
-      function closeReset() {
-        resetModal.classList.remove('is-open');
-        resetModal.setAttribute('aria-hidden', 'true');
-      }
+      document.getElementById('clearLocalPatientsBtn').addEventListener('click', function () {
+        var confirmPromise = window.uiConfirm
+          ? window.uiConfirm({
+              title: 'Clear All Local Patient Data?',
+              message: 'This permanently deletes all local patient records, appointments, clinical notes, bills, lab orders, and communication logs from this workstation. Clinic settings and education guides remain intact.',
+              confirmLabel: 'Clear All Patient Data',
+              cancelLabel: 'Cancel',
+              danger: true
+            })
+          : Promise.resolve(true);
 
-      document.getElementById('openResetModalBtn').addEventListener('click', function () {
-        resetModal.classList.add('is-open');
-        resetModal.setAttribute('aria-hidden', 'false');
-        document.getElementById('cancelResetBtn').focus();
-      });
-      document.getElementById('cancelResetBtn').addEventListener('click', closeReset);
-      resetModal.addEventListener('click', function (e) { if (e.target === resetModal) closeReset(); });
-
-      document.getElementById('confirmResetBtn').addEventListener('click', function () {
-        fetch('/api/local-store/reset', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: '{}'
-        })
-          .then(function (r) { return r.json(); })
-          .then(function () {
-            closeReset();
-            refreshMetrics();
-            showFeedback('Local clinic store reset to default demo seed.', false);
-            if (window.uiNotify) window.uiNotify('Local clinic data reset to seed');
-            if (window.pulseLocalStore) window.pulseLocalStore.sync();
-          });
+        confirmPromise.then(function (confirmed) {
+          if (!confirmed) return;
+          fetch('/api/local-store/clear-patients', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: '{}'
+          })
+            .then(function (r) { return r.json(); })
+            .then(function () {
+              refreshMetrics();
+              showFeedback('All local patient records cleared. Workstation is ready for new entries.', false);
+              if (window.uiNotify) window.uiNotify('All local patient data cleared');
+              if (window.pulseLocalStore) window.pulseLocalStore.sync();
+            })
+            .catch(function () {
+              showFeedback('Could not clear local patient data.', true);
+            });
+        });
       });
 
       refreshMetrics();

@@ -61,19 +61,6 @@
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
-    .vid-modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: var(--ui-backdrop, rgba(18, 33, 31, 0.5));
-      z-index: 60;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .vid-modal-backdrop.is-open {
-      display: flex;
-    }
     .vid-modal {
       width: 100%;
       max-width: 640px;
@@ -133,14 +120,14 @@
   </main>
 
   <!-- Chairside Guide / Click-to-Play Modal -->
-  <div id="guideModalBackdrop" class="vid-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" aria-hidden="true">
-    <div class="vid-modal">
+  <div id="guideModalBackdrop" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
+    <div class="vid-modal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
       <div class="d-flex justify-content-between align-items-start mb-3" style="gap:12px;">
         <div>
           <span id="guideModalCat" class="badge ui-badge ui-badge-teal mb-1">Dental Care</span>
           <h2 id="guideModalTitle" class="h5 m-0" style="font-weight:700;color:var(--ui-ink);">Topic Title</h2>
         </div>
-        <button type="button" id="closeGuideModalBtn" class="btn btn-sm btn-outline-secondary" aria-label="Close guide">&times;</button>
+        <button type="button" id="closeGuideModalBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close aria-label="Close guide">&times;</button>
       </div>
       <div id="guideMediaArea" class="mb-3"></div>
       <div class="mb-3">
@@ -154,17 +141,17 @@
       </div>
       <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top" style="gap:8px;">
         <button type="button" id="guideAttachLinkBtn" class="btn btn-sm btn-outline-secondary">Attach / Edit Video Link</button>
-        <button type="button" id="guideDoneBtn" class="btn btn-sm btn-primary">Done</button>
+        <button type="button" id="guideDoneBtn" class="btn btn-sm btn-primary" data-ui-modal-close>Done</button>
       </div>
     </div>
   </div>
 
   <!-- Add / Edit Video Link Modal -->
-  <div id="editModalBackdrop" class="vid-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" aria-hidden="true">
-    <div class="vid-modal">
+  <div id="editModalBackdrop" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
+    <div class="vid-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <h2 id="editModalTitle" class="h5 m-0" style="font-weight:700;color:var(--ui-ink);">Add / Edit Video Link</h2>
-        <button type="button" id="closeEditModalBtn" class="btn btn-sm btn-outline-secondary" aria-label="Close modal">&times;</button>
+        <button type="button" id="closeEditModalBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close aria-label="Close modal">&times;</button>
       </div>
       <form id="videoEditForm">
         <input type="hidden" id="editVideoId" value="">
@@ -193,7 +180,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top" style="gap:8px;">
           <button type="button" id="deleteVideoBtn" class="btn btn-sm btn-outline-danger" style="display:none;">Delete Topic</button>
           <div class="d-flex" style="gap:8px;margin-left:auto;">
-            <button type="button" id="cancelEditBtn" class="btn btn-sm btn-outline-secondary">Cancel</button>
+            <button type="button" id="cancelEditBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>
             <button type="submit" class="btn btn-sm btn-primary">Save Topic</button>
           </div>
         </div>
@@ -297,7 +284,7 @@
           });
       }
 
-      function openGuideModal(id) {
+      function openGuideModal(id, openerEl) {
         var v = allVideos.find(function (x) { return x.id === id; });
         if (!v) return;
         activeGuideVideo = v;
@@ -323,18 +310,30 @@
           mediaArea.innerHTML =
             '<img src="' + esc(thumbUrl(v)) + '" alt="' + esc(v.title) + ' local visual guide" class="img-fluid rounded border" style="width:100%;height:auto;">';
         }
-        guideModal.classList.add('is-open');
-        guideModal.setAttribute('aria-hidden', 'false');
-        document.getElementById('closeGuideModalBtn').focus();
+        if (window.uiOpenModal) {
+          window.uiOpenModal(guideModal, openerEl);
+        } else {
+          guideModal.setAttribute('data-ui-modal', 'open');
+          guideModal.classList.add('is-open');
+          guideModal.setAttribute('aria-hidden', 'false');
+          guideModal.style.display = 'flex';
+          document.getElementById('closeGuideModalBtn').focus();
+        }
       }
 
       function closeGuideModal() {
-        guideModal.classList.remove('is-open');
-        guideModal.setAttribute('aria-hidden', 'true');
+        if (window.uiCloseModal) {
+          window.uiCloseModal(guideModal);
+        } else {
+          guideModal.setAttribute('data-ui-modal', 'closed');
+          guideModal.classList.remove('is-open');
+          guideModal.setAttribute('aria-hidden', 'true');
+          guideModal.style.display = 'none';
+        }
         document.getElementById('guideMediaArea').innerHTML = '';
       }
 
-      function openEditModal(video) {
+      function openEditModal(video, openerEl) {
         document.getElementById('editModalTitle').textContent = video ? 'Edit Video Topic & Link' : 'Add Patient Education Video Link';
         document.getElementById('editVideoId').value = video ? video.id : '';
         document.getElementById('editVideoTitle').value = video ? video.title : '';
@@ -343,15 +342,31 @@
         document.getElementById('editVideoSummary').value = video ? (video.summary || '') : '';
         document.getElementById('editVideoEmbedUrl').value = video ? (video.embedUrl || '') : '';
         document.getElementById('deleteVideoBtn').style.display = video ? 'inline-block' : 'none';
-        editModal.classList.add('is-open');
-        editModal.setAttribute('aria-hidden', 'false');
-        document.getElementById('editVideoTitle').focus();
+        if (window.uiOpenModal) {
+          window.uiOpenModal(editModal, openerEl);
+        } else {
+          editModal.setAttribute('data-ui-modal', 'open');
+          editModal.classList.add('is-open');
+          editModal.setAttribute('aria-hidden', 'false');
+          editModal.style.display = 'flex';
+        }
+        setTimeout(function () { try { document.getElementById('editVideoTitle').focus(); } catch (err) {} }, 30);
       }
 
       function closeEditModal() {
-        editModal.classList.remove('is-open');
-        editModal.setAttribute('aria-hidden', 'true');
+        if (window.uiCloseModal) {
+          window.uiCloseModal(editModal);
+        } else {
+          editModal.setAttribute('data-ui-modal', 'closed');
+          editModal.classList.remove('is-open');
+          editModal.setAttribute('aria-hidden', 'true');
+          editModal.style.display = 'none';
+        }
       }
+
+      guideModal.addEventListener('ui:modal-close', function () {
+        document.getElementById('guideMediaArea').innerHTML = '';
+      });
 
       pillsEl.addEventListener('click', function (e) {
         var btn = e.target.closest('.vid-pill');
@@ -363,18 +378,18 @@
 
       gridEl.addEventListener('click', function (e) {
         var openBtn = e.target.closest('.js-open-guide');
-        if (openBtn) { openGuideModal(openBtn.getAttribute('data-id')); return; }
+        if (openBtn) { openGuideModal(openBtn.getAttribute('data-id'), openBtn); return; }
         var editBtn = e.target.closest('.js-edit-video');
         if (editBtn) {
           var v = allVideos.find(function (x) { return x.id === editBtn.getAttribute('data-id'); });
-          if (v) openEditModal(v);
+          if (v) openEditModal(v, editBtn);
         }
       });
 
       gridEl.addEventListener('keydown', function (e) {
         if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('js-open-guide')) {
           e.preventDefault();
-          openGuideModal(e.target.getAttribute('data-id'));
+          openGuideModal(e.target.getAttribute('data-id'), e.target);
         }
       });
 
@@ -391,20 +406,17 @@
         renderGrid();
       });
 
-      document.getElementById('openAddVideoBtn').addEventListener('click', function () { openEditModal(null); });
-      document.getElementById('videoEmptyAddBtn').addEventListener('click', function () { openEditModal(null); });
+      document.getElementById('openAddVideoBtn').addEventListener('click', function () { openEditModal(null, this); });
+      document.getElementById('videoEmptyAddBtn').addEventListener('click', function () { openEditModal(null, this); });
       document.getElementById('closeGuideModalBtn').addEventListener('click', closeGuideModal);
       document.getElementById('guideDoneBtn').addEventListener('click', closeGuideModal);
       document.getElementById('guideAttachLinkBtn').addEventListener('click', function () {
         var v = activeGuideVideo;
         closeGuideModal();
-        if (v) openEditModal(v);
+        if (v) openEditModal(v, this);
       });
       document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
       document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
-
-      guideModal.addEventListener('click', function (e) { if (e.target === guideModal) closeGuideModal(); });
-      editModal.addEventListener('click', function (e) { if (e.target === editModal) closeEditModal(); });
 
       document.getElementById('videoEditForm').addEventListener('submit', function (e) {
         e.preventDefault();
