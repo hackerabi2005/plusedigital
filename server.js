@@ -1783,18 +1783,40 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Patient Connect, Social, Support & Videos (UX-07 & UX-11)
+  if (pathname === '/api/patientconnect/audience' || pathname === '/patientconnect/templates') {
+    const lang = String(query.lang || 'all').trim().toLowerCase();
+    const presets = lang === 'en' || lang === 'ta'
+      ? views.PATIENT_CONNECT_PRESETS.filter((p) => p.lang === lang)
+      : views.PATIENT_CONNECT_PRESETS;
+    if (pathname === '/patientconnect/templates' && !isJsonRequest(req, query)) {
+      const chips = presets.map((pr) => `<button type="button" class="btn btn-sm btn-outline-secondary" data-preset-id="${esc(pr.id)}" data-preset-lang="${esc(pr.lang)}" lang="${esc(pr.lang)}" style="font-family:${esc(pr.fontFamily)};" data-template-text="${esc(pr.text)}">${esc(pr.title)}</button>`).join('');
+      return sendHtml(res, `<div class="d-flex flex-wrap" style="gap:8px;">${chips}</div>`);
+    }
+    const filtered = views.filterAudiencePatients(query);
+    return sendJson(res, {
+      ok: true,
+      count: filtered.patients.length,
+      patients: filtered.patients.map((p) => ({
+        id: p.id,
+        fileNumber: p.fileNumber,
+        fullName: p.fullName,
+        mobile: p.mobile,
+        gender: p.gender,
+        age: views.computePatientAgeYears(p),
+        locationId: p.locationId,
+        locationName: p.locationName,
+        patientGroup: p.patientGroup || 'General',
+        addedDate: p.addedDate,
+        conditions: (state.patientConditions[p.id] || []).map((c) => c.name)
+      })),
+      filters: { ...filtered.filters, lang: lang || 'all' },
+      presets
+    });
+  }
   if (pathname === '/patientconnect/getbulkpatientcount') {
-    const body = await parseBody(req);
-    const gender = String(body.Gender || '').trim();
-    const loc = String(body.ClinicLocation || '').trim().toLowerCase();
-    const count = state.patients.filter((p) => {
-      if (p.active === false) return false;
-      if (gender === '1' && p.gender !== '1') return false;
-      if (gender === '2' && p.gender !== '2') return false;
-      if (loc && loc !== 'all' && loc !== 'n/a' && !p.locationName.toLowerCase().includes(loc) && p.locationId !== loc) return false;
-      return true;
-    }).length;
-    return sendJson(res, count);
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const filtered = views.filterAudiencePatients({ ...query, ...body });
+    return sendJson(res, filtered.patients.length);
   }
   if (pathname === '/patientconnect/addcredit') {
     const body = req.method === 'POST' ? await parseBody(req) : {};
@@ -1815,19 +1837,39 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, { ok: true, walletBalance: state.walletBalance, transactions: state.walletTransactions });
   }
   if (pathname === '/patientconnect/sendbulkpatientmessage') {
-    const body = await parseBody(req);
-    const msg = String(body.Message || body.message || 'Clinic update').trim();
-    const cnt = Number(body.PatientCount || state.patients.length) || state.patients.length;
-    state.communicationsList.unshift({
-      id: Date.now(),
-      date: new Date().toLocaleString(),
-      type: 'Bulk SMS',
-      recipient: `${cnt} Clinic Patients`,
-      message: msg,
-      status: 'Delivered'
+    const body = req.method === 'POST' ? await parseBody(req) : {};
+    const params = { ...query, ...body };
+    const lang = String(params.lang || 'en').trim().toLowerCase() === 'ta' ? 'ta' : 'en';
+    const rawTemplate = String(params.Message || params.message || '').trim();
+    const preset = params.templateId ? views.PATIENT_CONNECT_PRESETS.find((t) => t.id === params.templateId) : null;
+    const msgTemplate = rawTemplate || (preset && preset.text) || (lang === 'ta'
+      ? 'வணக்கம் {Patient Name}, டாக்டர் நவீனா ராம்நாத் பல் மருத்துவமனையிலிருந்து நினைவூட்டல்.'
+      : 'Clinic update from Dr. Naveena Ramnath Dental Clinic');
+    const filtered = views.filterAudiencePatients(params);
+    const recipients = filtered.patients;
+    const nowLabel = new Date().toLocaleString();
+    if (recipients.length > 0) {
+      state.communicationsList.unshift({
+        id: Date.now(),
+        date: nowLabel,
+        type: lang === 'ta' ? 'Bulk SMS (Tamil)' : 'Bulk SMS',
+        lang,
+        recipient: `${recipients.length} Filtered Patient${recipients.length === 1 ? '' : 's'}`,
+        recipientIds: recipients.map((p) => p.id),
+        message: msgTemplate,
+        status: 'Sent (Local)'
+      });
+      saveState();
+    }
+    return sendJson(res, {
+      ok: true,
+      sent: recipients.length,
+      audienceCount: recipients.length,
+      audienceIds: recipients.map((p) => p.id),
+      lang,
+      filters: filtered.filters,
+      message: msgTemplate
     });
-    saveState();
-    return sendJson(res, { ok: true, sent: cnt });
   }
   if (pathname === '/patientconnect/smshistorydetail') {
     return sendHtml(res, views.buildPatientCommunicationFragment(query.patientid || query.patientID || 'all'));
