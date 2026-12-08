@@ -313,7 +313,8 @@ textarea::placeholder {
 }
 
 #desktopNavMenu .navbarMenuItem,
-.navbarMenuItem {
+.navbarMenuItem,
+.ui-header-action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -331,7 +332,8 @@ textarea::placeholder {
   transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
 }
 
-.navbarMenuItem:hover {
+.navbarMenuItem:hover,
+.ui-header-action-btn:hover {
   background: var(--ui-mint-soft);
   color: var(--ui-teal);
 }
@@ -1616,7 +1618,8 @@ input[type="checkbox"]:not(.custom-control-input):checked::after {
   font-weight: var(--ui-weight-medium);
 }
 
-.ui-slot-swatch {
+.ui-slot-swatch,
+.ui-slot-dot {
   display: inline-block;
   width: 22px;
   height: 12px;
@@ -1624,17 +1627,20 @@ input[type="checkbox"]:not(.custom-control-input):checked::after {
   flex-shrink: 0;
 }
 
-.ui-slot-swatch-open {
+.ui-slot-swatch-open,
+.ui-slot-dot-open {
   background: var(--ui-surface);
   border: 1px solid var(--ui-line-strong);
 }
 
-.ui-slot-swatch-booked {
+.ui-slot-swatch-booked,
+.ui-slot-dot-booked {
   background: var(--ui-mint);
   border: 1.5px solid var(--ui-teal);
 }
 
-.ui-slots-scroll {
+.ui-slots-scroll,
+.ui-slots-bands {
   max-height: none;
   overflow: visible;
   padding-right: 0;
@@ -2945,6 +2951,7 @@ small.text-muted {
 /* Accessible Clinical Status Chips & Badges (>= 6.5:1 Contrast) */
 .ui-status,
 .ui-badge,
+.ui-chip,
 .badge {
   display: inline-flex;
   align-items: center;
@@ -2975,6 +2982,7 @@ small.text-muted {
 .ui-status-inchair,
 .ui-badge-info,
 .ui-badge-teal,
+.ui-chip-mint,
 .badge-info {
   background: var(--ui-mint);
   color: var(--ui-teal);
