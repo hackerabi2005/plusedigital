@@ -422,8 +422,16 @@
 
   function getTabItems(tablist) {
     if (!tablist) return [];
-    var items = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"], > button, > a'));
-    return items.filter(function (el) {
+    var seen = [];
+    Array.prototype.forEach.call(tablist.querySelectorAll('[role="tab"]'), function (el) {
+      if (seen.indexOf(el) === -1) seen.push(el);
+    });
+    Array.prototype.forEach.call(tablist.children || [], function (el) {
+      if ((el.tagName === 'BUTTON' || el.tagName === 'A') && seen.indexOf(el) === -1) {
+        seen.push(el);
+      }
+    });
+    return seen.filter(function (el) {
       return !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true' && isVisible(el);
     });
   }
