@@ -1,4 +1,4 @@
-/* ui/ui-flows.js - Clinical UX flows: mobile drawer, in-page Quick-Book, WASM Ctrl+K search, confirms, HTMX feedback & localStorage sync */
+/* ui/ui-flows.js - Clinical UX flows: drawer, account menu, mobile search, WASM Ctrl+K search, in-page Quick-Book, confirms, HTMX feedback & localStorage backup/clear */
 (function (window, document) {
   'use strict';
 
@@ -12,6 +12,13 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function isElementVisible(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var st = window.getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden') return false;
+    return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
   }
 
   function showToast(msg, variant) {
@@ -65,6 +72,9 @@
               state: p.state
             }));
           } catch (e) {}
+          try {
+            document.dispatchEvent(new CustomEvent('pulse:local-store-sync', { detail: p }));
+          } catch (err) {}
         }
         return p;
       })
@@ -81,9 +91,76 @@
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify(payload || {})
-    }).then(function (r) { return r.json(); }).then(function (res) {
-      return syncLocalStoreSnapshot().then(function () { showToast(msg); return res; });
+    }).then(function (r) {
+      if (!r.ok) {
+        var err = new Error('HTTP ' + r.status);
+        err.status = r.status;
+        throw err;
+      }
+      return r.json();
+    }).then(function (res) {
+      return syncLocalStoreSnapshot().then(function () {
+        if (msg) showToast(msg, 'success');
+        return res;
+      });
     });
+  }
+
+  function clearAllPatientData() {
+    patientsCache = null;
+    patientsCacheAt = 0;
+    return postLocalStore('/api/local-store/clear-patients', {}, null)
+      .catch(function (err) {
+        if (err && err.status === 404) {
+          return postLocalStore('/api/local-store/reset', {}, null);
+        }
+        throw err;
+      })
+      .then(function (res) {
+        try { window.localStorage.removeItem(LOCAL_STORE_KEY); } catch (e) {}
+        return syncLocalStoreSnapshot().then(function () {
+          showToast('All local patient records cleared.', 'info');
+          return res;
+        });
+      });
+  }
+
+  function exportLocalBackup(filename) {
+    if (!window.fetch) return Promise.resolve({ ok: false });
+    return window.fetch('/api/local-store', { credentials: 'same-origin' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('Failed to export local backup');
+        return r.json();
+      })
+      .then(function (data) {
+        var json = JSON.stringify(data, null, 2);
+        var blob = new Blob([json], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        var stamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = filename || ('pulse-clinic-backup-' + stamp + '.json');
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          a.remove();
+          URL.revokeObjectURL(url);
+        }, 250);
+        showToast('Local clinic backup JSON downloaded.', 'success');
+        return { ok: true, counts: data.counts || {} };
+      });
+  }
+
+  function importLocalBackup(jsonOrObj) {
+    var payload = jsonOrObj;
+    if (typeof jsonOrObj === 'string') {
+      try { payload = JSON.parse(jsonOrObj); } catch (e) { return Promise.reject(new Error('Invalid JSON backup file.')); }
+    }
+    if (!payload || typeof payload !== 'object') {
+      return Promise.reject(new Error('Backup payload must be a JSON object.'));
+    }
+    var statePayload = payload.state && typeof payload.state === 'object' ? payload.state : payload;
+    return postLocalStore('/api/local-store/import', { state: statePayload }, 'Local clinic backup restored.');
   }
 
   function scorePatientWasm(query, text) {
@@ -95,7 +172,7 @@
   }
 
   function fetchPatientsList() {
-    if (patientsCache && (Date.now() - patientsCacheAt) < 30000) {
+    if (patientsCache && (Date.now() - patientsCacheAt) < 15000) {
       return Promise.resolve(patientsCache);
     }
     return window.fetch('/api/patients?active=true', { credentials: 'same-origin' })
@@ -153,6 +230,7 @@
     if (window.innerWidth > 991) return;
     var drawer = document.getElementById('dekstopmenu') || document.querySelector('aside.main-sidebar');
     if (!drawer) return;
+    closeAccountMenu(false);
     lastDrawerTrigger = trigger || document.getElementById('dekstopMenuIcon') || document.querySelector('[data-toggle="offcanvas"]');
     var bd = ensureSidebarBackdrop();
     document.body.classList.add('sidebar-open', 'ui-drawer-open');
@@ -221,6 +299,155 @@
     });
   }
 
+  /* 1b. Canonical Account Dropdown (#UserdropdownMenuButton & Mobile variant) */
+  function getAccountMenuPairs() {
+    var pairs = [];
+    var dBtn = document.getElementById('UserdropdownMenuButton');
+    var dCard = document.getElementById('UserdropdownMenuCard');
+    if (dBtn && dCard) pairs.push({ btn: dBtn, card: dCard });
+    var mBtn = document.getElementById('UserdropdownMenuButtonMobile');
+    var mCard = document.getElementById('UserdropdownMenuCardMobile');
+    if (mBtn && mCard) pairs.push({ btn: mBtn, card: mCard });
+    return pairs;
+  }
+
+  function closeAccountMenu(restoreFocus) {
+    getAccountMenuPairs().forEach(function (pair) {
+      var wasOpen = pair.card.style.display === 'block' || pair.card.classList.contains('is-open');
+      pair.card.style.display = 'none';
+      pair.card.classList.remove('is-open');
+      pair.card.setAttribute('aria-hidden', 'true');
+      pair.btn.setAttribute('aria-expanded', 'false');
+      if (wasOpen && restoreFocus && document.contains(pair.btn)) {
+        try { pair.btn.focus(); } catch (e) {}
+      }
+    });
+  }
+
+  function toggleAccountMenu(btn, card) {
+    if (!btn || !card) return;
+    var isOpen = card.style.display === 'block' || card.classList.contains('is-open');
+    closeAccountMenu(false);
+    if (!isOpen) {
+      card.style.display = 'block';
+      card.classList.add('is-open');
+      card.setAttribute('aria-hidden', 'false');
+      btn.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function wireAccountDropdown() {
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('#UserdropdownMenuButton, #UserdropdownMenuButtonMobile') : null;
+      if (btn) {
+        var cardId = btn.id === 'UserdropdownMenuButtonMobile' ? 'UserdropdownMenuCardMobile' : 'UserdropdownMenuCard';
+        var card = document.getElementById(cardId) || btn.parentElement.querySelector('.accountSettingMenuCard, .accountSettingMenuCardMobile, [role="menu"]');
+        if (card) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          toggleAccountMenu(btn, card);
+          return;
+        }
+      }
+
+      var inCard = e.target && e.target.closest ? e.target.closest('#UserdropdownMenuCard, #UserdropdownMenuCardMobile') : null;
+      if (!inCard) {
+        closeAccountMenu(false);
+      }
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+      var activeCard = document.querySelector('#UserdropdownMenuCard[style*="display: block"], #UserdropdownMenuCardMobile[style*="display: block"], #UserdropdownMenuCard.is-open, #UserdropdownMenuCardMobile.is-open');
+      if (!activeCard) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeAccountMenu(true);
+        return;
+      }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (activeCard.contains(document.activeElement) || document.activeElement.id === 'UserdropdownMenuButton' || document.activeElement.id === 'UserdropdownMenuButtonMobile')) {
+        var items = Array.prototype.slice.call(activeCard.querySelectorAll('a[href], button:not([disabled]), [role="menuitem"]'));
+        if (!items.length) return;
+        e.preventDefault();
+        var cur = items.indexOf(document.activeElement);
+        var next = e.key === 'ArrowDown'
+          ? (cur < 0 ? 0 : (cur + 1) % items.length)
+          : (cur <= 0 ? items.length - 1 : cur - 1);
+        try { items[next].focus(); } catch (err) {}
+      }
+    });
+  }
+
+  /* 1c. Unified Mobile Search Bar Toggle & Submit (#mobSearch / #desktopSearch) */
+  function wireMobileSearch() {
+    var mobBar = document.getElementById('mobSearch');
+    function syncMobBarState() {
+      mobBar = document.getElementById('mobSearch');
+      if (!mobBar) return;
+      if (window.innerWidth <= 991) {
+        mobBar.style.display = 'flex';
+        mobBar.setAttribute('aria-hidden', 'false');
+      } else {
+        mobBar.style.display = 'none';
+        mobBar.setAttribute('aria-hidden', 'true');
+      }
+    }
+    syncMobBarState();
+    window.addEventListener('resize', syncMobBarState);
+
+    document.addEventListener('click', function (e) {
+      var toggle = e.target && e.target.closest ? e.target.closest('[data-ui-mob-search-toggle], #uiMobileSearchToggle') : null;
+      if (!toggle) return;
+      mobBar = document.getElementById('mobSearch');
+      if (!mobBar) return;
+      e.preventDefault();
+      var open = window.getComputedStyle(mobBar).display === 'none';
+      mobBar.style.display = open ? 'flex' : 'none';
+      mobBar.setAttribute('aria-hidden', open ? 'false' : 'true');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        var inp = mobBar.querySelector('input');
+        if (inp) try { inp.focus(); } catch (err) {}
+      }
+    });
+
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (!form || !form.matches) return;
+      if (!form.matches('#desktopSearch, #mobSearch form')) return;
+      var input = form.querySelector('input[type="search"], input[type="text"]');
+      var q = (input && input.value || '').trim();
+      var openDropdown = form.querySelector('.ui-search-dropdown[role="listbox"]');
+      if (openDropdown && openDropdown.style.display !== 'none') {
+        var act = openDropdown.querySelector('.ui-search-item.is-active[role="option"]');
+        var targetUrl = act && act.getAttribute('data-detail-url');
+        if (targetUrl) {
+          e.preventDefault();
+          window.location.href = targetUrl;
+          return;
+        }
+      }
+      e.preventDefault();
+      window.location.href = q ? ('/home/search?q=' + encodeURIComponent(q)) : '/home/search';
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      var input = e.target;
+      if (!input || !input.closest || !input.closest('#mobSearch')) return;
+      if (input.form) return; // handled by submit listener
+      var parent = input.parentElement;
+      var dd = parent && parent.querySelector('.ui-search-dropdown');
+      if (dd && dd.style.display !== 'none') {
+        var act = dd.querySelector('.ui-search-item.is-active[role="option"]');
+        if (act) return; // global dropdown handler handles it
+      }
+      e.preventDefault();
+      var q = (input.value || '').trim();
+      window.location.href = q ? ('/home/search?q=' + encodeURIComponent(q)) : '/home/search';
+    });
+  }
+
   /* 2. Reusable Accessible Confirmation Modal */
   function openConfirmModal(opts) {
     var cfg = opts || {};
@@ -249,25 +476,38 @@
       backdrop.appendChild(dialog);
       document.body.appendChild(backdrop);
 
+      var finished = false;
       function finish(result) {
-        backdrop.remove();
-        if (prevFocus && document.contains(prevFocus) && typeof prevFocus.focus === 'function') {
+        if (finished) return;
+        finished = true;
+        if (typeof window.uiCloseModal === 'function') {
+          window.uiCloseModal(backdrop, { openerEl: prevFocus });
+        } else if (prevFocus && document.contains(prevFocus) && typeof prevFocus.focus === 'function') {
           try { prevFocus.focus(); } catch (e) {}
         }
+        backdrop.remove();
         resolve(result);
+      }
+
+      if (typeof window.uiOpenModal === 'function') {
+        window.uiOpenModal(backdrop, prevFocus);
+      } else {
+        setTimeout(function () {
+          var btn = dialog.querySelector('[data-ui-modal-close]');
+          if (btn) try { btn.focus(); } catch (e) {}
+        }, 20);
       }
 
       backdrop.addEventListener('click', function (e) {
         if (e.target === backdrop) finish(false);
       });
-      backdrop.addEventListener('ui:escape-modal', function () { finish(false); });
+      backdrop.addEventListener('ui:escape-modal', function (ev) {
+        ev.preventDefault();
+        finish(false);
+      });
+      backdrop.addEventListener('ui:modal-close', function () { finish(false); });
       dialog.querySelector('[data-ui-modal-close]').addEventListener('click', function () { finish(false); });
       dialog.querySelector('[data-ui-modal-confirm]').addEventListener('click', function () { finish(true); });
-
-      setTimeout(function () {
-        var btn = dialog.querySelector('[data-ui-modal-close]');
-        if (btn) try { btn.focus(); } catch (e) {}
-      }, 20);
     });
   }
 
@@ -299,8 +539,13 @@
     if (/remove all conditions/.test(lower)) {
       return { title: 'Remove All Conditions', message: 'Remove all charted dental conditions for this patient?', confirmLabel: 'Remove All', danger: true };
     }
-    if (/reset demo data|reset local/.test(lower) || /local-store\/reset/.test(hx)) {
-      return { title: 'Reset Demo Data', message: 'Reset local clinic data back to default seed records? Unsaved changes will be lost.', confirmLabel: 'Reset Data', danger: true };
+    if (/clear all patient data|clear patients|reset demo data|reset local/.test(lower) || /local-store\/(reset|clear-patients)/.test(hx)) {
+      return {
+        title: 'Clear All Patient Data',
+        message: 'Clear all local patient records, appointments, clinical charts, and bills? Clinic settings and practitioner details remain intact.',
+        confirmLabel: 'Clear All Data',
+        danger: true
+      };
     }
     return null;
   }
@@ -330,7 +575,6 @@
         delete target.dataset.uiConfirmed;
         return;
       }
-      // If HTMX handles confirmation via hx-confirm, let htmx:confirm do it
       if (target.hasAttribute('hx-confirm')) return;
       var spec = detectDestructiveControl(target);
       if (!spec) return;
@@ -585,6 +829,7 @@
         var on = t.getAttribute('data-tp-tab') === activePeriodTab;
         t.classList.toggle('is-active', on);
         t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.setAttribute('tabindex', on ? '0' : '-1');
       });
       var list = genSlotsFor(activePeriodTab);
       slotsGrid.innerHTML = list.map(function (slot) {
@@ -682,7 +927,10 @@
     var cfg = (opts && typeof opts === 'object') ? opts : { patientId: opts, date: dateArg, time: timeArg };
     var prevFocus = document.activeElement;
     var existing = document.getElementById('uiQuickBookBackdrop');
-    if (existing) existing.remove();
+    if (existing) {
+      if (typeof window.uiCloseModal === 'function') window.uiCloseModal(existing, { restoreFocus: false });
+      existing.remove();
+    }
     closeBookedSlotPopover();
 
     var isEdit = Boolean(cfg.eventId && String(cfg.eventId) !== '0');
@@ -716,15 +964,28 @@
     backdrop.appendChild(dialog);
     document.body.appendChild(backdrop);
 
+    var closed = false;
     function closeModal() {
-      backdrop.remove();
-      if (prevFocus && document.contains(prevFocus) && typeof prevFocus.focus === 'function') {
+      if (closed) return;
+      closed = true;
+      if (typeof window.uiCloseModal === 'function') {
+        window.uiCloseModal(backdrop, { openerEl: prevFocus });
+      } else if (prevFocus && document.contains(prevFocus) && typeof prevFocus.focus === 'function') {
         try { prevFocus.focus(); } catch (e) {}
       }
+      backdrop.remove();
+    }
+
+    if (typeof window.uiOpenModal === 'function') {
+      window.uiOpenModal(backdrop, prevFocus);
     }
 
     backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeModal(); });
-    backdrop.addEventListener('ui:escape-modal', closeModal);
+    backdrop.addEventListener('ui:escape-modal', function (ev) {
+      ev.preventDefault();
+      closeModal();
+    });
+    backdrop.addEventListener('ui:modal-close', closeModal);
     dialog.querySelectorAll('[data-ui-modal-close]').forEach(function (b) {
       b.addEventListener('click', closeModal);
     });
@@ -794,6 +1055,7 @@
               var on = t === tab;
               t.classList.toggle('is-active', on);
               t.setAttribute('aria-selected', on ? 'true' : 'false');
+              t.setAttribute('tabindex', on ? '0' : '-1');
             });
             if (isNewInput) isNewInput.value = toNew ? '1' : '0';
             if (existingFields) existingFields.style.display = toNew ? 'none' : '';
@@ -821,6 +1083,24 @@
           function hideSuggestions() { sugBox.style.display = 'none'; }
           function renderSuggestions(q) {
             fetchPatientsList().then(function (list) {
+              if (!list.length) {
+                sugBox.innerHTML =
+                  '<div class="ui-qb-sug-empty">' +
+                    '<span>No patients registered yet &mdash; add a patient first.</span>' +
+                    '<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" data-qb-switch-new="1">+ New Patient</button>' +
+                  '</div>';
+                var swEmpty = sugBox.querySelector('[data-qb-switch-new]');
+                if (swEmpty) {
+                  swEmpty.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+                  swEmpty.addEventListener('click', function () {
+                    hideSuggestions();
+                    var newTab = bodyEl.querySelector('[data-qb-mode="new"]');
+                    if (newTab) newTab.click();
+                  });
+                }
+                sugBox.style.display = 'block';
+                return;
+              }
               var ranked = (window.pulseWasm && typeof window.pulseWasm.rankPatients === 'function')
                 ? window.pulseWasm.rankPatients(q, list, 6)
                 : list.filter(function (p) {
@@ -879,6 +1159,27 @@
           titleInput.addEventListener('blur', function () { setTimeout(hideSuggestions, 160); });
         }
 
+        // Zero-patient auto-switch to "New Patient" tab with inline notice ([D3])
+        if (!resolvedPid && !isEdit) {
+          fetchPatientsList().then(function (list) {
+            if (!document.contains(dialog)) return;
+            if (!list.length) {
+              var newTab = bodyEl.querySelector('[data-qb-mode="new"]');
+              if (newTab) {
+                newTab.click();
+                if (newFields && !bodyEl.querySelector('#uiQuickBookEmptyNotice')) {
+                  var notice = document.createElement('div');
+                  notice.id = 'uiQuickBookEmptyNotice';
+                  notice.className = 'ui-alert ui-alert-info';
+                  notice.style.gridColumn = '1 / -1';
+                  notice.textContent = 'No patients registered yet — add patient details below to register & book in one step.';
+                  newFields.insertBefore(notice, newFields.firstChild);
+                }
+              }
+            }
+          });
+        }
+
         // Mount Custom Scrollable Time Picker
         var pickerHost = bodyEl.querySelector('#uiQbTimePickerHost');
         var timeInput = bodyEl.querySelector('#eventTime');
@@ -889,6 +1190,7 @@
         } catch (e) {}
         buildCustomScrollableTimePicker(pickerHost, timeInput, dateInput, initialBooked);
 
+        if (window.uiA11y && window.uiA11y.enhance) window.uiA11y.enhance();
         if (window.uiA11y && window.uiA11y.focusInto) window.uiA11y.focusInto(dialog);
       })
       .catch(function (err) {
@@ -999,7 +1301,7 @@
     });
   }
 
-  /* Dashboard Slot Helpers: Day Selection, Period Filter & Anchored Booked Slot Popover */
+  /* Dashboard Slot Helpers: Day Selection, WASM Slot Period Filter & Anchored Booked Slot Popover */
   function selectDayCard(el) {
     if (!el) return;
     var root = el.closest('#appointmentDayScroll') || document;
@@ -1019,7 +1321,27 @@
       var on = b === btn;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
     });
+
+    if (window.pulseWasm && typeof window.pulseWasm.filterSlotMask === 'function') {
+      var slotModels = [];
+      wrap.querySelectorAll('.ui-slot-section').forEach(function (sec) {
+        var secPeriod = sec.getAttribute('data-slot-period') || 'morning';
+        sec.querySelectorAll('.AppointmentTime').forEach(function (slotEl) {
+          slotModels.push({
+            period: secPeriod,
+            booked: slotEl.getAttribute('data-booked') === 'true' || slotEl.classList.contains('HasAppointment')
+          });
+        });
+      });
+      var tally = window.pulseWasm.filterSlotMask(slotModels, period || 'all', true);
+      var tallyEl = wrap.querySelector('.ui-slots-tally');
+      if (tallyEl) {
+        tallyEl.textContent = tally.openCount + ' open' + (tally.bookedCount ? ' · ' + tally.bookedCount + ' booked' : '');
+      }
+    }
+
     wrap.querySelectorAll('.ui-slot-section').forEach(function (sec) {
       var p = sec.getAttribute('data-slot-period');
       sec.style.display = (period === 'all' || p === period) ? '' : 'none';
@@ -1141,6 +1463,17 @@
         });
       }
 
+      function navigateToRegisterPatient() {
+        closeDropdown();
+        var firstName = document.getElementById('FirstName') || document.querySelector('#quickAdd input');
+        if (firstName) {
+          firstName.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstName.focus();
+        } else {
+          window.location.href = '/home/index#quickAdd';
+        }
+      }
+
       function renderResults(query, patients) {
         var ranked = (window.pulseWasm && typeof window.pulseWasm.rankPatients === 'function')
           ? window.pulseWasm.rankPatients(query, patients, 8)
@@ -1151,21 +1484,32 @@
         currentMatches = ranked.map(function (r) { return r.item; });
         activeIndex = -1;
 
+        if (!patients.length) {
+          dropdown.innerHTML =
+            '<div class="ui-search-empty" style="padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<span style="color:var(--ui-muted);font-size:13px;">No patients yet</span>' +
+              '<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" data-ui-quick-add="1">Register Patient</button>' +
+            '</div>';
+          var regBtn = dropdown.querySelector('[data-ui-quick-add]');
+          if (regBtn) {
+            regBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            regBtn.addEventListener('click', navigateToRegisterPatient);
+          }
+          dropdown.style.display = 'block';
+          input.setAttribute('aria-expanded', 'true');
+          return;
+        }
+
         if (!currentMatches.length) {
           dropdown.innerHTML =
-            '<div class="ui-search-empty" style="padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '<div class="ui-search-empty" style="padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
               '<span style="color:var(--ui-muted);font-size:13px;">No patients found for &ldquo;' + escHtml(query) + '&rdquo;</span>' +
-              '<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" data-ui-quick-add="1">Quick Add</button>' +
+              '<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" data-ui-quick-add="1">Register Patient</button>' +
             '</div>';
           var qaBtn = dropdown.querySelector('[data-ui-quick-add]');
           if (qaBtn) {
             qaBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
-            qaBtn.addEventListener('click', function () {
-              closeDropdown();
-              var firstName = document.getElementById('FirstName') || document.querySelector('#quickAdd input');
-              if (firstName) { firstName.scrollIntoView({ behavior: 'smooth', block: 'center' }); firstName.focus(); }
-              else { window.location.href = '/home/index#quickAdd'; }
-            });
+            qaBtn.addEventListener('click', navigateToRegisterPatient);
           }
           dropdown.style.display = 'block';
           input.setAttribute('aria-expanded', 'true');
@@ -1218,7 +1562,7 @@
 
       input.addEventListener('input', function () {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(runSearch, 110);
+        debounceTimer = setTimeout(runSearch, 90);
       });
 
       input.addEventListener('keydown', function (e) {
@@ -1262,7 +1606,7 @@
     dedupeDataTablesLength();
     setTimeout(dedupeDataTablesLength, 150);
     if (window.jQuery) window.jQuery(document).on('init.dt draw.dt', dedupeDataTablesLength);
-    var table = document.getElementById('searchTable');
+    var table = document.getElementById('searchTable') || document.getElementById('livePatientsTable');
     if (!table) return;
     var btn = document.getElementById('btnSearch');
     var fieldIds = ['firstName', 'lastName', 'fileNumber', 'cellPhone', 'email'];
@@ -1275,8 +1619,29 @@
       var tbody = table.querySelector('tbody');
       if (!tbody) return;
       var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+      if (!rows.length) return;
+      if (!q) {
+        rows.forEach(function (tr) { tr.style.display = ''; });
+        return;
+      }
+      var res = (window.pulseWasm && typeof window.pulseWasm.filterRecords === 'function')
+        ? window.pulseWasm.filterRecords(rows, {
+            query: q,
+            getText: function (tr) { return tr.textContent || ''; }
+          })
+        : null;
+      if (res) {
+        var matchedSet = new Set(res.indices);
+        res.items.forEach(function (tr) {
+          tr.style.display = '';
+          tbody.appendChild(tr);
+        });
+        rows.forEach(function (tr, idx) {
+          if (!matchedSet.has(idx)) tr.style.display = 'none';
+        });
+        return;
+      }
       var scored = rows.map(function (tr) {
-        if (!q) return { tr: tr, score: 100 };
         var text = tr.textContent || '';
         var allMatch = parts.every(function (p) { return scorePatientWasm(p, text) > 0; });
         return { tr: tr, score: allMatch ? scorePatientWasm(parts[0], text) : 0 };
@@ -1331,6 +1696,14 @@
   }
 
   /* 7. Unified HTMX Feedback, Shortcuts, Quick-Book Trigger & Local Storage Sync */
+  function findVisibleSearchInput() {
+    var candidates = document.querySelectorAll('#dashboardGlobalSearch, .searchfield, .searchfield1');
+    for (var i = 0; i < candidates.length; i++) {
+      if (isElementVisible(candidates[i])) return candidates[i];
+    }
+    return candidates[0] || null;
+  }
+
   function wireShortcutsAndSync() {
     syncLocalStoreSnapshot();
 
@@ -1390,11 +1763,11 @@
     document.addEventListener('keydown', function (e) {
       var tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
       if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !/input|textarea|select/.test(tag))) {
-        var box = document.querySelector('#dashboardGlobalSearch, .searchfield, .searchfield1');
+        var box = findVisibleSearchInput();
         if (box) {
           e.preventDefault();
           box.focus();
-          box.select();
+          if (typeof box.select === 'function') box.select();
         }
       }
     });
@@ -1406,13 +1779,23 @@
   window.uiOpenDrawer = openDrawer;
   window.uiCloseDrawer = closeDrawer;
   window.uiToggleDrawer = toggleDrawer;
+  window.uiToggleAccountMenu = toggleAccountMenu;
+  window.uiCloseAccountMenu = closeAccountMenu;
   window.uiOpenQuickBook = openQuickBookModal;
   window.uiSelectDayCard = selectDayCard;
   window.uiFilterSlotPeriod = filterSlotPeriod;
   window.pulseLocalStore = {
     sync: syncLocalStoreSnapshot,
     getSnapshot: getLocalStoreSnapshot,
-    reset: function () { return postLocalStore('/api/local-store/reset', {}, 'Local clinic store reset to seed data.'); },
+    clearAll: clearAllPatientData,
+    exportBackup: exportLocalBackup,
+    importBackup: importLocalBackup,
+    reset: function (opts) {
+      if (opts && opts.full) {
+        return postLocalStore('/api/local-store/reset', {}, 'Local clinic store reset to zero-patient state.');
+      }
+      return clearAllPatientData();
+    },
     restoreFromBrowser: function () {
       var snap = getLocalStoreSnapshot();
       return snap && snap.state
@@ -1423,6 +1806,8 @@
 
   function boot() {
     wireMobileDrawer();
+    wireAccountDropdown();
+    wireMobileSearch();
     wireDestructiveConfirmations();
     wireGlobalSearchDropdown();
     wireShortcutsAndSync();

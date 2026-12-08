@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "verify": "node verify.js"
+    "verify": "node verify.js",
+    "wasm:test": "cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline",
+    "wasm:build": "powershell -NoProfile -ExecutionPolicy Bypass -File wasm/pulse-compute/build.ps1"
   },
   "author": "Reverse Engineer Anything (REA)",
   "license": "UNLICENSED",
