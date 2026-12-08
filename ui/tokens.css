@@ -96,7 +96,8 @@
   --ui-dental-calculus: #D98A1A;
 
   /* Typography */
-  --ui-font: "Atkinson Hyperlegible Next", "Nirmala UI", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font-sans: "Atkinson Hyperlegible Next", "Nirmala UI", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font: var(--ui-font-sans);
   --ui-font-tamil: "Noto Sans Tamil", "Nirmala UI", "Atkinson Hyperlegible Next", sans-serif;
   --ui-text-xs: 12px;
   --ui-text-sm: 14px;
