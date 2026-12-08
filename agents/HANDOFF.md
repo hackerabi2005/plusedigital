@@ -21,8 +21,23 @@
 
 ## Wave 2 Contract (Published by Agent 5 Phase A for Agents 3 & 4)
 
-### C2-HO-003 | From: Agent 5 -> To: Agents 3, 4 | Status: OPEN
-- **Contract Scope**: Rust `wasm32` `window.pulseWasm` API & Shared UI Flow Helpers (`ui/pulse-wasm.js`, `ui/ui-flows.js`)
-- **Required documentation upon completion**:
-  1. Exported methods on `window.pulseWasm` (`netAmount`, `pendingBalance`, `scoreMatch`, `rankPatients`, `filterRecords`, `batchInvoiceTotals`, `filterSlotMask`, `summarizeTeethMask`, `wasmReady()`).
-  2. Single shared event handlers in `ui/ui-flows.js` & `ui/ui-a11y.js` (drawer toggle, account dropdown, uniform `.ui-modal-backdrop` focus trap/open/close helper `window.uiOpenModal(el)` / `window.uiCloseModal(el)`).
+### C2-HO-003 | From: Agent 5 -> To: Agents 3, 4 | Status: PUBLISHED (Phase A Ready)
+- **Contract Scope**: Rust `wasm32` `window.pulseWasm` API & Shared UI Flow Helpers (`ui/pulse-wasm.js`, `ui/ui-flows.js`, `ui/ui-a11y.js`)
+- **Published API & Behavior (`fix/c2-agent-5-wasm-qa`)**:
+  1. **`window.pulseWasm` (`ui/pulse-wasm.js`, backed by zero-dep Rust `wasm/pulse-compute/` -> `ui/pulse-compute.wasm`)**:
+     - `ready` (Promise) / `wasmReady(): Promise<boolean>` / `isLoaded(): boolean`
+     - `netAmount(cost, discount) -> number`
+     - `pendingBalance(bills) -> number` (accepts `[{ amount, paid }]` or `[{ balance }]`)
+     - `batchInvoiceTotals(itemsOrCosts, maybeDiscounts) -> { gross, discount, net, count }` (accepts `[{ cost, discount }]` or `(costs[], discounts[])`)
+     - `scoreMatch(query, text) -> number` (case-insensitive clinical fuzzy scorer: phone/file# exact `120`, exact `110`, full prefix `100`, token exact `95`/`105`, token prefix `80`/`90`, substring `60`/`72`, subsequence `20..45`, miss `0`)
+     - `rankPatients(query, patients, limit = 8) -> [{ item, score }]`
+     - `filterRecords(records, { query, facetMask, getText, getFlags, limit }) -> { items, indices, scores, total, matched }` (packed UTF-8 + `u32` `(flags & facetMask) === facetMask` batch filtering in single WASM call across Patients, Lab Orders, Reports, Videos, Posters)
+     - `filterSlotMask(slots, targetPeriod, includeBooked = true) -> { visibleCount, openCount, bookedCount, total, maskLow, maskHigh, visibleIndices }` (`targetPeriod`: `'all'|'morning'|'afternoon'|'evening'|0|1|2|3`; supports 48+ daily slots)
+     - `summarizeTeethMask(teethOrMask) -> { total, upper, lower, mask }` (accepts `u32` mask, FDI CSV string e.g. `'16, 26, 46'`, `'All'`, or tooth array; `FDI_TEETH_ORDER` upper bits `0..15` [`18..11`, `21..28`], lower bits `16..31` [`48..41`, `31..38`])
+  2. **Unified Modal Controller & A11y (`ui/ui-a11y.js`)**:
+     - `window.uiOpenModal(elOrSelector, openerEl)` / `window.uiCloseModal(elOrSelector, opts)` — toggles `.ui-modal-backdrop[data-ui-modal="open"]` (and legacy `.is-open` / `*-modal-backdrop`), locks `body`/`html` scroll (`body.ui-modal-open`), traps `Tab`/`Shift+Tab`, closes on `Escape` / backdrop click / `[data-ui-modal-close]`, dispatches `ui:modal-close`, and restores focus to `openerEl` (also supports declarative `[data-ui-modal-open="#modalId"]`).
+     - `settingsPaths` fixed to `/inventory/supplier`, `/home/referral`, `/home/appointmenttiming`, `/home/consents` for `aria-current="page"`.
+     - Roving `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard navigation on all `[role="tablist"]` (Appointment Slots, Quick-Book, Consultation).
+  3. **Canonical Shell Handlers & Store Sync (`ui/ui-flows.js`)**:
+     - Owns `#dekstopMenuIcon` drawer toggle, `#UserdropdownMenuButton` (+ `#UserdropdownMenuButtonMobile`) account menu, `#mobSearch` mobile bar & submit, `#desktopSearch` `Ctrl+K` live WASM search (showing `"No patients yet"` + `"Register Patient"` when `patients.length === 0`), `uiOpenQuickBook` (auto-switches to `"New Patient"` tab with notice when `0` patients exist), `uiConfirm`, HTMX `aria-busy` & `#uiGlobalErrorBanner`, and `window.pulseLocalStore` (`sync`, `getSnapshot`, `clearAll`, `exportBackup`, `importBackup`, `restoreFromBrowser`, `reset`).
+  4. **Verification**: `cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline` (7/7 PASS); `npm run wasm:build` (3,716 B `.wasm` offline).
