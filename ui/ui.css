@@ -1,5 +1,5 @@
 /* ui/ui.css — Unified Clinical Design System for Pulse Clinic (Ceramic Enamel & Clinical Teal)
- * Single CSS layer loaded on 100% of pages via server.js:UI_HEAD.
+ * Single CSS layer loaded on 100% of pages via lib/shell.js:UI_HEAD.
  * Built strictly on /ui/tokens.css — zero hard-coded hex colors, zero external @imports.
  */
 @import url('/ui/tokens.css');
@@ -14,6 +14,7 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  font-family: var(--ui-font-sans);
 }
 
 input, select, textarea, button {
@@ -31,10 +32,10 @@ input, select, textarea, button {
 
 body,
 body.skin-black {
-  font-family: var(--ui-font) !important;
+  font-family: var(--ui-font);
   font-size: var(--ui-text-sm);
   background: var(--ui-enamel) !important;
-  color: var(--ui-ink) !important;
+  color: var(--ui-ink);
   line-height: var(--ui-leading);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -43,11 +44,9 @@ body.skin-black {
 }
 
 :lang(ta),
-[lang="ta"],
-.tamil-text,
-.ui-tamil-content {
-  font-family: var(--ui-font-tamil) !important;
-  line-height: var(--ui-leading-tamil) !important;
+[lang="ta"] {
+  font-family: var(--ui-font-tamil);
+  line-height: var(--ui-leading-tamil);
   font-size: var(--ui-text-sm);
 }
 
@@ -57,51 +56,51 @@ body.skin-black {
   position: absolute;
   top: -9999px;
   left: var(--ui-s4);
-  background: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
-  padding: var(--ui-s3) var(--ui-s4) !important;
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  border-radius: var(--ui-r-control) !important;
-  z-index: var(--ui-z-toast) !important;
-  text-decoration: none !important;
-  box-shadow: var(--ui-shadow-2) !important;
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  padding: var(--ui-s3) var(--ui-s4);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  border-radius: var(--ui-r-control);
+  z-index: var(--ui-z-toast);
+  text-decoration: none;
+  box-shadow: var(--ui-shadow-2);
 }
 
 .ui-skip-link:focus,
 .ui-skip-link:focus-visible,
 .skip-link:focus,
 .skip-link:focus-visible {
-  top: var(--ui-s2) !important;
-  outline: 2px solid var(--ui-on-accent) !important;
-  outline-offset: 2px !important;
+  top: var(--ui-s2);
+  outline: 2px solid var(--ui-on-accent);
+  outline-offset: 2px;
 }
 
 .sr-only,
-.visually-hidden,
 .ui-sr-only,
 #ui-live-announcer {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-:focus-visible,
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-[role="button"]:focus-visible,
-[tabindex="0"]:focus-visible {
-  outline: 2px solid var(--ui-teal) !important;
-  outline-offset: 2px !important;
+/* File inputs kept visually hidden via clip keep >=24x24px interactive hit box for WCAG 2.2 SC 2.5.8 */
+input[type="file"].sr-only {
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ui-teal);
+  outline-offset: 2px;
 }
 
 /* ==========================================================================
@@ -110,10 +109,6 @@ textarea:focus-visible,
 #PulseNavLogo,
 #desktopLogo,
 #mobileLogo,
-nav.top-nav a.brand,
-.login-left .logo,
-.login-logo,
-.ui-header-brand,
 img[src*="clinic-logo.svg"] {
   display: none !important;
 }
@@ -121,76 +116,69 @@ img[src*="clinic-logo.svg"] {
 /* ==========================================================================
    3. UNIFIED 56px LIGHT HEADER & GLOBAL SEARCH SHELL
    ========================================================================== */
-nav.top-nav,
 header.main-header,
 nav.navbar.fixed-top,
-nav.navbar-fixed-top,
-.topHeader,
-.ui-header {
+nav.navbar-fixed-top {
   background: var(--ui-header-bg) !important;
-  background-color: var(--ui-header-bg) !important;
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--ui-line) !important;
-  color: var(--ui-ink) !important;
-  z-index: var(--ui-z-sticky) !important;
+  border-bottom: 1px solid var(--ui-line);
+  color: var(--ui-ink);
+  z-index: var(--ui-z-sticky);
   transition: box-shadow var(--ui-med) var(--ui-ease);
 }
 
 nav.navbar.fixed-top,
-nav.navbar-fixed-top,
-.ui-header {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  height: var(--ui-header-h) !important;
-  min-height: var(--ui-header-h) !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  box-shadow: none !important;
+nav.navbar-fixed-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--ui-header-h);
+  min-height: var(--ui-header-h);
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
 }
 
 nav.navbar.fixed-top > .container-fluid,
 nav.navbar-fixed-top > .container-fluid,
 #headerIcons,
 #headerIcons > header.main-header {
-  height: var(--ui-header-h) !important;
-  min-height: var(--ui-header-h) !important;
-  width: 100% !important;
-  padding: 0 var(--ui-s4) !important;
-  margin: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+  height: var(--ui-header-h);
+  min-height: var(--ui-header-h);
+  width: 100%;
+  padding: 0 var(--ui-s4);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 nav.navbar.fixed-top > .container-fluid,
 nav.navbar-fixed-top > .container-fluid,
 #headerIcons {
-  padding: 0 !important;
+  padding: 0;
 }
 
 .navbar-inner,
 .navbar-fixed-top .navbar-inner,
 .navbar-static-top .navbar-inner,
 .MobViwMenu {
-  background: transparent !important;
-  color: var(--ui-ink) !important;
-  height: auto !important;
-  margin-top: 0 !important;
+  background: transparent;
+  color: var(--ui-ink);
+  height: auto;
+  margin-top: 0;
 }
 
-body.ui-scrolled nav.top-nav,
 body.ui-scrolled header.main-header,
 body.ui-scrolled nav.navbar.fixed-top,
 body.ui-scrolled nav.navbar-fixed-top {
-  box-shadow: var(--ui-shadow-2) !important;
+  box-shadow: var(--ui-shadow-2);
 }
 
-nav.top-nav i,
 header.main-header i,
 .navbar i,
 .navbarMenuItemIcon,
@@ -200,243 +188,239 @@ header.main-header i,
   color: var(--ui-ink-secondary) !important;
 }
 
-nav.top-nav a:hover i,
 header.main-header a:hover i,
 .navbarMenuItem:hover i,
 .navbarMenuItem > a:hover i {
-  color: var(--ui-teal) !important;
+  color: var(--ui-teal);
 }
 
 /* Header Desktop Row & Search Box */
 #DesktopNavbarMenuSerachCol {
-  flex: 1 1 auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  margin: 0 !important;
-  width: 100% !important;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0;
+  width: 100%;
 }
 
 #DesktopNavbarMenuSerachCol > div,
 #DesktopNavbarMenuSerachCol .pull-right {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: var(--ui-s3) !important;
-  width: 100% !important;
-  float: none !important;
-  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-s3);
+  width: 100%;
+  float: none;
+  margin: 0;
 }
 
 #desktopSearch {
-  position: relative !important;
-  display: flex !important;
-  align-items: center !important;
-  width: 480px !important;
-  max-width: calc(100vw - 260px) !important;
-  height: 40px !important;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 480px;
+  max-width: calc(100vw - 260px);
+  height: 40px;
   margin: 0 auto 0 0 !important;
-  padding: 0 !important;
-  background: var(--ui-surface) !important;
-  border: 1px solid var(--ui-line-strong) !important;
-  border-radius: var(--ui-r-control) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  padding: 0;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-control);
+  box-shadow: var(--ui-shadow-1);
 }
 
 #desktopSearch .bmd-form-group {
-  flex: 1 1 auto !important;
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  position: static !important;
+  flex: 1 1 auto;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  position: static;
 }
 
 #desktopSearch .search_form-control,
 .searchfield,
 .searchfield1,
-#dashboardGlobalSearch,
-.search-box {
-  width: 100% !important;
-  height: 38px !important;
-  min-height: 38px !important;
-  background: var(--ui-surface) !important;
-  color: var(--ui-ink) !important;
-  font-size: var(--ui-text-sm) !important;
-  border-radius: var(--ui-r-control) !important;
-  box-shadow: none !important;
+#dashboardGlobalSearch {
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-sm);
+  border-radius: var(--ui-r-control);
+  box-shadow: none;
 }
 
 #desktopSearch .search_form-control {
   border: none !important;
   padding: 0 124px 0 36px !important;
-  background: transparent !important;
+  background: transparent;
 }
 
 .search_form-control::placeholder,
-.ui-header-search-input::placeholder,
 input::placeholder,
 textarea::placeholder {
-  color: var(--ui-muted) !important;
-  opacity: 1 !important;
+  color: var(--ui-muted);
+  opacity: 1;
 }
 
 #desktopSearch .btnAdvace-searchIcon {
-  position: absolute !important;
-  left: var(--ui-s3) !important;
+  position: absolute;
+  left: var(--ui-s3);
   top: 50% !important;
-  transform: translateY(-50%) !important;
-  color: var(--ui-muted) !important;
-  font-size: var(--ui-text-sm) !important;
+  transform: translateY(-50%);
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
   pointer-events: none;
-  z-index: 2 !important;
-  float: none !important;
-  margin: 0 !important;
+  z-index: 2;
+  float: none;
+  margin: 0;
 }
 
 #desktopSearch .btnAdvace-search {
-  position: absolute !important;
-  left: auto !important;
-  right: var(--ui-s2) !important;
+  position: absolute;
+  left: auto;
+  right: var(--ui-s2);
   top: 50% !important;
-  width: auto !important;
-  transform: translateY(-50%) !important;
-  padding: var(--ui-s1) var(--ui-s2) !important;
-  margin: 0 !important;
-  z-index: 3 !important;
-  float: none !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-  min-height: 28px !important;
-  text-decoration: none !important;
+  width: auto;
+  transform: translateY(-50%);
+  padding: var(--ui-s1) var(--ui-s2);
+  margin: 0;
+  z-index: 3;
+  float: none;
+  line-height: 1.2;
+  white-space: nowrap;
+  min-height: 28px;
+  text-decoration: none;
 }
 
 #desktopSearch .btnAdvace-searchLinkText,
-#desktopSearch a.btnAdvace-search,
-nav .btnAdvace-searchLinkText,
-header .btnAdvace-searchLinkText,
-a.btn-link .btnAdvace-searchLinkText,
-span.btnAdvace-searchLinkText,
-.btnAdvace-searchLinkText,
-a.btnAdvace-searchLinkText {
+.btnAdvace-searchLinkText {
   color: var(--ui-teal) !important;
-  font-size: var(--ui-text-xs) !important;
-  font-weight: var(--ui-weight-semibold) !important;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
 }
 
-/* Header Right Action Controls (Bell, Quick Book, Avatar) */
+/* Header Right Action Controls (Bell, Quick Book, NR Avatar) */
 #desktopNavMenu > ul {
-  display: flex !important;
-  align-items: center !important;
-  gap: var(--ui-s2) !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  list-style: none !important;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.navbarMenuItem,
-.ui-header-action-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+#desktopNavMenu .navbarMenuItem,
+.navbarMenuItem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
-  min-width: 40px !important;
-  min-height: 40px !important;
-  padding: 0 var(--ui-s2) !important;
-  margin: 0 !important;
-  border-radius: var(--ui-r-control) !important;
-  background: transparent !important;
-  color: var(--ui-ink-secondary) !important;
+  width: auto;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 var(--ui-s2);
+  margin: 0;
+  border-radius: var(--ui-r-control);
+  background: transparent;
+  color: var(--ui-ink-secondary);
   cursor: pointer;
   transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
 }
 
-.navbarMenuItem:hover,
-.ui-header-action-btn:hover {
-  background: var(--ui-mint-soft) !important;
-  color: var(--ui-teal) !important;
+.navbarMenuItem:hover {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
 }
 
 .navbarMenuItem > a {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 36px;
   min-height: 36px;
-  color: inherit !important;
-  text-decoration: none !important;
+  color: inherit;
+  text-decoration: none;
 }
 
+#desktopNavMenu #UserdropdownMenuButton,
 #UserdropdownMenuButton,
 #UserdropdownMenuButtonMobile,
 .navbarMenuItemUser {
   position: relative;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: var(--ui-mint-soft) !important;
-  border: 1px solid var(--ui-line) !important;
-  border-radius: var(--ui-r-control) !important;
-  padding: var(--ui-s1) var(--ui-s2) !important;
-  margin: 0 !important;
-  min-height: 40px !important;
-  min-width: 40px !important;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  padding: var(--ui-s1) var(--ui-s2);
+  margin: 0;
+  width: auto;
+  height: 40px;
+  min-height: 40px;
+  min-width: 40px;
   cursor: pointer;
 }
 
 .navbarUserImage,
-.ui-header-avatar {
-  width: 30px !important;
-  height: 30px !important;
-  border-radius: var(--ui-r-pill) !important;
+.ui-avatar-monogram {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ui-r-pill);
   object-fit: cover;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
 }
 
 #UserdropdownMenuCard,
 .accountSettingMenuCard,
-.accountSettingMenuCardMobile,
-.ui-user-dropdown-menu {
-  position: absolute !important;
-  top: calc(100% + var(--ui-s2)) !important;
-  right: 0 !important;
-  min-width: 220px !important;
-  background: var(--ui-surface) !important;
-  border: 1px solid var(--ui-line) !important;
-  border-radius: var(--ui-r-card) !important;
-  box-shadow: var(--ui-shadow-2) !important;
-  padding: var(--ui-s2) 0 !important;
-  z-index: var(--ui-z-modal) !important;
+.accountSettingMenuCardMobile {
+  position: absolute;
+  top: calc(100% + var(--ui-s2));
+  right: 0;
+  min-width: 220px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-2);
+  padding: var(--ui-s2) 0;
+  z-index: var(--ui-z-modal);
 }
 
-.TabStyleButtonSplitDropdownListItem,
-.ui-user-menu-item {
-  display: flex !important;
-  align-items: center !important;
-  gap: var(--ui-s2) !important;
-  padding: var(--ui-s2) var(--ui-s4) !important;
-  color: var(--ui-ink-secondary) !important;
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-medium) !important;
-  text-decoration: none !important;
+.TabStyleButtonSplitDropdownListItem {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) var(--ui-s4);
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-medium);
+  text-decoration: none;
   min-height: 38px;
 }
 
-.TabStyleButtonSplitDropdownListItem:hover,
-.ui-user-menu-item:hover {
-  background: var(--ui-mint-soft) !important;
-  color: var(--ui-teal) !important;
+.TabStyleButtonSplitDropdownListItem:hover {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
 }
 
-/* Always suppress legacy #ipadSearch fixed overlay bar (replaced by unified #mobSearch on <= 991px) */
+/* Suppress legacy #ipadSearch fixed overlay bar (replaced by unified #mobSearch on <= 991px) */
 #ipadSearch,
 .searchfield2,
 .searchfield2.SerchPos {
   display: none !important;
 }
 
-/* Hide mobile nav bar & mobile search on desktop & lock 64px rail against AdminLTE hover expansion */
 @media (min-width: 992px) {
-  .nav-toggle,
   #MobileNavbarMenuSearchCol,
   #mobSearch,
   #dekstopMenuIcon {
@@ -450,60 +434,62 @@ a.btnAdvace-searchLinkText {
   body.sidebar-mini.sidebar-collapse aside.main-sidebar,
   body.sidebar-mini.sidebar-collapse aside.main-sidebar:hover {
     width: var(--ui-sidebar-rail) !important;
-    min-width: var(--ui-sidebar-rail) !important;
-    max-width: var(--ui-sidebar-rail) !important;
-    top: var(--ui-header-h) !important;
-    margin-top: 0 !important;
+    min-width: var(--ui-sidebar-rail);
+    max-width: var(--ui-sidebar-rail);
+    top: var(--ui-header-h);
+    margin-top: 0;
+  }
+
+  body.ui-sidebar-expanded #dekstopmenu,
+  .ui-sidebar.is-expanded {
+    width: var(--ui-sidebar-w) !important;
+    min-width: var(--ui-sidebar-w);
+    max-width: var(--ui-sidebar-w);
+  }
+
+  body.ui-sidebar-expanded .content-wrapper,
+  body.ui-sidebar-expanded .ui-main-content {
+    margin-left: var(--ui-sidebar-w);
   }
 }
 
 /* ==========================================================================
-   4. UNIFIED SIDEBAR NAVIGATION & HIGH-CONTRAST ICONS (ALL 16 PAGES)
+   4. UNIFIED SIDEBAR NAVIGATION & HIGH-CONTRAST ICONS
    ========================================================================== */
 #dekstopmenu,
 aside.main-sidebar,
-.left-side,
-.sidebar,
 #leftSidebar,
-.side-nav,
 .ui-sidebar {
-  background: var(--ui-surface) !important;
-  border-right: 1px solid var(--ui-line) !important;
+  position: fixed;
+  top: var(--ui-header-h);
+  left: 0;
+  bottom: 0;
+  width: var(--ui-sidebar-rail);
+  padding-top: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--ui-surface);
+  border-right: 1px solid var(--ui-line);
   box-shadow: var(--ui-shadow-rail);
-}
-
-#dekstopmenu,
-aside.main-sidebar,
-.ui-sidebar {
-  position: fixed !important;
-  top: var(--ui-header-h) !important;
-  left: 0 !important;
-  bottom: 0 !important;
-  width: var(--ui-sidebar-rail) !important;
-  padding-top: 0 !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  z-index: var(--ui-z-sticky) !important;
-  transition: transform var(--ui-med) var(--ui-ease), width var(--ui-med) var(--ui-ease) !important;
+  z-index: var(--ui-z-sticky);
+  transition: transform var(--ui-med) var(--ui-ease), width var(--ui-med) var(--ui-ease);
 }
 
 #dekstopmenu .sidebar {
-  border-right: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
+  border-right: none;
+  box-shadow: none;
+  padding: 0;
 }
 
-.sidebar-menu,
-.ui-sidebar-nav {
-  list-style: none !important;
-  margin: 0 !important;
-  padding: var(--ui-s2) 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
+.sidebar-menu {
+  list-style: none;
+  margin: 0;
+  padding: var(--ui-s2) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* UX-06: Always show core navigation items on ALL 16 pages */
 #menuAppointmentList,
 #menuSearch,
 #menuCalendar,
@@ -514,55 +500,46 @@ aside.main-sidebar,
 }
 
 #dekstopmenu .sidebar-menu > li,
-.ui-sidebar-item,
 .listItemnohover,
 #content ul,
 #content ul > li {
-  list-style: none !important;
+  list-style: none;
 }
 
-#dekstopmenu .sidebar-menu > li,
-.ui-sidebar-item {
+#dekstopmenu .sidebar-menu > li {
   display: list-item;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-  background: transparent !important;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
-#dekstopmenu .sidebar-menu > li > a,
-.ui-sidebar-link {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: var(--ui-s3) !important;
-  min-height: var(--ui-tap) !important;
-  padding: var(--ui-s2) var(--ui-s3) !important;
-  color: var(--ui-ink-secondary) !important;
-  background: transparent !important;
-  border-left: 3px solid transparent !important;
-  border-right: none !important;
-  border-top: none !important;
-  border-bottom: none !important;
-  text-decoration: none !important;
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-medium) !important;
+#dekstopmenu .sidebar-menu > li > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-s3);
+  min-height: var(--ui-tap);
+  padding: var(--ui-s2) var(--ui-s3);
+  color: var(--ui-ink-secondary);
+  background: transparent;
+  border-left: 3px solid transparent;
+  text-decoration: none;
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-medium);
   transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
 }
 
-/* High-contrast sidebar icons (>= 4.5:1) & neutralize inline orange #bulkSMSIcon / grey #AppointmentList fills */
 #dekstopmenu .sidebar-menu > li > a i,
 #dekstopmenu .sidebar-menu > li > a .sidebarIcons,
-.left-side a i,
 .main-sidebar a i,
-.sidebar a i,
-.side-nav a i {
-  color: var(--ui-ink-secondary) !important;
-  opacity: 1 !important;
-  font-size: 18px !important;
-  line-height: 1 !important;
-  width: 20px !important;
-  text-align: center !important;
+.sidebar a i {
+  color: var(--ui-ink-secondary);
+  opacity: 1;
+  font-size: 18px;
+  line-height: 1;
+  width: 20px;
+  text-align: center;
   flex-shrink: 0;
 }
 
@@ -576,60 +553,51 @@ svg#AppointmentList path,
 svg#bulkSMSIcon,
 svg#bulkSMSIcon path,
 svg#bulkSMSIcon g {
-  color: var(--ui-ink-secondary) !important;
+  color: var(--ui-ink-secondary);
   fill: currentColor !important;
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-  opacity: 1 !important;
+  opacity: 1;
 }
 
-#dekstopmenu .sidebar-menu > li > a:hover,
-.ui-sidebar-link:hover {
-  background: var(--ui-mint-soft) !important;
-  color: var(--ui-teal) !important;
+#dekstopmenu .sidebar-menu > li > a:hover {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
 }
 
 #dekstopmenu .sidebar-menu > li > a:hover i,
 #dekstopmenu .sidebar-menu > li > a:hover svg,
-#dekstopmenu .sidebar-menu > li > a:hover svg path,
-#dekstopmenu .sidebar-menu > li > a:hover #AppointmentList path,
-#dekstopmenu .sidebar-menu > li > a:hover #bulkSMSIcon path {
-  color: var(--ui-teal) !important;
-  fill: var(--ui-teal) !important;
+#dekstopmenu .sidebar-menu > li > a:hover svg path {
+  color: var(--ui-teal);
+  fill: var(--ui-teal);
 }
 
 #dekstopmenu .sidebar-menu > li.active,
 .sidebar-menu > li.active {
-  background: transparent !important;
-  border: none !important;
+  background: transparent;
+  border: none;
 }
 
-#dekstopmenu .sidebar-menu > li.active > a,
-.ui-sidebar-link.is-active {
-  background: var(--ui-mint) !important;
-  color: var(--ui-teal) !important;
-  border-left: 3px solid var(--ui-teal) !important;
-  font-weight: var(--ui-weight-semibold) !important;
+#dekstopmenu .sidebar-menu > li.active > a {
+  background: var(--ui-mint);
+  color: var(--ui-teal);
+  border-left: 3px solid var(--ui-teal);
+  font-weight: var(--ui-weight-semibold);
 }
 
 #dekstopmenu .sidebar-menu > li.active > a i,
 #dekstopmenu .sidebar-menu > li.active > a svg,
-#dekstopmenu .sidebar-menu > li.active > a svg path,
-#dekstopmenu .sidebar-menu > li.active > a #AppointmentList,
-#dekstopmenu .sidebar-menu > li.active > a #AppointmentList path,
-#dekstopmenu .sidebar-menu > li.active > a #bulkSMSIcon,
-#dekstopmenu .sidebar-menu > li.active > a #bulkSMSIcon path {
-  color: var(--ui-teal) !important;
-  fill: var(--ui-teal) !important;
+#dekstopmenu .sidebar-menu > li.active > a svg path {
+  color: var(--ui-teal);
+  fill: var(--ui-teal);
 }
 
-/* Sidebar Backdrop for <= 991px Drawer */
 .ui-sidebar-backdrop {
-  position: fixed !important;
-  inset: 0 !important;
-  background: var(--ui-backdrop) !important;
-  z-index: var(--ui-z-backdrop) !important;
+  position: fixed;
+  inset: 0;
+  background: var(--ui-backdrop);
+  z-index: var(--ui-z-backdrop);
   display: none;
 }
 
@@ -637,7 +605,7 @@ body.sidebar-open .ui-sidebar-backdrop,
 body.ui-drawer-open .ui-sidebar-backdrop,
 .ui-sidebar-backdrop.is-open,
 .ui-sidebar-backdrop.active {
-  display: block !important;
+  display: block;
 }
 
 /* ==========================================================================
@@ -648,173 +616,167 @@ body.ui-drawer-open .ui-sidebar-backdrop,
 .mainContentRow,
 #contentPadding,
 .ui-main-content {
-  background: var(--ui-enamel) !important;
-  margin-left: var(--ui-sidebar-rail) !important;
-  padding-top: calc(var(--ui-header-h) + var(--ui-s4)) !important;
-  padding-left: var(--ui-s4) !important;
-  padding-right: var(--ui-s4) !important;
-  padding-bottom: var(--ui-s5) !important;
+  background: var(--ui-enamel);
+  margin-left: var(--ui-sidebar-rail);
+  padding: calc(var(--ui-header-h) + var(--ui-s4)) var(--ui-s4) var(--ui-s5) var(--ui-s4);
   min-height: 100vh;
   min-width: 0;
+  overflow-x: clip;
 }
 
-/* Prevent double margin/padding on nested .main-content-area and .mainContentRow (e.g. patient_detail.html) */
 .content-wrapper .main-content-area,
 main .main-content-area,
 .content-wrapper .mainContentRow,
 main .mainContentRow {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  padding-top: 0 !important;
-  padding-left: 0 !important;
-  padding-bottom: 0 !important;
-  min-height: auto !important;
-  background: transparent !important;
+  margin-left: 0;
+  margin-right: 0;
+  padding-top: 0;
+  padding-left: 0;
+  padding-bottom: 0;
+  min-height: auto;
+  background: transparent;
 }
 
 @media (min-width: 992px) {
   main .main-content-area.col-lg-8 {
-    padding-right: var(--ui-s4) !important;
+    padding-right: var(--ui-s4);
   }
 }
 
-/* Tablet & Mobile Shell (<= 991px: 768px & 360px) */
 @media (max-width: 991px) {
   #DesktopNavbarMenuSerachCol {
     display: none !important;
   }
 
   #MobileNavbarMenuSearchCol {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    margin-left: auto !important;
-    width: 100% !important;
-    padding: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-left: auto;
+    width: 100%;
+    padding: 0;
   }
 
   #MobileNavbarMenuSearchCol > div,
   #MobileNavbarMenuSearchCol #desktopNavMenu {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    width: 100% !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
   }
 
   #MobileNavbarMenuSearchCol #desktopNavMenu > ul {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: var(--ui-s2) !important;
-    width: auto !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ui-s2);
+    width: auto;
   }
 
   #MobileNavbarMenuSearchCol .navbarMenuItem,
   #MobileNavbarMenuSearchCol #top-book-appointment,
   #MobileNavbarMenuSearchCol #dekstopappointmentimg {
-    display: inline-flex !important;
-    visibility: visible !important;
+    display: inline-flex;
+    visibility: visible;
   }
 
-  /* Unified mobile/tablet search + drawer toggle row anchored cleanly under 56px header */
   #mobSearch {
     display: flex !important;
-    align-items: center !important;
-    position: fixed !important;
-    top: var(--ui-header-h) !important;
-    left: 0 !important;
-    right: 0 !important;
-    height: 48px !important;
-    margin-top: 0 !important;
-    padding: 0 var(--ui-s2) 0 0 !important;
-    background: var(--ui-surface) !important;
-    border-bottom: 1px solid var(--ui-line) !important;
-    z-index: calc(var(--ui-z-sticky) - 1) !important;
+    align-items: center;
+    position: fixed;
+    top: var(--ui-header-h);
+    left: 0;
+    right: 0;
+    height: 48px;
+    margin-top: 0;
+    padding: 0 var(--ui-s2) 0 0;
+    background: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-line);
+    z-index: calc(var(--ui-z-sticky) - 1);
   }
 
   #mobSearch .search_input-group-btn,
   #mobSearch .search_input-group-btn > span,
   #mobSearch .bmd-form-group,
   #mobSearch .SerchPosMob {
-    display: flex !important;
-    align-items: center !important;
-    width: 100% !important;
-    height: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    flex-wrap: nowrap !important;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    flex-wrap: nowrap;
   }
 
   #mobSearch .input-group-prepend {
-    width: auto !important;
-    flex: 0 0 auto !important;
-    display: flex !important;
-    align-items: center !important;
+    width: auto;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
   }
 
   #dekstopMenuIcon {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    float: none !important;
-    width: var(--ui-tap) !important;
-    height: var(--ui-tap) !important;
-    min-width: var(--ui-tap) !important;
-    min-height: var(--ui-tap) !important;
-    padding: 0 !important;
-    margin: 0 var(--ui-s2) 0 var(--ui-s1) !important;
-    background: transparent !important;
-    border: none !important;
-    border-radius: var(--ui-r-control) !important;
-    color: var(--ui-ink) !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    float: none;
+    width: var(--ui-tap);
+    height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+    padding: 0;
+    margin: 0 var(--ui-s2) 0 var(--ui-s1);
+    background: transparent;
+    border: none;
+    border-radius: var(--ui-r-control);
+    color: var(--ui-ink);
   }
 
   #dekstopMenuIcon:hover {
-    background: var(--ui-mint-soft) !important;
+    background: var(--ui-mint-soft);
   }
 
   #dekstopMenuIcon .fa,
   #dekstopMenuIcon span {
-    color: var(--ui-ink) !important;
-    font-size: 18px !important;
+    color: var(--ui-ink);
+    font-size: 18px;
   }
 
   #mobSearch .search_form-control,
   #mobSearch .searchfield1 {
-    flex: 1 1 auto !important;
-    width: auto !important;
-    min-width: 0 !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 0 var(--ui-s3) !important;
-    border: 1px solid var(--ui-line-strong) !important;
-    border-radius: var(--ui-r-control) !important;
-    background: var(--ui-enamel) !important;
-    color: var(--ui-ink) !important;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 var(--ui-s3);
+    border: 1px solid var(--ui-line-strong);
+    border-radius: var(--ui-r-control);
+    background: var(--ui-enamel);
+    color: var(--ui-ink);
   }
 
   #mobSearch .search_form-control:focus,
   #mobSearch .searchfield1:focus {
-    background: var(--ui-surface) !important;
-    border-color: var(--ui-teal) !important;
+    background: var(--ui-surface);
+    border-color: var(--ui-teal);
   }
 
-  /* Off-canvas slide-over drawer — specificity strictly wins on open */
   #dekstopmenu,
   aside.main-sidebar,
   .ui-sidebar {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    bottom: 0 !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
     width: var(--ui-drawer-w) !important;
-    max-width: 85vw !important;
-    height: 100vh !important;
+    max-width: 85vw;
+    height: 100vh;
     transform: translateX(-100%) !important;
-    z-index: var(--ui-z-drawer) !important;
-    box-shadow: var(--ui-shadow-2) !important;
-    padding-top: var(--ui-s4) !important;
+    z-index: var(--ui-z-drawer);
+    box-shadow: var(--ui-shadow-2);
+    padding-top: var(--ui-s4);
   }
 
   body.sidebar-open #dekstopmenu,
@@ -832,90 +794,79 @@ main .mainContentRow {
     transform: translateX(0) !important;
   }
 
-  /* Show icon + visible label text inside the 256px drawer */
-  #dekstopmenu .sidebar-menu > li > a,
-  .ui-sidebar-link {
-    justify-content: flex-start !important;
-    padding: var(--ui-s3) var(--ui-s4) !important;
-    min-height: var(--ui-tap) !important;
+  #dekstopmenu .sidebar-menu > li > a {
+    justify-content: flex-start;
+    padding: var(--ui-s3) var(--ui-s4);
+    min-height: var(--ui-tap);
   }
 
   #dekstopmenu .sidebar-menu > li > a > span,
   #dekstopmenu .sidebar-menu > li > a > span.ui-sr-only,
-  #dekstopmenu .sidebar-menu > li > a > span.sr-only,
-  .ui-sidebar-label {
-    position: static !important;
-    width: auto !important;
-    height: auto !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: visible !important;
-    clip: auto !important;
-    white-space: nowrap !important;
-    display: inline !important;
-    color: inherit !important;
-    font-size: var(--ui-text-sm) !important;
-    font-weight: var(--ui-weight-medium) !important;
+  #dekstopmenu .sidebar-menu > li > a > span.sr-only {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: nowrap;
+    display: inline;
+    color: inherit;
+    font-size: var(--ui-text-sm);
+    font-weight: var(--ui-weight-medium);
   }
 
-  /* Content clearance below 56px header + 48px search bar = 104px + 12px gap */
   .content-wrapper,
   .right-side,
   .mainContentRow,
   #contentPadding,
   .ui-main-content {
-    margin-top: 0 !important;
+    margin-top: 0;
     margin-left: 0 !important;
-    padding-top: 116px !important;
-    padding-left: var(--ui-s3) !important;
-    padding-right: var(--ui-s3) !important;
-    padding-bottom: var(--ui-s5) !important;
+    padding: 116px var(--ui-s4) var(--ui-s5) var(--ui-s4) !important;
   }
 
   .container-fluid {
-    padding-left: var(--ui-s2) !important;
-    padding-right: var(--ui-s2) !important;
+    padding-left: var(--ui-s2);
+    padding-right: var(--ui-s2);
+  }
+
+  .container-fluid.px-0 > .row {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .container-fluid.px-0 > .row > [class*="col-"] {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
 
-/* Login panel contrast */
-.login-left,
-.login-left h1,
-.login-left h2,
-.login-left h3,
-.login-left p,
-.login-left span {
-  color: var(--ui-on-accent) !important;
-}
-
 /* ==========================================================================
-   6. CARDS, TYPOGRAPHY, FORMS, TABLES & CORE COMPONENTS (TOKENIZED)
+   6. CARDS, TYPOGRAPHY, FORMS & SELECT SPECIFICITY FIX (P0-06)
    ========================================================================== */
 .card,
 .box,
 .panel,
-.info-box,
-.patientHeaderCard,
 .ui-card {
-  background: var(--ui-surface) !important;
-  border: 1px solid var(--ui-line) !important;
-  border-radius: var(--ui-r-card) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-1);
 }
 
 .card .card-header,
-.card-header,
-.box-header,
-.ui-card-header {
-  background: var(--ui-surface) !important;
-  border-bottom: 1px solid var(--ui-line) !important;
-  box-shadow: none !important;
-  color: var(--ui-ink) !important;
+.card-header {
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-line);
+  box-shadow: none;
+  color: var(--ui-ink);
   font-weight: var(--ui-weight-semibold);
 }
 
-h1, h2, h3, h4, h5, h6, .cardHeadingText, .pagetitle, .ui-page-title {
-  color: var(--ui-ink) !important;
+h1, h2, h3, h4, h5, h6, .cardHeadingText, .pagetitle, .ui-page-title, .ui-section-title {
+  color: var(--ui-ink);
   line-height: var(--ui-leading-tight);
   font-weight: var(--ui-weight-semibold);
   letter-spacing: -0.01em;
@@ -923,6 +874,10 @@ h1, h2, h3, h4, h5, h6, .cardHeadingText, .pagetitle, .ui-page-title {
 
 h1, h1.pagetitle, h1.ui-page-title {
   font-size: var(--ui-text-xl);
+}
+
+h2, .pagetitle, .ui-section-title {
+  font-size: var(--ui-text-lg);
 }
 
 a {
@@ -935,10 +890,14 @@ a:hover {
   text-decoration: underline;
 }
 
-.listItemtxt { color: var(--ui-ink-secondary) !important; }
-label, .form-label, .control-label { color: var(--ui-ink-secondary) !important; font-weight: var(--ui-weight-medium); }
-.modal-title { color: var(--ui-ink) !important; }
-.borderCard, .borderCard.dental-consultation { border-color: var(--ui-line) !important; border-radius: var(--ui-r-card) !important; }
+.listItemtxt { color: var(--ui-ink-secondary); }
+label, .control-label { color: var(--ui-ink-secondary); font-weight: var(--ui-weight-medium); }
+label.form-check-label { color: var(--ui-ink-secondary) !important; }
+.modal-title { color: var(--ui-ink); }
+.borderCard, .borderCard.dental-consultation, #historyDetail table, .mobileTimelineFilter {
+  border-color: var(--ui-line);
+  border-radius: var(--ui-r-card);
+}
 
 .card-header a.btn-block,
 #accordion a.btn-block,
@@ -947,12 +906,11 @@ label, .form-label, .control-label { color: var(--ui-ink-secondary) !important; 
 #divid .timeline-date,
 #divid h4,
 #divid h5,
-.timelineDate,
 .recentPatientName,
 .heading_today.AlPatientName,
 .recentPatientHeading {
-  color: var(--ui-teal) !important;
-  border-color: var(--ui-line) !important;
+  color: var(--ui-teal);
+  border-color: var(--ui-line);
 }
 
 .TabStyleButton,
@@ -960,10 +918,10 @@ a.TabStyleButton,
 button.TabStyleButton,
 #BtnBoardView,
 #BtnTableView {
-  color: var(--ui-ink-secondary) !important;
-  background: var(--ui-surface) !important;
-  border-color: var(--ui-line) !important;
-  font-weight: var(--ui-weight-semibold) !important;
+  color: var(--ui-ink-secondary);
+  background: var(--ui-surface);
+  border-color: var(--ui-line);
+  font-weight: var(--ui-weight-semibold);
 }
 
 .TabStyleButton.active,
@@ -971,41 +929,31 @@ a.TabStyleButton.active,
 button.TabStyleButton.active,
 #BtnBoardView.active,
 #BtnTableView.active {
-  color: var(--ui-teal) !important;
-  background: var(--ui-mint) !important;
-  border-color: var(--ui-teal) !important;
+  color: var(--ui-teal);
+  background: var(--ui-mint);
+  border-color: var(--ui-teal);
 }
 
-.settings-card:hover,
-.settingBox:hover,
 .card:has(> a):hover {
-  border-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal);
   transform: translateY(-2px);
   transition: transform var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
 }
 
-/* Forms & Inputs — Uniform Padding & Neutralize Bootstrap Material Design Floating Offsets */
-.form-control:not(.search_form-control):not(.searchfield):not(.searchfield1),
-input[type="text"]:not(.search_form-control):not(.searchfield):not(.searchfield1),
-input[type="tel"],
-input[type="email"],
-input[type="number"],
-input[type="password"],
-input[type="date"],
-input[type="time"],
-input[type="search"]:not(.search_form-control):not(.searchfield):not(.searchfield1),
-select,
+/* Text Inputs & Textareas — cleanly separated from <select> (fixes P0-06 chevron wipeout) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not(.search_form-control):not(.searchfield):not(.searchfield1),
+input.form-control:not(.search_form-control):not(.searchfield):not(.searchfield1),
 textarea,
+textarea.form-control,
 .ui-input,
-.ui-select,
 .ui-textarea {
-  background: var(--ui-surface) !important;
-  background-image: none !important;
-  color: var(--ui-ink) !important;
-  border: 1px solid var(--ui-line-strong) !important;
-  border-radius: var(--ui-r-control) !important;
+  background-color: var(--ui-surface);
+  background-image: none;
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-control);
   min-height: 38px;
-  padding: 8px 12px !important;
+  padding: 8px 12px;
   line-height: 1.4;
   font-size: var(--ui-text-sm);
   width: 100%;
@@ -1016,219 +964,586 @@ textarea,
 textarea,
 textarea.form-control,
 .ui-textarea {
-  padding: 10px 12px !important;
+  padding: 10px 12px;
   min-height: 84px;
-  line-height: 1.5 !important;
+  line-height: 1.5;
   resize: vertical;
 }
 
+/* Suppress Bootstrap Material underline artifacts on Quick-Add #firstName2 & form-groups */
 .form-group.label-static,
 .form-group.bmd-form-group,
 .bmd-form-group.is-filled,
 .bmd-form-group.is-empty {
-  padding-top: 0 !important;
-  margin-top: 0 !important;
-  margin-bottom: var(--ui-s3) !important;
+  padding-top: 0;
+  margin-top: 0;
+  margin-bottom: var(--ui-s3);
   position: relative;
+}
+
+.form-group.is-focused .form-control,
+#firstName2,
+#firstName2:focus {
+  background-image: none;
+}
+
+#quickAdd #errorFirstname,
+#quickAdd #errorLastname,
+#quickAdd #fileerror,
+#quickAdd #errormobile {
+  position: static !important;
+  margin-top: 4px;
 }
 
 .form-group.label-static > label.control-label,
 .form-group.bmd-form-group > label.control-label,
 .form-group > label.control-label,
 .bmd-form-group .bmd-label-static {
-  position: static !important;
-  top: auto !important;
-  left: auto !important;
-  display: block !important;
-  margin: 0 0 6px 0 !important;
-  padding: 0 !important;
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-medium) !important;
-  line-height: 1.3 !important;
-  color: var(--ui-ink-secondary) !important;
+  position: static;
+  top: auto;
+  left: auto;
+  display: block;
+  margin: 0 0 6px 0;
+  padding: 0;
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.3;
+  color: var(--ui-ink-secondary);
 }
 
-.form-control:focus,
-input:focus,
+input:not([type="checkbox"]):not([type="radio"]):focus,
 select:focus,
 textarea:focus,
 .ui-input:focus,
 .ui-select:focus,
 .ui-textarea:focus {
-  border-color: var(--ui-teal) !important;
-  box-shadow: var(--ui-focus) !important;
-  outline: none !important;
+  border-color: var(--ui-teal);
+  box-shadow: var(--ui-focus);
+  outline: none;
 }
 
-/* Tables */
-.table,
-.ui-table {
-  color: var(--ui-ink) !important;
-  border-color: var(--ui-line) !important;
+.has-error .form-control,
+.has-error input,
+.has-error select,
+.is-invalid {
+  border-color: var(--ui-danger);
+}
+
+.has-error .form-control:focus,
+.has-error input:focus,
+.has-error select:focus,
+.is-invalid:focus {
+  border-color: var(--ui-danger-dark);
+  box-shadow: var(--ui-focus-danger);
+}
+
+/* Unified <select> Controls — Single Crisp Local CSS Chevron + 32px Right Padding */
+.dropdownjs::after,
+.dropdownjs:after,
+span.caret,
+.sol-caret-container .sol-caret {
+  content: none !important;
+  display: none !important;
+}
+
+.dropdownjs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+select,
+select.form-control,
+select.custom-select,
+select.SelectPatientType,
+select.ui-select,
+.dropdownjs select,
+#Lname2,
+#LnameC,
+#selectedReport,
+#selectChart,
+#selectLang {
+  appearance: none !important;
+  float: none;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 32px 0 12px !important;
+  line-height: 1.4;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-control);
+  box-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--ui-ink-secondary) 50%) calc(100% - 16px) 50% / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--ui-ink-secondary) 50%, transparent 50%) calc(100% - 11px) 50% / 5px 5px no-repeat,
+    var(--ui-surface) !important;
+  transition: border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+select::picker-icon {
+  display: none;
+}
+
+select[multiple],
+select[size]:not([size="1"]) {
+  background-image: none !important;
+  padding: 8px 12px !important;
+  white-space: normal;
+}
+
+#selectLang {
+  min-width: 116px;
+}
+
+/* Searchable Option List (sol.js) controls */
+.sol-inner-container {
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface);
+  box-shadow: none;
+  min-height: 38px;
+}
+
+.sol-caret-container {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sol-caret-container::after {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--ui-ink-secondary);
+  border-bottom: 2px solid var(--ui-ink-secondary);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* ==========================================================================
+   7. ACCESSIBLE TABLES, RESPONSIVE STACKED CARDS (<= 640px, P0-07) & TARGETS (P1-08)
+   ========================================================================== */
+.table {
+  color: var(--ui-ink);
+  border-color: var(--ui-line);
   margin-bottom: 0;
 }
 
-.table thead th,
-.ui-table th {
-  background: var(--ui-surface-subtle) !important;
-  color: var(--ui-ink-secondary) !important;
-  border-bottom: 1px solid var(--ui-line) !important;
+.table thead th {
+  background: var(--ui-surface-subtle);
+  color: var(--ui-ink-secondary);
+  border-bottom: 1px solid var(--ui-line);
   font-size: var(--ui-text-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-weight: var(--ui-weight-bold);
 }
 
-.table tbody tr:hover,
-.ui-table tbody tr:hover {
-  background: var(--ui-mint-soft) !important;
+.table tbody tr:hover {
+  background: var(--ui-mint-soft);
 }
 
 .table td,
 #example td,
-#searchTable td,
-.ui-table td {
+#searchTable td {
   color: var(--ui-ink-secondary) !important;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Dashboard Day Scroller & Slots */
+/* >= 24x24px Interactive Table Links, Split Dropdown Buttons & Accessible Radios/Checkboxes */
+.table td a:not(.btn):not(.IconButtons),
+.ui-sched-name,
+a.AlPatientName,
+#AppointmentListTable td a:not(.btn),
+#patientReportTable td a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  min-width: 24px;
+  padding: 3px 2px;
+  line-height: 1.3;
+}
+
+.TabStyleButtonSplitDownArrow,
+.btn.dropdown-toggle-split {
+  min-width: 28px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+}
+
+/* Native Radios & Checkboxes — >= 24x24px hit area with crisp 18px inner clinical control */
+input[type="radio"]:not(.custom-control-input),
+input[type="checkbox"]:not(.custom-control-input) {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 3px;
+  background-color: transparent;
+  background-clip: content-box;
+  border: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+input[type="radio"]:not(.custom-control-input)::before,
+input[type="checkbox"]:not(.custom-control-input)::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ui-line-strong);
+  background: var(--ui-surface);
+  transition: border-color var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
+}
+
+input[type="radio"]:not(.custom-control-input)::before {
+  border-radius: var(--ui-r-pill);
+}
+
+input[type="checkbox"]:not(.custom-control-input)::before {
+  border-radius: 5px;
+}
+
+input[type="radio"]:not(.custom-control-input):checked::before {
+  border-color: var(--ui-teal);
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 4px var(--ui-surface), inset 0 0 0 9px var(--ui-teal);
+}
+
+input[type="checkbox"]:not(.custom-control-input):checked::before {
+  border-color: var(--ui-teal);
+  background: var(--ui-teal);
+}
+
+input[type="checkbox"]:not(.custom-control-input):checked::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 6px;
+  width: 6px;
+  height: 10px;
+  border-right: 2px solid var(--ui-on-accent);
+  border-bottom: 2px solid var(--ui-on-accent);
+  transform: rotate(40deg);
+}
+
+.form-check-inline,
+.form-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.form-check-inline .form-check-input,
+.form-check .form-check-input {
+  position: static;
+  margin: 0;
+}
+
+/* Bootstrap .custom-control Radios & Checkboxes (Patient Connect) — >= 24x24px hit area */
+.custom-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding-left: 32px;
+}
+
+.custom-control-input {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.custom-control-label {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.custom-control-label::before,
+.custom-control-label::after {
+  top: 5px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+}
+
+.custom-control-input:checked ~ .custom-control-label::before {
+  border-color: var(--ui-teal);
+  background-color: var(--ui-teal);
+}
+
+/* Desktop/Tablet Horizontal Scroll Container */
+@media (min-width: 641px) {
+  .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Stacked Mobile Card Tables (<= 640px) — Contract for table.ui-responsive-cards */
+@media (max-width: 640px) {
+  .table-responsive:has(> table.ui-responsive-cards) {
+    overflow-x: visible;
+    border: none;
+  }
+
+  table.ui-responsive-cards,
+  .table-responsive table.ui-responsive-cards {
+    display: block;
+    width: 100%;
+    border: none;
+    background: transparent;
+  }
+
+  table.ui-responsive-cards thead,
+  .table-responsive table.ui-responsive-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  table.ui-responsive-cards tbody,
+  .table-responsive table.ui-responsive-cards tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-s3);
+    width: 100%;
+  }
+
+  table.ui-responsive-cards tbody tr,
+  .table-responsive table.ui-responsive-cards tbody tr {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-r-card);
+    padding: var(--ui-s3);
+    box-shadow: var(--ui-shadow-1);
+  }
+
+  table.table.ui-responsive-cards tbody td,
+  table.ui-responsive-cards tbody td,
+  .table-responsive table.ui-responsive-cards tbody td {
+    display: grid;
+    grid-template-columns: minmax(96px, 38%) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ui-s2);
+    width: 100%;
+    padding: 6px 0;
+    border: none;
+    border-bottom: 1px solid var(--ui-line);
+    text-align: left;
+    white-space: normal;
+    word-break: break-word;
+    background: transparent;
+  }
+
+  table.table.ui-responsive-cards tbody td:last-child,
+  table.ui-responsive-cards tbody td:last-child,
+  .table-responsive table.ui-responsive-cards tbody td:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  table.ui-responsive-cards tbody td[data-label]::before,
+  .table-responsive table.ui-responsive-cards tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: var(--ui-text-xs);
+    font-weight: var(--ui-weight-semibold);
+    color: var(--ui-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  table.table.ui-responsive-cards tbody td[data-label="Action"],
+  table.table.ui-responsive-cards tbody td[data-label="Actions"],
+  table.ui-responsive-cards tbody td[data-label="Action"],
+  table.ui-responsive-cards tbody td[data-label="Actions"],
+  table.ui-responsive-cards tbody td.ui-card-actions {
+    grid-template-columns: 1fr;
+    padding-top: var(--ui-s2);
+  }
+
+  table.ui-responsive-cards tbody td[data-label="Action"]::before,
+  table.ui-responsive-cards tbody td[data-label="Actions"]::before,
+  table.ui-responsive-cards tbody td.ui-card-actions::before {
+    margin-bottom: 4px;
+  }
+
+  table.table.ui-responsive-cards tbody td[colspan],
+  table.ui-responsive-cards tbody td[colspan] {
+    display: block;
+    text-align: center;
+    border-bottom: none;
+  }
+
+  table.ui-responsive-cards tbody td[colspan]::before {
+    content: none;
+  }
+}
+
+/* ==========================================================================
+   8. DASHBOARD DAY SCROLLER, UNCLIPPED SLOTS, LEGEND & RECENT PATIENTS
+   ========================================================================== */
 #appointmentDayScroll,
 #appointmentDayScroll > div,
 #appointmentDayScroll .d-flex {
-  height: auto !important;
-  max-height: none !important;
+  height: auto;
+  max-height: none;
 }
 
 #appointmentDayScroll .appointmentDays,
 #appointmentDayScroll .DayScrollContainer {
-  display: flex !important;
-  align-items: stretch !important;
-  gap: var(--ui-s2) !important;
-  overflow-x: auto !important;
-  overflow-y: visible !important;
-  height: auto !important;
-  max-height: none !important;
+  display: flex;
+  align-items: stretch;
+  gap: var(--ui-s2);
+  overflow-x: auto;
+  overflow-y: visible;
+  height: auto;
+  max-height: none;
   scroll-behavior: smooth;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
-  padding: var(--ui-s1) 2px 10px !important;
+  padding: var(--ui-s1) 2px 10px;
   scrollbar-width: thin;
 }
 
 #appointmentDayScroll .DayScrollItem {
-  flex: 1 0 72px !important;
-  min-width: 68px !important;
-  max-width: none !important;
-  min-height: 84px !important;
-  height: auto !important;
-  max-height: none !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  overflow: visible !important;
-  padding: 10px 6px !important;
-  border-radius: var(--ui-r-control) !important;
-  border: 1px solid var(--ui-line) !important;
-  background: var(--ui-surface) !important;
-  color: var(--ui-ink) !important;
-  cursor: pointer !important;
-  text-align: center !important;
+  flex: 1 0 72px;
+  min-width: 68px;
+  min-height: 84px;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: visible;
+  padding: 10px 6px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  cursor: pointer;
+  text-align: center;
   scroll-snap-align: center;
   transition: transform var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
 }
 
 #appointmentDayScroll .DayScrollItem .daySpan,
 #appointmentDayScroll .DayScrollItem .monthSpan {
-  display: block !important;
-  line-height: 1.2 !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  display: block;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0;
   font-size: var(--ui-text-xs) !important;
-  font-weight: var(--ui-weight-semibold) !important;
+  font-weight: var(--ui-weight-semibold);
 }
 
 #appointmentDayScroll .DayScrollItem .monthSpan {
-  font-weight: var(--ui-weight-medium) !important;
+  font-weight: var(--ui-weight-medium);
 }
 
 #appointmentDayScroll .DayScrollItem .dateSpan,
 #appointmentDayScroll .DayScrollItem .dateSpan.BaToday,
 #appointmentDayScroll .DayScrollItem .dateSpan.badge {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
-  min-height: 34px !important;
-  padding: 0 !important;
-  margin: 2px auto !important;
-  line-height: 1 !important;
-  font-size: var(--ui-text-md) !important;
-  font-weight: var(--ui-weight-bold) !important;
-  font-variant-numeric: tabular-nums !important;
-  border-radius: var(--ui-r-pill) !important;
-  border: none !important;
-  background: transparent !important;
-  color: var(--ui-ink) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  margin: 2px auto;
+  line-height: 1;
+  font-size: var(--ui-text-md);
+  font-weight: var(--ui-weight-bold);
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--ui-r-pill);
+  border: none;
+  background: transparent;
+  color: var(--ui-ink);
 }
 
-#appointmentDayScroll .DayScrollItem:not(.active):not(.activeDay):not(.selectedDayScrollItem) .daySpan,
-#appointmentDayScroll .DayScrollItem:not(.active):not(.activeDay):not(.selectedDayScrollItem) .monthSpan {
-  color: var(--ui-ink-secondary) !important;
+#appointmentDayScroll .DayScrollItem:not(.active):not(.selectedDayScrollItem) .daySpan,
+#appointmentDayScroll .DayScrollItem:not(.active):not(.selectedDayScrollItem) .monthSpan {
+  color: var(--ui-ink-secondary);
 }
 
 #appointmentDayScroll .DayScrollItem:hover {
   transform: translateY(-1px);
-  background: var(--ui-mint-soft) !important;
-  border-color: var(--ui-teal) !important;
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
 }
 
 #appointmentDayScroll .DayScrollItem.active,
-#appointmentDayScroll .DayScrollItem.activeDay,
 #appointmentDayScroll .DayScrollItem.selectedDayScrollItem {
-  background: var(--ui-teal) !important;
-  border: 1px solid var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
-  box-shadow: 0 4px 12px var(--ui-teal-shadow) !important;
+  background: var(--ui-teal);
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent);
+  box-shadow: 0 4px 12px var(--ui-teal-shadow);
 }
 
 #appointmentDayScroll .DayScrollItem.active .daySpan,
 #appointmentDayScroll .DayScrollItem.active .monthSpan,
-#appointmentDayScroll .DayScrollItem.activeDay .daySpan,
-#appointmentDayScroll .DayScrollItem.activeDay .monthSpan,
 #appointmentDayScroll .DayScrollItem.selectedDayScrollItem .daySpan,
 #appointmentDayScroll .DayScrollItem.selectedDayScrollItem .monthSpan {
-  color: var(--ui-on-accent) !important;
-  opacity: 0.92 !important;
+  color: var(--ui-on-accent-muted);
 }
 
 #appointmentDayScroll .DayScrollItem.active .dateSpan,
-#appointmentDayScroll .DayScrollItem.activeDay .dateSpan,
 #appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan,
 #appointmentDayScroll .DayScrollItem.active .dateSpan.BaToday,
 #appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan.BaToday {
-  background: var(--ui-on-accent) !important;
-  color: var(--ui-teal) !important;
-  border-radius: var(--ui-r-pill) !important;
-  width: 34px !important;
-  height: 34px !important;
-  padding: 0 !important;
-  line-height: 1 !important;
-  font-size: var(--ui-text-md) !important;
-  font-weight: var(--ui-weight-bold) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  background: var(--ui-on-accent);
+  color: var(--ui-teal);
 }
 
-/* Dashboard Scrollable Appointment Slots Grid */
+/* Dashboard Appointment Slots — Open Flow Bands & Pill Swatches (No 310px Scroll Trap) */
 #AppointmentTimingsdiv {
-  margin: 0 !important;
-  padding: var(--ui-s3) !important;
-  width: 100% !important;
+  margin: 0;
+  padding: var(--ui-s3);
+  width: 100%;
 }
 
 .ui-slots-wrap {
@@ -1260,26 +1575,30 @@ textarea:focus,
 }
 
 .ui-slot-filter {
-  border: none !important;
-  background: transparent !important;
-  color: var(--ui-ink-secondary) !important;
-  font-size: var(--ui-text-xs) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  padding: 5px 10px !important;
-  min-height: 28px !important;
-  border-radius: 6px !important;
+  border: none;
+  background: transparent;
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  padding: 5px 10px;
+  min-height: 28px;
+  border-radius: 6px;
   cursor: pointer;
   transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
 }
 
 .ui-slot-filter:hover {
-  color: var(--ui-teal) !important;
-  background: var(--ui-mint-soft) !important;
+  color: var(--ui-teal);
+  background: var(--ui-mint-soft);
 }
 
 .ui-slot-filter.is-active {
-  background: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+}
+
+.ui-slot-filter.is-active:focus-visible {
+  box-shadow: 0 0 0 3px var(--ui-teal-ring);
 }
 
 .ui-slot-legend {
@@ -1299,9 +1618,10 @@ textarea:focus,
 
 .ui-slot-swatch {
   display: inline-block;
-  width: 12px;
+  width: 22px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: var(--ui-r-pill);
+  flex-shrink: 0;
 }
 
 .ui-slot-swatch-open {
@@ -1315,14 +1635,12 @@ textarea:focus,
 }
 
 .ui-slots-scroll {
-  max-height: 310px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 4px;
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
   display: flex;
   flex-direction: column;
   gap: var(--ui-s4);
-  scrollbar-width: thin;
 }
 
 .ui-slot-section {
@@ -1363,68 +1681,68 @@ textarea:focus,
 }
 
 .AppointmentTimeContainer {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: var(--ui-s2) !important;
-  width: 100% !important;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ui-s2);
+  width: 100%;
 }
 
 .AppointmentTime {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  width: 100% !important;
-  min-height: 40px !important;
-  padding: 6px 8px !important;
-  font-variant-numeric: tabular-nums;
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  white-space: nowrap !important;
-  text-decoration: none !important;
-  border-radius: var(--ui-r-control) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: var(--ui-r-control);
   cursor: pointer;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
 }
 
 .AppointmentTime .AppointmentDot {
-  display: inline-block !important;
-  width: 7px !important;
-  height: 7px !important;
-  border-radius: var(--ui-r-pill) !important;
-  background: var(--ui-teal) !important;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-teal);
   flex-shrink: 0;
-  margin: 0 !important;
+  margin: 0;
 }
 
 .AppointmentTime.NoAppointment {
   background: var(--ui-surface) !important;
   color: var(--ui-teal-dark) !important;
-  border: 1px solid var(--ui-line-strong) !important;
+  border: 1px solid var(--ui-line-strong);
 }
 
 .AppointmentTime.NoAppointment:hover {
   background: var(--ui-mint-soft) !important;
   color: var(--ui-teal) !important;
-  border-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal);
 }
 
 .AppointmentTime.HasAppointment,
 .AppointmentTime[data-booked="true"] {
   background: var(--ui-mint) !important;
   color: var(--ui-teal-dark) !important;
-  border: 1.5px solid var(--ui-teal) !important;
+  border: 1.5px solid var(--ui-teal);
 }
 
 .AppointmentTime.HasAppointment:hover,
 .AppointmentTime[data-booked="true"]:hover {
   background: var(--ui-teal) !important;
   color: var(--ui-on-accent) !important;
-  border-color: var(--ui-teal-dark) !important;
+  border-color: var(--ui-teal-dark);
 }
 
 .AppointmentTime.HasAppointment:hover .AppointmentDot {
-  background: var(--ui-on-accent) !important;
+  background: var(--ui-on-accent);
 }
 
 .ui-slot-popover {
@@ -1437,7 +1755,7 @@ textarea:focus,
   max-width: calc(100vw - 24px);
 }
 
-/* Today's Schedule — Appointments & Check Ins Clean Cards (Zero Overlap / Zero Wrapping) */
+/* Today's Schedule Cards */
 .ui-today-schedule {
   width: 100%;
   overflow: hidden;
@@ -1450,18 +1768,18 @@ textarea:focus,
 }
 
 .ui-sched-subheader .cardHeadingText {
-  font-size: var(--ui-text-sm) !important;
+  font-size: var(--ui-text-sm);
 }
 
 .ui-sched-table {
-  width: 100% !important;
-  border-collapse: collapse !important;
+  width: 100%;
+  border-collapse: collapse;
 }
 
 .ui-sched-table td.ui-sched-cell {
-  padding: 0 !important;
-  border: none !important;
-  background: transparent !important;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 .ui-sched-card,
@@ -1498,6 +1816,7 @@ textarea:focus,
   font-weight: var(--ui-weight-bold);
   color: var(--ui-teal-dark);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .ui-sched-info {
@@ -1508,17 +1827,18 @@ textarea:focus,
 }
 
 .ui-sched-name {
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  color: var(--ui-ink) !important;
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
   text-decoration: none;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .ui-sched-name:hover {
-  color: var(--ui-teal) !important;
+  color: var(--ui-teal);
 }
 
 .ui-sched-meta,
@@ -1555,45 +1875,136 @@ textarea:focus,
 }
 
 .ui-sched-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 32px !important;
-  min-height: 32px !important;
-  padding: 0 12px !important;
-  font-size: var(--ui-text-xs) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-  min-width: auto !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .ui-sched-btn-icon {
-  width: 32px !important;
-  padding: 0 !important;
+  width: 32px;
+  padding: 0;
   flex-shrink: 0;
 }
 
-/* Tabs */
-.nav-tabs,
-.tsTabsContainer {
-  border-bottom: 1px solid var(--ui-line) !important;
+/* Dashboard Recently Added Patients */
+#recentActivity,
+#recentActivityTable {
+  height: auto;
+  max-height: none;
+  overflow-x: hidden;
+}
+
+#recentActivityTable .table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+#recentActivityTable td {
+  padding: var(--ui-s2) var(--ui-s3);
+  white-space: normal;
+}
+
+#recentActivityTable .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  margin: 0;
+  gap: var(--ui-s2);
+  width: 100%;
+}
+
+#recentActivityTable .w-75 {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#recentActivityTable .recentPatientName {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#recentActivityTable .w-25 {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0;
+}
+
+#recentActivityTable #RAPButtons,
+#recentActivityTable .btn-toolbar,
+#recentActivityTable .btn-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ui-s1);
+  margin: 0;
+}
+
+#recentActivityTable .btn-group > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 2px;
+}
+
+.IconButtons {
+  width: 28px;
+  height: 28px;
+  padding: var(--ui-s1);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.IconButtons:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+}
+
+#btnSave,
+#quickAdd .CustomButton {
+  width: auto !important;
+  min-width: 120px;
+  padding: var(--ui-s2) var(--ui-s4) !important;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   9. FULLCALENDAR, TABS, PATIENT DETAIL TIMELINE & CLINICAL ACTION RAIL
+   ========================================================================== */
+.nav-tabs {
+  border-bottom: 1px solid var(--ui-line);
 }
 
 .nav-tabs .nav-link,
 .tsTabs {
   color: var(--ui-ink-secondary) !important;
   background: var(--ui-surface-subtle) !important;
-  border: 1px solid var(--ui-line) !important;
-  border-bottom: none !important;
-  font-weight: var(--ui-weight-semibold) !important;
+  border: 1px solid var(--ui-line);
+  border-bottom: none;
+  font-weight: var(--ui-weight-semibold);
   transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
 }
 
 .nav-tabs .nav-link:hover,
 .tsTabs:hover {
-  background: var(--ui-mint-soft) !important;
-  color: var(--ui-teal) !important;
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
 }
 
 .nav-tabs .nav-link.active,
@@ -1602,25 +2013,43 @@ a.tsTabs.active,
 li.active > a.tsTabs {
   background: var(--ui-teal) !important;
   color: var(--ui-on-accent) !important;
-  border-color: var(--ui-teal) !important;
+  border-color: var(--ui-teal);
 }
 
-/* FullCalendar */
+/* FullCalendar — Teal Contrast (>= 4.5:1) & Comfortable Morning-to-Evening Row Height */
+.fc-time-grid .fc-slats td {
+  height: 15px;
+}
+
+.fc-scroller,
+.fc-time-grid-container {
+  height: auto !important;
+  max-height: none;
+}
+
 .fc-event,
 .fc-time-grid-event {
   background: var(--ui-mint-soft) !important;
-  border: 1px solid var(--ui-teal-border) !important;
-  border-left: 3px solid var(--ui-teal) !important;
+  border: 1px solid var(--ui-teal-border);
+  border-left: 3px solid var(--ui-teal);
   color: var(--ui-ink) !important;
-  border-radius: 6px !important;
-  padding: 2px 6px !important;
-  font-weight: var(--ui-weight-semibold) !important;
+  border-radius: 6px;
+  padding: 2px 6px;
+  min-height: 22px;
+  font-weight: var(--ui-weight-semibold);
   font-size: var(--ui-text-xs) !important;
+  line-height: 1.25;
 }
 
 .fc-event .fc-title,
 .fc-event .fc-time {
   color: var(--ui-ink) !important;
+  font-size: var(--ui-text-xs) !important;
+  line-height: 1.25;
+}
+
+.fc-more {
+  color: var(--ui-teal) !important;
   font-size: var(--ui-text-xs) !important;
 }
 
@@ -1628,64 +2057,961 @@ li.active > a.tsTabs {
 .fc-state-default,
 button.fc-button,
 .fc-toolbar .fc-button {
-  background-color: var(--ui-surface) !important;
-  background-image: none !important;
-  border: 1px solid var(--ui-line-strong) !important;
-  color: var(--ui-ink) !important;
-  text-shadow: none !important;
-  box-shadow: none !important;
+  background-color: var(--ui-surface);
+  background-image: none;
+  border: 1px solid var(--ui-line-strong);
+  color: var(--ui-ink);
+  text-shadow: none;
+  box-shadow: none;
 }
 
 .fc-button:hover,
 .fc-state-hover {
-  background-color: var(--ui-mint-soft) !important;
-  background-image: none !important;
-  color: var(--ui-teal-dark) !important;
-  border-color: var(--ui-teal) !important;
+  background-color: var(--ui-mint-soft);
+  background-image: none;
+  color: var(--ui-teal-dark);
+  border-color: var(--ui-teal);
 }
 
 .fc-button-active,
 .fc-state-active,
 button.fc-button.fc-state-active,
 .fc-toolbar .fc-state-active {
-  background: var(--ui-teal) !important;
   background-color: var(--ui-teal) !important;
-  background-image: none !important;
+  background-image: none;
   color: var(--ui-on-accent) !important;
   border-color: var(--ui-teal) !important;
 }
 
-/* Patient Detail Timeline & Modals */
-#divid,
-.timeline-container {
-  margin-top: var(--ui-s2) !important;
+/* Patient Detail Timeline — Clean Left Rail & Zero Badge Overlap (P1-10) */
+#divid {
+  margin-top: var(--ui-s2);
 }
 
-.timeline-item,
+#divid ul.timeline,
+ul.timeline {
+  position: relative;
+  list-style: none;
+  padding-left: 52px !important;
+  margin: 0;
+}
+
+#divid ul.timeline::before,
+ul.timeline::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--ui-line);
+}
+
+ul.timeline > li {
+  position: relative;
+  margin-bottom: var(--ui-s5);
+  padding: 0;
+}
+
+ul.timeline > li > .timeline-badge {
+  position: absolute;
+  top: 0 !important;
+  left: -52px;
+  margin: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-surface);
+  border: 2px solid var(--ui-teal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  box-shadow: var(--ui-shadow-1);
+}
+
+ul.timeline > li > .timeline-date {
+  position: static;
+  margin: 0 0 var(--ui-s2) 0;
+  padding: 0;
+  font-size: var(--ui-text-lg);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1.3;
+  color: var(--ui-teal);
+}
+
+ul.timeline > li > .timeline-panel {
+  position: static;
+  top: auto;
+  left: auto;
+  float: none;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
 .timeline-panel,
 .accordion .card {
-  border: 1px solid var(--ui-line) !important;
-  border-radius: var(--ui-r-card) !important;
-  box-shadow: var(--ui-shadow-1) !important;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-1);
 }
 
-.modal-content {
-  background: var(--ui-surface) !important;
-  border: 1px solid var(--ui-line) !important;
-  border-radius: var(--ui-r-panel) !important;
-  box-shadow: var(--ui-shadow-2) !important;
-}
-
-.vidThumbContainer {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
+/* Patient Detail Left Clinical Actions Rail — Uniform Horizontal Row Alignment */
+.fixedColumnSize-15 .list-group-item,
+.pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ui-s2);
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  text-align: left;
   border-radius: var(--ui-r-control);
-  background: var(--ui-media-bg);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+}
+
+.fixedColumnSize-15 .list-group-item i,
+.pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item i {
+  flex: 0 0 18px;
+  width: 18px;
+  text-align: center;
+  margin: 0;
+  font-size: 14px;
+}
+
+.fixedColumnSize-15 .list-group-item .listItemtxt,
+.pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item .listItemtxt {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.3;
+  text-align: left;
+  font-size: var(--ui-text-sm);
+}
+
+.PDpatientName {
+  font-size: var(--ui-text-lg);
+}
+
+.desktopTimelineFilter {
+  max-width: 100%;
+  overflow: visible;
+}
+
+.desktopTimelineFilter .TabStyleButton-group {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 4px;
+}
+
+.desktopTimelineFilter .splitBtnGroup {
+  display: inline-flex;
+  flex-wrap: nowrap;
+}
+
+#patienDetailContentMainContainer,
+#HideShowMenu,
+.PatientDetailtitlerow,
+#AccordianContainer,
+.fixedColumnSize-24 {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+#patienDetailContentMainContainer > .container-fluid {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ==========================================================================
+   10. ODONTOGRAM (--ui-dental-* TOKENS), CONDITION CHIPS & CONSULTATION TABS
+   ========================================================================== */
+.teethchartContainer {
+  background: var(--ui-dental-enamel);
+  border-radius: var(--ui-r-control);
+}
+
+.tooth {
+  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 44px;
+  padding: var(--ui-s1) 2px;
+  margin: 2px 1px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid transparent;
+  background: var(--ui-dental-enamel);
+  user-select: none;
+  touch-action: manipulation;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+.tooth:hover {
+  background: var(--ui-dental-dentin);
+  border-color: var(--ui-teal-border);
+}
+
+.tooth.selected {
+  background: var(--ui-ok-soft);
+  border: 2px solid var(--ui-dental-restoration);
+  box-shadow: 0 0 0 2px var(--ui-teal-ring);
+}
+
+.tooth.ui-tooth-has-condition,
+.tooth.ui-tooth-caries {
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-dental-caries);
+}
+
+.ui-tooth-enamel { background: var(--ui-dental-enamel); border-color: var(--ui-line); }
+.ui-tooth-dentin { background: var(--ui-dental-dentin); border-color: var(--ui-saffron-border); }
+.ui-tooth-restoration { border-color: var(--ui-dental-restoration); background: var(--ui-mint-soft); }
+.ui-tooth-rct { border-color: var(--ui-dental-rct); background: var(--ui-saffron-soft); }
+.ui-tooth-crown { border-color: var(--ui-dental-crown); background: var(--ui-saffron-soft); }
+.ui-tooth-extraction { border-color: var(--ui-dental-extraction); background: var(--ui-surface-subtle); }
+.ui-tooth-implant { border-color: var(--ui-dental-implant); background: var(--ui-mint); }
+.ui-tooth-bleeding { border-color: var(--ui-dental-bleeding); background: var(--ui-danger-soft); }
+.ui-tooth-calculus { border-color: var(--ui-dental-calculus); background: var(--ui-saffron-soft); }
+
+.tooth img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.ConditionListContainer {
+  background: var(--ui-surface);
+  border-left: 1px solid var(--ui-line);
+}
+
+/* Clean Condition Chips — Uniform 1px Border & Inset --ui-dental-* Color Accent (Zero Curved Split Borders) */
+.ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+.ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]) {
+  display: flex !important;
+  align-items: center;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) var(--ui-s3) !important;
+  margin: 0 0 var(--ui-s2) 0 !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-r-control) !important;
+  box-shadow: inset 3px 0 0 var(--ui-dental-accent, var(--ui-teal));
+  background: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-medium);
+  min-height: 40px;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+#caries { --ui-dental-accent: var(--ui-dental-caries); }
+#fracture { --ui-dental-accent: var(--ui-dental-calculus); }
+#mobility { --ui-dental-accent: var(--ui-dental-bleeding); }
+#rootStump { --ui-dental-accent: var(--ui-dental-rct); }
+#missingTooth { --ui-dental-accent: var(--ui-dental-extraction); }
+#impacted { --ui-dental-accent: var(--ui-dental-implant); }
+#supraErupted { --ui-dental-accent: var(--ui-dental-crown); }
+#periapicalAbscess { --ui-dental-accent: var(--ui-dental-bleeding); }
+
+.ConditionList .list-group-item:hover,
+.ConditionList .list-group-item-action:hover,
+.ConditionList .list-group-item.active {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+}
+
+.ConditionList .list-group-item img,
+.ConditionList .list-group-item-action img {
+  width: 20px;
+  height: 20px;
+  max-width: 20px;
+  max-height: 20px;
+  margin: 0;
+  float: none;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+#diseasebutton .ConditionList .list-group-item .title,
+.ConditionList .list-group-item .title,
+.ConditionList .list-group-item-action .title {
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+#abrasion,
+#attrition {
+  display: none;
+}
+
+#tabs1 {
+  border-color: var(--ui-line) !important;
+  background: var(--ui-surface);
+}
+
+#section1 .conditionBtnGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) 0;
+  margin: 0;
+}
+
+#section1 .conditionBtnGroup .btnMobileHide {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+}
+
+#section1 .conditionBtnGroup .conditionMenuButton {
+  margin: 0;
+}
+
+#consultationNotes1,
+#consultationadvice1,
+#consultationonexamination1 {
+  padding: 0;
+  margin-top: var(--ui-s3);
+  margin-bottom: var(--ui-s3);
+}
+
+@media (min-width: 992px) {
+  .ConditionList .list-group-item,
+  .ConditionList .list-group-item-action {
+    flex-direction: row;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .ConditionList .list-group-item .title,
+  .ConditionList .list-group-item-action .title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
+@media (max-width: 991px) {
+  #desktopDentalChart,
+  #ConditionDesktopView {
+    display: block !important;
+    width: 100%;
+    max-width: 100%;
+    margin: var(--ui-s3) 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--ui-s2);
+  }
+
+  #desktopDentalChart > div,
+  #desktopDentalChart .row {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  #desktopDentalChart .col-md-12 > div {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--ui-s1);
+    width: max-content;
+  }
+
+  #desktopDentalChart span.tooth,
+  #desktopPediatricChart span.tooth,
+  .teethchartContainer span.tooth {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: var(--ui-tap);
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+    padding: var(--ui-s1);
+    justify-content: center;
+    align-items: center;
+  }
+
+  .ConditionListContainer,
+  .ConditionListContainer.col-sm-4,
+  .ConditionListContainer.col-lg-2 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--ui-line);
+    padding: var(--ui-s3) 0 0 0;
+    margin-top: var(--ui-s3);
+  }
+
+  .desktopConditionbutton,
+  #diseasebutton {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: var(--ui-s2) 0;
+  }
+
+  .ConditionList {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--ui-s2);
+    width: 100%;
+  }
+
+  .ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+  .ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]) {
+    flex: 0 1 auto;
+    width: auto !important;
+    max-width: 100%;
+    min-height: var(--ui-tap);
+    margin: 0 !important;
+    padding: var(--ui-s2) var(--ui-s3) !important;
+    border-radius: var(--ui-r-control) !important;
+    white-space: nowrap;
+  }
+
+  #DesktopCompleteConsultationDiv > div,
+  #consultationCompleteContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ui-s2);
+    margin: var(--ui-s2) 0 0 0;
+    padding: 0;
+  }
+
+  #followupdateMobile,
+  #mobileCompleteConsultation {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+    padding: 0;
+  }
+
+  #followupdateMobile input,
+  #DesktopCompleteConsultationDiv input#followDate {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 120px;
+    min-height: var(--ui-tap);
+  }
+
+  #mobileCompleteConsultation .pull-right,
+  #completeConsultation {
+    float: none;
+    width: 100%;
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .SelectConsultationDate .input-group,
+  .teethchartContainer .input-group {
+    flex-wrap: wrap;
+  }
+
+  /* Patient Detail EMR Columns Stack Cleanly Below 992px */
+  #AccordianContainer,
+  #AccordianContainer.fixedColumnSize-24,
+  .fixedColumnSize-24 {
+    display: block !important;
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    right: auto;
+    margin-top: var(--ui-s4);
+  }
+
+  #patienDetailContentMainContainer,
+  #patienDetailContentMainContainer .col-lg-8,
+  #patienDetailContentMainContainer .col-lg-4,
+  #patienDetailContentMainContainer .col-sm-8,
+  #patienDetailContentMainContainer .col-sm-4 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .fixedColumnSize-15 {
+    position: static !important;
+    height: auto !important;
+    width: 100% !important;
+    max-width: 100%;
+    margin-bottom: var(--ui-s3);
+  }
+
+  .pd-action-rail-card .innerListviewLinkGroup {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 6px;
+  }
+
+  .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item {
+    width: auto;
+    flex: 0 1 auto;
+    min-height: 40px;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+
+  .mobileTimelineFilter {
+    margin: var(--ui-s3) 0;
+    border-top: 1px solid var(--ui-line);
+    border-bottom: 1px solid var(--ui-line);
+    border-radius: var(--ui-r-control);
+    background: var(--ui-surface);
+    padding: var(--ui-s2) var(--ui-s3);
+  }
+}
+
+/* Mobile & Tablet Touch Targets (<= 768px): >= 44px Controls & Compact Horizontal Consultation Tabs */
+@media (max-width: 768px) {
+  #tabs1 {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    gap: var(--ui-s2);
+    padding: var(--ui-s2) !important;
+    scrollbar-width: thin;
+  }
+
+  #tabs1 .tsTabs,
+  #tabs1 .nav-link {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: var(--ui-r-control);
+    border: 1px solid var(--ui-line);
+  }
+
+  button,
+  .btn,
+  a.btn,
+  [role="button"],
+  [role="tab"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  .form-control,
+  .ui-btn,
+  .ui-input,
+  .ui-select,
+  .AppointmentTime,
+  .fc-button,
+  .dayScrollLeft,
+  .dayScrollRight,
+  .sidebar-menu > li > a,
+  #recentActivityTable .btn-group > a,
+  #AppointmentListTable .btn-group > a,
+  #AppointmentListTable .btn-toolbar > a,
+  #topbuttonGroup .btn {
+    min-height: var(--ui-tap) !important;
+  }
+
+  button:not(.close),
+  .btn,
+  a.btn,
+  .dayScrollLeft,
+  .dayScrollRight,
+  .navbarMenuItem,
+  #dekstopMenuIcon,
+  .TabStyleButtonSplitDownArrow,
+  #recentActivityTable .btn-group > a,
+  #AppointmentListTable .btn-group > a,
+  #AppointmentListTable .btn-toolbar > a {
+    min-width: var(--ui-tap);
+  }
+
+  #topbuttonGroup,
+  .btn-group {
+    flex-wrap: wrap;
+    gap: var(--ui-s2);
+    max-width: 100%;
+  }
+
+  #appointmentDayScroll .DayScrollItem {
+    min-width: 60px;
+    height: auto !important;
+    min-height: 82px !important;
+    padding: 8px 6px !important;
+    line-height: 1.2;
+  }
+
+  #appointmentDayScroll .DayScrollItem .dateSpan,
+  #appointmentDayScroll .DayScrollItem.active .dateSpan,
+  #appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    font-size: 15px;
+  }
+
+  .AppointmentTimeContainer {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #content > .col-lg-2,
+  #content > .col-lg-10 {
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .fc-toolbar,
+  .fc-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-s2);
+    align-items: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .ui-qb-grid-2,
+  .ui-qb-grid-3,
+  .ui-time-picker {
+    grid-template-columns: 1fr;
+  }
+
+  .ui-tp-slots-grid,
+  .AppointmentTimeContainer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   11. BUTTONS, BADGES, TYPOGRAPHY FLOOR, PAGINATION & TOOLBARS
+   ========================================================================== */
+.btn-toolbar,
+.btn-group.m-0 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.btn-toolbar .btn-group,
+.btn-toolbar > a,
+.btn-toolbar > button,
+.btn-group.m-0 > a,
+.btn-group.m-0 > button {
+  margin-top: 0;
+  margin-bottom: 0;
+  vertical-align: middle;
+}
+
+.CustmBtnPay,
+.pagination > .active > a,
+.pagination > .active > a:focus,
+.pagination > .active > a:hover,
+.pagination > .active > span,
+.dataTables_paginate .page-item.active .page-link,
+.dataTables_paginate .paginate_button.current,
+.dataTables_paginate .paginate_button.active > a {
+  background: var(--ui-teal) !important;
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent) !important;
+}
+
+.bg-aqua {
+  background-color: var(--ui-teal);
+  color: var(--ui-on-accent);
+}
+
+.btn,
+button {
+  text-shadow: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn,
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-s2);
+  border-radius: var(--ui-r-control);
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  letter-spacing: 0.01em;
+  line-height: var(--ui-leading-tight);
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+.ui-btn:focus-visible {
+  box-shadow: 0 0 0 3px var(--ui-teal-ring);
+}
+
+.btn:hover:not(:disabled),
+.ui-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:disabled,
+.ui-btn:disabled,
+.ui-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Tier 1 — Primary (Clinical Teal) */
+.btn-primary,
+.ui-btn-primary,
+.CustomButton,
+.btn-success,
+.btn-info,
+#example .btn-primary,
+#example .CustomButton,
+table .CustomButton,
+#divLab .btn,
+button[onclick*="Order"] {
+  background: var(--ui-teal) !important;
+  border: 1px solid var(--ui-teal);
+  color: var(--ui-on-accent) !important;
+  box-shadow: 0 1px 2px var(--ui-teal-shadow);
+}
+
+.btn-primary:hover,
+.ui-btn-primary:hover,
+.CustomButton:hover,
+.btn-success:hover,
+.btn-info:hover,
+#example .btn-primary:hover,
+#example .CustomButton:hover,
+table .CustomButton:hover,
+#divLab .btn:hover,
+button[onclick*="Order"]:hover {
+  background: var(--ui-teal-dark) !important;
+  border-color: var(--ui-teal-dark);
+  color: var(--ui-on-accent) !important;
+}
+
+/* Tier 2 — Secondary */
+.btn-outline-secondary,
+.btn-secondary,
+.btn-outline-primary,
+.ui-btn-secondary,
+#btnBlockApp,
+#btnGotoDate,
+#clearSelection,
+#teethNotesUpper,
+#teethNotesLower,
+#pediatricTeethNotesUpper,
+#pediatricTeethNotesLower,
+#BothTeethNotesUpper,
+#BothTeethNotesLower {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong);
+  color: var(--ui-ink) !important;
+  box-shadow: none;
+}
+
+.btn-outline-secondary:hover,
+.btn-secondary:hover,
+.btn-outline-primary:hover,
+.ui-btn-secondary:hover,
+#btnBlockApp:hover,
+#btnGotoDate:hover,
+#clearSelection:hover,
+#teethNotesUpper:hover,
+#teethNotesLower:hover,
+#pediatricTeethNotesUpper:hover,
+#pediatricTeethNotesLower:hover,
+#BothTeethNotesUpper:hover,
+#BothTeethNotesLower:hover {
+  background: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal);
+  color: var(--ui-teal) !important;
+}
+
+/* Tier 3 — Destructive */
+.btn-danger,
+.btn-outline-danger,
+.ui-btn-danger {
+  background: var(--ui-danger-soft) !important;
+  border: 1px solid var(--ui-danger-border);
+  color: var(--ui-danger) !important;
+  box-shadow: none;
+}
+
+.btn-danger:hover,
+.btn-outline-danger:hover,
+.ui-btn-danger:hover,
+#btnDeactivatePatientAction:hover {
+  background: var(--ui-danger) !important;
+  border-color: var(--ui-danger-dark);
+  color: var(--ui-on-accent) !important;
+}
+
+.btn-danger:active,
+.ui-btn-danger:active {
+  background: var(--ui-danger-dark);
+  border-color: var(--ui-danger-dark);
+}
+
+.btn-danger:focus-visible,
+.ui-btn-danger:focus-visible {
+  box-shadow: var(--ui-focus-danger);
+}
+
+.ui-btn-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ui-teal);
+  box-shadow: none;
+}
+
+.ui-btn-ghost:hover {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal-dark);
+}
+
+.ui-btn-sm { padding: var(--ui-s1) var(--ui-s3); font-size: var(--ui-text-xs); min-height: 32px; }
+
+/* Tabular Numerals on Clinical Data & Financial Cells */
+.AppointmentTime,
+.dateSpan,
+.AlTime,
+.AlPatientMobile,
+.RecentPatientMobileNumber,
+.fc-time,
+.fc-axis,
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Enforce >= 12px Floor — Zero Sub-12px Visible Text Nodes */
+.fc-axis,
+.fc-day-header,
+.fc-more,
+small,
+.small,
+.badge,
+.ui-status,
+.ui-badge,
+.dataTables_info,
+.text-muted,
+.BaToday,
+.todaysSchedule,
+.todayCheckInCount {
+  font-size: var(--ui-text-xs) !important;
+}
+
+.text-muted,
+small.text-muted {
+  color: var(--ui-muted) !important;
+}
+
+/* Accessible Clinical Status Chips & Badges (>= 6.5:1 Contrast) */
+.ui-status,
+.ui-badge,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s1);
+  padding: 3px 10px;
+  border-radius: var(--ui-r-pill);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ui-status-confirmed,
+.ui-badge-success,
+.badge-success {
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok-dark);
+  border: 1px solid var(--ui-ok-border);
+}
+
+.ui-status-waiting,
+.ui-badge-warning,
+.badge-warning {
+  background: var(--ui-saffron-soft);
+  color: var(--ui-saffron-ink);
+  border: 1px solid var(--ui-saffron-border);
+}
+
+.ui-status-inchair,
+.ui-badge-info,
+.ui-badge-teal,
+.badge-info {
+  background: var(--ui-mint);
+  color: var(--ui-teal);
+  border: 1px solid var(--ui-teal-border);
+}
+
+.ui-status-done,
+.ui-badge-neutral,
+.badge-secondary,
+.BaToday,
+.todaysSchedule,
+.todayCheckInCount {
+  background: var(--ui-surface-subtle);
+  color: var(--ui-ink-secondary);
+  border: 1px solid var(--ui-line);
+}
+
+.ui-status-cancelled,
+.ui-badge-error,
+.badge-danger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+  border: 1px solid var(--ui-danger-border);
+}
+
+/* ==========================================================================
+   12. REUSABLE CLINICAL COMPONENTS (MODALS, EMPTY STATES, TOASTS, PICKERS)
+   ========================================================================== */
+.modal-content {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-panel);
+  box-shadow: var(--ui-shadow-2);
 }
 
 .loadingImage {
-  z-index: var(--ui-z-modal) !important;
+  z-index: var(--ui-z-modal);
 }
 
 .ui-flow-toast {
@@ -1699,6 +3025,10 @@ button.fc-button.fc-state-active,
   border-radius: var(--ui-r-control);
   box-shadow: var(--ui-shadow-2);
   font-size: var(--ui-text-sm);
+}
+
+.ui-flow-toast small {
+  color: var(--ui-on-accent-muted);
 }
 
 .ui-scroll-top {
@@ -1733,1009 +3063,6 @@ body.ui-scrolled-deep .ui-scroll-top {
   background: var(--ui-mint-soft);
   color: var(--ui-teal-dark);
 }
-
-/* ==========================================================================
-   7. RESPONSIVE DENTAL CONSULTATION ODONTOGRAM, CONDITION CHIPS & PATIENT EMR
-   ========================================================================== */
-
-/* Desktop Odontogram & Condition Chips Base */
-.teethchartContainer {
-  background: var(--ui-surface);
-  border-radius: var(--ui-r-control);
-}
-
-.tooth {
-  cursor: pointer;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  min-height: 44px;
-  padding: var(--ui-s1) 2px;
-  margin: 2px 1px;
-  border-radius: var(--ui-r-control);
-  border: 1px solid transparent;
-  user-select: none;
-  touch-action: manipulation;
-  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
-}
-
-.tooth:hover {
-  background: var(--ui-mint-soft);
-  border-color: var(--ui-teal-border);
-}
-
-.tooth.selected {
-  background: var(--ui-ok-soft) !important;
-  border: 2px solid var(--ui-teal) !important;
-}
-
-.tooth img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  pointer-events: none;
-}
-
-.ConditionListContainer {
-  background: var(--ui-surface);
-  border-left: 1px solid var(--ui-line);
-}
-
-.ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
-.ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]) {
-  display: flex !important;
-  align-items: center !important;
-  gap: var(--ui-s2) !important;
-  padding: var(--ui-s2) var(--ui-s3) !important;
-  margin: 0 0 var(--ui-s2) 0 !important;
-  border: 1px solid var(--ui-line) !important;
-  border-right: 3px solid var(--ui-teal) !important;
-  border-radius: var(--ui-r-control) !important;
-  background: var(--ui-surface) !important;
-  color: var(--ui-ink) !important;
-  font-family: var(--ui-font) !important;
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-medium) !important;
-  min-height: 40px;
-  line-height: 1.25 !important;
-  text-decoration: none !important;
-  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
-}
-
-.ConditionList .list-group-item:hover,
-.ConditionList .list-group-item-action:hover {
-  background: var(--ui-mint-soft) !important;
-  border-color: var(--ui-teal) !important;
-  color: var(--ui-teal-dark) !important;
-  transform: translateX(-2px);
-}
-
-#diseasebutton .ConditionList .list-group-item-action img,
-.ConditionListContainer .ConditionList .list-group-item img,
-.ConditionList .list-group-item-action img,
-.ConditionList .list-group-item img {
-  width: 20px !important;
-  height: 20px !important;
-  max-width: 20px !important;
-  max-height: 20px !important;
-  margin: 0 !important;
-  float: none !important;
-  flex-shrink: 0 !important;
-  object-fit: contain !important;
-}
-
-.ConditionList .list-group-item-action .title,
-.ConditionList .list-group-item .title {
-  padding: 0 !important;
-  margin: 0 !important;
-  color: inherit !important;
-  white-space: nowrap !important;
-  word-break: normal !important;
-  overflow-wrap: normal !important;
-}
-
-/* Mobile & Tablet Clinical Layouts (<= 991px) — Zero Amputation */
-@media (max-width: 991px) {
-  /* 1. Keep Consultation 32-tooth Odontogram visible as a crisp horizontal scroll strip */
-  #desktopDentalChart,
-  #ConditionDesktopView {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: var(--ui-s3) 0 !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: var(--ui-s2);
-  }
-
-  #desktopDentalChart > div,
-  #desktopDentalChart .row {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    width: max-content !important;
-    min-width: 100% !important;
-  }
-
-  #desktopDentalChart .col-md-12 > div,
-  #desktopDentalChart .tooth-row {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: var(--ui-s1) !important;
-    width: max-content !important;
-  }
-
-  #desktopDentalChart span.tooth,
-  #desktopPediatricChart span.tooth,
-  .teethchartContainer span.tooth {
-    display: inline-flex !important;
-    flex: 0 0 auto !important;
-    width: var(--ui-tap) !important;
-    min-width: var(--ui-tap) !important;
-    min-height: var(--ui-tap) !important;
-    padding: var(--ui-s1) !important;
-    justify-content: center !important;
-    align-items: center !important;
-  }
-
-  /* 2. Condition chips render as readable horizontal wrapping pill grid — NEVER 1-letter vertical stacks */
-  .ConditionListContainer,
-  .ConditionListContainer.col-sm-4,
-  .ConditionListContainer.col-lg-2 {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    border-left: none !important;
-    border-top: 1px solid var(--ui-line) !important;
-    padding: var(--ui-s3) 0 0 0 !important;
-    margin-top: var(--ui-s3) !important;
-  }
-
-  .desktopConditionbutton,
-  #diseasebutton {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: var(--ui-s2) 0 !important;
-  }
-
-  .ConditionList {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    gap: var(--ui-s2) !important;
-    width: 100% !important;
-  }
-
-  #diseasebutton .ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
-  #diseasebutton .ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
-  .ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
-  .ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]) {
-    flex: 0 1 auto !important;
-    width: auto !important;
-    max-width: 100% !important;
-    min-height: var(--ui-tap) !important;
-    max-height: 52px !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: var(--ui-s2) var(--ui-s3) !important;
-    border-radius: var(--ui-r-pill) !important;
-    border-right: 1px solid var(--ui-line) !important;
-    border-left: 3px solid var(--ui-teal) !important;
-    white-space: nowrap !important;
-  }
-
-  .ConditionList .list-group-item:hover,
-  .ConditionList .list-group-item-action:hover {
-    transform: none !important;
-  }
-
-  /* 3. Stack Consultation Header (Follow Up date + Complete Consultation) with zero overlap */
-  #DesktopCompleteConsultationDiv > div,
-  #consultationCompleteContainer {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: var(--ui-s2) !important;
-    margin: var(--ui-s2) 0 0 0 !important;
-    padding: 0 !important;
-  }
-
-  #followupdateMobile,
-  #mobileCompleteConsultation {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    padding: 0 !important;
-  }
-
-  #followupdateMobile > div {
-    display: flex !important;
-    align-items: center !important;
-    gap: var(--ui-s2) !important;
-    width: 100% !important;
-  }
-
-  #followupdateMobile input,
-  #DesktopCompleteConsultationDiv input#followDate {
-    flex: 1 1 auto !important;
-    width: auto !important;
-    min-width: 120px !important;
-    min-height: var(--ui-tap) !important;
-  }
-
-  #mobileCompleteConsultation .pull-right,
-  #MobileCompleteConsultationDiv #completeConsultation,
-  #DesktopCompleteConsultationDiv #completeConsultation,
-  #completeConsultation {
-    float: none !important;
-    width: 100% !important;
-    min-height: var(--ui-tap) !important;
-    max-height: none !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-
-  .SelectConsultationDate .input-group,
-  .teethchartContainer .input-group {
-    flex-wrap: wrap !important;
-  }
-
-  /* 4. Keep Patient Detail Right EMR Column (#AccordianContainer, #billingDetail, #PatientDetailsAccordions) visible and stacked */
-  #AccordianContainer,
-  #AccordianContainer.fixedColumnSize-24,
-  .fixedColumnSize-24 {
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    right: auto !important;
-    margin-top: var(--ui-s4) !important;
-  }
-
-  #patienDetailContentMainContainer,
-  #patienDetailContentMainContainer .col-lg-8,
-  #patienDetailContentMainContainer .col-lg-4,
-  #patienDetailContentMainContainer .col-sm-8,
-  #patienDetailContentMainContainer .col-sm-4 {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
-    width: 100% !important;
-  }
-
-  /* Prevent Patient Detail action rail or .Filter from sitting fixed behind header/sidebar */
-  .fixedColumnSize-15 {
-    position: static !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    margin-bottom: var(--ui-s3) !important;
-  }
-
-  .mobileTimelineFilter {
-    margin: var(--ui-s3) 0 !important;
-    border-top: 1px solid var(--ui-line) !important;
-    border-bottom: 1px solid var(--ui-line) !important;
-    border-radius: var(--ui-r-control) !important;
-    background: var(--ui-surface) !important;
-    padding: var(--ui-s2) var(--ui-s3) !important;
-  }
-}
-
-/* Mobile & Tablet Touch Targets (<= 768px): >= 44px interactive controls */
-@media (max-width: 768px) {
-  button,
-  .btn,
-  a.btn,
-  [role="button"],
-  input:not([type="checkbox"]):not([type="radio"]),
-  select,
-  .form-control,
-  .ui-btn,
-  .ui-input,
-  .ui-select,
-  .AppointmentTime,
-  .fc-button,
-  .dayScrollLeft,
-  .dayScrollRight,
-  .sidebar-menu > li > a,
-  #recentActivityTable .btn-group > a,
-  #AppointmentListTable .btn-group > a,
-  #AppointmentListTable .btn-toolbar > a,
-  #topbuttonGroup .btn,
-  .dentalActionBtns .btn {
-    min-height: var(--ui-tap) !important;
-  }
-
-  button:not(.close),
-  .btn,
-  a.btn,
-  .dayScrollLeft,
-  .dayScrollRight,
-  .navbarMenuItem,
-  #dekstopMenuIcon,
-  #recentActivityTable .btn-group > a,
-  #AppointmentListTable .btn-group > a,
-  #AppointmentListTable .btn-toolbar > a {
-    min-width: var(--ui-tap) !important;
-  }
-
-  #topbuttonGroup,
-  .dentalActionBtns,
-  .btn-group {
-    flex-wrap: wrap !important;
-    gap: var(--ui-s2) !important;
-    max-width: 100% !important;
-  }
-
-  #appointmentDayScroll .DayScrollItem {
-    min-width: 60px !important;
-    min-height: 80px !important;
-    height: auto !important;
-    max-height: none !important;
-    padding: 8px 6px !important;
-    line-height: 1.2 !important;
-  }
-
-  #appointmentDayScroll .DayScrollItem .dateSpan,
-  #appointmentDayScroll .DayScrollItem.active .dateSpan,
-  #appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan {
-    width: 30px !important;
-    height: 30px !important;
-    min-width: 30px !important;
-    min-height: 30px !important;
-    font-size: 15px !important;
-  }
-
-  .AppointmentTimeContainer {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-
-  /* Calendar mobile stacking */
-  #content > .col-lg-2,
-  #content > .col-lg-10 {
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 0 !important;
-  }
-
-  .fc-toolbar,
-  .fc-header {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ui-s2);
-    align-items: center;
-  }
-}
-
-/* ==========================================================================
-   8. SELECT CARETS, TOFU GLYPH ELIMINATION & DASHBOARD CLIPPING FIXES
-   ========================================================================== */
-
-/* Eliminate Material Icons tofu boxes (□) & stray legacy black triangles (▼ / ▾) */
-.dropdownjs::after,
-.dropdownjs:after,
-.dropdownjsInline::after,
-.dropdownjsInline:after,
-.moduleInputGroup::after,
-.moduleInputGroup:after,
-.select-wrapper::after,
-span.caret,
-.sol-caret-container .sol-caret {
-  content: none !important;
-  display: none !important;
-}
-
-.dropdownjs,
-.select-wrapper {
-  position: relative !important;
-  display: flex !important;
-  align-items: center !important;
-  width: 100%;
-}
-
-select,
-select.ui-select,
-.dropdownjs select,
-select.form-control,
-select.custom-select,
-select.SelectPatientType,
-#Lname2,
-#LnameC,
-#selectedReport,
-#selectChart,
-#selectLang {
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
-  float: none !important;
-  padding: 0 32px 0 12px !important;
-  line-height: 1.4 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  background-color: var(--ui-surface) !important;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--ui-ink-secondary) 50%),
-    linear-gradient(135deg, var(--ui-ink-secondary) 50%, transparent 50%) !important;
-  background-position:
-    calc(100% - 16px) 50%,
-    calc(100% - 11px) 50% !important;
-  background-size: 5px 5px, 5px 5px !important;
-  background-repeat: no-repeat !important;
-}
-
-select::picker-icon {
-  display: none !important;
-}
-
-/* Patient Detail timeline filter wrap & right-edge safety + Desktop Consultation ConditionList alignment */
-.desktopTimelineFilter {
-  max-width: 100% !important;
-  overflow: visible !important;
-}
-
-.desktopTimelineFilter .TabStyleButton-group {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  gap: 4px !important;
-}
-
-.desktopTimelineFilter .splitBtnGroup {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-}
-
-#patienDetailContentMainContainer {
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
-
-#patienDetailContentMainContainer > .container-fluid {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
-#HideShowMenu,
-.PatientDetailtitlerow {
-  position: static !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  box-sizing: border-box !important;
-}
-
-#AccordianContainer,
-.fixedColumnSize-24 {
-  position: static !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  box-sizing: border-box !important;
-}
-
-#abrasion,
-#attrition {
-  display: none !important;
-}
-
-@media (min-width: 992px) {
-  .ConditionList .list-group-item {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: var(--ui-s2) !important;
-    text-align: left !important;
-    padding: var(--ui-s2) var(--ui-s3) !important;
-    line-height: 1.25 !important;
-    min-height: 40px !important;
-  }
-
-  .ConditionList .list-group-item img {
-    flex-shrink: 0 !important;
-    float: none !important;
-    display: block !important;
-    margin: 0 !important;
-    width: 20px !important;
-    height: 20px !important;
-  }
-
-  .ConditionList .list-group-item .title {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    width: auto !important;
-    float: none !important;
-    display: block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    text-align: left !important;
-    font-size: 13px !important;
-    line-height: 1.25 !important;
-    white-space: normal !important;
-    overflow-wrap: break-word !important;
-  }
-}
-
-.ui-search-dropdown {
-  z-index: 90 !important;
-}
-
-#selectLang {
-  min-width: 116px !important;
-}
-
-#btnSave,
-#quickAdd .CustomButton {
-  width: auto !important;
-  min-width: 112px !important;
-  padding: var(--ui-s2) var(--ui-s4) !important;
-  white-space: nowrap !important;
-}
-
-select[multiple],
-select[size]:not([size="1"]) {
-  background-image: none !important;
-  padding-right: var(--ui-s3) !important;
-}
-
-/* Clean CSS chevron for Searchable Option List (sol.js) controls on patientconnect.html */
-.sol-inner-container {
-  border: 1px solid var(--ui-line-strong) !important;
-  border-radius: var(--ui-r-control) !important;
-  background: var(--ui-surface) !important;
-  box-shadow: none !important;
-  min-height: 38px !important;
-}
-
-.sol-caret-container {
-  position: absolute !important;
-  right: 0 !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  width: 32px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  pointer-events: none;
-}
-
-.sol-caret-container::after {
-  content: "" !important;
-  display: block !important;
-  width: 7px !important;
-  height: 7px !important;
-  border-right: 2px solid var(--ui-ink-secondary) !important;
-  border-bottom: 2px solid var(--ui-ink-secondary) !important;
-  transform: translateY(-2px) rotate(45deg) !important;
-}
-
-/* Dashboard Recently Added Patients — 0px clipping at 1440px, 768px & 360px */
-#recentActivity,
-#recentActivityTable {
-  height: auto !important;
-  max-height: none !important;
-  overflow-x: hidden !important;
-}
-
-#recentActivityTable .table {
-  width: 100% !important;
-  table-layout: fixed;
-}
-
-#recentActivityTable td {
-  padding: var(--ui-s2) var(--ui-s3) !important;
-  white-space: normal !important;
-}
-
-#recentActivityTable .row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  flex-wrap: nowrap !important;
-  margin: 0 !important;
-  gap: var(--ui-s2) !important;
-  width: 100% !important;
-}
-
-#recentActivityTable .w-75 {
-  flex: 1 1 auto !important;
-  width: auto !important;
-  min-width: 0 !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
-#recentActivityTable .recentPatientName {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#recentActivityTable .w-25 {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  padding: 0 !important;
-}
-
-#recentActivityTable #RAPButtons,
-#recentActivityTable .btn-toolbar,
-#recentActivityTable .btn-group {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  gap: var(--ui-s1) !important;
-  margin: 0 !important;
-}
-
-#recentActivityTable .btn-group > a {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-width: 32px;
-  min-height: 32px;
-  padding: 2px !important;
-}
-
-.IconButtons {
-  width: 28px !important;
-  height: 28px !important;
-  padding: var(--ui-s1) !important;
-  border-radius: var(--ui-r-control) !important;
-  background: var(--ui-surface-subtle) !important;
-  border: 1px solid var(--ui-line) !important;
-  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
-}
-
-.IconButtons:hover {
-  background: var(--ui-mint-soft) !important;
-  border-color: var(--ui-teal) !important;
-}
-
-/* Align Appointment List action toolbars cleanly on one row */
-.btn-toolbar,
-.btn-group.m-0 {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: var(--ui-s2);
-}
-
-.btn-toolbar .btn-group,
-.btn-toolbar > a,
-.btn-toolbar > button,
-.btn-group.m-0 > a,
-.btn-group.m-0 > button {
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  vertical-align: middle !important;
-}
-
-/* Eradicate legacy purple/indigo accents on Support icons, Pagination & Card Borders */
-.icon-wrapper .custom-icon,
-.custom-icon {
-  background: var(--ui-teal) !important;
-  background-color: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
-  border: 4px solid var(--ui-surface) !important;
-  border-radius: var(--ui-r-pill) !important;
-  box-shadow: var(--ui-shadow-1) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 56px !important;
-  height: 56px !important;
-  font-size: 22px !important;
-}
-
-.CustmBtnPay,
-.user-profile-icon,
-.profileIcon,
-.nav-profile,
-.pagination > .active > a,
-.pagination > .active > a:focus,
-.pagination > .active > a:hover,
-.pagination > .active > span,
-.dataTables_paginate .page-item.active .page-link,
-.dataTables_paginate .paginate_button.current,
-.dataTables_paginate .paginate_button.active > a {
-  background: var(--ui-teal) !important;
-  background-color: var(--ui-teal) !important;
-  border-color: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
-}
-
-#historyDetail table,
-.mobileTimelineFilter,
-.borderCard {
-  border-color: var(--ui-line) !important;
-}
-
-.bg-aqua {
-  background-color: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
-}
-
-/* ==========================================================================
-   9. 3-TIER BUTTON HIERARCHY, TABULAR NUMERALS & >= 12px TYPOGRAPHY FLOOR
-   ========================================================================== */
-.btn,
-button {
-  text-shadow: none !important;
-  -webkit-font-smoothing: antialiased;
-}
-
-.btn,
-.ui-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ui-s2);
-  border-radius: var(--ui-r-control) !important;
-  font-family: var(--ui-font);
-  font-size: var(--ui-text-sm);
-  font-weight: var(--ui-weight-semibold) !important;
-  letter-spacing: 0.01em;
-  line-height: var(--ui-leading-tight);
-  cursor: pointer;
-  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
-}
-
-.btn:hover:not(:disabled),
-.ui-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-.btn:disabled,
-.ui-btn:disabled,
-.ui-btn[aria-disabled="true"] {
-  opacity: 0.55;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-/* Tier 1 — Primary (Clinical Teal) */
-.btn-primary,
-.ui-btn-primary,
-.CustomButton,
-.btn-success,
-.btn-info,
-#example .btn-primary,
-#example .CustomButton,
-table .CustomButton,
-#divLab .btn,
-#divLab button,
-.LabAddOrderBtn,
-button[onclick*="Order"] {
-  background: var(--ui-teal) !important;
-  background-color: var(--ui-teal) !important;
-  border: 1px solid var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
-  box-shadow: 0 1px 2px var(--ui-teal-shadow) !important;
-}
-
-.btn-primary:hover,
-.ui-btn-primary:hover,
-.CustomButton:hover,
-.btn-success:hover,
-.btn-info:hover,
-#example .btn-primary:hover,
-#example .CustomButton:hover,
-table .CustomButton:hover,
-#divLab .btn:hover,
-#divLab button:hover,
-.LabAddOrderBtn:hover,
-button[onclick*="Order"]:hover {
-  background: var(--ui-teal-dark) !important;
-  background-color: var(--ui-teal-dark) !important;
-  border-color: var(--ui-teal-dark) !important;
-  color: var(--ui-on-accent) !important;
-}
-
-/* Tier 2 — Secondary (White Surface, Crisp Border, Dark Ink) */
-.btn-outline-secondary,
-.btn-secondary,
-.btn-default,
-.btn-outline-primary,
-.ui-btn-secondary,
-#btnBlockApp,
-#btnGotoDate,
-#clearSelection,
-#teethNotesUpper,
-#teethNotesLower,
-#pediatricTeethNotesUpper,
-#pediatricTeethNotesLower,
-#BothTeethNotesUpper,
-#BothTeethNotesLower {
-  background: var(--ui-surface) !important;
-  background-color: var(--ui-surface) !important;
-  border: 1px solid var(--ui-line-strong) !important;
-  color: var(--ui-ink) !important;
-  box-shadow: none !important;
-}
-
-.btn-outline-secondary:hover,
-.btn-secondary:hover,
-.btn-default:hover,
-.btn-outline-primary:hover,
-.ui-btn-secondary:hover,
-#btnBlockApp:hover,
-#btnGotoDate:hover,
-#clearSelection:hover,
-#teethNotesUpper:hover,
-#teethNotesLower:hover,
-#pediatricTeethNotesUpper:hover,
-#pediatricTeethNotesLower:hover,
-#BothTeethNotesUpper:hover,
-#BothTeethNotesLower:hover {
-  background: var(--ui-mint-soft) !important;
-  background-color: var(--ui-mint-soft) !important;
-  border-color: var(--ui-teal) !important;
-  color: var(--ui-teal) !important;
-}
-
-/* Tier 3 — Destructive (Soft Danger Tint -> Solid Danger on Hover) */
-.btn-danger,
-.btn-outline-danger,
-.ui-btn-danger {
-  background: var(--ui-danger-soft) !important;
-  background-color: var(--ui-danger-soft) !important;
-  border: 1px solid var(--ui-danger-border) !important;
-  color: var(--ui-danger) !important;
-  box-shadow: none !important;
-}
-
-.btn-danger:hover,
-.btn-outline-danger:hover,
-.ui-btn-danger:hover {
-  background: var(--ui-danger) !important;
-  background-color: var(--ui-danger) !important;
-  border-color: var(--ui-danger) !important;
-  color: var(--ui-on-accent) !important;
-}
-
-.ui-btn-ghost {
-  background: transparent !important;
-  border-color: transparent !important;
-  color: var(--ui-teal) !important;
-  box-shadow: none !important;
-}
-
-.ui-btn-ghost:hover {
-  background: var(--ui-mint-soft) !important;
-  color: var(--ui-teal-dark) !important;
-}
-
-.ui-btn-sm { padding: var(--ui-s1) var(--ui-s3); font-size: var(--ui-text-xs); min-height: 32px; }
-.ui-btn-md { padding: var(--ui-s2) var(--ui-s4); font-size: var(--ui-text-sm); min-height: 38px; }
-.ui-btn-lg { padding: var(--ui-s3) var(--ui-s5); font-size: var(--ui-text-md); min-height: var(--ui-tap); }
-.ui-btn-icon-only { padding: var(--ui-s2); min-width: 36px; min-height: 36px; }
-
-/* Mandatory Tabular Numerals on Clinical Data & Financial Cells */
-.table td,
-.ui-table td,
-.AppointmentTime,
-.dateSpan,
-.AlTime,
-.AlPatientMobile,
-.RecentPatientMobileNumber,
-.fc-time,
-.fc-axis,
-.tabular-nums,
-.table-financial,
-.billing-amount,
-.metric-number,
-.ui-tooth-number {
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-/* Enforce Minimum 12px (var(--ui-text-xs)) Floor — Zero Sub-12px Visible Text Nodes */
-#appointmentDayScroll .DayScrollItem,
-#appointmentDayScroll .DayScrollItem .daySpan,
-#appointmentDayScroll .DayScrollItem .monthSpan,
-.fc-event,
-.fc-event .fc-time,
-.fc-event .fc-title,
-.fc-axis,
-.fc-day-header,
-.fc-more,
-small,
-.small,
-.badge,
-.ui-status,
-.ui-badge,
-.ui-header-badge-count,
-.dataTables_info,
-.text-muted,
-.notification-time,
-.timeline-time,
-.alert-time,
-.BaToday,
-.todaysSchedule,
-.todayCheckInCount {
-  font-size: var(--ui-text-xs) !important;
-}
-
-.text-muted,
-.notification-time,
-.timeline-time,
-small.text-muted,
-.alert-time {
-  color: var(--ui-muted) !important;
-}
-
-/* Accessible Clinical Status Chips & Badges (>= 6.5:1 Contrast) */
-.ui-status,
-.ui-badge,
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-s1);
-  padding: 3px 10px;
-  border-radius: var(--ui-r-pill) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.ui-status-confirmed,
-.ui-badge-success,
-.badge-success {
-  background: var(--ui-ok-soft) !important;
-  color: var(--ui-ok-dark) !important;
-  border: 1px solid var(--ui-ok-border);
-}
-
-.ui-status-waiting,
-.ui-badge-warning,
-.badge-warning {
-  background: var(--ui-saffron-soft) !important;
-  color: var(--ui-saffron-ink) !important;
-  border: 1px solid var(--ui-saffron-border);
-}
-
-.ui-status-inchair,
-.ui-badge-info,
-.ui-badge-teal,
-.badge-info {
-  background: var(--ui-mint) !important;
-  color: var(--ui-teal) !important;
-  border: 1px solid var(--ui-teal-border);
-}
-
-.ui-status-done,
-.ui-badge-neutral,
-.badge-secondary,
-.BaToday,
-.todaysSchedule,
-.todayCheckInCount {
-  background: var(--ui-surface-subtle) !important;
-  color: var(--ui-ink-secondary) !important;
-  border: 1px solid var(--ui-line);
-}
-
-.ui-status-cancelled,
-.ui-badge-error,
-.badge-danger {
-  background: var(--ui-danger-soft) !important;
-  color: var(--ui-danger) !important;
-  border: 1px solid var(--ui-danger-border);
-}
-
-/* ==========================================================================
-   10. REUSABLE CLINICAL UTILITY CLASSES (CONTRACT FOR AGENTS 3, 4 & 5)
-   ========================================================================== */
 
 /* Empty State */
 .ui-empty-state {
@@ -2784,12 +3111,7 @@ small.text-muted,
   display: block;
   min-height: 16px;
   border-radius: var(--ui-r-control);
-  background: linear-gradient(
-    90deg,
-    var(--ui-surface-subtle) 25%,
-    var(--ui-enamel) 50%,
-    var(--ui-surface-subtle) 75%
-  );
+  background: linear-gradient(90deg, var(--ui-surface-subtle) 25%, var(--ui-enamel) 50%, var(--ui-surface-subtle) 75%);
   background-size: 200% 100%;
   animation: ui-skeleton-shimmer 1.4s ease-in-out infinite;
 }
@@ -2815,6 +3137,11 @@ small.text-muted,
   color: var(--ui-danger);
 }
 
+.ui-error-banner strong,
+.ui-alert-error strong {
+  color: var(--ui-danger-dark);
+}
+
 .ui-alert-success {
   background: var(--ui-ok-soft);
   border: 1px solid var(--ui-ok-border);
@@ -2833,7 +3160,7 @@ small.text-muted,
   color: var(--ui-teal);
 }
 
-/* Patient Medical Alert / Allergy Pills (Patient Header & Consultation) */
+/* Patient Medical Alert / Allergy Pills */
 .ui-alert-pill-critical,
 .ui-alert-pill-high,
 .ui-alert-pill-clear {
@@ -2866,17 +3193,22 @@ small.text-muted,
   border: 1px solid var(--ui-ok-border);
 }
 
-/* Modal Backdrop, Confirmation Dialog & Unified Booking Modal with Scrollable Time Picker */
+/* Modal Backdrop, Confirm Dialog & Unified Quick-Book Dialog */
 .ui-modal-backdrop {
   position: fixed;
   inset: 0;
   background: var(--ui-backdrop);
-  z-index: 1060 !important;
-  display: flex;
+  z-index: calc(var(--ui-z-modal) + 1010) !important;
+  display: none;
   align-items: center;
   justify-content: center;
   padding: var(--ui-s4);
   overflow-y: auto;
+}
+
+.ui-modal-backdrop[data-ui-modal="open"],
+.ui-modal-backdrop.is-open {
+  display: flex !important;
 }
 
 .ui-confirm-dialog {
@@ -2891,7 +3223,7 @@ small.text-muted,
 }
 
 .ui-quickbook-dialog {
-  max-width: 680px !important;
+  max-width: 680px;
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
@@ -2920,21 +3252,21 @@ small.text-muted,
 }
 
 .ui-qb-mode-tab {
-  border: none !important;
-  background: transparent !important;
-  color: var(--ui-ink-secondary) !important;
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  padding: 8px 12px !important;
-  min-height: 36px !important;
-  border-radius: 6px !important;
+  border: none;
+  background: transparent;
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  padding: 8px 12px;
+  min-height: 36px;
+  border-radius: 6px;
   cursor: pointer;
   transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
 }
 
 .ui-qb-mode-tab.is-active {
-  background: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
   box-shadow: var(--ui-shadow-1);
 }
 
@@ -2958,12 +3290,12 @@ small.text-muted,
 }
 
 .ui-qb-label {
-  margin: 0 !important;
-  padding: 0 !important;
-  font-size: var(--ui-text-xs) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  color: var(--ui-ink-secondary) !important;
-  line-height: 1.2 !important;
+  margin: 0;
+  padding: 0;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink-secondary);
+  line-height: 1.2;
 }
 
 .ui-qb-gender-group {
@@ -2978,9 +3310,9 @@ small.text-muted,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0 !important;
-  font-size: var(--ui-text-sm) !important;
-  color: var(--ui-ink) !important;
+  margin: 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-ink);
   cursor: pointer;
 }
 
@@ -3044,7 +3376,7 @@ small.text-muted,
 }
 
 .ui-qb-footer {
-  justify-content: space-between !important;
+  justify-content: space-between;
   flex-wrap: wrap;
 }
 
@@ -3056,7 +3388,7 @@ small.text-muted,
   flex-wrap: wrap;
 }
 
-/* Custom Scrollable Time Picker (Wheels + Date-Aware Quick Slots) */
+/* Custom Scrollable Time Picker */
 .ui-time-picker {
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
@@ -3138,15 +3470,15 @@ small.text-muted,
 .ui-tp-opt {
   flex: 0 0 auto;
   width: 100%;
-  min-height: 30px !important;
+  min-height: 30px;
   height: 30px;
-  padding: 0 4px !important;
-  border: none !important;
-  border-radius: 5px !important;
-  background: transparent !important;
-  color: var(--ui-ink-secondary) !important;
-  font-size: var(--ui-text-sm) !important;
-  font-weight: var(--ui-weight-semibold) !important;
+  padding: 0 4px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
   cursor: pointer;
   scroll-snap-align: center;
   display: flex;
@@ -3155,13 +3487,13 @@ small.text-muted,
 }
 
 .ui-tp-opt:hover {
-  background: var(--ui-mint-soft) !important;
-  color: var(--ui-teal-dark) !important;
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal-dark);
 }
 
 .ui-tp-opt.is-selected {
-  background: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
 }
 
 .ui-tp-tabs {
@@ -3175,20 +3507,20 @@ small.text-muted,
 }
 
 .ui-tp-tab {
-  border: none !important;
-  background: transparent !important;
-  color: var(--ui-ink-secondary) !important;
-  font-size: var(--ui-text-xs) !important;
-  font-weight: var(--ui-weight-semibold) !important;
-  padding: 5px 6px !important;
-  min-height: 28px !important;
-  border-radius: 5px !important;
+  border: none;
+  background: transparent;
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  padding: 5px 6px;
+  min-height: 28px;
+  border-radius: 5px;
   cursor: pointer;
 }
 
 .ui-tp-tab.is-active {
-  background: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
 }
 
 .ui-tp-slots-grid {
@@ -3206,33 +3538,33 @@ small.text-muted,
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 32px !important;
-  padding: 4px 6px !important;
-  border-radius: 6px !important;
-  border: 1px solid var(--ui-line-strong) !important;
-  background: var(--ui-surface) !important;
-  color: var(--ui-teal-dark) !important;
-  font-size: var(--ui-text-xs) !important;
-  font-weight: var(--ui-weight-semibold) !important;
+  min-height: 32px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--ui-line-strong);
+  background: var(--ui-surface);
+  color: var(--ui-teal-dark);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .ui-tp-slot:hover {
-  background: var(--ui-mint-soft) !important;
-  border-color: var(--ui-teal) !important;
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
 }
 
 .ui-tp-slot.is-booked {
-  background: var(--ui-mint) !important;
-  border-color: var(--ui-teal-border) !important;
-  color: var(--ui-teal-dark) !important;
+  background: var(--ui-mint);
+  border-color: var(--ui-teal-border);
+  color: var(--ui-teal-dark);
 }
 
 .ui-tp-slot.is-selected {
-  background: var(--ui-teal) !important;
-  border-color: var(--ui-teal) !important;
-  color: var(--ui-on-accent) !important;
+  background: var(--ui-teal);
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent);
 }
 
 .ui-tp-slot-dot {
@@ -3245,50 +3577,6 @@ small.text-muted,
 
 .ui-tp-slot.is-selected .ui-tp-slot-dot {
   background: var(--ui-on-accent);
-}
-
-/* Consultation Section 1 Alignment: Toolbar + Chief Complaints / Advice / On Examination */
-#section1 .conditionBtnGroup {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: var(--ui-s2) !important;
-  padding: var(--ui-s2) 0 !important;
-  margin: 0 !important;
-}
-
-#section1 .conditionBtnGroup .btnMobileHide {
-  display: inline-flex !important;
-  flex-wrap: wrap !important;
-  gap: var(--ui-s2) !important;
-}
-
-#section1 .conditionBtnGroup .conditionMenuButton {
-  margin: 0 !important;
-}
-
-#consultationNotes1,
-#consultationadvice1,
-#consultationonexamination1 {
-  padding: 0 !important;
-  margin-top: var(--ui-s3) !important;
-  margin-bottom: var(--ui-s3) !important;
-}
-
-@media (max-width: 640px) {
-  .ui-qb-grid-2,
-  .ui-qb-grid-3,
-  .ui-time-picker {
-    grid-template-columns: 1fr !important;
-  }
-
-  .ui-tp-slots-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-
-  .AppointmentTimeContainer {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
 }
 
 .ui-confirm-dialog-header {
@@ -3328,7 +3616,7 @@ small.text-muted,
   border: 1px solid var(--ui-line-strong);
   border-radius: var(--ui-r-card);
   box-shadow: var(--ui-shadow-2);
-  z-index: var(--ui-z-modal);
+  z-index: calc(var(--ui-z-modal) + 40);
   padding: var(--ui-s1);
 }
 
@@ -3369,61 +3657,11 @@ small.text-muted,
   white-space: nowrap;
 }
 
-/* Responsive Grid & Breadcrumb Primitives */
-.ui-grid {
-  display: grid;
-  gap: var(--ui-s4);
-}
-
-.ui-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ui-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ui-grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
-@media (max-width: 1024px) {
-  .ui-grid-cols-4,
-  .ui-grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 640px) {
-  .ui-grid-cols-4,
-  .ui-grid-cols-3,
-  .ui-grid-cols-2 { grid-template-columns: 1fr; }
-}
-
-.ui-breadcrumbs {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ui-s2);
-  list-style: none;
-  padding: 0;
-  margin: 0 0 var(--ui-s4) 0;
-  font-size: var(--ui-text-sm);
-  color: var(--ui-muted);
-}
-
-.ui-breadcrumb-item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-s2);
-}
-
-.ui-breadcrumb-item + .ui-breadcrumb-item::before {
-  content: "/";
-  color: var(--ui-muted);
-}
-
-.ui-breadcrumb-link {
-  color: var(--ui-ink-secondary);
-  text-decoration: none;
-}
-
-.ui-breadcrumb-link:hover {
-  color: var(--ui-teal);
-  text-decoration: underline;
-}
-
-.ui-breadcrumb-current {
-  color: var(--ui-ink);
-  font-weight: var(--ui-weight-semibold);
+/* Video Thumb Container */
+.vidThumbContainer {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-media-bg);
 }
