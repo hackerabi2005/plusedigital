@@ -65,77 +65,7 @@
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
-
-  <nav class="navbar fixed-top" aria-label="Primary clinic toolbar">
-    <div id="headerIcons" class="container-fluid">
-      <header class="main-header">
-        <button type="button" id="dekstopMenuIcon" class="ui-header-action-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="dekstopmenu">
-          <i class="fas fa-bars" aria-hidden="true"></i>
-        </button>
-
-        <div id="DesktopNavbarMenuSerachCol">
-          <div class="pull-right">
-            <form id="desktopSearch" action="/home/search" method="get" role="search" aria-label="Global patient search">
-              <i class="fas fa-search btnAdvace-searchIcon" aria-hidden="true"></i>
-              <input id="dashboardGlobalSearch" name="q" type="search" class="search_form-control searchfield" placeholder="Search patients, mobile, file # (Ctrl+K)" aria-label="Search patients">
-              <a href="/home/search" class="btnAdvace-search"><span class="btnAdvace-searchLinkText">Advanced Search</span></a>
-            </form>
-
-            <div id="desktopNavMenu">
-              <ul>
-                <li class="navbarMenuItem">
-                  <a id="alertsDropdown" href="/home/appointmentlist" title="Appointments &amp; Alerts" aria-label="Appointments and alerts">
-                    <i class="fas fa-bell" aria-hidden="true"></i>
-                  </a>
-                </li>
-                <li class="navbarMenuItem">
-                  <a id="top-book-appointment" href="/calendar/index" title="Book Appointment" aria-label="Book appointment" onclick="if(window.uiOpenQuickBook){event.preventDefault();window.uiOpenQuickBook({});}">
-                    <i class="fas fa-calendar-plus" aria-hidden="true"></i>
-                  </a>
-                </li>
-                <li class="navbarMenuItemUser" style="position:relative;">
-                  <button type="button" id="UserdropdownMenuButton" aria-label="NR — Account and clinic menu" aria-expanded="false" aria-controls="UserdropdownMenuCard" style="background:transparent;border:none;padding:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ui-teal);font-weight:700;font-size:13px;">
-                    <span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;background:var(--ui-teal);color:#fff;">NR</span>
-                  </button>
-                  <div id="UserdropdownMenuCard" class="accountSettingMenuCard" style="display:none;" role="menu">
-                    <div class="px-3 py-2 border-bottom">
-                      <div style="font-weight:600;font-size:13px;color:var(--ui-ink);">Dr. Naveena Ramnath</div>
-                      <div style="font-size:12px;color:var(--ui-muted);">Local Clinical Workstation</div>
-                    </div>
-                    <a class="TabStyleButtonSplitDropdownListItem" href="/home/profileview" role="menuitem"><i class="fas fa-user-md" aria-hidden="true"></i> Account &amp; Local Backup</a>
-                    <a class="TabStyleButtonSplitDropdownListItem" href="/home/settings" role="menuitem"><i class="fas fa-cog" aria-hidden="true"></i> Master Settings</a>
-                    <a class="TabStyleButtonSplitDropdownListItem" href="/home/support" role="menuitem"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Clinic Notes &amp; Issue Log</a>
-                    <a class="TabStyleButtonSplitDropdownListItem" href="/home/faq" role="menuitem"><i class="fas fa-question-circle" aria-hidden="true"></i> Clinic FAQ</a>
-                    <a class="TabStyleButtonSplitDropdownListItem" href="/account/logoff" role="menuitem"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> Sign Out</a>
-                  </div>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </header>
-    </div>
-  </nav>
-
-  <div class="ui-sidebar-backdrop" aria-hidden="true"></div>
-  <aside id="dekstopmenu" class="main-sidebar" aria-label="Clinic navigation">
-    <section class="sidebar">
-      <ul class="sidebar-menu">
-        <li id="menuDashboard"><a href="/home/index" title="Dashboard"><i class="fas fa-tachometer-alt" aria-hidden="true"></i><span class="ui-sr-only">Dashboard</span></a></li>
-        <li id="menuCalendar"><a href="/calendar/index" title="Calendar"><i class="fas fa-calendar-alt" aria-hidden="true"></i><span class="ui-sr-only">Calendar</span></a></li>
-        <li id="menuAppointmentList"><a href="/home/appointmentlist" title="Appointments"><i class="fas fa-list-alt" aria-hidden="true"></i><span class="ui-sr-only">Appointments</span></a></li>
-        <li id="menuSearch"><a href="/home/search" title="Patients"><i class="fas fa-search" aria-hidden="true"></i><span class="ui-sr-only">Patients</span></a></li>
-        <li id="menuLab"><a href="/lab/laboratory" title="Laboratory"><i class="fas fa-flask" aria-hidden="true"></i><span class="ui-sr-only">Laboratory</span></a></li>
-        <li id="menuPatientConnect"><a href="/patientconnect/index" title="Patient Connect"><i class="fas fa-comments" aria-hidden="true"></i><span class="ui-sr-only">Patient Connect</span></a></li>
-        <li id="menuReports"><a href="/report/reports" title="Reports"><i class="fas fa-chart-bar" aria-hidden="true"></i><span class="ui-sr-only">Reports</span></a></li>
-        <li id="menuVideos"><a href="/home/videos" title="Patient Guides"><i class="fas fa-video" aria-hidden="true"></i><span class="ui-sr-only">Patient Guides</span></a></li>
-        <li id="menuSocial" class="active"><a href="/social/index" title="Clinic Posters" aria-current="page"><i class="fas fa-share-alt" aria-hidden="true"></i><span class="ui-sr-only">Clinic Posters</span></a></li>
-        <li id="menuSettings"><a href="/home/settings" title="Settings"><i class="fas fa-cog" aria-hidden="true"></i><span class="ui-sr-only">Settings</span></a></li>
-        <li id="menuProfile"><a href="/home/profileview" title="Account &amp; Backup"><i class="fas fa-user-circle" aria-hidden="true"></i><span class="ui-sr-only">Account &amp; Backup</span></a></li>
-        <li id="menuSignOut"><a href="/account/logoff" title="Sign Out"><i class="fas fa-power-off" aria-hidden="true"></i><span class="ui-sr-only">Sign Out</span></a></li>
-      </ul>
-    </section>
-  </aside>
+  <!-- UI_CLINIC_CHROME:active=social -->
 
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
@@ -169,38 +99,6 @@
 
   <script>
     (function () {
-      // Shell interactions
-      var menuBtn = document.getElementById('dekstopMenuIcon');
-      var backdrop = document.querySelector('.ui-sidebar-backdrop');
-      var userBtn = document.getElementById('UserdropdownMenuButton');
-      var userCard = document.getElementById('UserdropdownMenuCard');
-      function setDrawer(open) {
-        document.body.classList.toggle('sidebar-open', open);
-        document.body.classList.toggle('ui-drawer-open', open);
-        if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      }
-      if (menuBtn) menuBtn.addEventListener('click', function () { setDrawer(!document.body.classList.contains('sidebar-open')); });
-      if (backdrop) backdrop.addEventListener('click', function () { setDrawer(false); });
-      if (userBtn && userCard) {
-        userBtn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          var open = userCard.style.display !== 'block';
-          userCard.style.display = open ? 'block' : 'none';
-          userBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        });
-        document.addEventListener('click', function (e) {
-          if (!userCard.contains(e.target) && e.target !== userBtn) {
-            userCard.style.display = 'none';
-            userBtn.setAttribute('aria-expanded', 'false');
-          }
-        });
-      }
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          setDrawer(false);
-          if (userCard) { userCard.style.display = 'none'; userBtn && userBtn.setAttribute('aria-expanded', 'false'); }
-        }
-      });
 
       var POSTERS = [
         { category: 'Dussehra', title: 'Dussehra' },
