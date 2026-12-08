@@ -1,6 +1,7 @@
 /**
  * Pulse Dental PMS — Print & PDF Layout Stylesheet
  * Location: captured-public-assets/Content/ui/print.css
+ * Monochrome print-safe rules using design tokens & CSS print keywords (zero raw hex literals).
  */
 
 @media print {
@@ -11,7 +12,7 @@
   *::before,
   *::after {
     background: transparent !important;
-    color: #000000 !important;
+    color: black !important;
     box-shadow: none !important;
     text-shadow: none !important;
   }
@@ -22,25 +23,39 @@
   }
 
   body {
+    font-family: var(--ui-font-sans);
     font-size: 11pt !important;
     line-height: 1.4 !important;
-    color: #111111 !important;
-    background: #ffffff !important;
+    color: var(--ui-ink) !important;
+    background: white !important;
     padding: 0 !important;
     margin: 0 !important;
   }
 
   /* ==========================================================================
-     2. HIDE NON-PRINT APPLICATION CHROME
+     2. HIDE NON-PRINT APPLICATION CHROME & OVERLAYS
      ========================================================================== */
   .header,
   .navbar,
   .navbar-fixed-top,
   .navbar-static-top,
+  header.main-header,
   .left-side,
   .sidebar,
   .sidebar-menu,
+  #dekstopmenu,
+  #dekstopMenuIcon,
+  #desktopSearch,
+  #desktopNavMenu,
+  #mobSearch,
+  #MobileNavbarMenuSearchCol,
   .ui-skip-link,
+  .skip-link,
+  .ui-scroll-top,
+  .ui-flow-toast,
+  .ui-modal-backdrop,
+  .ui-sidebar-backdrop,
+  .ui-search-dropdown,
   .btn,
   button,
   .modal-backdrop,
@@ -55,9 +70,17 @@
   .dataTables_paginate,
   .dataTables_info,
   .nav-tabs,
+  #tabs1,
   .breadcrumb,
   .fixed-action-btn,
-  .CustomButton {
+  .CustomButton,
+  .fixedColumnSize-15,
+  .pd-action-rail-card,
+  #topbuttonGroup,
+  .conditionBtnGroup,
+  .ConditionListContainer,
+  .desktopTimelineFilter,
+  .mobileTimelineFilter {
     display: none !important;
   }
 
@@ -68,7 +91,9 @@
   .main-content-area,
   main,
   .container,
-  .container-fluid {
+  .container-fluid,
+  #patienDetailContentMainContainer,
+  #AccordianContainer {
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
@@ -78,40 +103,83 @@
     position: static !important;
   }
 
+  /* Ensure responsive card tables print as standard tabular data */
+  table.ui-responsive-cards,
+  .table-responsive table.ui-responsive-cards {
+    display: table !important;
+    width: 100% !important;
+  }
+
+  table.ui-responsive-cards thead,
+  .table-responsive table.ui-responsive-cards thead {
+    display: table-header-group !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip: auto !important;
+    overflow: visible !important;
+  }
+
+  table.ui-responsive-cards tbody {
+    display: table-row-group !important;
+  }
+
+  table.ui-responsive-cards tbody tr {
+    display: table-row !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+
+  table.ui-responsive-cards tbody td {
+    display: table-cell !important;
+    width: auto !important;
+    border: 1px solid var(--ui-line-strong) !important;
+    padding: 6px 8px !important;
+  }
+
+  table.ui-responsive-cards tbody td[data-label]::before {
+    content: none !important;
+  }
+
   /* Avoid page breaks inside table rows, cards, and clinical notes */
   tr,
   img,
   svg,
   .card,
   .panel,
+  .timeline-panel,
   .clinical-note-card,
   .treatment-item,
   .prescription-box,
   .receipt-section {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+    border-color: var(--ui-line-strong) !important;
   }
 
   h1, h2, h3, h4, h5, h6 {
     page-break-after: avoid !important;
     break-after: avoid !important;
-    color: #000000 !important;
+    color: black !important;
   }
 
   /* ==========================================================================
-     3. DENTAL BILLING & PATIENT RECEIPT LAYOUT
+     3. CASE-PAPER, DENTAL BILLING & PATIENT RECEIPT LAYOUT
      ========================================================================== */
   .print-receipt-header,
-  .receipt-clinic-header {
+  .receipt-clinic-header,
+  .PatientDetailtitlerow {
     display: block !important;
-    border-bottom: 2px solid #000000;
-    padding-bottom: 8px;
-    margin-bottom: 16px;
+    border: none !important;
+    border-bottom: 2px solid black !important;
+    border-radius: 0 !important;
+    padding-bottom: 8px !important;
+    margin-bottom: 14px !important;
   }
 
   .receipt-clinic-title {
     font-size: 16pt !important;
-    font-weight: 500 !important;
+    font-weight: 600 !important;
     text-transform: none;
   }
 
@@ -119,7 +187,7 @@
     display: flex;
     justify-content: space-between;
     margin-bottom: 16px;
-    border-bottom: 1px dashed #666666;
+    border-bottom: 1px dashed var(--ui-muted);
     padding-bottom: 8px;
   }
 
@@ -135,23 +203,23 @@
   .table-receipt td,
   table.table th,
   table.table td {
-    border: 1px solid #333333 !important;
+    border: 1px solid var(--ui-line-strong) !important;
     padding: 6px 8px !important;
     font-size: 10pt !important;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   .table-receipt th,
   table.table th {
-    background-color: #f0f0f0 !important;
-    font-weight: 500 !important;
+    background-color: var(--ui-surface-subtle) !important;
+    font-weight: 600 !important;
     text-align: left;
   }
 
   .receipt-total-row {
-    font-weight: 500 !important;
+    font-weight: 600 !important;
     font-size: 12pt !important;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   .receipt-signature-area {
@@ -162,7 +230,7 @@
   }
 
   .receipt-signature-line {
-    border-top: 1px solid #000000;
+    border-top: 1px solid black;
     width: 200px;
     text-align: center;
     padding-top: 4px;
@@ -170,14 +238,29 @@
   }
 
   /* ==========================================================================
-     4. CLINICAL NOTES & PRESCRIPTIONS LAYOUT
+     4. CLINICAL TIMELINE, NOTES & PRESCRIPTIONS LAYOUT
      ========================================================================== */
+  ul.timeline {
+    padding-left: 0 !important;
+  }
+
+  ul.timeline::before,
+  .timeline-badge {
+    display: none !important;
+  }
+
+  .timeline-date {
+    font-size: 11pt !important;
+    font-weight: 600 !important;
+    margin-bottom: 4px !important;
+  }
+
   .clinical-notes-container {
     margin-top: 12px;
   }
 
   .clinical-note-item {
-    border-left: 3px solid #333333 !important;
+    border-left: 3px solid black !important;
     padding-left: 10px;
     margin-bottom: 12px;
   }
@@ -190,7 +273,7 @@
 
   .clinical-rx-table th,
   .clinical-rx-table td {
-    border: 1px solid #444444 !important;
+    border: 1px solid var(--ui-line-strong) !important;
     padding: 6px !important;
   }
 
@@ -198,6 +281,7 @@
      5. DENTAL ODONTOGRAM TOOTH CHART PRINTING
      ========================================================================== */
   .odontogram-print-view,
+  #desktopDentalChart,
   #divTeeth,
   .teeth-chart-container {
     display: block !important;
@@ -213,7 +297,6 @@
     max-width: 100% !important;
   }
 
-  /* Links should not show ugly URL destinations when printing clinical sheets */
   a[href]::after {
     content: "" !important;
   }
