@@ -97,10 +97,10 @@
   - `3d8d098`: `agents/HANDOFF.md` (`C2-HO-003`)
   - `4a5ea3e`: `wasm/pulse-compute/Cargo.lock`
   - `960cd1f`: `ui/ui-flows.js`, `ui/ui-a11y.js` (`shell.js` alignment)
-- **Remaining (Phase B — Wave 3B, strictly gated AFTER Wave 1 + Wave 2 + Agent 4B `ASSETS.json` pruning merge into `ui-c2-integration`)**:
-  1. Rebase/merge `ui-c2-integration` into `fix/c2-agent-5-wasm-qa`.
-  2. Update `verify.js` & `test_local_storage.js` for `[D3]`/`[D4]`/`[D5]` (Stage 1 empty-store boot with 0 patients/appointments/bills; Stage 2 full ephemeral CRUD E2E using `/home/quickaddpatient` -> Quick-Book -> Check-In -> Patient Detail clinical actions -> Consultation Upper/Lower Notes + teeth + Complete Consultation -> Patient Connect 4 filters + Tamil -> Reports CSV -> Settings CRUD -> JSON Backup & Clear All Patient Data; Stage 3 pruned `ASSETS.json` HTTP 200 delivery + Rust WASM in Chromium + `cargo test --offline` + `api/index.js` function check).
-  3. Update `audit/tools/capture.js` for dual Empty-Store pass + 72-screenshot populated pass under `audit/screens/after/` with strict non-zero exit gates (`axeTotalNodes > 0`, `targetsUnder24 > 0`, `overflowX > 0`, `external.length > 0`, `consoleErrors.length > 0`, `pageErrors.length > 0`, `visibleBrandLogos.length > 0`, `emptyAssets.length > 0`), purge stale Cycle-1 docs, visually inspect key PNGs, and write `audit/agent-5-verification.md`.
+- **Resolved (Phase B — Wave 3B Complete)**:
+  1. Integrated Wave 1, Wave 2, and Wave 3A onto `ui-c2-integration` and fixed cross-lane findings (double-confirmation guard in `ui/ui-flows.js`, SSR `#divid`/`#section1..6` in `server.js`, `store.state` hydration in `home_index.html`/`appointment_list.html`, `12px` floor in `patient_detail.html`/`dental_consultation.html`, `#caries`..`#periapicalAbscess` IDs + `normal/pediatric/*.svg` in `dc_section1.html`, `.pagination .page-link >= 28px` in `ui/ui.css`, supported FA 5.0 icons in `patient_detail.html`/`lib/views.js`).
+  2. Rewrote `verify.js`, `test_local_storage.js`, and `audit/tools/capture.js` for zero-patient initial boot (`[D3]`), full ephemeral CRUD E2E parity, `81/81` pruned `ASSETS.json`, offline Rust `wasm32` verification (`[D5]`), and strict multi-viewport QA gates (`0` Axe, `0` u24, `0px` overflow, `0` errors).
+  3. Published final metrics & visual inspection proofs in `audit/agent-5-verification.md` and `audit/agent-3-verification.md`.
 
 ---
 

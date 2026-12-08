@@ -2743,6 +2743,14 @@ ul.timeline > li > .timeline-panel {
   vertical-align: middle;
 }
 
+.pagination .page-link {
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .CustmBtnPay,
 .pagination > .active > a,
 .pagination > .active > a:focus,
