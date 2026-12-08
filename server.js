@@ -342,6 +342,10 @@ const server = http.createServer(async (req, res) => {
     store.resetState();
     return sendJson(res, { ok: true, savedAt: store.getLastSavedAt(), counts: store.getStateCounts() });
   }
+  if (pathname === '/api/local-store/clear-patients' && req.method === 'POST') {
+    store.clearPatientsState();
+    return sendJson(res, { ok: true, savedAt: store.getLastSavedAt(), counts: store.getStateCounts() });
+  }
   if (pathname === '/api/patients') {
     const q = String(query.q || query.term || '').trim().toLowerCase();
     const activeParam = query.active;
@@ -539,11 +543,7 @@ const server = http.createServer(async (req, res) => {
     return sendHtml(res, items);
   }
   if (pathname === '/home/getnextfilenumber') {
-    const maxFile = state.patients.reduce((max, p) => {
-      const n = parseInt(String(p.fileNumber || '').replace(/\D/g, ''), 10);
-      return Number.isFinite(n) && n > max ? n : max;
-    }, 7241);
-    return sendJson(res, String(maxFile + 1));
+    return sendJson(res, store.getNextFileNumber());
   }
   if (pathname === '/home/checkduplicatefilenumber') {
     const fn = String(query.FileNumber || query.fileNumber || query.filenumber || '').trim().toLowerCase();
@@ -557,15 +557,18 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/home/getpatientpendingbill') {
     const body = req.method === 'POST' ? await parseBody(req) : {};
     const term = String(query.name || (typeof body === 'string' ? body : body.name) || '').trim().toLowerCase();
-    const p = state.patients.find((x) => x.id === term || x.fullName.toLowerCase().includes(term) || x.mobile === term) || state.patients[0];
+    const p = term
+      ? state.patients.find((x) => x.id === term || x.fullName.toLowerCase().includes(term) || x.mobile === term)
+      : null;
+    if (!p) return sendJson(res, '0--patient@clinic.local-0.00');
     const pending = store.getPatientPendingAmount(p.id);
     return sendJson(res, `${p.id}-${p.mobile}-${p.email || 'patient@clinic.local'}-${pending.toFixed(2)}`);
   }
 
   if (pathname === '/home/patientcheckin') {
     const pid = store.resolvePatientId(query.patientID || query.patientid);
-    if (state.checkins.some((c) => c.patientId === pid)) return sendHtml(res, 'False');
-    const p = store.findPatient(pid) || state.patients[0];
+    const p = store.findPatient(pid);
+    if (!p || state.checkins.some((c) => c.patientId === p.id)) return sendHtml(res, 'False');
     state.checkins.push({
       checkInId: String(Date.now()),
       patientId: p.id,
@@ -586,7 +589,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/home/quickaddpatient') {
-    if (req.method !== 'POST') return sendJson(res, state.patients[0]?.id || '2223997');
+    if (req.method !== 'POST') return sendJson(res, state.patients[0]?.id || '');
     const body = await parseBody(req);
     const fn = String(body.FirstName || body.firstName2 || query.FirstName || '').trim();
     const ln = String(body.LastName || body.lastName2 || query.LastName || '').trim();
@@ -596,16 +599,17 @@ const server = http.createServer(async (req, res) => {
     if (!fn || mobile.length !== 10) return sendJson(res, { error: 'Enter first name and a 10-digit mobile number' }, 400);
     const locRaw = String(body.Location || body.LocationID || body.Lname2 || query.Location || '1395');
     const locId = locRaw.toLowerCase().includes('ooty') || locRaw === '1396' ? '1396' : '1395';
-    const newId = String(2224000 + state.patients.length);
+    const newId = store.getNextPatientId();
     state.patients.unshift({
       id: newId, title, firstName: fn, lastName: ln, fullName: `${title} ${fn} ${ln}`.replace(/\s+/g, ' ').trim(),
       gender, mobile, email: String(body.Email || '').trim(),
-      fileNumber: String(body.FileNumber || body.fileNumber2 || '').trim() || String(7242 + state.patients.length),
+      fileNumber: String(body.FileNumber || body.fileNumber2 || '').trim() || store.getNextFileNumber(),
       locationId: locId, locationName: store.resolveLocationName(locId),
-      addedDate: store.getClinicTodayDDMMYYYY(), avatar: fn[0].toUpperCase(), color: 'rgb(165, 118, 224)',
-      active: true, dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
+      addedDate: store.getClinicTodayDDMMYYYY(), avatar: fn[0].toUpperCase(), color: 'var(--ui-teal)',
+      active: true, dob: String(body.dob || body.DOB || body.DateOfBirth2 || '').trim(), age: body.age ? Number(body.age) : undefined,
+      maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
       country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
-      group: 'Regular Patients', note: '', referredBy: ''
+      group: String(body.group || body.Group || 'Regular Patients').trim() || 'Regular Patients', note: '', referredBy: ''
     });
     saveState();
     return sendJson(res, newId);
@@ -630,12 +634,12 @@ const server = http.createServer(async (req, res) => {
   // 5. Calendar APIs (UX-02 & UX-11)
   if (pathname === '/calendar/procedureautocomplete') return sendJson(res, { data: state.proceduresMasterList.map((p) => p.name) });
   if (pathname === '/calendar/getmobilenumber') {
-    const p = store.findPatient(query.name) || state.patients[0];
-    return sendJson(res, p.mobile);
+    const p = store.findPatient(query.name || query.patientId);
+    return sendJson(res, p ? p.mobile : '');
   }
   if (pathname === '/calendar/getlocation') {
-    const p = store.findPatient(query.name) || state.patients[0];
-    return sendJson(res, p.locationId || '1395');
+    const p = store.findPatient(query.name || query.patientId);
+    return sendJson(res, p ? (p.locationId || '1395') : '1395');
   }
   if (pathname === '/calendar/getappointmenttimingscalendar') {
     return sendHtml(res, views.buildAppointmentTimingsHtml(query.date, readPartial));
@@ -694,11 +698,11 @@ const server = http.createServer(async (req, res) => {
       if (!p) {
         const title = String(body.Gender || '1') === '2' ? 'Ms.' : 'Mr.';
         p = {
-          id: String(2224000 + state.patients.length), title, firstName, lastName: ln,
+          id: store.getNextPatientId(), title, firstName, lastName: ln,
           fullName: `${title} ${firstName} ${ln}`.replace(/\s+/g, ' ').trim(), gender: String(body.Gender || '1'),
-          mobile: normMobile, email: '', fileNumber: String(body.FileNumber || '').trim() || String(7242 + state.patients.length),
+          mobile: normMobile, email: '', fileNumber: String(body.FileNumber || '').trim() || store.getNextFileNumber(),
           locationId: locId, locationName: locName, addedDate: store.getClinicTodayDDMMYYYY(),
-          avatar: firstName[0].toUpperCase(), color: 'rgb(165, 118, 224)', active: true,
+          avatar: firstName[0].toUpperCase(), color: 'var(--ui-teal)', active: true,
           dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
           country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
           group: 'Regular Patients', note: '', referredBy: ''
@@ -724,11 +728,11 @@ const server = http.createServer(async (req, res) => {
         const lastName = parts.slice(1).join(' ');
         const title = /^ms\.?|^mrs\.?/i.test(rawTitle) ? 'Ms.' : (String(body.Gender || '1') === '2' ? 'Ms.' : 'Mr.');
         p = {
-          id: String(2224000 + state.patients.length), title, firstName, lastName,
+          id: store.getNextPatientId(), title, firstName, lastName,
           fullName: `${title} ${firstName} ${lastName}`.replace(/\s+/g, ' ').trim(), gender: String(body.Gender || '1'),
-          mobile: normMobile, email: '', fileNumber: String(7242 + state.patients.length),
+          mobile: normMobile, email: '', fileNumber: store.getNextFileNumber(),
           locationId: locId, locationName: locName, addedDate: store.getClinicTodayDDMMYYYY(),
-          avatar: firstName[0].toUpperCase(), color: 'rgb(165, 118, 224)', active: true,
+          avatar: firstName[0].toUpperCase(), color: 'var(--ui-teal)', active: true,
           dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
           country: 'India', state: 'Tamil Nadu', city: locId === '1396' ? 'Ooty' : 'Coimbatore', region: '', zip: '',
           group: 'Regular Patients', note: '', referredBy: ''
@@ -741,8 +745,12 @@ const server = http.createServer(async (req, res) => {
       return sendHtml(res, 'Select an existing patient from the list, or switch to New Patient and enter a 10-digit mobile number.', 400);
     }
 
+    const nextApptId = state.appointments.reduce((mx, a) => {
+      const n = parseInt(String(a.id || '').replace(/\D/g, ''), 10);
+      return Number.isFinite(n) && n > mx ? n : mx;
+    }, 900100) + 1;
     state.appointments.push({
-      id: String(900100 + state.appointments.length + 1),
+      id: String(nextApptId),
       patientId: p.id, title: p.fullName, mobile: normMobile.length === 10 ? normMobile : p.mobile,
       doctorId, doctorName: state.doctor.name,
       locationId: locId, locationName: locName, date: normDate, time: eventTime, duration,
@@ -808,7 +816,7 @@ const server = http.createServer(async (req, res) => {
     const pid = rawPid ? store.resolvePatientId(rawPid, '') : '';
     const eid = String(query.eventID || query.eventId || '0').trim();
     const ex = eid !== '0' ? state.appointments.find((a) => a.id === eid) : null;
-    const p = ex ? (store.findPatient(ex.patientId) || state.patients[0]) : (pid ? store.findPatient(pid) : null);
+    const p = ex ? store.findPatient(ex.patientId) : (pid ? store.findPatient(pid) : null);
     const loc = ex?.locationId || p?.locationId || '1395';
     const preDate = ex ? ex.date : (query.date ? store.normalizeDateDDMMYYYY(query.date) : store.getClinicAnchorDateDDMMYYYY());
     const dateInfo = getBookedTimesForDate(preDate);
@@ -908,12 +916,15 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/patient/sendcommunication') {
     const body = await parseBody(req);
     const pid = store.resolvePatientId(body.patientId || body.patientID || query.patientid || query.patientID, '');
+    const p = pid ? store.findPatient(pid) : null;
+    const recName = String(body.name || (p && p.fullName) || 'Patient').trim();
+    const recMob = String(body.mobile || (p && p.mobile) || '').trim();
     state.communicationsList.unshift({
       id: Date.now(),
       patientId: pid || undefined,
       date: new Date().toLocaleString(),
-      type: 'SMS',
-      recipient: `${String(body.name || 'Patient').trim()} (${String(body.mobile || '7548801024').trim()})`,
+      type: String(body.type || 'SMS').trim(),
+      recipient: recMob ? `${recName} (${recMob})` : recName,
       message: String(body.message || 'Clinic reminder').trim(),
       status: 'Delivered'
     });
@@ -1130,18 +1141,27 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/lab/addlaborder') {
     const body = await parseBody(req);
-    const rawPatient = String(body.PatientName || 'Ms. Yalini');
-    const pName = (rawPatient.split(' - ')[1] || rawPatient).trim();
-    state.labOrders.push({
+    const rawPatient = String(body.PatientName || body.patientName || '').trim();
+    const rawPid = body.PatientID || body.patientId || (rawPatient.includes(' - ') ? rawPatient.split(' - ')[0].trim() : '');
+    const pid = store.resolvePatientId(rawPid, '');
+    const p = pid ? store.findPatient(pid) : null;
+    const pName = p ? p.fullName : (rawPatient.includes(' - ') ? rawPatient.split(' - ').slice(1).join(' - ').trim() : rawPatient);
+    if (!pName) return sendJson(res, { error: 'Patient is required for lab order' }, 400);
+    const order = {
       id: String(100 + state.labOrders.length + 1),
       labId: String(body.LabID || '3422'),
       labName: String(body.LabName || 'Dentcare').trim(),
       date: store.normalizeDateDDMMYYYY(body.OrderDate || store.getClinicTodayDDMMYYYY()),
+      patientId: p ? p.id : (pid || undefined),
       patientName: pName,
       title: String(body.Title || 'Dental Crown').trim(),
       status: String(body.OrderStatus || 'New').trim(),
       message: String(body.Message || '').trim()
-    });
+    };
+    state.labOrders.push(order);
+    if (order.patientId) {
+      (state.patientLabs[order.patientId] = state.patientLabs[order.patientId] || []).unshift(order);
+    }
     saveState();
     return sendHtml(res, '<div class="alert alert-success">Lab order saved successfully</div>');
   }
