@@ -895,6 +895,56 @@ async function handleStaticAssets(request, env, parsedUrl, pathname) {
   return null;
 }
 
+function renderLegalPageHtml({ title, updated, otherHref, otherLabel, bodyHtml }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>${esc(title)} — Dentagram</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; line-height: 1.6; overflow-x: hidden; }
+    .skip { position: absolute; left: -9999px; top: 0; background: #0B6466; color: #fff; padding: 10px 14px; font-weight: 600; text-decoration: none; }
+    .skip:focus { left: 12px; top: 12px; z-index: 10; border-radius: 6px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+    .brand { font-size: 1.125rem; font-weight: 700; color: #0B6466; letter-spacing: -0.01em; }
+    .nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; color: #0B6466; font-weight: 600; font-size: 0.9375rem; text-decoration: none; border-radius: 8px; }
+    .nav-link:hover, .nav-link:focus-visible { background: #e6f4f4; text-decoration: underline; outline: 2px solid #0B6466; outline-offset: 2px; }
+    main { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); overflow-wrap: anywhere; }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; line-height: 1.25; color: #0f172a; }
+    .meta { margin: 0 0 20px; font-size: 0.875rem; color: #475569; }
+    h2 { margin: 20px 0 6px; font-size: 1.0625rem; color: #0B6466; }
+    p, li { margin: 0 0 10px; font-size: 0.95rem; color: #1e293b; }
+    ul { padding-left: 20px; margin: 0 0 12px; }
+    footer { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; font-size: 0.875rem; color: #475569; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main-content">Skip to main content</a>
+  <div class="wrap">
+    <header class="topbar">
+      <span class="brand">Dentagram</span>
+      <nav aria-label="Legal page navigation">
+        <a class="nav-link" href="/account/login">&larr; Back to Sign In</a>
+      </nav>
+    </header>
+    <main id="main-content">
+      <h1>${esc(title)}</h1>
+      <p class="meta">Last updated: ${esc(updated)}</p>
+      ${bodyHtml}
+    </main>
+    <footer>
+      <span>&copy; Dentagram Clinic Management</span>
+      <a class="nav-link" href="${esc(otherHref)}">${esc(otherLabel)}</a>
+    </footer>
+  </div>
+</body>
+</html>`;
+}
+
 async function routeRequest(request, env, ctx, parsedUrl) {
   const pathname = parsedUrl.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const query = Object.fromEntries(parsedUrl.searchParams.entries());
@@ -913,6 +963,54 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       }),
       isHttps,
       { isHtml: false }
+    );
+  }
+
+  if ((method === 'GET' || method === 'HEAD') && (pathname === '/privacy' || pathname === '/terms')) {
+    const isPrivacy = pathname === '/privacy';
+    const html = renderLegalPageHtml(isPrivacy ? {
+      title: 'Privacy Policy & DPDP Act 2023 Notice',
+      updated: 'December 2026',
+      otherHref: '/terms',
+      otherLabel: 'Terms of Service',
+      bodyHtml: `
+      <h2>1. Multi-Tenant Clinic Data Isolation</h2>
+      <p>Dentagram partitions every clinic workspace by a dedicated tenant identifier. Patient records, appointments, clinical notes, prescriptions, billing ledgers, and clinic settings are strictly isolated and cannot be accessed across clinics.</p>
+      <h2>2. Authentication &amp; Security</h2>
+      <p>Doctor accounts are protected with PBKDF2-SHA256 password hashing (100,000 iterations), HMAC-SHA256 signed <code>HttpOnly</code> session cookies, brute-force login rate limiting, same-origin CSRF checks, and HTTPS transport security.</p>
+      <h2>3. Cloud Storage</h2>
+      <p>Clinic operational data is stored in normalized Cloudflare D1 SQLite databases scoped to your clinic tenant.</p>
+      <h2>4. Clinic Ownership Under the Indian DPDP Act, 2023</h2>
+      <p>Each participating clinic or practitioner acts as the <strong>Data Fiduciary</strong> for its patients' personal and health data and retains full ownership of its records. Dentagram operates solely as a software data processor on the clinic's behalf. Clinics are responsible for obtaining patient notice/consent and fulfilling correction or erasure requests.</p>
+      <h2>5. Data Portability &amp; Backups</h2>
+      <p>Authorized doctors can export a complete JSON backup of their clinic's records at any time from the Profile page, as well as UTF-8 CSV reports from the Reports module.</p>
+      <h2>6. No Third-Party Ad Tracking</h2>
+      <p>Dentagram does not embed third-party advertising trackers, behavioral analytics pixels, or data-brokering scripts. Essential cookies are used solely for authentication and session security.</p>`
+    } : {
+      title: 'Terms of Service',
+      updated: 'December 2026',
+      otherHref: '/privacy',
+      otherLabel: 'Privacy Policy',
+      bodyHtml: `
+      <h2>1. Clinical Decision-Support Disclaimer</h2>
+      <p>Dentagram provides clinic workflow tools, including automated drug-allergy, pregnancy, and interaction alerts. These alerts are informational clinical decision-support aids only and are not a substitute for independent professional medical or dental judgment. The treating practitioner remains solely responsible for all diagnoses, prescriptions, and treatments.</p>
+      <h2>2. Clinic Responsibility for Records &amp; Credentials</h2>
+      <p>Each clinic and authorized doctor is responsible for safeguarding login credentials, maintaining accurate patient and financial records, and complying with applicable healthcare, taxation, and data-protection regulations (including the Indian DPDP Act, 2023).</p>
+      <h2>3. Acceptable Use</h2>
+      <p>You agree to use Dentagram solely for lawful clinic management. Unauthorized access attempts, cross-tenant probing, automated abuse, or disruption of service availability are prohibited.</p>
+      <h2>4. Availability &amp; Clinic Backups</h2>
+      <p>Dentagram is provided on a best-effort cloud availability basis. Clinics are encouraged to periodically export JSON backups from the Profile page for independent archival and continuity.</p>`
+    });
+    return sec.applySecurityHeaders(
+      new Response(method === 'HEAD' ? null : html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600'
+        }
+      }),
+      isHttps,
+      { isHtml: true }
     );
   }
 

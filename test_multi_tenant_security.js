@@ -413,7 +413,7 @@ async function runTests() {
     const tmrwDt = store.parseDDMMYYYY(todayIst);
     tmrwDt.setDate(tmrwDt.getDate() + 1);
     const tomorrowIst = store.formatDDMMYYYY(tmrwDt);
-    await docA.postJson('/calendar/saveevent', { PatientID: pidA, NewEventDate: todayIst, NewEventTime: '05:00 PM', Treatment: 'Checkup', Location: 'loc-1' });
+    await docA.postJson('/calendar/saveevent', { PatientID: pidA, NewEventDate: todayIst, NewEventTime: '08:15 PM', Treatment: 'Checkup', Location: 'loc-1' });
     await docA.postJson('/calendar/saveevent', { PatientID: pidA, NewEventDate: tomorrowIst, NewEventTime: '11:30 AM', Treatment: 'Followup', Location: 'loc-1' });
     const kpiAll = await (await docA.req('/api/dashboard/kpis?locationId=all')).json();
     const notifCnt = await (await docA.req('/home/getnotificationcount')).json();
@@ -588,7 +588,7 @@ async function runTests() {
     const patsCountBefore = (await (await docA.req('/api/patients')).json()).count;
     const silentDupAttempt = await docA.postJson('/calendar/saveevent', {
       IsNewPatient: false, Title: 'Ghost Unregistered Person', Mobile: '9988776655',
-      NewEventDate: todayApptDate, NewEventTime: '04:00 PM', Treatment: 'Consult'
+      NewEventDate: todayApptDate, NewEventTime: '08:30 PM', Treatment: 'Consult'
     });
     assert.strictEqual(silentDupAttempt.status, 400, 'BUG-09: Existing Patient mode must reject unknown patient instead of silently creating one');
     const patsCountAfter = (await (await docA.req('/api/patients')).json()).count;
@@ -919,7 +919,7 @@ async function runTests() {
       // BUG-005 (Quick Book conflict banner + 409 dialog) & OBS-NEW-03 (same time across 2 branches under All Branches)
       const seq1Row = (await (await page.evaluate(() => fetch('/api/patients?q=QA_Seq1').then((r) => r.json()))).patients || [])[0];
       assert(seq1Row && seq1Row.id);
-      const conflictTime = '07:30 PM';
+      const conflictTime = '08:00 PM';
       const todayIstStr = await page.evaluate(() => {
         const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         const [y, m, d] = iso.split('-');

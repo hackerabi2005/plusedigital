@@ -18,12 +18,12 @@
 | **Live Base URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` |
 | **Doctor Sign-In URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev/account/login` |
 | **Admin Portal URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev/admin/login` |
-| **Active Worker Version (`100%`)** | **`7cc8fd5c-950e-4779-a7a9-8c58b478805b`** (`UI_ASSET_VER = '29'`, `Total Upload: 1354.14 KiB / gzip: 267.41 KiB`, `20 ms` startup) |
+| **Active Worker Version (`100%`)** | **`3b63ea8e-942f-4b14-a55d-ad541ee4d412`** (`UI_ASSET_VER = '29'`, `Total Upload: 1362.10 KiB / gzip: 270.39 KiB`, `23 ms` startup) |
 | **Worker Name & Config** | `pulse-digital-clinic` (`wrangler.jsonc`, compatibility date `2026-12-09`, `nodejs_compat`, Smart Placement, `REQUIRE_AUTH = "true"`) |
 | **Cloudflare D1 Database** | `pulse-clinic-db` (`783bb76d-1773-4f28-b344-83ea7619a54d`) — **7 migrations applied** (`0001`–`0007`); no new migration required for `?v=29` |
 | **Static Assets (`ASSETS`)** | `./public` (`93` built source assets -> `109` files incl. `/ui/*?v=29`, `public/_headers` with immutable caching incl. `/Content/ui/fonts/*` & `nosniff`, `0` dangling `sourceMappingURL` directives) |
-| **Worker Secrets Configured** | `AUTH_SECRET` (HMAC-SHA256 cookie signing), `ADMIN_PASSWORD` (Admin Portal), `CLINIC_PASSWORD` (legacy fallback) |
-| **Previous Deploys** | `57b8d14d-a377-4527-afa8-4905758146bf` (`?v=29` initial), `486a2899-6a7b-434e-bf8e-7f3a4125c7b9` (`?v=28`), `7cc6b23b-5971-4a69-969c-d75b958988e2` (`?v=27`), `2ea220fc-d0ff-44b0-85a8-d172290c74a4` (`?v=26`), `d939cb7d-b2a5-44d3-88b0-fefda39a9fa2` (`?v=25`), `ba66bb43-c0a7-4739-96da-ffbab96fdd7b` (`?v=24`), `102eddc1-69a0-4987-9596-a7aa93d36693` (`?v=22`), `e0cea37b-5fcc-43f9-a1e9-d5061dcb1399`, `75c14601-3c98-4b17-9569-05883c18edbf`, `3c4ec8e3-3e1c-4576-bdb3-b3eec12a6774` |
+| **Worker Secrets Configured** | `AUTH_SECRET` (rotated `2026-12-15`, HMAC-SHA256 cookie signing), `ADMIN_PASSWORD` (rotated `2026-12-15`, Admin Portal), `CLINIC_PASSWORD` (legacy fallback) |
+| **Previous Deploys** | `7cc8fd5c-950e-4779-a7a9-8c58b478805b` (`?v=29`), `57b8d14d-a377-4527-afa8-4905758146bf` (`?v=29` initial), `486a2899-6a7b-434e-bf8e-7f3a4125c7b9` (`?v=28`), `7cc6b23b-5971-4a69-969c-d75b958988e2` (`?v=27`), `2ea220fc-d0ff-44b0-85a8-d172290c74a4` (`?v=26`), `d939cb7d-b2a5-44d3-88b0-fefda39a9fa2` (`?v=25`), `ba66bb43-c0a7-4739-96da-ffbab96fdd7b` (`?v=24`), `102eddc1-69a0-4987-9596-a7aa93d36693` (`?v=22`), `e0cea37b-5fcc-43f9-a1e9-d5061dcb1399`, `75c14601-3c98-4b17-9569-05883c18edbf`, `3c4ec8e3-3e1c-4576-bdb3-b3eec12a6774` |
 
 ---
 
@@ -85,7 +85,7 @@
   - Fixed HTMX `htmx:beforeSwap` / `htmx:afterRequest` so HTTP `400` on `/home/expenses` Edit never wipes the ledger or fires `"Expense updated"` and `#uiGlobalErrorBanner` clears on next `2xx`; added `#editExpVendor` label, dynamic `Appointments (N)` filtered heading, consistent `₹` fee formatting, Patient Connect default max age `120`, tablet topbar dropdown `z-index` above `#mobSearch`, 10-digit phone validation on `/onboarding/profile` & Lab Partner, Block Slot `<select>` padding, and Edit Appointment past-slot parity.
   - Bumped `UI_ASSET_VER = '28'` across `lib/shell.js` and the 4 standalone auth/admin templates.
 
-### Phase K (`?v=29`, Deployed at `7cc8fd5c-950e-4779-a7a9-8c58b478805b`) — 14-Bug Resolution, Full Live E2E Audit & Support Validation Hardening
+### Phase K (`?v=29`, Deployed at `3b63ea8e-942f-4b14-a55d-ad541ee4d412`) — 14-Bug Resolution, Full Live E2E Audit, Legal Pages & Production Launch Hardening
 - **Optimistic Concurrency, Blocked Slots & Quick Book Resilience (`src/worker.js`, `src/db.js`, `cleaned-pages/patient_detail.html`, `ui/ui-flows.js`, `ui/ui.css` — BUG-01, BUG-02, BUG-12):**
   - Froze `capturedVersion` on Edit Info modal open so cross-tab `dentagram:refresh` cannot overwrite `expectedVersion`, added Address field (`#edAddress`), preserved modal with Reload prompt on HTTP `409`, and added positive save toast (`BUG-01`).
   - Enforced server-side blocked-slot overlap rejection (`HTTP 409`, `blocked: true`) in `/calendar/saveevent` (create & reschedule), exposed `blockedTimes`/`blockedSlots` in `/api/booked-times` and `/calendar/bookpatientappointment`, greyed out & disabled blocked slots in Quick Book picker, and guaranteed `#uiQuickBookSubmitBtn` reset on any `409`/error (`BUG-02`, `BUG-12`).
@@ -96,7 +96,7 @@
   - Added tenant-scoped `POST /dental/deletearchnote` and visible Delete controls on both Upper and Lower Arch Notes rows (`BUG-14`).
 - **Reports, CSV BOM, Fees Inline Errors, Stacked Modals & Mobile Tap Targets (`src/worker.js`, `lib/views.js`, `lib/shell.js`, `cleaned-pages/reports.html`, `cleaned-pages/admin_doctors.html`, `cleaned-pages/profileview.html`, `ui/ui-flows.js`, `ui/ui-a11y.js`, `ui/ui.css` — BUG-03, BUG-04, BUG-05, BUG-06, BUG-10, BUG-13):**
   - Swapped HTTP `400`/`422` inline error alerts on `/settings/*` forms instead of discarding to `#uiGlobalErrorBanner` (`BUG-03`); layered stacked `.ui-modal-backdrop.is-open` z-index + single-Escape top-modal-only close with focus return (`BUG-04`); enforced `>= 44px` mobile (`<= 480px`) tap targets with `0` overflow across login, admin login, dashboard, search pagination, appointment list, reports, and calendar (`BUG-05`).
-  - Added 8th **Follow-ups** tab in Reports with a single visible dynamic `#reportExportCsvLink` across all 8 modules (`BUG-06`, `BUG-13`), prepended UTF-8 BOM (`\uFEFF`) to all `/report/export.csv` exports (`BUG-10`), added Inventory & Expenses sidebar links, refined Admin Doctors & Profile validation UX, added server-side HTTP `400` validation for blank `subject`/`message` on `POST /home/submitsupport`, and bumped `UI_ASSET_VER = '29'` across `lib/shell.js` and all 4 standalone templates.
+  - Added 8th **Follow-ups** tab in Reports with a single visible dynamic `#reportExportCsvLink` across all 8 modules (`BUG-06`, `BUG-13`), prepended UTF-8 BOM (`\uFEFF`) to all `/report/export.csv` exports (`BUG-10`), added Inventory & Expenses sidebar links, refined Admin Doctors & Profile validation UX, added server-side HTTP `400` validation for blank `subject`/`message` on `POST /home/submitsupport`, published unauthenticated `/privacy` (Indian DPDP Act 2023) & `/terms` pages with `44px` mobile footer links on `/account/login` and `/admin/login`, rotated `AUTH_SECRET` & `ADMIN_PASSWORD`, pruned all demo/QA accounts (`0` live doctors), and bumped `UI_ASSET_VER = '29'` across `lib/shell.js` and all 4 standalone templates.
 
 ---
 
@@ -144,15 +144,15 @@
 | `node qa/phase13a_local.js` | Isolated local security: hostile XSS/SQLi/CSV-formula (`5/5`), IDOR (`0` leaks), CSRF `403`, 8-attempt lockout, pw revoke, backup/restore/reset | **PASS** (`0` dialogs, `0` 500s, `0` console/page errors) |
 | `node qa/phase10_suite.js` | M14 (`62` viewports `320–1920` + zoom/text/touch), M15 (`@axe-core/playwright` `17` screens + skip-links + Tamil `lang="ta"`), M9 faults, M10 (`28` TZ/clock cases) | **PASS** (`17/17` `0` Axe violations, `0` overflow, `outOfOrderKeptFresh: true`, `0` Tamil missing `lang="ta"`) |
 | **Targeted Phase K Playwright (`BUG-01..BUG-14`)** | Local `wrangler dev` + Chromium Playwright covering all 14 bugs (concurrency, blocked slots, fees inline 400, stacked modals, 390x844 tap targets, 8-tab Reports CSV, Rx edit/delete, Age/Gender header, single modal feedback, UTF-8 BOM, Pregnancy+Doxycycline, Quick Book 409 reset, Upper/Lower Arch Note delete) | **13 / 13 PASS** (all 14 bugs verified, `0` page errors) |
-| **Live Production Deploy & Smoke (`?v=29`)** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (`7cc8fd5c-950e-4779-a7a9-8c58b478805b`) via Playwright + Full Live QA Audit (Parts 1 & 2, `M6GDIC` & `CVMA66`, all test accounts cleaned up) | **PASS** (`0` Blocker/High/Medium bugs, `/home/submitsupport` Low finding fixed & redeployed; `/account/login` & `/admin/login` `200` `?v=29` `0` overflow & `0` console/page errs, `/robots.txt` `200`, `X-Robots-Tag: noindex, nofollow`, `/ui/ui-flows.js?v=29` `176,034` bytes, `/ui/ui.css?v=29` `111,740` bytes) |
+| **Live Production Deploy & Smoke (`?v=29`)** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (`3b63ea8e-942f-4b14-a55d-ad541ee4d412`) via Playwright + Full Live QA Audit (Parts 1 & 2, `M6GDIC` & `CVMA66`, all test accounts cleaned up) | **PASS** (`0` Blocker/High/Medium bugs, `/home/submitsupport` Low finding fixed, `/privacy` & `/terms` live HTTP `200` with `0px` mobile overflow & `44px` login footer links, `AUTH_SECRET` & `ADMIN_PASSWORD` rotated, `0` live doctor accounts, `/account/login` & `/admin/login` `200` `?v=29` `0` console/page errs, `/robots.txt` `200`) |
 
 ### Scope Limits & Current State Notes
 - **Untested outside Chrome/Edge & midnight window:** Bundled Playwright Firefox/WebKit binaries are not installed on host, and the live server `00:00–05:30 IST` real-clock midnight window was outside the execution hours (`13:43–14:04 IST` / `09:06–11:54 IST`; client/emulated midnight & leap-day checks passed `28/28`).
-- **Git working tree:** All `?v=29` fixes are deployed live at `7cc8fd5c-950e-4779-a7a9-8c58b478805b` and committed cleanly.
+- **Git working tree:** All `?v=29` fixes + `/privacy` & `/terms` are deployed live at `3b63ea8e-942f-4b14-a55d-ad541ee4d412` and committed cleanly to `main`.
 - **Live `/admin/doctors` & Secrets (Production Ready):**
   - All `17` legacy demo/QA accounts (`DG-1001`–`DG-1004`, `DG-QA*`, `DG-RT*`, `DG-FT*`, `DG-FTA*`) have been **pruned** (`0` accounts remain on `/admin/doctors`).
-  - `ADMIN_PASSWORD` has been **rotated** via `npx wrangler secret put ADMIN_PASSWORD` (old password verified rejected; new password stored in git-ignored `HANDOFF_CREDENTIALS.local.md`).
-  - Note: `/privacy` and `/terms` routes currently return `404` — publish legal/DPDP pages and bind a custom domain when launching publicly.
+  - Both `ADMIN_PASSWORD` and `AUTH_SECRET` have been **rotated** on `2026-12-15` via `npx wrangler secret put` (new admin password stored in git-ignored `HANDOFF_CREDENTIALS.local.md`).
+  - `/privacy` (Indian DPDP Act 2023) and `/terms` are **live** (HTTP `200`, unauthenticated, linked from `/account/login` and `/admin/login` with `44px` mobile tap targets). Bind a custom domain in Cloudflare Workers when ready.
 
 ---
 

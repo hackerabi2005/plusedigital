@@ -50,6 +50,17 @@
     .admin-err.is-visible { display: block; }
     .admin-back { margin-top: 18px; text-align: center; font-size: 13px; }
     .admin-back a { color: var(--ui-teal, #0B6466); font-weight: 600; text-decoration: none; }
+    .admin-legal {
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
+      font-size: 12px; color: var(--ui-muted, #475B58);
+    }
+    .admin-legal a {
+      color: var(--ui-teal, #0B6466); font-weight: 500; text-decoration: none;
+      display: inline-flex; align-items: center; padding: 4px 2px;
+    }
+    .admin-legal a:hover { text-decoration: underline; }
+    @media (max-width: 480px) { .admin-legal a { min-height: 44px; padding: 8px 6px; } }
   </style>
 </head>
 <body>
@@ -75,6 +86,11 @@
       <div class="admin-back">
         <a href="/account/login">&larr; Back to Doctor Sign In</a>
       </div>
+      <nav class="admin-legal" aria-label="Legal">
+        <a href="/privacy">Privacy Policy</a>
+        <span aria-hidden="true">&middot;</span>
+        <a href="/terms">Terms of Service</a>
+      </nav>
     </section>
   </main>
   <script>
