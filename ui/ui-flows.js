@@ -2,9 +2,194 @@
 (function (window, document) {
   'use strict';
 
-  var LOCAL_STORE_KEY = 'pulse.clinicStateSnapshot';
+  var LOCAL_STORE_KEY_PREFIX = 'pulse.clinicStateSnapshot';
+  var SYNC_PULSE_KEY = 'dentagram.syncPulse';
   var patientsCache = null;
   var patientsCacheAt = 0;
+  var patientsInFlight = null;
+  var localStoreInFlight = null;
+  var localStoreLastPayload = null;
+  var localStoreLastAt = 0;
+  var syncChannel = null;
+  var syncPollTimer = null;
+  var lastRefreshAt = 0;
+
+  function getCurrentTenantId() {
+    return (window.__DENTAGRAM_DOCTOR__ && String(window.__DENTAGRAM_DOCTOR__.userId || '')) || '';
+  }
+
+  function getScopedLocalStoreKey() {
+    var tid = getCurrentTenantId();
+    return tid ? (LOCAL_STORE_KEY_PREFIX + ':' + tid) : LOCAL_STORE_KEY_PREFIX;
+  }
+
+  function clearStaleTenantSnapshots() {
+    try {
+      if (!window.localStorage) return;
+      var onPublicAuth = isPublicAuthPage();
+      var activeKey = onPublicAuth ? '' : getScopedLocalStoreKey();
+      var curTid = getCurrentTenantId();
+      var toRemove = [];
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var k = window.localStorage.key(i);
+        if (k && (k === LOCAL_STORE_KEY_PREFIX || k.indexOf(LOCAL_STORE_KEY_PREFIX + ':') === 0) && k !== activeKey) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(function (k) { window.localStorage.removeItem(k); });
+      if (onPublicAuth) {
+        window.localStorage.removeItem(SYNC_PULSE_KEY);
+      } else {
+        var rawPulse = window.localStorage.getItem(SYNC_PULSE_KEY);
+        if (rawPulse) {
+          try {
+            var parsedPulse = JSON.parse(rawPulse);
+            if (!parsedPulse || (curTid && parsedPulse.tenantId && String(parsedPulse.tenantId) !== curTid)) {
+              window.localStorage.removeItem(SYNC_PULSE_KEY);
+            }
+          } catch (_e) {
+            window.localStorage.removeItem(SYNC_PULSE_KEY);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function clearAllTenantStorageOnSignOut() {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.removeItem(SYNC_PULSE_KEY);
+      var toRemove = [];
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var k = window.localStorage.key(i);
+        if (k && (k === LOCAL_STORE_KEY_PREFIX || k.indexOf(LOCAL_STORE_KEY_PREFIX + ':') === 0)) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(function (k) { window.localStorage.removeItem(k); });
+    } catch (e) {}
+  }
+
+  function formatFriendlyError(err, fallback) {
+    var msg = (err && typeof err === 'object' ? err.message : String(err || '')) || '';
+    var status = (err && typeof err === 'object' && Number.isFinite(Number(err.status))) ? Number(err.status) : 0;
+    if (status >= 500) {
+      if (msg && !/^HTTP\s*5\d\d$/i.test(msg.trim()) && !/failed to fetch|networkerror|load failed/i.test(msg)) {
+        return msg;
+      }
+      return fallback || ('Server error (HTTP ' + status + '). Please try again.');
+    }
+    if (status >= 400 && status < 500) {
+      if (msg && !/^HTTP\s*4\d\d$/i.test(msg.trim())) return msg;
+      return fallback || ('Request could not be completed (HTTP ' + status + ').');
+    }
+    var isNetworkErr = status === 0 && (
+      /failed to fetch|networkerror|load failed|network request failed/i.test(msg) ||
+      ((err && err.name === 'TypeError') && (typeof navigator === 'undefined' || navigator.onLine === false || /fetch|network|load/i.test(msg))) ||
+      (typeof navigator !== 'undefined' && navigator.onLine === false && (!msg || (err && err.name === 'TypeError')))
+    );
+    if (isNetworkErr) {
+      return 'You are offline \u2014 changes were not saved. Check your internet connection.';
+    }
+    if ((err && err.name === 'SyntaxError') || /unexpected token|not valid json|json\.parse|expected property name/i.test(msg)) {
+      return fallback || 'Received an unexpected response from the server. Please try again.';
+    }
+    return msg || fallback || 'Could not complete request. Please try again.';
+  }
+
+  function parseJsonResponse(resp, fallbackMsg) {
+    if (!resp) return Promise.reject(new Error(fallbackMsg || 'Empty server response.'));
+    var ct = (resp.headers && typeof resp.headers.get === 'function' ? resp.headers.get('content-type') : '') || '';
+    if (ct && !/json/i.test(ct)) {
+      return Promise.reject(new Error(fallbackMsg || 'Received an unexpected response from the server. Please try again.'));
+    }
+    return resp.text().then(function (txt) {
+      var trimmed = String(txt || '').trim();
+      if (!trimmed) return {};
+      try {
+        return JSON.parse(trimmed);
+      } catch (_e) {
+        throw new Error(fallbackMsg || 'Received an unexpected response from the server. Please try again.');
+      }
+    });
+  }
+
+  var UI_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var UI_MONTH_MAP = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+
+  function formatDisplayDateShort(raw) {
+    var s = String(raw || '').trim();
+    var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) return s;
+    var mo = parseInt(m[2], 10);
+    if (mo < 1 || mo > 12) return s;
+    return String(parseInt(m[1], 10)).padStart(2, '0') + ' ' + UI_MONTHS[mo - 1] + ' ' + m[3];
+  }
+
+  function parseDatePartsUi(raw) {
+    var s = String(raw || '').trim();
+    var m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (m) return { d: parseInt(m[1], 10), m: parseInt(m[2], 10), y: parseInt(m[3], 10) };
+    m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+    if (m) return { d: parseInt(m[3], 10), m: parseInt(m[2], 10), y: parseInt(m[1], 10) };
+    m = s.match(/^(\d{1,2})[\s\-]+([A-Za-z]{3,9})[\s,\-]+(\d{4})$/);
+    if (m) {
+      var mo = UI_MONTH_MAP[m[2].slice(0, 3).toLowerCase()];
+      if (mo) return { d: parseInt(m[1], 10), m: mo, y: parseInt(m[3], 10) };
+    }
+    return null;
+  }
+
+  var lastKpiHeaderAppliedAt = 0;
+
+  function applyKpisFromResponse(resp) {
+    if (!resp || !resp.headers || typeof resp.headers.get !== 'function') return false;
+    try {
+      var raw = resp.headers.get('X-Dentagram-Kpis');
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          lastKpiHeaderAppliedAt = Date.now();
+          applyDashboardKpisToDom(parsed);
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function syncDashboardScheduleBadges() {
+    var chkHost = document.querySelector('#todayCheckin [data-checkin-count]');
+    if (chkHost) {
+      var cVal = chkHost.getAttribute('data-checkin-count');
+      if (cVal !== null) {
+        document.querySelectorAll('.todayCheckInCount').forEach(function (el) { el.textContent = String(cVal); });
+      }
+    }
+    var schHost = document.querySelector('#todayAppointment [data-schedule-count]');
+    if (schHost) {
+      var sVal = schHost.getAttribute('data-schedule-count');
+      if (sVal !== null) {
+        document.querySelectorAll('.todaysSchedule').forEach(function (el) { el.textContent = String(sVal); });
+      }
+    }
+  }
+
+  function formatINR(val) {
+    var n = Number(val);
+    if (!Number.isFinite(n)) return '\u20B90';
+    var rounded = Math.round((n + Number.EPSILON) * 100) / 100;
+    if (Object.is(rounded, -0)) rounded = 0;
+    var isWhole = Math.abs(rounded - Math.trunc(rounded)) < 1e-9;
+    return '\u20B9' + rounded.toLocaleString('en-IN', isWhole
+      ? { maximumFractionDigits: 0 }
+      : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function isPublicAuthPage() {
+    var p = String((window.location && window.location.pathname) || '').toLowerCase();
+    return p === '/account/login' || p === '/account/logoff' || p.indexOf('/admin/') === 0 || p === '/admin' || p.indexOf('/onboarding/') === 0;
+  }
 
   function escHtml(s) {
     return String(s == null ? '' : s)
@@ -23,7 +208,19 @@
 
   function showToast(msg, variant) {
     if (!msg) return;
-    var el = document.querySelector('.ui-flow-toast');
+    var normMsg = String(msg).replace(/\s+/g, ' ').trim();
+    if (!normMsg) return;
+    var normVariant = variant || 'info';
+    var all = document.querySelectorAll('.ui-flow-toast');
+    var el = all[0] || null;
+    for (var i = 1; i < all.length; i++) {
+      if (all[i] && all[i].parentNode) all[i].parentNode.removeChild(all[i]);
+    }
+    if (el && el.style.display === 'block' && el.dataset.toastKey === (normVariant + '::' + normMsg)) {
+      clearTimeout(el._t);
+      el._t = setTimeout(function () { el.style.display = 'none'; }, 3200);
+      return;
+    }
     if (!el) {
       el = document.createElement('div');
       el.className = 'ui-flow-toast';
@@ -31,14 +228,20 @@
       el.setAttribute('aria-live', 'polite');
       document.body.appendChild(el);
     }
-    el.dataset.variant = variant || 'info';
-    el.textContent = msg;
+    el.dataset.variant = normVariant;
+    el.dataset.toastKey = normVariant + '::' + normMsg;
+    el.textContent = normMsg;
     el.style.display = 'block';
     clearTimeout(el._t);
     el._t = setTimeout(function () { el.style.display = 'none'; }, 3200);
   }
 
-  function showErrorBanner(msg) {
+  function clearErrorBanner() {
+    var banner = document.getElementById('uiGlobalErrorBanner');
+    if (banner) banner.style.display = 'none';
+  }
+
+  function showErrorBanner(msg, retryFn) {
     if (!msg) return;
     var host = document.querySelector('main, .content-wrapper, .right-side, #contentPadding') || document.body;
     var banner = document.getElementById('uiGlobalErrorBanner');
@@ -51,22 +254,50 @@
       host.insertBefore(banner, host.firstChild);
     }
     banner.innerHTML = '<div style="flex:1;">' + escHtml(msg) + '</div>' +
-      '<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" aria-label="Dismiss error">Dismiss</button>';
+      (typeof retryFn === 'function' ? '<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm ui-err-retry" aria-label="Retry">Retry</button>' : '') +
+      '<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm ui-err-dismiss" aria-label="Dismiss error">Dismiss</button>';
     banner.style.display = 'flex';
-    var dismissBtn = banner.querySelector('button');
+    var retryBtn = banner.querySelector('.ui-err-retry');
+    if (retryBtn && typeof retryFn === 'function') {
+      retryBtn.addEventListener('click', function () {
+        banner.style.display = 'none';
+        retryFn();
+      });
+    }
+    var dismissBtn = banner.querySelector('.ui-err-dismiss');
     if (dismissBtn) dismissBtn.addEventListener('click', function () { banner.style.display = 'none'; });
   }
 
-  function syncLocalStoreSnapshot() {
+  function syncLocalStoreSnapshot(force) {
+    if (isPublicAuthPage() || !window.fetch) return Promise.resolve(null);
+    if (force) {
+      patientsCache = null;
+      patientsCacheAt = 0;
+      localStoreLastPayload = null;
+      localStoreLastAt = 0;
+    } else {
+      if (localStoreInFlight) return localStoreInFlight;
+      if (localStoreLastPayload && (Date.now() - localStoreLastAt) < 1500) {
+        return Promise.resolve(localStoreLastPayload);
+      }
+    }
     patientsCache = null;
     patientsCacheAt = 0;
-    if (!window.fetch) return Promise.resolve(null);
-    return window.fetch('/api/local-store', { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    var req = window.fetch('/api/local-store', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 401) {
+          window.location.href = '/account/login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+          return null;
+        }
+        return r.ok ? parseJsonResponse(r).catch(function () { return null; }) : null;
+      })
       .then(function (p) {
         if (p && p.state) {
+          localStoreLastPayload = p;
+          localStoreLastAt = Date.now();
           try {
-            window.localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify({
+            window.localStorage.setItem(getScopedLocalStoreKey(), JSON.stringify({
+              tenantId: p.tenantId || getCurrentTenantId(),
               savedAt: p.savedAt || new Date().toISOString(),
               counts: p.counts || {},
               state: p.state
@@ -78,11 +309,23 @@
         }
         return p;
       })
-      .catch(function () { return null; });
+      .catch(function () { return null; })
+      .then(function (res) {
+        if (localStoreInFlight === req) localStoreInFlight = null;
+        return res;
+      });
+    localStoreInFlight = req;
+    return req;
   }
 
   function getLocalStoreSnapshot() {
-    try { return JSON.parse(window.localStorage.getItem(LOCAL_STORE_KEY) || 'null'); } catch (e) { return null; }
+    if (isPublicAuthPage()) return null;
+    try {
+      var parsed = JSON.parse(window.localStorage.getItem(getScopedLocalStoreKey()) || 'null');
+      var tid = getCurrentTenantId();
+      if (parsed && tid && parsed.tenantId && String(parsed.tenantId) !== tid) return null;
+      return parsed;
+    } catch (e) { return null; }
   }
 
   function postLocalStore(path, payload, msg) {
@@ -97,9 +340,9 @@
         err.status = r.status;
         throw err;
       }
-      return r.json();
+      return parseJsonResponse(r, 'Could not save clinic data. Please try again.');
     }).then(function (res) {
-      return syncLocalStoreSnapshot().then(function () {
+      return syncLocalStoreSnapshot(true).then(function () {
         if (msg) showToast(msg, 'success');
         return res;
       });
@@ -109,6 +352,8 @@
   function clearAllPatientData() {
     patientsCache = null;
     patientsCacheAt = 0;
+    clearStaleTenantSnapshots();
+    try { window.localStorage.removeItem(getScopedLocalStoreKey()); } catch (e) {}
     return postLocalStore('/api/local-store/clear-patients', {}, null)
       .catch(function (err) {
         if (err && err.status === 404) {
@@ -117,11 +362,8 @@
         throw err;
       })
       .then(function (res) {
-        try { window.localStorage.removeItem(LOCAL_STORE_KEY); } catch (e) {}
-        return syncLocalStoreSnapshot().then(function () {
-          showToast('All local patient records cleared.', 'info');
-          return res;
-        });
+        showToast('All local patient records cleared.', 'info');
+        return res;
       });
   }
 
@@ -130,7 +372,7 @@
     return window.fetch('/api/local-store', { credentials: 'same-origin' })
       .then(function (r) {
         if (!r.ok) throw new Error('Failed to export local backup');
-        return r.json();
+        return parseJsonResponse(r, 'Failed to export local backup.');
       })
       .then(function (data) {
         var json = JSON.stringify(data, null, 2);
@@ -171,11 +413,14 @@
     return idx === 0 ? 100 : (idx > 0 ? 60 : 0);
   }
 
-  function fetchPatientsList() {
-    patientsCache = null;
-    patientsCacheAt = 0;
-    return window.fetch('/api/patients?active=true', { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+  function fetchPatientsList(force) {
+    if (isPublicAuthPage()) return Promise.resolve([]);
+    if (!force && patientsCache && (Date.now() - patientsCacheAt) < 5000) {
+      return Promise.resolve(patientsCache);
+    }
+    if (!force && patientsInFlight) return patientsInFlight;
+    var req = window.fetch('/api/patients?active=true', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? parseJsonResponse(r).catch(function () { return null; }) : null; })
       .then(function (data) {
         if (data && Array.isArray(data.patients)) {
           patientsCache = data.patients;
@@ -183,7 +428,7 @@
           return patientsCache;
         }
         return window.fetch('/home/patientsearch?term=', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function (r2) { return r2.ok ? r2.json() : []; })
+          .then(function (r2) { return r2.ok ? parseJsonResponse(r2).catch(function () { return []; }) : []; })
           .then(function (arr) {
             patientsCache = (Array.isArray(arr) ? arr : []).map(function (line) {
               var parts = String(line).split(' - ');
@@ -193,7 +438,13 @@
             return patientsCache;
           });
       })
-      .catch(function () { return []; });
+      .catch(function () { return []; })
+      .then(function (list) {
+        if (patientsInFlight === req) patientsInFlight = null;
+        return list;
+      });
+    patientsInFlight = req;
+    return req;
   }
 
   /* 1. Mobile / Tablet Off-Canvas Navigation Drawer (<= 991px) */
@@ -225,13 +476,24 @@
     });
   }
 
+  var drawerAnimTimer = null;
+  function pulseDrawerAnim() {
+    document.body.classList.add('ui-drawer-animating');
+    clearTimeout(drawerAnimTimer);
+    drawerAnimTimer = setTimeout(function () {
+      document.body.classList.remove('ui-drawer-animating');
+    }, 240);
+  }
+
   function openDrawer(trigger) {
     if (window.innerWidth > 991) return;
     var drawer = document.getElementById('dekstopmenu') || document.querySelector('aside.main-sidebar');
     if (!drawer) return;
     closeAccountMenu(false);
+    closeAlertsMenu(false);
     lastDrawerTrigger = trigger || document.getElementById('dekstopMenuIcon') || document.querySelector('[data-toggle="offcanvas"]');
     var bd = ensureSidebarBackdrop();
+    pulseDrawerAnim();
     document.body.classList.add('sidebar-open', 'ui-drawer-open');
     drawer.classList.add('is-open');
     bd.classList.add('is-open');
@@ -249,6 +511,9 @@
   function closeDrawer(restoreFocus) {
     var drawer = document.getElementById('dekstopmenu') || document.querySelector('aside.main-sidebar');
     var bd = document.querySelector('.ui-sidebar-backdrop');
+    if (document.body.classList.contains('sidebar-open') || document.body.classList.contains('ui-drawer-open')) {
+      pulseDrawerAnim();
+    }
     document.body.classList.remove('sidebar-open', 'ui-drawer-open');
     if (drawer) drawer.classList.remove('is-open');
     if (bd) bd.classList.remove('is-open');
@@ -285,11 +550,25 @@
         closeDrawer(true);
         return;
       }
+      var closeHit = e.target && e.target.closest ? e.target.closest('#uiDrawerCloseBtn') : null;
+      if (closeHit) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeDrawer(true);
+        return;
+      }
       var navLink = e.target && e.target.closest ? e.target.closest('#dekstopmenu a[href], aside.main-sidebar a[href]') : null;
       if (navLink && (document.body.classList.contains('sidebar-open') || document.body.classList.contains('ui-drawer-open'))) {
         closeDrawer(false);
       }
     }, true);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && (document.body.classList.contains('sidebar-open') || document.body.classList.contains('ui-drawer-open'))) {
+        e.preventDefault();
+        closeDrawer(true);
+      }
+    });
 
     window.addEventListener('resize', function () {
       if (window.innerWidth > 991 && (document.body.classList.contains('sidebar-open') || document.body.classList.contains('ui-drawer-open'))) {
@@ -323,9 +602,34 @@
     });
   }
 
+  function getAlertPairs() {
+    var pairs = [];
+    [['alertsDropdown', 'desktopAlertsMenu', 'newnotificationdata'], ['mobilealertsDropdown', 'mobileAlertsMenu', 'newmobilenotificationdata']].forEach(function (spec) {
+      var btn = document.getElementById(spec[0]);
+      var menu = document.getElementById(spec[1]) || (btn && btn.parentElement && btn.parentElement.querySelector('.dropdown-menu'));
+      var body = document.getElementById(spec[2]);
+      if (btn && menu) pairs.push({ btn: btn, menu: menu, body: body });
+    });
+    return pairs;
+  }
+
+  function closeAlertsMenu(restoreFocus) {
+    getAlertPairs().forEach(function (pair) {
+      var wasOpen = pair.menu.classList.contains('is-open') || pair.menu.style.display === 'block';
+      pair.menu.style.display = 'none';
+      pair.menu.classList.remove('is-open');
+      pair.menu.setAttribute('aria-hidden', 'true');
+      pair.btn.setAttribute('aria-expanded', 'false');
+      if (wasOpen && restoreFocus && document.contains(pair.btn)) {
+        try { pair.btn.focus(); } catch (e) {}
+      }
+    });
+  }
+
   function toggleAccountMenu(btn, card) {
     if (!btn || !card) return;
     var isOpen = card.style.display === 'block' || card.classList.contains('is-open');
+    closeAlertsMenu(false);
     closeAccountMenu(false);
     if (!isOpen) {
       card.style.display = 'block';
@@ -373,6 +677,53 @@
           ? (cur < 0 ? 0 : (cur + 1) % items.length)
           : (cur <= 0 ? items.length - 1 : cur - 1);
         try { items[next].focus(); } catch (err) {}
+      }
+    });
+  }
+
+  function wireAlertsDropdown() {
+    document.addEventListener('click', function (e) {
+      var trig = e.target && e.target.closest ? e.target.closest('#alertsDropdown, #mobilealertsDropdown') : null;
+      if (trig) {
+        var menu = trig.parentElement && trig.parentElement.querySelector('.dropdown-menu');
+        if (!menu) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        closeAccountMenu(false);
+        var willOpen = !(menu.classList.contains('is-open') || menu.style.display === 'block');
+        closeAlertsMenu(false);
+        if (willOpen) {
+          menu.style.display = 'block';
+          menu.classList.add('is-open');
+          menu.setAttribute('aria-hidden', 'false');
+          trig.setAttribute('aria-expanded', 'true');
+          var body = menu.querySelector('.notificationContent');
+          if (body) {
+            body.innerHTML = '<div class="p-3 small text-muted">Loading alerts...</div>';
+            window.fetch('/home/getappointmentnotification', { credentials: 'same-origin' })
+              .then(function (r) { return r.ok ? r.text() : ''; })
+              .then(function (html) {
+                body.innerHTML = html || '<div class="p-3 small text-muted">No upcoming appointment alerts.</div>';
+              })
+              .catch(function () {
+                body.innerHTML = '<div class="p-3 small text-muted">Unable to load notifications.</div>';
+              });
+          }
+        }
+        return;
+      }
+      var inAlerts = e.target && e.target.closest ? e.target.closest('#desktopAlertsMenu, #mobileAlertsMenu, .ui-alerts-menu') : null;
+      if (!inAlerts) closeAlertsMenu(false);
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        var openMenu = document.querySelector('.ui-alerts-menu.is-open');
+        if (openMenu) {
+          e.preventDefault();
+          closeAlertsMenu(true);
+        }
       }
     });
   }
@@ -448,9 +799,13 @@
   }
 
   /* 2. Reusable Accessible Confirmation Modal */
+  var confirmModalSeq = 0;
   function openConfirmModal(opts) {
     var cfg = opts || {};
     var prevFocus = document.activeElement;
+    confirmModalSeq += 1;
+    var titleId = 'uiConfirmTitle_' + confirmModalSeq;
+    var bodyId = 'uiConfirmBody_' + confirmModalSeq;
     return new Promise(function (resolve) {
       var backdrop = document.createElement('div');
       backdrop.className = 'ui-modal-backdrop';
@@ -460,13 +815,13 @@
       dialog.className = 'ui-confirm-dialog';
       dialog.setAttribute('role', 'alertdialog');
       dialog.setAttribute('aria-modal', 'true');
-      dialog.setAttribute('aria-labelledby', 'uiConfirmTitle');
-      dialog.setAttribute('aria-describedby', 'uiConfirmBody');
+      dialog.setAttribute('aria-labelledby', titleId);
+      dialog.setAttribute('aria-describedby', bodyId);
 
       var confirmClass = cfg.danger !== false ? 'ui-btn ui-btn-danger' : 'ui-btn ui-btn-primary';
       dialog.innerHTML =
-        '<div class="ui-confirm-dialog-header" id="uiConfirmTitle">' + escHtml(cfg.title || 'Confirm Action') + '</div>' +
-        '<div class="ui-confirm-dialog-body" id="uiConfirmBody">' + escHtml(cfg.message || 'Are you sure you want to proceed?') + '</div>' +
+        '<div class="ui-confirm-dialog-header" id="' + titleId + '">' + escHtml(cfg.title || 'Confirm Action') + '</div>' +
+        '<div class="ui-confirm-dialog-body" id="' + bodyId + '">' + escHtml(cfg.message || 'Are you sure you want to proceed?') + '</div>' +
         '<div class="ui-confirm-dialog-actions">' +
           '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">' + escHtml(cfg.cancelLabel || 'Cancel') + '</button>' +
           '<button type="button" class="' + confirmClass + '" data-ui-modal-confirm="1">' + escHtml(cfg.confirmLabel || 'Confirm') + '</button>' +
@@ -532,6 +887,9 @@
     }
     if (/cancel appointment|cancelappt|deleteevent/.test(lower + ' ' + id + ' ' + cls + ' ' + hx)) {
       return { title: 'Cancel Appointment', message: 'Are you sure you want to cancel this appointment?', confirmLabel: 'Cancel Appointment', danger: true };
+    }
+    if (/\/settings\/[^/]+\/delete/.test(hx)) {
+      return { title: 'Delete Setting Entry', message: 'Are you sure you want to delete this setting entry?', confirmLabel: 'Delete', danger: true };
     }
     if (/deactivate patient/.test(lower) || /patient\/deactivate/.test(hx)) {
       return { title: 'Deactivate Patient', message: 'Deactivate this patient record? You can reactivate it later from Search.', confirmLabel: 'Deactivate', danger: true };
@@ -599,17 +957,33 @@
     }
     safetyEl.style.display = 'block';
     safetyEl.textContent = 'Checking patient safety alerts...';
-    window.fetch('/patient/getmedicalconditionlist?patientid=' + encodeURIComponent(patientId), { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (list) {
-        var items = Array.isArray(list) ? list : [];
-        if (!items.length) {
+    Promise.all([
+      window.fetch('/patient/getmedicalconditionlist?patientid=' + encodeURIComponent(patientId), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? parseJsonResponse(r).catch(function () { return []; }) : []; }).catch(function () { return []; }),
+      fetchPatientsList().catch(function () { return []; })
+    ])
+      .then(function (pair) {
+        var items = Array.isArray(pair[0]) ? pair[0] : [];
+        var pts = Array.isArray(pair[1]) ? pair[1] : [];
+        var p = pts.find(function (x) { return String(x.id) === String(patientId); });
+        var names = items.map(function (c) {
+          return typeof c === 'string' ? c : (c.name || c.conditionName || c.title || '');
+        }).filter(Boolean);
+        if (p) {
+          [p.allergies, p.medicalHistory].forEach(function (field) {
+            var s = String(field || '').trim();
+            if (s && !/^none$/i.test(s)) {
+              s.split(/[,;]+/).forEach(function (part) {
+                var clean = part.trim();
+                if (clean && !/^none$/i.test(clean) && names.indexOf(clean) === -1) names.push(clean);
+              });
+            }
+          });
+        }
+        if (!names.length) {
           safetyEl.className = 'ui-alert ui-alert-success mb-3';
           safetyEl.textContent = 'Safety Summary: No recorded medical allergies or alerts.';
         } else {
-          var names = items.map(function (c) {
-            return typeof c === 'string' ? c : (c.name || c.conditionName || c.title || JSON.stringify(c));
-          }).filter(Boolean);
           safetyEl.className = 'ui-alert ui-alert-error mb-3';
           safetyEl.textContent = 'Medical Alerts: ' + names.join(', ');
         }
@@ -620,11 +994,104 @@
       });
   }
 
+  function getDashboardBranchId() {
+    var sel = document.getElementById('dashboardBranchFilter');
+    return (sel && sel.value) ? String(sel.value) : 'all';
+  }
+
+  function applyDashboardKpisToDom(kpis) {
+    if (!kpis || typeof kpis !== 'object') return;
+    var strip = document.getElementById('dentagramDashboardKpis');
+    if (strip) {
+      if (kpis.locationId) strip.setAttribute('data-location-id', String(kpis.locationId));
+      var ap = strip.querySelector('[data-kpi="activePatients"]');
+      if (ap && Number.isFinite(Number(kpis.activePatients))) ap.textContent = String(kpis.activePatients);
+      var ta = strip.querySelector('[data-kpi="todayAppointments"]');
+      if (ta && Number.isFinite(Number(kpis.todayAppointments))) ta.textContent = String(kpis.todayAppointments);
+      var tc = strip.querySelector('[data-kpi="totalCollected"]');
+      if (tc && Number.isFinite(Number(kpis.totalCollected))) tc.textContent = formatINR(kpis.totalCollected);
+      var td = strip.querySelector('[data-kpi="todayCollected"]');
+      if (td && Number.isFinite(Number(kpis.todayCollected))) td.textContent = 'Today: ' + formatINR(kpis.todayCollected);
+      var tp = strip.querySelector('[data-kpi="totalPending"]');
+      if (tp && Number.isFinite(Number(kpis.totalPending))) {
+        var pv = Number(kpis.totalPending);
+        tp.textContent = formatINR(pv);
+        tp.classList.toggle('ui-kpi-value-warn', pv > 0);
+      }
+    }
+    if (Number.isFinite(Number(kpis.todayAppointments))) {
+      document.querySelectorAll('.todaysSchedule').forEach(function (el) { el.textContent = String(kpis.todayAppointments); });
+    }
+    if (Number.isFinite(Number(kpis.checkinsCount))) {
+      document.querySelectorAll('.todayCheckInCount').forEach(function (el) { el.textContent = String(kpis.checkinsCount); });
+    }
+    if (Number.isFinite(Number(kpis.activePatients))) {
+      var recCnt = document.getElementById('recentActivityCount');
+      if (recCnt) recCnt.textContent = String(kpis.activePatients);
+    }
+  }
+
+  function refreshDashboardKpis(locationId) {
+    if (isPublicAuthPage() || !window.fetch) return Promise.resolve(null);
+    if (!document.getElementById('dentagramDashboardKpis')) return Promise.resolve(null);
+    var loc = locationId !== undefined ? String(locationId) : getDashboardBranchId();
+    return window.fetch('/api/dashboard/kpis?locationId=' + encodeURIComponent(loc), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 401) {
+          window.location.href = '/account/login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+          return null;
+        }
+        return r.ok ? parseJsonResponse(r).catch(function () { return null; }) : null;
+      })
+      .then(function (data) {
+        if (data && data.ok && data.kpis) {
+          applyDashboardKpisToDom(data.kpis);
+        }
+        return data;
+      })
+      .catch(function () { return null; });
+  }
+
+  function emitRefreshEvent(detail) {
+    var now = Date.now();
+    var src = detail && detail.source;
+    if ((src === 'poll' || src === 'focus' || src === 'visibility') && (now - lastRefreshAt) < 5000) return;
+    lastRefreshAt = now;
+    refreshDashboardKpis();
+    try {
+      document.dispatchEvent(new CustomEvent('dentagram:refresh', { detail: detail || {} }));
+    } catch (e) {}
+  }
+
+  function notifyDataChanged(topic, opts) {
+    patientsCache = null;
+    patientsCacheAt = 0;
+    localStoreLastPayload = null;
+    localStoreLastAt = 0;
+    var kpisFresh = Boolean((opts && opts.skipSelfKpiFetch) || (Date.now() - lastKpiHeaderAppliedAt) < 1000);
+    var payload = { topic: String(topic || 'general'), tenantId: getCurrentTenantId(), ts: Date.now(), kpisFresh: kpisFresh };
+    if (!kpisFresh) refreshDashboardKpis();
+    try {
+      document.dispatchEvent(new CustomEvent('dentagram:data-changed', { detail: payload }));
+    } catch (e) {}
+    try {
+      if (syncChannel) syncChannel.postMessage(payload);
+    } catch (e) {}
+    try {
+      if (window.localStorage) window.localStorage.setItem(SYNC_PULSE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
   function refreshActiveScheduleViews(bookedDate) {
+    var loc = getDashboardBranchId();
+    var locQs = loc && loc !== 'all' ? ('locationId=' + encodeURIComponent(loc)) : '';
     var todayEl = document.getElementById('todayAppointment');
     if (todayEl) {
-      window.fetch('/home/todayappointments', { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.text() : ''; })
+      window.fetch('/home/todayappointments' + (locQs ? '?' + locQs : ''), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('Could not load today\'s appointments (HTTP ' + r.status + ').');
+          return r.text();
+        })
         .then(function (html) {
           if (html) {
             todayEl.innerHTML = html;
@@ -635,34 +1102,39 @@
             }
           }
         })
-        .catch(function () {});
+        .catch(function (err) {
+          showErrorBanner(formatFriendlyError(err, 'Could not load today\'s appointments. Please try again.'), function () {
+            refreshActiveScheduleViews(bookedDate);
+          });
+        });
     }
     var checkinEl = document.getElementById('todayCheckin');
     if (checkinEl) {
-      window.fetch('/home/todaycheckins', { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.text() : ''; })
+      window.fetch('/home/todaycheckins' + (locQs ? '?' + locQs : ''), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('Could not load today\'s check-ins (HTTP ' + r.status + ').');
+          return r.text();
+        })
         .then(function (html) {
           if (html) {
             checkinEl.innerHTML = html;
             if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(checkinEl);
           }
         })
-        .catch(function () {});
+        .catch(function (err) {
+          showErrorBanner(formatFriendlyError(err, 'Could not load today\'s check-ins. Please try again.'), function () {
+            refreshActiveScheduleViews(bookedDate);
+          });
+        });
     }
-    window.fetch('/home/getpatientcheckincount', { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.text() : ''; })
-      .then(function (cnt) {
-        var n = parseInt(cnt, 10);
-        if (!isNaN(n)) {
-          document.querySelectorAll('.todayCheckInCount').forEach(function (el) { el.textContent = String(n); });
-        }
-      })
-      .catch(function () {});
     var timingsEl = document.getElementById('AppointmentTimingsdiv');
     if (timingsEl) {
       var activeCard = document.querySelector('#appointmentDayScroll .selectedDayScrollItem, #appointmentDayScroll .DayScrollItem.active');
       var activeDate = (activeCard && activeCard.getAttribute('data-appointmentdate')) || bookedDate || '';
-      window.fetch('/home/getappointmenttimings' + (activeDate ? '?date=' + encodeURIComponent(activeDate) : ''), { credentials: 'same-origin' })
+      var tParams = [];
+      if (activeDate) tParams.push('date=' + encodeURIComponent(activeDate));
+      if (locQs) tParams.push(locQs);
+      window.fetch('/home/getappointmenttimings' + (tParams.length ? '?' + tParams.join('&') : ''), { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.ok ? r.text() : ''; })
         .then(function (html) {
           if (html) {
@@ -674,14 +1146,20 @@
     }
     var recentEl = document.getElementById('recentActivity');
     if (recentEl) {
-      window.fetch('/home/getrecentactivity', { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.text() : ''; })
-        .then(function (html) {
-          if (html) {
-            recentEl.innerHTML = html;
-            var rows = recentEl.querySelectorAll('tr.dashboardPatientDetail').length;
+      window.fetch('/home/getrecentactivity' + (locQs ? '?' + locQs : ''), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          var hdrCount = r.headers.get('X-Active-Patients-Count');
+          return r.ok ? r.text().then(function (html) { return { html: html, hdrCount: hdrCount }; }) : null;
+        })
+        .then(function (res) {
+          if (res && res.html) {
+            recentEl.innerHTML = res.html;
+            var tbl = recentEl.querySelector('#recentActivityTable');
+            var exact = (tbl && tbl.getAttribute('data-active-count')) || res.hdrCount;
             var cntEl = document.getElementById('recentActivityCount');
-            if (cntEl && rows) cntEl.textContent = String(rows);
+            if (cntEl) {
+              cntEl.textContent = exact != null ? String(exact) : String(recentEl.querySelectorAll('tr.dashboardPatientDetail').length);
+            }
           }
         })
         .catch(function () {});
@@ -689,18 +1167,29 @@
     if (window.jQuery && window.jQuery('#calendar').length && typeof window.jQuery('#calendar').fullCalendar === 'function') {
       try { window.jQuery('#calendar').fullCalendar('refetchEvents'); } catch (e) {}
     }
-    var listContainer = document.getElementById('AppointmentListContainer') || document.getElementById('AppointmentList');
-    if (listContainer && window.location.pathname.toLowerCase().indexOf('/home/appointmentlist') === 0) {
-      window.fetch('/home/appointmentlist?partial=true', { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.text() : ''; })
-        .then(function (html) {
-          if (html) {
-            listContainer.innerHTML = html;
-            if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(listContainer);
-          }
-        })
-        .catch(function () {});
+    if (typeof window.GetTimelineView === 'function') {
+      try { window.GetTimelineView(window.flagA || 1); } catch (e) {}
     }
+    if (typeof window.GetBillingDetail === 'function') {
+      try { window.GetBillingDetail(); } catch (e) {}
+    }
+    if (window.location.pathname.toLowerCase().indexOf('/home/appointmentlist') === 0 && typeof window.loadAppointments === 'function') {
+      try { window.loadAppointments(); } catch (e) {}
+    } else {
+      var listContainer = document.getElementById('AppointmentListContainer') || document.getElementById('AppointmentList');
+      if (listContainer && window.location.pathname.toLowerCase().indexOf('/home/appointmentlist') === 0) {
+        window.fetch('/home/appointmentlist?partial=true', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (html) {
+            if (html) {
+              listContainer.innerHTML = html;
+              if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(listContainer);
+            }
+          })
+          .catch(function () {});
+      }
+    }
+    if ((Date.now() - lastKpiHeaderAppliedAt) >= 1000) refreshDashboardKpis(loc);
   }
 
   function parseTime12h(raw) {
@@ -734,12 +1223,63 @@
     return { hour: 9, minute: 0, period: 'AM', label: '09:00 AM' };
   }
 
-  function buildCustomScrollableTimePicker(hostEl, timeInput, dateInput, initialBooked) {
+  function buildCustomScrollableTimePicker(hostEl, timeInput, dateInput, initialBooked, opts) {
     if (!hostEl || !timeInput) return;
+    var pickerOpts = opts || {};
+    var locSelect = pickerOpts.locSelect || null;
+    var currentEventId = String(pickerOpts.eventId || '0');
+    var conflictEl = pickerOpts.conflictEl || null;
+    var isTodayDate = Boolean(pickerOpts.isToday);
+    var nowMinsIST = (pickerOpts.nowMinutesIST !== undefined && pickerOpts.nowMinutesIST !== null) ? Number(pickerOpts.nowMinutesIST) : -1;
+    var pastSet = new Set((Array.isArray(pickerOpts.pastTimes) ? pickerOpts.pastTimes : []).map(function (t) { return parseTime12h(t).label; }));
+    var bookedDetails = Array.isArray(pickerOpts.bookedDetails) ? pickerOpts.bookedDetails.slice() : [];
     var bookedSet = new Set((Array.isArray(initialBooked) ? initialBooked : []).map(function (t) { return parseTime12h(t).label; }));
+    var blockedSlots = Array.isArray(pickerOpts.blockedSlots) ? pickerOpts.blockedSlots.slice() : [];
+    var blockedSet = new Set((Array.isArray(pickerOpts.blockedTimes) ? pickerOpts.blockedTimes : []).map(function (t) { return parseTime12h(t).label; }));
+
+    function toMins24(tp) {
+      var h = tp.hour % 12;
+      if (tp.period === 'PM') h += 12;
+      return h * 60 + tp.minute;
+    }
+
+    var initialTimeLabel = parseTime12h(timeInput.value || '09:00 AM').label;
+
+    function isSlotPast(slotLabel) {
+      if (!isTodayDate) return false;
+      if (currentEventId !== '0' && slotLabel === initialTimeLabel) return false;
+      if (pastSet.has(slotLabel)) return true;
+      if (nowMinsIST >= 0) return toMins24(parseTime12h(slotLabel)) < nowMinsIST;
+      return false;
+    }
+
+    function getBlockedSlotFor(slotLabel) {
+      var activeLoc = (locSelect && locSelect.value) || '';
+      var mins = toMins24(parseTime12h(slotLabel));
+      for (var i = 0; i < blockedSlots.length; i++) {
+        var b = blockedSlots[i];
+        if (!b) continue;
+        if (activeLoc && b.locationId && String(b.locationId) !== String(activeLoc)) continue;
+        var hasRange = b.startMins !== undefined && b.startMins !== null && b.endMins !== undefined && b.endMins !== null && Number.isFinite(Number(b.startMins)) && Number.isFinite(Number(b.endMins));
+        var inRange = hasRange
+          ? (mins >= Number(b.startMins) && mins < Number(b.endMins))
+          : (b.startTime ? parseTime12h(b.startTime).label === slotLabel : false);
+        if (inRange) {
+          return {
+            reason: String(b.reason || b.title || 'Blocked slot').trim() || 'Blocked slot',
+            startTime: b.startTime ? parseTime12h(b.startTime).label : '',
+            endTime: b.endTime ? parseTime12h(b.endTime).label : ''
+          };
+        }
+      }
+      if (blockedSet.has(slotLabel)) {
+        return { reason: 'Blocked slot', startTime: '', endTime: '' };
+      }
+      return null;
+    }
     var current = parseTime12h(timeInput.value || '09:00 AM');
     var activePeriodTab = (current.period === 'AM' || (current.period === 'PM' && current.hour === 12)) ? 'morning'
-      : (current.hour < 4 ? 'afternoon' : 'evening');
+      : (current.hour < 5 ? 'afternoon' : 'evening');
 
     var hours = [];
     for (var h = 1; h <= 12; h++) hours.push(h);
@@ -749,8 +1289,8 @@
 
     var quickRanges = {
       morning: { startH: 9, endH: 12 },
-      afternoon: { startH: 13, endH: 15 },
-      evening: { startH: 16, endH: 20 }
+      afternoon: { startH: 13, endH: 16 },
+      evening: { startH: 17, endH: 20 }
     };
 
     function genSlotsFor(tabKey) {
@@ -758,6 +1298,7 @@
       var out = [];
       for (var hh = r.startH; hh <= r.endH; hh++) {
         for (var mm = 0; mm < 60; mm += 15) {
+          if (hh === 20 && mm > 30) continue;
           var mer = hh >= 12 ? 'PM' : 'AM';
           var h12 = hh % 12 || 12;
           out.push(String(h12).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ' ' + mer);
@@ -817,10 +1358,49 @@
     var liveBadge = hostEl.querySelector('[data-tp-live]');
     var slotsGrid = hostEl.querySelector('[data-tp-slots]');
 
-    function scrollOptionIntoView(wheel, opt) {
+    function scrollOptionIntoView(wheel, opt, instant) {
       if (!wheel || !opt) return;
-      var targetTop = opt.offsetTop - (wheel.clientHeight / 2) + (opt.offsetHeight / 2);
-      wheel.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+      var wRect = wheel.getBoundingClientRect();
+      var oRect = opt.getBoundingClientRect();
+      if (wRect.height > 0 && oRect.height > 0) {
+        var nextTop = wheel.scrollTop + (oRect.top - wRect.top) - (wheel.clientHeight / 2) + (oRect.height / 2);
+        wheel.scrollTo({ top: Math.max(0, nextTop), behavior: instant ? 'auto' : 'smooth' });
+      } else {
+        var fallbackTop = opt.offsetTop - (wheel.clientHeight / 2) + (opt.offsetHeight / 2);
+        wheel.scrollTop = Math.max(0, fallbackTop);
+      }
+    }
+
+    function syncConflictWarning() {
+      if (!conflictEl) return;
+      var activeLoc = (locSelect && locSelect.value) || '';
+      var chosen = current.label;
+      var blockedHit = getBlockedSlotFor(chosen);
+      if (blockedHit) {
+        var rangeTxt = (blockedHit.startTime && blockedHit.endTime) ? (' (' + escHtml(blockedHit.startTime) + ' &ndash; ' + escHtml(blockedHit.endTime) + ')') : '';
+        conflictEl.innerHTML = '<strong>Time slot blocked:</strong> ' + escHtml(chosen) + rangeTxt + ' &mdash; ' + escHtml(blockedHit.reason) + '. Please choose another slot.';
+        conflictEl.style.display = 'block';
+        return;
+      }
+      var hit = bookedDetails.find(function (b) {
+        if (!b || parseTime12h(b.time).label !== chosen) return false;
+        if (currentEventId && currentEventId !== '0' && String(b.id) === currentEventId) return false;
+        if (activeLoc && b.locationId && String(b.locationId) !== String(activeLoc)) return false;
+        return true;
+      });
+      if (hit) {
+        conflictEl.innerHTML = '<strong>Slot already booked:</strong> ' + escHtml(chosen) + ' is reserved for <strong>' + escHtml(hit.title || 'another patient') + '</strong> &mdash; saving will prompt before double-booking.';
+        conflictEl.style.display = 'block';
+      } else if (!activeLoc && bookedSet.has(chosen) && !bookedDetails.length) {
+        conflictEl.innerHTML = '<strong>Slot already booked:</strong> ' + escHtml(chosen) + ' already has an appointment &mdash; saving will prompt before double-booking.';
+        conflictEl.style.display = 'block';
+      } else if (toMins24(current) < 9 * 60 || toMins24(current) > 20 * 60 + 30) {
+        conflictEl.innerHTML = '<strong>Outside clinic hours:</strong> ' + escHtml(chosen) + ' is outside clinic working hours (09:00 AM &ndash; 08:30 PM).';
+        conflictEl.style.display = 'block';
+      } else {
+        conflictEl.style.display = 'none';
+        conflictEl.innerHTML = '';
+      }
     }
 
     function renderQuickSlots() {
@@ -831,18 +1411,39 @@
         t.setAttribute('aria-selected', on ? 'true' : 'false');
         t.setAttribute('tabindex', on ? '0' : '-1');
       });
+      var activeLoc = (locSelect && locSelect.value) || '';
       var list = genSlotsFor(activePeriodTab);
       slotsGrid.innerHTML = list.map(function (slot) {
-        var isBooked = bookedSet.has(slot);
-        var isSel = slot === current.label;
-        return '<button type="button" class="ui-tp-slot tabular-nums' + (isBooked ? ' is-booked' : '') + (isSel ? ' is-selected' : '') + '" data-tp-slot="' + escHtml(slot) + '" title="' + (isBooked ? 'Already booked — click to select anyway' : 'Select ' + slot) + '">' +
+        var blockedInfo = getBlockedSlotFor(slot);
+        var isBlocked = Boolean(blockedInfo);
+        var isBooked = !isBlocked && (bookedDetails.length
+          ? bookedDetails.some(function (b) {
+              return b && parseTime12h(b.time).label === slot &&
+                (!currentEventId || currentEventId === '0' || String(b.id) !== currentEventId) &&
+                (!activeLoc || !b.locationId || String(b.locationId) === String(activeLoc));
+            })
+          : bookedSet.has(slot));
+        var past = isSlotPast(slot);
+        var isSel = !past && !isBlocked && slot === current.label;
+        var disAttr = past
+          ? ' disabled aria-disabled="true" data-past="true"'
+          : (isBlocked
+            ? ' disabled aria-disabled="true" data-blocked="true" data-blocked-reason="' + escHtml(blockedInfo.reason) + '" aria-label="' + escHtml(slot + ' (Blocked: ' + blockedInfo.reason + ')') + '"'
+            : '');
+        var ttl = past
+          ? 'Past time slot (already passed IST)'
+          : (isBlocked
+            ? ('Blocked: ' + blockedInfo.reason + (blockedInfo.startTime && blockedInfo.endTime ? ' (' + blockedInfo.startTime + ' \u2013 ' + blockedInfo.endTime + ')' : ''))
+            : (isBooked ? 'Already booked — click to select or inspect conflict' : 'Select ' + slot));
+        return '<button type="button" class="ui-tp-slot tabular-nums' + (isBlocked ? ' is-blocked' : (isBooked ? ' is-booked' : '')) + (past ? ' is-past' : '') + (isSel ? ' is-selected' : '') + '"' + disAttr + ' data-tp-slot="' + escHtml(slot) + '" title="' + escHtml(ttl) + '">' +
           (isBooked ? '<span class="ui-tp-slot-dot" aria-hidden="true"></span>' : '') +
           '<span>' + escHtml(slot) + '</span>' +
         '</button>';
       }).join('');
+      syncConflictWarning();
     }
 
-    function syncVisualState(shouldScroll) {
+    function syncVisualState(shouldScroll, instant) {
       current.label = String(current.hour).padStart(2, '0') + ':' + String(current.minute).padStart(2, '0') + ' ' + current.period;
       timeInput.value = current.label;
       if (liveBadge) liveBadge.textContent = current.label;
@@ -864,7 +1465,7 @@
           btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
           if (isAct) matched = btn;
         });
-        if (shouldScroll && matched) scrollOptionIntoView(wheel, matched);
+        if (shouldScroll && matched) scrollOptionIntoView(wheel, matched, instant);
       });
 
       renderQuickSlots();
@@ -880,7 +1481,7 @@
         else if (kind === 'minute') current.minute = parseInt(v, 10);
         else if (kind === 'period') current.period = v;
         if (current.period === 'AM' || (current.period === 'PM' && current.hour === 12)) activePeriodTab = 'morning';
-        else if (current.hour < 4) activePeriodTab = 'afternoon';
+        else if (current.hour < 5) activePeriodTab = 'afternoon';
         else activePeriodTab = 'evening';
         syncVisualState(true);
         return;
@@ -893,34 +1494,86 @@
       }
       var slotBtn = e.target && e.target.closest ? e.target.closest('[data-tp-slot]') : null;
       if (slotBtn) {
+        if (slotBtn.disabled || slotBtn.classList.contains('is-past') || slotBtn.getAttribute('data-past') === 'true' || slotBtn.classList.contains('is-blocked') || slotBtn.getAttribute('data-blocked') === 'true') return;
         current = parseTime12h(slotBtn.getAttribute('data-tp-slot'));
         syncVisualState(true);
       }
     });
 
+    timeInput.addEventListener('input', function () {
+      var val = (timeInput.value || '').trim();
+      if (/^\d{1,2}:\d{2}\s*(AM|PM)$/i.test(val)) {
+        current = parseTime12h(val);
+        syncConflictWarning();
+      }
+    });
     timeInput.addEventListener('change', function () {
       current = parseTime12h(timeInput.value);
       syncVisualState(true);
     });
 
-    if (dateInput) {
-      dateInput.addEventListener('change', function () {
-        var dVal = (dateInput.value || '').trim();
-        if (!dVal) return;
-        window.fetch('/api/booked-times?date=' + encodeURIComponent(dVal), { credentials: 'same-origin' })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (data) {
-            if (data && Array.isArray(data.bookedTimes)) {
-              bookedSet = new Set(data.bookedTimes.map(function (t) { return parseTime12h(t).label; }));
+    function refetchBookedForDateAndLoc() {
+      var dVal = (dateInput && dateInput.value || '').trim();
+      if (!dVal) return;
+      var locQ = (locSelect && locSelect.value) ? ('&locationId=' + encodeURIComponent(locSelect.value)) : '';
+      window.fetch('/api/booked-times?date=' + encodeURIComponent(dVal) + locQ, { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? parseJsonResponse(r).catch(function () { return null; }) : null; })
+        .then(function (data) {
+          if (data && Array.isArray(data.bookedTimes)) {
+            bookedSet = new Set(data.bookedTimes.map(function (t) { return parseTime12h(t).label; }));
+            if (Array.isArray(data.bookedDetails)) bookedDetails = data.bookedDetails;
+            blockedSlots = Array.isArray(data.blockedSlots) ? data.blockedSlots : [];
+            blockedSet = new Set((Array.isArray(data.blockedTimes) ? data.blockedTimes : []).map(function (t) { return parseTime12h(t).label; }));
+            isTodayDate = Boolean(data.isToday);
+            nowMinsIST = (data.nowMinutesIST !== undefined && data.nowMinutesIST !== null) ? Number(data.nowMinutesIST) : -1;
+            pastSet = new Set((Array.isArray(data.pastTimes) ? data.pastTimes : []).map(function (t) { return parseTime12h(t).label; }));
+            var qbWrap = hostEl.closest('.ui-quick-book-body');
+            if (qbWrap) {
+              qbWrap.setAttribute('data-is-today', isTodayDate ? '1' : '0');
+              qbWrap.setAttribute('data-now-mins', String(nowMinsIST));
+            }
+            if ((isSlotPast(current.label) || getBlockedSlotFor(current.label)) && data.nextOpenSlot) {
+              current = parseTime12h(data.nextOpenSlot);
+              syncVisualState(false, true);
+            } else {
               renderQuickSlots();
             }
-          })
-          .catch(function () {});
-      });
+          }
+        })
+        .catch(function () {});
     }
 
-    syncVisualState(false);
-    setTimeout(function () { syncVisualState(true); }, 30);
+    if (dateInput) {
+      dateInput.addEventListener('change', function () {
+        var qbWrapNow = hostEl.closest('.ui-quick-book-body');
+        var todayIst = qbWrapNow ? qbWrapNow.getAttribute('data-today-ist') : '';
+        var pSel = parseDatePartsUi(dateInput.value);
+        var pTod = parseDatePartsUi(todayIst);
+        if (pSel && pTod) {
+          isTodayDate = (pSel.d === pTod.d && pSel.m === pTod.m && pSel.y === pTod.y);
+          if (qbWrapNow) qbWrapNow.setAttribute('data-is-today', isTodayDate ? '1' : '0');
+          if (!isTodayDate) {
+            nowMinsIST = -1;
+            pastSet = new Set();
+            if (qbWrapNow) qbWrapNow.setAttribute('data-now-mins', '-1');
+          } else if (qbWrapNow && qbWrapNow.getAttribute('data-today-now-mins')) {
+            nowMinsIST = Number(qbWrapNow.getAttribute('data-today-now-mins') || -1);
+            qbWrapNow.setAttribute('data-now-mins', String(nowMinsIST));
+          }
+          renderQuickSlots();
+        }
+        refetchBookedForDateAndLoc();
+      });
+    }
+    if (locSelect) {
+      locSelect.addEventListener('change', refetchBookedForDateAndLoc);
+    }
+
+    syncVisualState(true, true);
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () { syncVisualState(true, true); });
+    }
+    setTimeout(function () { syncVisualState(true, true); }, 50);
   }
 
   function openQuickBookModal(opts, dateArg, timeArg) {
@@ -948,7 +1601,7 @@
     dialog.innerHTML =
       '<div class="ui-confirm-dialog-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
         '<span id="uiQuickBookTitle">' + (isEdit ? 'Edit Appointment' : 'Book Appointment') + '</span>' +
-        '<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-ui-modal-close="1" aria-label="Close booking modal">&times;</button>' +
+        '<button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close booking modal">&times;</button>' +
       '</div>' +
       '<div id="uiQuickBookModalBody" class="ui-confirm-dialog-body ui-qb-scroll-body">' +
         '<div class="ui-loading-skeleton" style="height:180px;border-radius:8px;" aria-label="Loading booking form"></div>' +
@@ -956,7 +1609,7 @@
       '<div class="ui-confirm-dialog-actions ui-qb-footer">' +
         '<div class="ui-qb-footer-left" id="uiQbFooterLeft"></div>' +
         '<div class="ui-qb-footer-right">' +
-          '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">Cancel</button>' +
+          '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">Close</button>' +
           '<button type="button" class="ui-btn ui-btn-primary" id="uiQuickBookSubmitBtn">' + (isEdit ? 'Update Appointment' : 'Save Appointment') + '</button>' +
         '</div>' +
       '</div>';
@@ -995,6 +1648,8 @@
     if (cfg.eventId) qs.push('eventID=' + encodeURIComponent(cfg.eventId));
     if (cfg.date) qs.push('date=' + encodeURIComponent(cfg.date));
     if (cfg.time) qs.push('time=' + encodeURIComponent(cfg.time));
+    if (cfg.locationId) qs.push('locationId=' + encodeURIComponent(cfg.locationId));
+    if (cfg.autoNext) qs.push('autoNext=' + encodeURIComponent(cfg.autoNext));
 
     var bodyEl = dialog.querySelector('#uiQuickBookModalBody');
     var submitBtn = dialog.querySelector('#uiQuickBookSubmitBtn');
@@ -1023,7 +1678,8 @@
               openConfirmModal({
                 title: 'Cancel Appointment',
                 message: 'Are you sure you want to cancel this appointment?',
-                confirmLabel: 'Cancel Appointment',
+                cancelLabel: 'Keep Appointment',
+                confirmLabel: 'Confirm Cancellation',
                 danger: true
               }).then(function (ok) {
                 if (!ok) return;
@@ -1031,11 +1687,12 @@
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   credentials: 'same-origin',
-                  body: JSON.stringify({ EventID: cfg.eventId })
-                }).then(function () {
+                  body: JSON.stringify({ EventID: cfg.eventId, DashboardLocationId: getDashboardBranchId() })
+                }).then(function (r) {
+                  applyKpisFromResponse(r);
                   closeModal();
                   refreshActiveScheduleViews(cfg.date || '');
-                  syncLocalStoreSnapshot();
+                  notifyDataChanged('appointments');
                   showToast('Appointment cancelled.', 'info');
                 });
               });
@@ -1077,6 +1734,10 @@
         var titleInput = bodyEl.querySelector('#eventTitle');
         var mobileInput = bodyEl.querySelector('#mobile');
         var locSelect = bodyEl.querySelector('#Lname');
+        if (locSelect && cfg.locationId && !isEdit) {
+          var hasLocOpt = Array.prototype.some.call(locSelect.options, function (o) { return String(o.value) === String(cfg.locationId); });
+          if (hasLocOpt) locSelect.value = String(cfg.locationId);
+        }
         var sugBox = bodyEl.querySelector('#uiQbPatientSuggestions');
 
         if (titleInput && !titleInput.readOnly && sugBox) {
@@ -1130,7 +1791,8 @@
               }
               sugBox.innerHTML = ranked.map(function (r) {
                 var p = r.item;
-                return '<button type="button" class="ui-qb-sug-item" role="option" data-pid="' + escHtml(p.id || '') + '" data-name="' + escHtml(p.fullName || '') + '" data-mobile="' + escHtml(p.mobile || '') + '" data-loc="' + escHtml(p.locationId || '1395') + '">' +
+                var defaultLocId = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.locations && window.__DENTAGRAM_DOCTOR__.locations[0] && window.__DENTAGRAM_DOCTOR__.locations[0].id) || 'loc-1';
+                return '<button type="button" class="ui-qb-sug-item" role="option" data-pid="' + escHtml(p.id || '') + '" data-name="' + escHtml(p.fullName || '') + '" data-mobile="' + escHtml(p.mobile || '') + '" data-loc="' + escHtml(p.locationId || defaultLocId) + '">' +
                   '<span class="ui-qb-sug-name">' + escHtml(p.fullName || 'Patient') + '</span>' +
                   '<span class="ui-qb-sug-meta tabular-nums">' + escHtml(p.mobile || '') + (p.fileNumber ? ' · #' + escHtml(p.fileNumber) : '') + '</span>' +
                 '</button>';
@@ -1183,18 +1845,41 @@
         // Mount Custom Scrollable Time Picker
         var pickerHost = bodyEl.querySelector('#uiQbTimePickerHost');
         var timeInput = bodyEl.querySelector('#eventTime');
+        if (timeInput && isEdit) {
+          timeInput.setAttribute('data-initial-time', parseTime12h(timeInput.value || '09:00 AM').label);
+        }
         var dateInput = bodyEl.querySelector('#eventDate');
+        var eidInput = bodyEl.querySelector('#bookEventId');
+        var conflictBanner = bodyEl.querySelector('#uiQuickBookConflict');
         var initialBooked = [];
+        var initialDetails = [];
+        var initialPastTimes = [];
+        var initialBlockedTimes = [];
+        var initialBlockedSlots = [];
         try {
           initialBooked = JSON.parse((wrap && wrap.getAttribute('data-booked-times')) || '[]');
+          initialDetails = JSON.parse((wrap && wrap.getAttribute('data-booked-details')) || '[]');
+          initialPastTimes = JSON.parse((wrap && wrap.getAttribute('data-past-times')) || '[]');
+          initialBlockedTimes = JSON.parse((wrap && wrap.getAttribute('data-blocked-times')) || '[]');
+          initialBlockedSlots = JSON.parse((wrap && wrap.getAttribute('data-blocked-slots')) || '[]');
         } catch (e) {}
-        buildCustomScrollableTimePicker(pickerHost, timeInput, dateInput, initialBooked);
+        buildCustomScrollableTimePicker(pickerHost, timeInput, dateInput, initialBooked, {
+          locSelect: locSelect,
+          eventId: (eidInput && eidInput.value) || '0',
+          conflictEl: conflictBanner,
+          bookedDetails: initialDetails,
+          blockedTimes: initialBlockedTimes,
+          blockedSlots: initialBlockedSlots,
+          isToday: Boolean(wrap && wrap.getAttribute('data-is-today') === '1'),
+          nowMinutesIST: Number((wrap && wrap.getAttribute('data-now-mins')) || -1),
+          pastTimes: initialPastTimes
+        });
 
         if (window.uiA11y && window.uiA11y.enhance) window.uiA11y.enhance();
         if (window.uiA11y && window.uiA11y.focusInto) window.uiA11y.focusInto(dialog);
       })
       .catch(function (err) {
-        bodyEl.innerHTML = '<div class="ui-error-banner" role="alert">' + escHtml(err.message || 'Could not load booking form.') + '</div>';
+        bodyEl.innerHTML = '<div class="ui-error-banner" role="alert">' + escHtml(formatFriendlyError(err, 'Could not load booking form.')) + '</div>';
       });
 
     submitBtn.addEventListener('click', function () {
@@ -1234,6 +1919,72 @@
       }
       if (!dateVal) missing.push({ el: dateEl, msg: 'Appointment date is required.' });
       if (!timeVal) missing.push({ el: timeEl, msg: 'Appointment time is required.' });
+      var qbWrapEl = bodyEl.querySelector('.ui-quick-book-body');
+      var todayIstVal = (qbWrapEl && qbWrapEl.getAttribute('data-today-ist')) || '';
+      var pDateSel = parseDatePartsUi(dateVal);
+      var pTodayIst = parseDatePartsUi(todayIstVal);
+      if (!pTodayIst) {
+        try {
+          var isoIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+          pTodayIst = parseDatePartsUi(isoIst);
+        } catch (_e) {
+          var nowFb = new Date();
+          pTodayIst = { d: nowFb.getDate(), m: nowFb.getMonth() + 1, y: nowFb.getFullYear() };
+        }
+      }
+      var selDateObj = null;
+      if (dateVal) {
+        if (!pDateSel || pDateSel.m < 1 || pDateSel.m > 12 || pDateSel.d < 1 || pDateSel.d > 31) {
+          missing.push({ el: dateEl, msg: 'Enter a valid appointment date (DD/MM/YYYY or DD MMM YYYY).' });
+        } else {
+          var tmpDt = new Date(pDateSel.y, pDateSel.m - 1, pDateSel.d);
+          if (tmpDt.getFullYear() !== pDateSel.y || tmpDt.getMonth() !== pDateSel.m - 1 || tmpDt.getDate() !== pDateSel.d) {
+            missing.push({ el: dateEl, msg: 'Enter a valid calendar date.' });
+          } else {
+            tmpDt.setHours(0, 0, 0, 0);
+            selDateObj = tmpDt;
+          }
+        }
+      }
+      var todayDateObj = pTodayIst ? new Date(pTodayIst.y, pTodayIst.m - 1, pTodayIst.d) : null;
+      if (todayDateObj) todayDateObj.setHours(0, 0, 0, 0);
+      var matchesTodayParts = Boolean(selDateObj && todayDateObj && selDateObj.getTime() === todayDateObj.getTime());
+      var isTodayQb = (selDateObj && todayDateObj)
+        ? matchesTodayParts
+        : Boolean(
+            qbWrapEl &&
+            (qbWrapEl.getAttribute('data-is-today') === '1' ||
+              (todayIstVal && (dateVal === todayIstVal || dateVal === formatDisplayDateShort(todayIstVal))))
+          );
+      if (selDateObj && todayDateObj) {
+        if (selDateObj.getTime() < todayDateObj.getTime()) {
+          missing.push({ el: dateEl, msg: 'Cannot book an appointment in the past. Choose today or a future date.' });
+        } else {
+          var maxFutureObj = new Date(todayDateObj.getFullYear() + 2, todayDateObj.getMonth(), todayDateObj.getDate());
+          maxFutureObj.setHours(0, 0, 0, 0);
+          if (selDateObj.getTime() > maxFutureObj.getTime()) {
+            missing.push({ el: dateEl, msg: 'Appointment date cannot be more than 2 years in the future.' });
+          }
+        }
+      }
+      var nowMinsQb = qbWrapEl ? Number(qbWrapEl.getAttribute('data-now-mins') || -1) : -1;
+      if (nowMinsQb < 0 && qbWrapEl && qbWrapEl.getAttribute('data-today-now-mins')) {
+        nowMinsQb = Number(qbWrapEl.getAttribute('data-today-now-mins') || -1);
+      }
+      if (nowMinsQb < 0 && isTodayQb) {
+        try {
+          var hmParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':');
+          if (hmParts.length >= 2) nowMinsQb = parseInt(hmParts[0], 10) * 60 + parseInt(hmParts[1], 10);
+        } catch (_e2) {}
+      }
+      var tpSel = timeVal ? parseTime12h(timeVal) : null;
+      var selMinsQb = tpSel ? (((tpSel.hour % 12) + (tpSel.period === 'PM' ? 12 : 0)) * 60 + tpSel.minute) : -1;
+      var initialEditTime = (timeEl && timeEl.getAttribute('data-initial-time')) || '';
+      if (timeVal && selMinsQb >= 0 && (selMinsQb < 9 * 60 || selMinsQb > 20 * 60 + 30)) {
+        missing.push({ el: timeEl, msg: 'Selected time (' + timeVal + ') is outside clinic working hours (09:00 AM \u2013 08:30 PM).' });
+      } else if (dateVal && timeVal && isTodayQb && nowMinsQb >= 0 && selMinsQb >= 0 && selMinsQb < nowMinsQb && (!isEdit || timeVal !== initialEditTime)) {
+        missing.push({ el: timeEl, msg: 'Selected time slot has already passed today. Choose a future slot or tomorrow\'s date.' });
+      }
 
       if (missing.length) {
         if (errEl) {
@@ -1245,10 +1996,20 @@
       }
       if (errEl) errEl.style.display = 'none';
 
-      submitBtn.disabled = true;
-      submitBtn.setAttribute('aria-busy', 'true');
-      var oldLabel = submitBtn.textContent;
-      submitBtn.textContent = 'Saving...';
+      var origSubmitLabel = isEdit ? 'Update Appointment' : 'Save Appointment';
+      function setSubmitBusy(busy) {
+        if (!submitBtn) return;
+        if (busy) {
+          submitBtn.disabled = true;
+          submitBtn.setAttribute('aria-busy', 'true');
+          submitBtn.textContent = 'Saving...';
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.setAttribute('aria-busy', 'false');
+          submitBtn.textContent = origSubmitLabel;
+        }
+      }
+      setSubmitBusy(true);
 
       var payload = {
         EventID: (eidEl && eidEl.value) || '0',
@@ -1260,43 +2021,94 @@
         LastName: isNew ? lastNameVal : '',
         Gender: (genderChecked && genderChecked.value) || '1',
         Mobile: cleanMob || rawMob.trim(),
-        UserID: (docEl && docEl.value) || '17472',
-        DoctorID: (docEl && docEl.value) || '17472',
-        Location: (locEl && locEl.value) || '1395',
+        UserID: (docEl && docEl.value) || (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.userId) || '',
+        DoctorID: (docEl && docEl.value) || (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.userId) || '',
+        Location: (locEl && locEl.value) || ((window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.locations && window.__DENTAGRAM_DOCTOR__.locations[0] && window.__DENTAGRAM_DOCTOR__.locations[0].id) || 'loc-1'),
+        DashboardLocationId: getDashboardBranchId(),
         NewEventDate: dateVal,
         NewEventTime: timeVal,
         NewEventDuration: (durEl && durEl.value) || '15',
-        Treatment: (treatEl && treatEl.value || 'Consultation').trim()
+        Treatment: (treatEl && treatEl.value || 'Consultation').trim(),
+        CheckConflict: true
       };
 
-      window.fetch('/calendar/saveevent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(payload)
-      })
-        .then(function (r) {
+      function submitSaveEvent(reqPayload) {
+        return window.fetch('/calendar/saveevent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(reqPayload)
+        }).then(function (r) {
+          applyKpisFromResponse(r);
+          if (r.status === 409) {
+            setSubmitBusy(false);
+            return parseJsonResponse(r).catch(function () { return { conflict: true, error: 'This time slot is already booked.' }; }).then(function (conflictData) {
+              var conflictMsg = (conflictData && (conflictData.error || conflictData.message)) || 'This time slot is already booked.';
+              if (errEl) {
+                errEl.textContent = conflictMsg;
+                errEl.style.display = 'block';
+              }
+              var isBlockedConflict = Boolean(conflictData && (conflictData.blocked || conflictData.blockedSlot || /blocked/i.test(conflictMsg)));
+              if (isBlockedConflict) {
+                var blkErr = new Error(conflictMsg);
+                blkErr.status = 409;
+                blkErr.alreadyShown = true;
+                throw blkErr;
+              }
+              return openConfirmModal({
+                title: 'Time Slot Conflict',
+                message: conflictMsg + ' Do you want to double-book this slot anyway?',
+                confirmLabel: 'Double-Book Anyway',
+                cancelLabel: 'Choose Another Slot',
+                danger: false
+              }).then(function (confirmed) {
+                if (!confirmed) {
+                  setSubmitBusy(false);
+                  var cancelErr = new Error(conflictMsg);
+                  cancelErr.cancelled = true;
+                  cancelErr.alreadyShown = true;
+                  throw cancelErr;
+                }
+                if (errEl) errEl.style.display = 'none';
+                setSubmitBusy(true);
+                return submitSaveEvent(Object.assign({}, reqPayload, { ForceDoubleBook: true }));
+              });
+            });
+          }
           return r.text().then(function (txt) {
             if (!r.ok || String(txt || '').trim() !== 'True') {
-              throw new Error(String(txt || '').trim() || ('Server returned HTTP ' + r.status));
+              var errText = String(txt || '').trim();
+              try {
+                if (errText && errText.charAt(0) === '{') {
+                  var jErr = JSON.parse(errText);
+                  if (jErr && (jErr.error || jErr.message)) errText = String(jErr.error || jErr.message);
+                }
+              } catch (_pe) {}
+              var httpErr = new Error(errText || (r.status >= 500 ? ('Server error (HTTP ' + r.status + '). Please try again.') : ('Server returned HTTP ' + r.status)));
+              httpErr.status = r.status;
+              throw httpErr;
             }
             return txt;
           });
-        })
+        });
+      }
+
+      submitSaveEvent(payload)
         .then(function () {
+          setSubmitBusy(false);
           closeModal();
           refreshActiveScheduleViews(dateVal);
-          syncLocalStoreSnapshot();
-          showToast((isEdit ? 'Updated appointment for ' : 'Appointment booked for ') + titleVal + ' (' + dateVal + ' · ' + timeVal + ').', 'success');
+          notifyDataChanged('appointments');
+          showToast((isEdit ? 'Updated appointment for ' : 'Appointment booked for ') + titleVal + ' (' + formatDisplayDateShort(dateVal) + ' · ' + timeVal + ').', 'success');
         })
         .catch(function (err) {
-          if (errEl) {
-            errEl.textContent = err.message || 'Could not save appointment. Please try again.';
-            errEl.style.display = 'block';
+          setSubmitBusy(false);
+          if (!err || (!err.cancelled && !err.alreadyShown)) {
+            if (errEl) {
+              errEl.textContent = formatFriendlyError(err, 'Could not save appointment. Please try again.');
+              errEl.style.display = 'block';
+            }
           }
-          submitBtn.disabled = false;
-          submitBtn.removeAttribute('aria-busy');
-          submitBtn.textContent = oldLabel;
         });
     });
   }
@@ -1726,7 +2538,8 @@
       }, { passive: false });
     }
 
-    if (!document.querySelector('.ui-scroll-top')) {
+    var isLoginPage = window.location.pathname.toLowerCase().indexOf('/account/login') === 0 || (!document.getElementById('dekstopmenu') && !document.querySelector('aside.main-sidebar'));
+    if (!isLoginPage && !document.querySelector('.ui-scroll-top')) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ui-scroll-top';
@@ -1748,46 +2561,261 @@
   }
 
   function wireShortcutsAndSync() {
-    syncLocalStoreSnapshot();
+    clearStaleTenantSnapshots();
+
+    if (!isPublicAuthPage()) {
+      try {
+        if (typeof window.BroadcastChannel === 'function') {
+          syncChannel = new window.BroadcastChannel('dentagram-sync');
+          syncChannel.onmessage = function (ev) {
+            var d = ev && ev.data;
+            var curTid = getCurrentTenantId();
+            if (d && curTid && d.tenantId && String(d.tenantId) !== curTid) return;
+            patientsCache = null;
+            patientsCacheAt = 0;
+            emitRefreshEvent({ source: 'broadcast', topic: (d && d.topic) || 'general' });
+          };
+        }
+      } catch (e) {}
+
+      window.addEventListener('storage', function (ev) {
+        if (!ev || ev.key !== SYNC_PULSE_KEY || !ev.newValue) return;
+        try {
+          var d = JSON.parse(ev.newValue);
+          var curTid = getCurrentTenantId();
+          if (d && curTid && d.tenantId && String(d.tenantId) !== curTid) return;
+          patientsCache = null;
+          patientsCacheAt = 0;
+          emitRefreshEvent({ source: 'storage', topic: (d && d.topic) || 'general' });
+        } catch (err) {}
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && document.visibilityState === 'visible') {
+          emitRefreshEvent({ source: 'visibility' });
+        }
+      });
+
+      window.addEventListener('focus', function () {
+        if (!document.hidden) emitRefreshEvent({ source: 'focus' });
+      });
+
+      window.addEventListener('pageshow', function (ev) {
+        if (ev && ev.persisted) {
+          emitRefreshEvent({ source: 'bfcache' });
+        }
+      });
+
+      syncPollTimer = window.setInterval(function () {
+        if (!document.hidden && document.visibilityState === 'visible') {
+          emitRefreshEvent({ source: 'poll' });
+        }
+      }, 15000);
+    }
+
+    function handleHtmxAfterRequest(e) {
+      if (!e || e._uiHtmxAfterHandled) return;
+      e._uiHtmxAfterHandled = true;
+      var elt = e.detail && e.detail.elt;
+      var target = e.detail && e.detail.target;
+      var xhr = e.detail && e.detail.xhr;
+      if (elt) {
+        elt.removeAttribute('aria-busy');
+        elt.classList.remove('is-loading');
+        var locked = elt.matches && elt.matches('[data-ui-htmx-locked="1"]')
+          ? [elt]
+          : Array.prototype.slice.call(elt.querySelectorAll('[data-ui-htmx-locked="1"]'));
+        locked.forEach(function (b) {
+          b.disabled = false;
+          b.removeAttribute('data-ui-htmx-locked');
+        });
+      }
+      if (target) { target.removeAttribute('aria-busy'); }
+      if (xhr && typeof xhr.getResponseHeader === 'function') {
+        try {
+          var kpiHdr = xhr.getResponseHeader('X-Dentagram-Kpis');
+          if (kpiHdr) {
+            lastKpiHeaderAppliedAt = Date.now();
+            applyDashboardKpisToDom(JSON.parse(kpiHdr));
+          }
+        } catch (err) {}
+      }
+      var status = (xhr && Number(xhr.status)) || 0;
+      var succeeded = Boolean(e.detail && e.detail.successful) && status >= 200 && status < 300;
+      var method = (e.detail && e.detail.requestConfig && e.detail.requestConfig.verb || 'get').toUpperCase();
+      var reqPath = String((e.detail && e.detail.pathInfo && e.detail.pathInfo.requestPath) || '').toLowerCase();
+      var isMutationGet = /patientcheckin|patientcheckout|deleteevent|activate|deactivate|addpatientmedicalconditions/.test(reqPath);
+      if (succeeded) {
+        clearErrorBanner();
+      }
+      if (succeeded && elt) {
+        if (elt.getAttribute('data-ui-reset') === '1' && typeof elt.reset === 'function') {
+          try { elt.reset(); } catch (err) {}
+        }
+        var closeSel = elt.getAttribute('data-ui-close-modal');
+        if (closeSel && typeof window.uiCloseModal === 'function') {
+          try { window.uiCloseModal(closeSel); } catch (err) {}
+        }
+        var zeroIds = elt.getAttribute('data-ui-zero-ids');
+        if (zeroIds) {
+          zeroIds.split(',').forEach(function (id) {
+            var n = document.getElementById(id.trim());
+            if (n) n.textContent = '0';
+          });
+        }
+        var zeroInrIds = elt.getAttribute('data-ui-zero-inr-ids');
+        if (zeroInrIds) {
+          zeroInrIds.split(',').forEach(function (id) {
+            var n = document.getElementById(id.trim());
+            if (n) n.textContent = '\u20B90';
+          });
+        }
+        var refUrl = elt.getAttribute('data-ui-refresh-get');
+        var refTarget = elt.getAttribute('data-ui-refresh-target');
+        if (refUrl && refTarget && window.htmx && typeof window.htmx.ajax === 'function') {
+          try { window.htmx.ajax('GET', refUrl, refTarget); } catch (err) {}
+        }
+        if (elt.getAttribute('data-ui-refresh-patient') === '1') {
+          if (typeof window.GetTimelineView === 'function') try { window.GetTimelineView(window.flagA || 1); } catch (err) {}
+          if (typeof window.GetBillingDetail === 'function') try { window.GetBillingDetail(); } catch (err) {}
+        }
+      }
+      if (succeeded && (method === 'POST' || isMutationGet)) {
+        var syncTopic = (elt && elt.getAttribute('data-ui-sync')) || (isMutationGet ? 'schedule' : 'mutation');
+        notifyDataChanged(syncTopic);
+        var toastMsg = elt && elt.getAttribute('data-ui-toast');
+        if (toastMsg) showToast(toastMsg, 'success');
+      }
+      syncDashboardScheduleBadges();
+    }
 
     document.addEventListener('htmx:beforeRequest', function (e) {
       var elt = e.detail && e.detail.elt;
       var target = e.detail && e.detail.target;
-      if (elt) { elt.setAttribute('aria-busy', 'true'); elt.classList.add('is-loading'); }
+      var method = (e.detail && e.detail.requestConfig && e.detail.requestConfig.verb || 'get').toUpperCase();
+      if (elt) {
+        elt.setAttribute('aria-busy', 'true');
+        elt.classList.add('is-loading');
+        if (target && target !== elt && target.contains && target.contains(elt)) {
+          elt.addEventListener('htmx:afterRequest', handleHtmxAfterRequest, { once: true });
+        }
+        if (method === 'POST') {
+          var btns = elt.matches && elt.matches('button, input[type="submit"]')
+            ? [elt]
+            : Array.prototype.slice.call(elt.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]'));
+          btns.forEach(function (b) {
+            if (!b.disabled) {
+              b.disabled = true;
+              b.setAttribute('data-ui-htmx-locked', '1');
+            }
+          });
+        }
+      }
       if (target) { target.setAttribute('aria-busy', 'true'); }
     });
 
-    document.addEventListener('htmx:afterRequest', function (e) {
-      var elt = e.detail && e.detail.elt;
-      var target = e.detail && e.detail.target;
-      if (elt) { elt.removeAttribute('aria-busy'); elt.classList.remove('is-loading'); }
-      if (target) { target.removeAttribute('aria-busy'); }
-      var method = (e.detail && e.detail.requestConfig && e.detail.requestConfig.verb || 'get').toUpperCase();
-      if (method === 'POST') {
-        syncLocalStoreSnapshot();
-        var toastMsg = elt && elt.getAttribute('data-ui-toast');
-        if (toastMsg) showToast(toastMsg, 'success');
+    document.addEventListener('htmx:afterRequest', handleHtmxAfterRequest);
+
+    document.addEventListener('htmx:beforeSwap', function (e) {
+      var xhr = e.detail && e.detail.xhr;
+      var status = (xhr && Number(xhr.status)) || 0;
+      if (status >= 400) {
+        var tgt = e.detail && e.detail.target;
+        var reqPath = String((e.detail && e.detail.pathInfo && e.detail.pathInfo.requestPath) || (e.detail && e.detail.requestConfig && e.detail.requestConfig.path) || '').toLowerCase();
+        var allowErrorSwap = Boolean(tgt && tgt.getAttribute && tgt.getAttribute('data-ui-allow-error-swap') === '1');
+        var ct = (xhr && typeof xhr.getResponseHeader === 'function') ? (xhr.getResponseHeader('content-type') || '') : '';
+        var raw = (xhr && xhr.responseText) ? String(xhr.responseText).trim() : '';
+        var isJson = /json/i.test(ct) || (raw.charAt(0) === '{' || raw.charAt(0) === '[');
+        var hasInlineAlert = /ui-alert-error|alert-danger|ui-error-banner/i.test(raw);
+        var isSettingsInlineErr = (status === 400 || status === 422) && !isJson && raw && (reqPath.indexOf('/settings/') === 0 || (tgt && tgt.id === 'settingsTableContainer'));
+        if ((status === 400 || status === 422) && !isJson && (allowErrorSwap || hasInlineAlert || isSettingsInlineErr)) {
+          e.detail.shouldSwap = true;
+          e.detail.isError = false;
+          clearErrorBanner();
+        } else if (!allowErrorSwap && (isJson || !hasInlineAlert)) {
+          e.detail.shouldSwap = false;
+        }
       }
     });
 
+    document.addEventListener('htmx:afterSettle', function () {
+      syncDashboardScheduleBadges();
+    });
+
+    function buildHtmxRetry(e) {
+      var detail = e && e.detail;
+      var cfg = detail && detail.requestConfig;
+      if (window.htmx && typeof window.htmx.ajax === 'function' && cfg && cfg.path) {
+        return function () {
+          window.htmx.ajax(String(cfg.verb || 'GET').toUpperCase(), cfg.path, {
+            target: detail.target || detail.elt || undefined,
+            values: cfg.parameters || undefined
+          });
+        };
+      }
+      return null;
+    }
+
     document.addEventListener('htmx:responseError', function (e) {
-      var status = e.detail && e.detail.xhr && e.detail.xhr.status;
-      var msg = 'Request failed' + (status ? ' (HTTP ' + status + ')' : '') + '. Please try again.';
-      showErrorBanner(msg);
+      var xhr = e.detail && e.detail.xhr;
+      var status = (xhr && Number(xhr.status)) || 0;
+      var msg;
+      if (status === 0) {
+        msg = 'You are offline \u2014 changes were not saved. Check your internet connection.';
+      } else if (status === 401) {
+        msg = 'Your session expired. Sign in again in a new tab (your unsaved edits remain on screen) and retry.';
+      } else {
+        var parsedErr = '';
+        try {
+          var ct = xhr && typeof xhr.getResponseHeader === 'function' ? (xhr.getResponseHeader('content-type') || '') : '';
+          var rawTxt = (xhr && xhr.responseText) ? String(xhr.responseText).trim() : '';
+          if (rawTxt && (!ct || /json/i.test(ct)) && (rawTxt.charAt(0) === '{' || rawTxt.charAt(0) === '[')) {
+            var j = JSON.parse(rawTxt);
+            if (j && j.error) parsedErr = String(j.error);
+            else if (j && j.message) parsedErr = String(j.message);
+          } else if (rawTxt && status >= 400 && status < 500 && !/<\s*(?:!doctype|html|head|body)\b/i.test(rawTxt) && rawTxt.length <= 320) {
+            parsedErr = rawTxt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          }
+        } catch (_err) {}
+        if (parsedErr) {
+          msg = parsedErr;
+        } else if (status >= 500) {
+          msg = 'Server error (HTTP ' + status + '). Please try again.';
+        } else {
+          msg = 'Could not complete request (HTTP ' + status + '). Please try again.';
+        }
+      }
+      showErrorBanner(msg, buildHtmxRetry(e));
       showToast(msg, 'error');
     });
 
-    document.addEventListener('htmx:sendError', function () {
-      var msg = 'Unable to reach local clinic server. Check that Pulse Clinic is running.';
-      showErrorBanner(msg);
+    document.addEventListener('htmx:sendError', function (e) {
+      var xhr = e.detail && e.detail.xhr;
+      var status = (xhr && Number(xhr.status)) || 0;
+      var msg = status > 0
+        ? (status >= 500 ? ('Server error (HTTP ' + status + '). Please try again.') : ('Could not complete request (HTTP ' + status + '). Please try again.'))
+        : 'You are offline \u2014 changes were not saved. Check your internet connection.';
+      showErrorBanner(msg, buildHtmxRetry(e));
       showToast(msg, 'error');
     });
+
+    document.addEventListener('click', function (e) {
+      var signOutLink = e.target && e.target.closest ? e.target.closest('a[href*="/account/logoff"]') : null;
+      if (signOutLink) clearAllTenantStorageOnSignOut();
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (form && form.getAttribute && /\/account\/logoff/i.test(String(form.getAttribute('action') || ''))) {
+        clearAllTenantStorageOnSignOut();
+      }
+    }, true);
 
     if (window.jQuery) {
       window.jQuery(document).on('ajaxComplete.uiLocalStore', function (_e, _x, s) {
         var u = (s && s.url || '').toLowerCase();
         if ((s && s.type || 'GET').toUpperCase() === 'POST' || /checkin|checkout|saveevent|deleteevent|quickaddpatient|payment/.test(u)) {
-          syncLocalStoreSnapshot();
+          syncLocalStoreSnapshot(true);
         }
       });
     }
@@ -1817,7 +2845,20 @@
   }
 
   window.uiNotify = showToast;
+  window.uiFormatINR = formatINR;
+  window.uiFormatFriendlyError = formatFriendlyError;
+  window.uiFormatDisplayDate = formatDisplayDateShort;
+  window.uiApplyKpisFromResponse = applyKpisFromResponse;
   window.uiShowError = showErrorBanner;
+  window.uiClearError = clearErrorBanner;
+  window.uiRefreshDashboardKpis = refreshDashboardKpis;
+  window.dentagramSync = {
+    notify: notifyDataChanged,
+    refresh: emitRefreshEvent,
+    refreshKpis: refreshDashboardKpis,
+    formatINR: formatINR,
+    clearTenantCache: clearStaleTenantSnapshots
+  };
   window.uiConfirm = openConfirmModal;
   window.uiOpenDrawer = openDrawer;
   window.uiCloseDrawer = closeDrawer;
@@ -1857,7 +2898,7 @@
       if (p.classList && p.classList.contains('ui-select-wrap')) return;
       var wrap = document.createElement('span');
       wrap.className = 'ui-select-wrap';
-      if (sel.classList.contains('ui-srch-size') || sel.classList.contains('ui-dc-select-auto')) {
+      if (sel.style.width === 'auto' || sel.classList.contains('ui-srch-size') || sel.classList.contains('ui-dc-select-auto')) {
         wrap.classList.add('is-auto');
       }
       if (sel.style.flex) wrap.style.flex = sel.style.flex;
@@ -1886,9 +2927,815 @@
     }
   }
 
+  function wireSidebarExpandToggle() {
+    var btn = document.getElementById('uiSidebarToggleBtn');
+    if (!btn) return;
+    var STORAGE_KEY = 'pulse.sidebarExpanded';
+    function applyState(expanded) {
+      document.body.classList.toggle('ui-sidebar-expanded', expanded);
+      btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      btn.setAttribute('aria-label', expanded ? 'Collapse navigation labels' : 'Expand navigation labels');
+      btn.setAttribute('title', expanded ? 'Collapse navigation labels' : 'Expand navigation labels');
+      var icon = btn.querySelector('i');
+      if (icon) icon.className = expanded ? 'fas fa-angle-double-left' : 'fas fa-angle-double-right';
+    }
+    try {
+      if (window.localStorage && window.localStorage.getItem(STORAGE_KEY) === '1') {
+        applyState(true);
+      }
+    } catch (e) {}
+    btn.addEventListener('click', function () {
+      var next = !document.body.classList.contains('ui-sidebar-expanded');
+      applyState(next);
+      try {
+        if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
+      } catch (e) {}
+    });
+  }
+
+  function wireDatePickers() {
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-ui-date-for]') : null;
+      if (!btn) return;
+      var targetId = btn.getAttribute('data-ui-date-for');
+      var inp = targetId ? document.getElementById(targetId) : null;
+      if (!inp) return;
+      var np = btn._uiNativeDatePicker;
+      if (!np) {
+        np = document.createElement('input');
+        np.type = 'date';
+        np.tabIndex = -1;
+        np.setAttribute('aria-hidden', 'true');
+        np.style.cssText = 'position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;';
+        btn.parentNode.appendChild(np);
+        np.addEventListener('change', function () {
+          if (!np.value) return;
+          var p = np.value.split('-');
+          if (p.length === 3) {
+            if (inp.getAttribute('data-ui-date-format') === 'display') {
+              var moIdx = parseInt(p[1], 10) - 1;
+              var moName = UI_MONTHS[moIdx] || p[1];
+              inp.value = String(parseInt(p[2], 10)).padStart(2, '0') + ' ' + moName + ' ' + p[0];
+            } else {
+              inp.value = p[2] + '/' + p[1] + '/' + p[0];
+            }
+            try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (err) {}
+          }
+        });
+        btn._uiNativeDatePicker = np;
+      }
+      var parsedDp = parseDatePartsUi(inp.value);
+      if (parsedDp) {
+        np.value = parsedDp.y + '-' + String(parsedDp.m).padStart(2, '0') + '-' + String(parsedDp.d).padStart(2, '0');
+      }
+      if (typeof np.showPicker === 'function') {
+        try { np.showPicker(); return; } catch (err) {}
+      }
+      np.click();
+    });
+  }
+
+  function hydrateDoctorContext(root) {
+    var doc = window.__DENTAGRAM_DOCTOR__;
+    if (!doc) return;
+    var scope = root || document;
+    var locs = Array.isArray(doc.locations) && doc.locations.length ? doc.locations : [{ id: 'loc-1', name: 'Main Clinic' }];
+
+    scope.querySelectorAll('select[data-clinic-locations]').forEach(function (sel) {
+      if (sel.getAttribute('data-loc-hydrated') === '1') return;
+      var mode = sel.getAttribute('data-clinic-locations') || 'all';
+      var prev = sel.value;
+      sel.innerHTML = '';
+      if (mode === 'all') {
+        var oAll = document.createElement('option');
+        oAll.value = 'all';
+        oAll.textContent = 'All Clinic Branches';
+        sel.appendChild(oAll);
+      } else if (mode === 'na') {
+        var oNa = document.createElement('option');
+        oNa.value = 'N/A';
+        oNa.textContent = 'All Locations';
+        sel.appendChild(oNa);
+      }
+      locs.forEach(function (l, idx) {
+        var opt = document.createElement('option');
+        opt.value = String(l.id || ('loc-' + (idx + 1)));
+        opt.textContent = String(l.name || 'Main Clinic');
+        sel.appendChild(opt);
+      });
+      if (prev && Array.from(sel.options).some(function (o) { return o.value === prev; })) sel.value = prev;
+      sel.setAttribute('data-loc-hydrated', '1');
+    });
+
+    scope.querySelectorAll('select[data-clinic-doctor]').forEach(function (sel) {
+      if (sel.getAttribute('data-doc-hydrated') === '1') return;
+      sel.innerHTML = '';
+      var opt = document.createElement('option');
+      opt.value = String(doc.userId || '');
+      opt.textContent = String(doc.name || 'Doctor');
+      opt.selected = true;
+      sel.appendChild(opt);
+      sel.setAttribute('data-doc-hydrated', '1');
+    });
+
+    var sName = scope.getElementById ? scope.getElementById('supportName') : null;
+    if (sName && !sName.value && doc.name) sName.value = doc.name;
+    var sEmail = scope.getElementById ? scope.getElementById('supportEmail') : null;
+    if (sEmail && !sEmail.value && doc.email) sEmail.value = doc.email;
+    var dBranches = scope.getElementById ? scope.getElementById('diagBranchesText') : null;
+    if (dBranches) {
+      dBranches.textContent = locs.map(function (l) { return l.name + (l.city ? ' (' + l.city + ')' : ''); }).join(' \u00B7 ');
+    }
+  }
+
+  function wireRxAllergyCheck() {
+    var CLASSES = [
+      { kind: 'allergy', allergy: /penicillin|amoxicill|amoxycill|amox|ampicill|augmentin|amoxyclav|co-amoxiclav|beta[- ]?lactam|cephalosporin|cefixime|cephalexin/i, drugs: /penicillin|amoxicill|amoxycill|amox|augmentin|amoxyclav|co-amoxiclav|ampicill|cloxacill|piperacill|clavulan|tazobactam|cephalexin|cefixime|cefadroxil|cefuroxime|cefazolin|cefpodoxime|ceftriaxone|\bmox\b/i, label: 'Penicillin / Beta-lactam allergy' },
+      { kind: 'allergy', allergy: /nsaid|aspirin|ibuprofen|ketorol|diclofenac|aceclofenac|naproxen|piroxicam|mefenamic/i, drugs: /ibuprofen|ketorol|diclofenac|aceclofenac|aspirin|naproxen|piroxicam|mefenamic|combiflam|zerodol|etoricoxib|celecoxib|indomethacin|lornoxicam|brufen|voveran|ecosprin|disprin/i, label: 'NSAID / Aspirin allergy' },
+      { kind: 'allergy', allergy: /sulfa|sulfonamide|cotrimoxazole/i, drugs: /sulfa|cotrimoxazole|bactrim|septran|sulfamethoxazole/i, label: 'Sulfonamide allergy' },
+      { kind: 'allergy', allergy: /lidocaine|lignocaine|local anaes|local anes|articaine|bupivacaine/i, drugs: /lidocaine|lignocaine|xylocaine|articaine|bupivacaine|mepivacaine/i, label: 'Local anaesthetic allergy' },
+      { kind: 'interaction', allergy: /warfarin|clopidogrel|apixaban|rivaroxaban|dabigatran|heparin|acenocoumarol|acitrom|anticoagulant|antiplatelet|blood[- ]?thinner|bleeding disorder|hemophilia|haemophilia|thrombocytopenia/i, drugs: /ibuprofen|aspirin|diclofenac|ketorol|aceclofenac|naproxen|piroxicam|mefenamic|combiflam|zerodol|etoricoxib|celecoxib|indomethacin|lornoxicam|brufen|voveran|ecosprin|disprin|metronidazole|clopidogrel|warfarin|heparin|apixaban|rivaroxaban|nsaid/i, label: 'Bleeding / Anticoagulant interaction' },
+      { kind: 'pregnancy', allergy: /pregnan|lactat|breast\s*feed/i, drugs: /doxycycline|tetracycline|minocycline|ibuprofen|diclofenac|ketorolac|ketorol|naproxen|aspirin|ciprofloxacin|levofloxacin|ofloxacin|combiflam|brufen|voveran|ecosprin|disprin/i, label: 'Pregnancy / Lactation contraindication' },
+      { kind: 'pregnancy', allergy: /pregnan|lactat|breast\s*feed/i, drugs: /metronidazole|flagyl|metrogyl/i, label: 'Pregnancy / Lactation 1st-trimester caution (Metronidazole)' },
+      { kind: 'interaction', allergy: /diabet/i, drugs: /prednisolone|dexamethasone|methylprednisolone|hydrocortisone|wysolone|decadron|medrol/i, label: 'Diabetes / Systemic corticosteroid interaction (hyperglycemia risk)' },
+      { kind: 'interaction', allergy: /hypertens|\bbp\b|high\s*blood\s*pressure/i, drugs: /ibuprofen|diclofenac|ketorolac|ketorol|aceclofenac|etoricoxib|combiflam|brufen|voveran|zerodol|nucoxia/i, label: 'Hypertension / NSAID interaction (BP elevation risk)' },
+      { kind: 'interaction', allergy: /hypertens|\bbp\b|high\s*blood\s*pressure/i, drugs: /epinephrine|adrenaline|lignocaine\s+with\s+adrenaline|lidocaine\s+with\s+adrenaline|xylocaine\s+with\s+adrenaline/i, label: 'Hypertension / Vasoconstrictor caution (Adrenaline / Epinephrine)' }
+    ];
+    function collectAlertsForInput(inp) {
+      var form = inp.closest ? inp.closest('form') : null;
+      var container = inp.closest ? inp.closest('.ui-clinical-modal-panel, .card, form') : null;
+      var metaEl = (form && form.hasAttribute('data-rx-allergies') ? form : null)
+        || (form && form.querySelector('[data-rx-allergies]'))
+        || (container && container.querySelector('[data-rx-allergies]'))
+        || (container && container.parentElement && container.parentElement.querySelector('[data-rx-allergies]'))
+        || (form && form.parentElement && form.parentElement.querySelector('[data-rx-allergies]'));
+      var warnId = (form && form.getAttribute('data-rx-warn-target')) || (metaEl && metaEl.getAttribute('data-rx-warn-target')) || '';
+      var warn = warnId ? document.getElementById(warnId) : null;
+      if (!warn && form) {
+        warn = form.querySelector('[id^="rxAllergyWarn"]')
+          || (form.parentElement && form.parentElement.querySelector('[id^="rxAllergyWarn"]'))
+          || (container && container.querySelector('[id^="rxAllergyWarn"]'));
+      }
+
+      var alerts = [];
+      var seen = Object.create(null);
+      function pushAlert(item) {
+        var clean = String(item || '').replace(/^(?:Medical\s*Alerts?|Allergies(?:\s*&\s*Alerts?)?|Patient\s*Medical\s*\/\s*Allergy\s*Alert)\s*:\s*/i, '').trim();
+        if (!clean || /^(none|nil|n\/a|na|no known allergies)$/i.test(clean)) return;
+        var k = clean.toLowerCase();
+        if (seen[k]) return;
+        seen[k] = true;
+        alerts.push(clean);
+      }
+      function parseAttr(el) {
+        if (!el) return;
+        var raw = el.getAttribute('data-rx-allergies');
+        if (!raw) return;
+        try {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr)) { arr.forEach(pushAlert); return; }
+        } catch (e) {}
+        String(raw).split(/[,;\n\u00B7|]+/).forEach(pushAlert);
+      }
+      parseAttr(form);
+      parseAttr(metaEl);
+      var hdrBanner = document.querySelector('#pdHeaderAllergyBanner, #dcHeaderAllergyBanner');
+      if (hdrBanner) {
+        parseAttr(hdrBanner);
+        var hdrTxt = String(hdrBanner.textContent || '').trim();
+        if (hdrTxt && !/no known allergies/i.test(hdrTxt)) {
+          hdrTxt.split(/[,;\n\u00B7|]+/).forEach(pushAlert);
+        }
+      }
+      var panelWarn = container && container.querySelector('.alert-warning');
+      if (panelWarn) {
+        parseAttr(panelWarn);
+        var pwTxt = String(panelWarn.textContent || '').replace(/^Patient Medical \/ Allergy Alert:\s*/i, '').trim();
+        if (pwTxt && !/no known allergies/i.test(pwTxt)) {
+          pwTxt.split(/[,;\n\u00B7|]+/).forEach(pushAlert);
+        }
+      }
+      [window.__PD_CURRENT_PATIENT__, window.__DC_CURRENT_PATIENT__].forEach(function (curPt) {
+        if (!curPt) return;
+        [curPt.allergies, curPt.medicalAlerts, curPt.medicalHistory, curPt.medicalConditions, curPt.conditions].forEach(function (fld) {
+          if (!fld) return;
+          if (Array.isArray(fld)) {
+            fld.forEach(function (it) { pushAlert(it && typeof it === 'object' ? (it.name || it.label || it.title || '') : it); });
+          } else {
+            String(fld).split(/[,;\n\u00B7|]+/).forEach(pushAlert);
+          }
+        });
+      });
+      var accEl = document.getElementById('PatientDetailsAccordions');
+      if (accEl) {
+        var accTxt = String(accEl.textContent || '');
+        if (/penicillin|amoxicill|nsaid|aspirin|sulfa|lidocaine|lignocaine|warfarin|clopidogrel|apixaban|rivaroxaban|heparin|anticoagulant|bleeding|pregnan|lactat|diabet|hypertens/i.test(accTxt)) {
+          accTxt.split(/[,;\n\u00B7|]+/).forEach(function (seg) {
+            var s = String(seg || '').trim();
+            if (s && s.length <= 80 && /penicillin|amoxicill|nsaid|aspirin|sulfa|lidocaine|lignocaine|warfarin|clopidogrel|apixaban|rivaroxaban|heparin|anticoagulant|bleeding|pregnan|lactat|diabet|hypertens/i.test(s)) {
+              pushAlert(s);
+            }
+          });
+        }
+      }
+      if (container) {
+        container.querySelectorAll('table tbody td:first-child').forEach(function (td) {
+          var rxName = String(td.textContent || '').trim();
+          if (rxName && /warfarin|clopidogrel|apixaban|rivaroxaban|dabigatran|heparin|acenocoumarol|acitrom|aspirin/i.test(rxName)) {
+            pushAlert(rxName);
+          }
+        });
+      }
+      return { alerts: alerts, warn: warn };
+    }
+    function isMedicineInput(inp) {
+      if (!inp || inp.nodeType !== 1) return false;
+      var nm = String(inp.name || '').toLowerCase();
+      var id = String(inp.id || '');
+      return nm === 'medicine' || nm === 'drugname' || id === 'rxMed' || id === 'rxMedConsult';
+    }
+    function evaluateDetailed(inp) {
+      if (!isMedicineInput(inp)) return { hits: [], kinds: [] };
+      var ctx = collectAlertsForInput(inp);
+      var alerts = ctx.alerts;
+      var warn = ctx.warn;
+      var v = String(inp.value || '').trim();
+      if (!v || !alerts.length) {
+        if (warn) {
+          warn.classList.add('d-none');
+          warn.textContent = '';
+        }
+        return { hits: [], kinds: [] };
+      }
+      var vl = v.toLowerCase();
+      var alertLower = alerts.map(function (a) { return String(a || '').toLowerCase(); });
+      var hits = [];
+      var kinds = [];
+      var hitSeen = Object.create(null);
+      function addHit(msg, kind) {
+        if (!msg || hitSeen[msg]) return;
+        hitSeen[msg] = true;
+        hits.push(msg);
+        if (kind && kinds.indexOf(kind) === -1) kinds.push(kind);
+      }
+      CLASSES.forEach(function (c) {
+        if (alertLower.some(function (a) { return c.allergy.test(a); }) && c.drugs.test(vl)) {
+          addHit(c.label, c.kind);
+        }
+      });
+      alerts.forEach(function (a) {
+        var toks = String(a).toLowerCase().split(/[^a-z0-9]+/).filter(function (t) {
+          return t.length >= 4 && !/^(allergy|allergies|history|none|mild|high|severe|therapy|disorder|bleeding)$/.test(t);
+        });
+        if (toks.some(function (t) { return vl.indexOf(t) !== -1; })) {
+          var inferredKind = /pregnan|lactat|breast\s*feed/i.test(a)
+            ? 'pregnancy'
+            : (/warfarin|clopidogrel|apixaban|rivaroxaban|heparin|anticoagulant|interaction|diabet|hypertens/i.test(a)
+              ? 'interaction'
+              : (kinds.length ? kinds[0] : 'allergy'));
+          addHit('Matches recorded alert: ' + a, inferredKind);
+        }
+      });
+      if (hits.length) {
+        if (warn) {
+          warn.textContent = 'Safety Warning: ' + hits.join(' \u00B7 ') + '. Verify before prescribing.';
+          warn.classList.remove('d-none');
+        }
+        return { hits: hits, kinds: kinds };
+      } else {
+        if (warn) {
+          warn.classList.add('d-none');
+          warn.textContent = '';
+        }
+        return { hits: [], kinds: [] };
+      }
+    }
+    function evaluate(inp) {
+      return evaluateDetailed(inp).hits;
+    }
+    function resolveRxWarningTitle(kinds) {
+      if (Array.isArray(kinds) && kinds.length === 1) {
+        if (kinds[0] === 'pregnancy') return 'Pregnancy Contraindication';
+        if (kinds[0] === 'allergy') return 'Drug Allergy Warning';
+        if (kinds[0] === 'interaction') return 'Drug Interaction Warning';
+      }
+      return 'Clinical Drug Safety Warning';
+    }
+    function handleRxSubmit(form, ev) {
+      if (!form) return false;
+      if (ev && ev._uiRxChecked) return false;
+      if (form.getAttribute('data-rx-override-confirmed') === '1') {
+        form.removeAttribute('data-rx-override-confirmed');
+        if (ev) ev._uiRxChecked = true;
+        return false;
+      }
+      var medInp = form.querySelector && form.querySelector('input[name="medicine"], input[name="drugName"], #rxMed, #rxMedConsult');
+      if (!medInp) return false;
+      var result = evaluateDetailed(medInp);
+      var hits = result.hits || [];
+      if (!hits.length) return false;
+      if (ev) {
+        ev._uiRxChecked = true;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+      openConfirmModal({
+        title: resolveRxWarningTitle(result.kinds),
+        message: 'Potential conflict for "' + String(medInp.value || '').trim() + '": ' + hits.join(' \u00B7 ') + '. Are you sure you want to prescribe this medication?',
+        confirmLabel: 'Prescribe Anyway',
+        cancelLabel: 'Cancel Prescription',
+        danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        form.setAttribute('data-rx-override-confirmed', '1');
+        if (window.htmx && (form.hasAttribute('hx-post') || form.hasAttribute('hx-get'))) {
+          window.htmx.trigger(form, 'submit');
+        } else if (typeof form.requestSubmit === 'function') {
+          form.requestSubmit();
+        } else {
+          form.submit();
+        }
+      });
+      return true;
+    }
+    window.uiEvaluateRxAllergy = evaluate;
+    window.uiCheckRxFormSubmit = handleRxSubmit;
+    document.addEventListener('input', function (ev) { evaluate(ev.target); });
+    document.addEventListener('change', function (ev) { evaluate(ev.target); });
+    window.addEventListener('submit', function (ev) {
+      handleRxSubmit(ev.target, ev);
+    }, true);
+  }
+
+  function wireClinicalFormValidations() {
+    function validateVitalsForm(form, ev) {
+      var bpEl = form.querySelector('input[name="bp"]');
+      var pulseEl = form.querySelector('input[name="pulse"]');
+      var tempEl = form.querySelector('input[name="temp"]');
+      var spo2El = form.querySelector('input[name="spo2"]');
+      var bpRaw = String(bpEl ? bpEl.value : '').trim();
+      var pulseRaw = String(pulseEl ? pulseEl.value : '').trim();
+      var tempRaw = String(tempEl ? tempEl.value : '').trim();
+      var spo2Raw = String(spo2El ? spo2El.value : '').trim();
+
+      var errMsg = '';
+      var badEl = null;
+      if (!bpRaw && !pulseRaw && !tempRaw && !spo2Raw) {
+        errMsg = 'Please enter at least one vital sign (BP, Pulse, Temp, or SpO2).';
+        badEl = bpEl || pulseEl;
+      }
+      if (!errMsg && bpRaw) {
+        var bpM = bpRaw.match(/^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/);
+        if (!bpM) {
+          errMsg = 'Blood Pressure must be in positive systolic/diastolic format (e.g. 120/80).';
+          badEl = bpEl;
+        } else {
+          var sys = Number(bpM[1]);
+          var dia = Number(bpM[2]);
+          if (!Number.isFinite(sys) || !Number.isFinite(dia) || sys < 40 || sys > 300 || dia < 20 || dia > 200 || sys <= dia) {
+            errMsg = 'Blood Pressure must have systolic 40\u2013300, diastolic 20\u2013200, and systolic greater than diastolic.';
+            badEl = bpEl;
+          }
+        }
+      }
+      if (!errMsg && pulseRaw) {
+        var pVal = Number(pulseRaw);
+        if (!Number.isFinite(pVal) || pVal < 20 || pVal > 250) {
+          errMsg = 'Pulse must be a valid number between 20 and 250 /min.';
+          badEl = pulseEl;
+        }
+      }
+      if (!errMsg && tempRaw) {
+        var tVal = Number(tempRaw);
+        if (!Number.isFinite(tVal) || tVal < 90 || tVal > 110) {
+          errMsg = 'Temperature must be a valid number between 90 and 110 \u00B0F.';
+          badEl = tempEl;
+        }
+      }
+      if (!errMsg && spo2Raw) {
+        var sVal = Number(spo2Raw);
+        if (!Number.isFinite(sVal) || sVal < 50 || sVal > 100) {
+          errMsg = 'SpO2 must be a valid number between 50 and 100%.';
+          badEl = spo2El;
+        }
+      }
+      if (!errMsg) return false;
+      if (ev) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+      var fb = form.querySelector('.ui-clinical-feedback');
+      if (fb) {
+        fb.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
+        fb.textContent = errMsg;
+      } else {
+        showToast(errMsg, 'error');
+      }
+      if (badEl) try { badEl.focus(); } catch (_e) {}
+      return true;
+    }
+
+    function validateConsultBillingForm(form, ev) {
+      var amtEl = form.querySelector('input[name="amount"]');
+      var paidEl = form.querySelector('input[name="paid"]');
+      var total = Number(amtEl ? amtEl.value : 0);
+      var paidRaw = String(paidEl ? paidEl.value : '').trim();
+      var paid = paidRaw === '' ? 0 : Number(paidRaw);
+      var errMsg = '';
+      if (!Number.isFinite(paid) || paid < 0) {
+        errMsg = 'Paid amount cannot be negative.';
+      } else if (Number.isFinite(total) && paid > total + 0.001) {
+        errMsg = 'Paid amount cannot exceed invoice total (' + formatINR(total) + ').';
+      }
+      if (!errMsg) return false;
+      if (ev) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+      var resEl = document.getElementById('consultBillResult') || form.parentElement.querySelector('#consultBillResult');
+      if (resEl) {
+        resEl.innerHTML = '<div class="alert alert-danger py-2 px-3 mt-2 mb-0" role="alert">' + escHtml(errMsg) + '</div>';
+      }
+      showToast(errMsg, 'error');
+      if (paidEl) try { paidEl.focus(); } catch (_e) {}
+      return true;
+    }
+
+    function validateExpenseForm(form, ev) {
+      var amtEl = form.querySelector('input[name="amount"]');
+      var raw = String(amtEl ? amtEl.value : '').trim();
+      var val = Number(raw);
+      var catEl = form.querySelector('input[name="category"]');
+      var venEl = form.querySelector('input[name="vendor"]');
+      var msg = '';
+      var badEl = null;
+      if (catEl && !String(catEl.value || '').trim()) {
+        msg = 'Expense category is required.';
+        badEl = catEl;
+      } else if (venEl && !String(venEl.value || '').trim()) {
+        msg = 'Expense vendor is required.';
+        badEl = venEl;
+      } else if (raw === '' || !Number.isFinite(val) || val <= 0) {
+        msg = 'Expense amount must be greater than \u20B90.';
+        badEl = amtEl;
+      }
+      if (!msg) {
+        var oldErr = form.querySelector('.ui-expense-err');
+        if (oldErr) oldErr.remove();
+        return false;
+      }
+      if (ev) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+      var errEl = form.querySelector('.ui-expense-err');
+      if (!errEl) {
+        errEl = document.createElement('div');
+        errEl.className = 'ui-expense-err alert alert-danger py-2 px-3 mt-2 mb-0';
+        errEl.setAttribute('role', 'alert');
+        form.appendChild(errEl);
+      }
+      errEl.textContent = msg;
+      showToast(msg, 'error');
+      if (badEl) try { badEl.focus(); } catch (_e) {}
+      return true;
+    }
+
+    function submitExpenseEditSafely(form, ev) {
+      if (validateExpenseForm(form, ev)) return;
+      if (ev) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+      var sb = form.querySelector('button[type="submit"]');
+      if (sb && sb.disabled) return;
+      if (sb) sb.disabled = true;
+      var data = Object.fromEntries(new FormData(form).entries());
+      window.fetch('/expense/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/html' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify(data)
+      }).then(function (r) {
+        return r.text().then(function (txt) { return { ok: r.ok, status: r.status, ct: (r.headers && r.headers.get('content-type')) || '', text: txt }; });
+      }).then(function (res) {
+        if (!res.ok) {
+          var errMsg = '';
+          try {
+            var trimmed = String(res.text || '').trim();
+            if (trimmed && (/json/i.test(res.ct) || trimmed.charAt(0) === '{')) {
+              var j = JSON.parse(trimmed);
+              if (j && (j.error || j.message)) errMsg = String(j.error || j.message);
+            }
+          } catch (_e) {}
+          var e = new Error(errMsg || (res.status >= 500 ? ('Server error (HTTP ' + res.status + '). Please try again.') : ('Could not update expense (HTTP ' + res.status + ').')));
+          e.status = res.status;
+          throw e;
+        }
+        clearErrorBanner();
+        var oldErr = form.querySelector('.ui-expense-err');
+        if (oldErr) oldErr.remove();
+        var box = document.getElementById('expenseInlineEdit');
+        if (box) box.style.display = 'none';
+        var wrap = document.getElementById('expenseTableWrap');
+        if (wrap) {
+          var tmp = document.createElement('div');
+          tmp.innerHTML = res.text;
+          var oobBadge = tmp.querySelector('#expenseTotalBadge');
+          if (oobBadge) {
+            var curBadge = document.getElementById('expenseTotalBadge');
+            if (curBadge) curBadge.outerHTML = oobBadge.outerHTML;
+            oobBadge.remove();
+          }
+          wrap.innerHTML = tmp.innerHTML;
+          if (window.htmx) window.htmx.process(wrap);
+        }
+        notifyDataChanged('expense');
+        showToast('Expense updated', 'success');
+      }).catch(function (err) {
+        var friendly = formatFriendlyError(err, 'Could not update expense.');
+        var errEl = form.querySelector('.ui-expense-err');
+        if (!errEl) {
+          errEl = document.createElement('div');
+          errEl.className = 'ui-expense-err alert alert-danger py-2 px-3 mt-2 mb-0';
+          errEl.setAttribute('role', 'alert');
+          form.appendChild(errEl);
+        }
+        errEl.textContent = friendly;
+        showToast(friendly, 'error');
+      }).finally(function () {
+        if (sb && document.contains(sb)) sb.disabled = false;
+      });
+    }
+
+    function markCustomValidatedForms(root) {
+      var scope = root && root.querySelectorAll ? root : document;
+      scope.querySelectorAll('form[hx-post="/patient/savebill"], form[hx-post="/expense/add"], #expenseEditForm, #uiAddVitalsForm').forEach(function (f) {
+        f.setAttribute('novalidate', '');
+      });
+    }
+    markCustomValidatedForms(document);
+    document.addEventListener('htmx:afterSwap', function (ev) {
+      markCustomValidatedForms((ev && ev.detail && ev.detail.target) || document);
+    });
+    if (window.MutationObserver && document.body) {
+      new window.MutationObserver(function () { markCustomValidatedForms(document); })
+        .observe(document.body, { childList: true, subtree: true });
+    }
+
+    window.addEventListener('submit', function (ev) {
+      var form = ev.target;
+      if (!form || form.tagName !== 'FORM') return;
+      if (form.id === 'uiAddVitalsForm' || /\/patient\/addpatientvitals1/i.test(String(form.getAttribute('action') || ''))) {
+        validateVitalsForm(form, ev);
+        return;
+      }
+      if (form.matches && form.matches('form[hx-post="/patient/savebill"]')) {
+        validateConsultBillingForm(form, ev);
+        return;
+      }
+      if (form.id === 'expenseEditForm') {
+        submitExpenseEditSafely(form, ev);
+        return;
+      }
+      if (form.matches && form.matches('form[hx-post="/expense/add"]')) {
+        validateExpenseForm(form, ev);
+      }
+    }, true);
+
+    document.addEventListener('htmx:beforeRequest', function (ev) {
+      var elt = ev.detail && ev.detail.elt;
+      if (!elt || elt.tagName !== 'FORM') return;
+      if (elt.matches && elt.matches('form[hx-post="/patient/savebill"]')) {
+        if (validateConsultBillingForm(elt, null)) ev.preventDefault();
+      } else if (elt.matches && elt.matches('form[hx-post="/expense/add"]')) {
+        if (validateExpenseForm(elt, null)) ev.preventDefault();
+      }
+    });
+  }
+
+  function resolveChartPatientId() {
+    var params = new URLSearchParams(window.location.search || '');
+    var fromUrl = (params.get('patientid') || params.get('patientID') || params.get('PatientID') || '').trim();
+    if (fromUrl) return fromUrl;
+    var inp = document.getElementById('patientID');
+    var val = (inp && inp.value || '').trim();
+    if (val && !/^0+$/.test(val)) return val;
+    return '';
+  }
+
+  function printCasePaper(triggerEl) {
+    var inModal = Boolean(triggerEl && triggerEl.closest && triggerEl.closest('#pdActionModal'));
+    if (!inModal) {
+      window.print();
+      return;
+    }
+    var cleanup = function () {
+      document.body.classList.remove('ui-print-modal-active');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    document.body.classList.add('ui-print-modal-active');
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 1200);
+  }
+  window.uiPrintCasePaper = printCasePaper;
+
+  function wirePatientDetailActions() {
+    function syncPdAfterBillingMutation(resData) {
+      if (resData && resData.pending !== undefined && resData.pending !== null) {
+        var pendHdr = document.getElementById('pdHeaderPending');
+        if (pendHdr) pendHdr.textContent = formatINR(Number(resData.pending) || 0);
+      }
+      notifyDataChanged('billing');
+      if (typeof window.GetTimelineView === 'function') {
+        try { window.GetTimelineView(window.flagA || 'all'); } catch (ex) {}
+      }
+      if (typeof window.GetBillingDetail === 'function') {
+        try { window.GetBillingDetail(); } catch (ex) {}
+      }
+      var bodyEl = document.getElementById('pdActionModalBody');
+      var pid = resolveChartPatientId();
+      if (bodyEl && pid && (bodyEl.querySelector('[data-bill-card]') || bodyEl.querySelector('[id^="uiAddBillForm_"]'))) {
+        var isIndoor = Boolean(bodyEl.querySelector('#uiAddBillForm_indoor'));
+        var panelUrl = (isIndoor ? '/patient/getaddindoorbill' : '/patient/getaddbill') + '?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now();
+        window.fetch(panelUrl, { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (html) {
+            if (!html || !bodyEl) return;
+            bodyEl.innerHTML = html;
+            var fb = bodyEl.querySelector('.ui-clinical-feedback');
+            if (fb && resData && resData.message) {
+              fb.className = 'ui-clinical-feedback alert alert-success mt-2 py-2 px-3';
+              fb.textContent = resData.message;
+            }
+          }).catch(function () {});
+      }
+    }
+
+    function submitPdBillingAction(endpoint, payload, fallbackMsg, triggerBtn) {
+      var bodyEl = document.getElementById('pdActionModalBody');
+      var fb = bodyEl && bodyEl.querySelector('.ui-clinical-feedback');
+      if (fb) { fb.className = 'ui-clinical-feedback'; fb.textContent = ''; }
+      if (triggerBtn) triggerBtn.disabled = true;
+      return window.fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        applyKpisFromResponse(r);
+        if (!r.ok) {
+          return parseJsonResponse(r, r.status >= 500 ? ('Server error (HTTP ' + r.status + '). Please try again.') : 'Could not update billing.')
+            .catch(function () { return { ok: false, error: r.status >= 500 ? ('Server error (HTTP ' + r.status + '). Please try again.') : ('Could not update billing (HTTP ' + r.status + ').') }; })
+            .then(function (d) { return { ok: false, status: r.status, data: d }; });
+        }
+        return parseJsonResponse(r, 'Received an unexpected response while updating billing. Please try again.')
+          .then(function (d) { return { ok: true, status: r.status, data: d }; });
+      }).then(function (res) {
+        if (!res.ok || (res.data && res.data.ok === false)) {
+          var bErr = new Error((res.data && res.data.error) || (res.status >= 500 ? ('Server error (HTTP ' + res.status + '). Please try again.') : 'Could not update billing.'));
+          bErr.status = res.status || 400;
+          throw bErr;
+        }
+        var d = res.data || {};
+        if (!d.message) d.message = fallbackMsg;
+        var hasInlineFeedback = Boolean(bodyEl && bodyEl.querySelector('.ui-clinical-feedback'));
+        if (!hasInlineFeedback) showToast(d.message, 'success');
+        syncPdAfterBillingMutation(d);
+      }).catch(function (err) {
+        var msg = formatFriendlyError(err, 'Billing update failed.');
+        var fbErr = bodyEl && bodyEl.querySelector('.ui-clinical-feedback');
+        if (fbErr) {
+          fbErr.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
+          fbErr.textContent = msg;
+        } else {
+          showToast(msg, 'error');
+        }
+      }).finally(function () {
+        if (triggerBtn && document.contains(triggerBtn)) triggerBtn.disabled = false;
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      var caseBtn = e.target && e.target.closest ? e.target.closest('#PatientCasePaper') : null;
+      if (caseBtn) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var pid = resolveChartPatientId();
+        if (!pid) {
+          showToast('Select a patient first.', 'error');
+          return;
+        }
+        var titleEl = document.getElementById('pdActionModalTitle');
+        var bodyEl = document.getElementById('pdActionModalBody');
+        if (titleEl) titleEl.textContent = 'Patient Case Paper';
+        if (bodyEl) bodyEl.innerHTML = '<div class="p-3 text-muted small">Loading case paper...</div>';
+        if (typeof window.uiOpenModal === 'function') window.uiOpenModal('#pdActionModal', caseBtn);
+        window.fetch('/dental/previewandprint?patientid=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('Unable to load case paper.');
+            return r.text();
+          })
+          .then(function (html) {
+            if (bodyEl) bodyEl.innerHTML = html;
+          })
+          .catch(function (err) {
+            if (bodyEl) bodyEl.innerHTML = '<div class="alert alert-danger m-0">' + escHtml(formatFriendlyError(err, 'Unable to load case paper.')) + '</div>';
+          });
+        return;
+      }
+
+      var delPayBtn = e.target && e.target.closest ? e.target.closest('.js-bill-del-pay') : null;
+      if (delPayBtn) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (delPayBtn.disabled) return;
+        var payId = delPayBtn.getAttribute('data-payment-id');
+        if (!payId) return;
+        var pAmt = delPayBtn.getAttribute('data-amount');
+        var pMode = delPayBtn.getAttribute('data-mode') || '';
+        var pDetail = (pAmt && Number.isFinite(Number(pAmt)))
+          ? (' of ' + formatINR(Number(pAmt)) + (pMode ? ' (' + pMode + ')' : ''))
+          : '';
+        openConfirmModal({
+          title: 'Delete Payment',
+          message: 'Remove this payment' + pDetail + ' and recalculate the invoice balance?',
+          confirmLabel: 'Delete Payment',
+          cancelLabel: 'Cancel',
+          danger: true
+        }).then(function (ok) {
+          if (!ok) return;
+          submitPdBillingAction('/patient/deletepayment', { paymentId: payId }, 'Payment deleted.', delPayBtn);
+        });
+        return;
+      }
+
+      var addPayBtn = e.target && e.target.closest ? e.target.closest('.js-bill-add-pay') : null;
+      if (addPayBtn) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (addPayBtn.disabled) return;
+        var row = addPayBtn.closest('.js-bill-pay-row');
+        var amtEl = row && row.querySelector('.js-bill-pay-amt');
+        var modeEl = row && row.querySelector('.js-bill-pay-mode');
+        var amtVal = Number(amtEl && amtEl.value || 0);
+        var maxVal = Number(amtEl && amtEl.getAttribute('max') || 0);
+        if (!Number.isFinite(amtVal) || amtVal <= 0) {
+          var bodyErr = document.getElementById('pdActionModalBody');
+          var fbPay = bodyErr && bodyErr.querySelector('.ui-clinical-feedback');
+          if (fbPay) {
+            fbPay.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
+            fbPay.textContent = 'Enter a valid payment amount.';
+          } else {
+            showToast('Enter a valid payment amount.', 'error');
+          }
+          return;
+        }
+        if (maxVal > 0 && amtVal > maxVal + 0.001) {
+          var bodyErrMax = document.getElementById('pdActionModalBody');
+          var fbMax = bodyErrMax && bodyErrMax.querySelector('.ui-clinical-feedback');
+          var maxMsg = 'Payment amount cannot exceed remaining balance (' + formatINR(maxVal) + ').';
+          if (fbMax) {
+            fbMax.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
+            fbMax.textContent = maxMsg;
+          } else {
+            showToast(maxMsg, 'error');
+          }
+          return;
+        }
+        var modeVal = (modeEl && modeEl.value) || 'UPI / GPay';
+        var billId = addPayBtn.getAttribute('data-bill-id');
+        openConfirmModal({
+          title: 'Confirm Payment',
+          message: 'Record payment of ' + formatINR(amtVal) + ' via ' + modeVal + '?',
+          confirmLabel: 'Record Payment',
+          cancelLabel: 'Cancel',
+          danger: false
+        }).then(function (ok) {
+          if (!ok) return;
+          submitPdBillingAction('/patient/addpayment', {
+            billId: billId,
+            amount: amtVal,
+            mode: modeVal
+          }, 'Payment recorded.', addPayBtn);
+        });
+      }
+    }, true);
+  }
+
   function boot() {
+    hydrateDoctorContext(document);
+    document.body.addEventListener('htmx:afterSwap', function (ev) {
+      if (ev && ev.target) hydrateDoctorContext(ev.target);
+    });
     wireMobileDrawer();
+    wireSidebarExpandToggle();
+    wireDatePickers();
     wireAccountDropdown();
+    wireAlertsDropdown();
     wireMobileSearch();
     wireDestructiveConfirmations();
     wireGlobalSearchDropdown();
@@ -1897,6 +3744,9 @@
     wireScrollMotion();
     wireBookedSlotPopovers();
     wireSelectCarets();
+    wireRxAllergyCheck();
+    wireClinicalFormValidations();
+    wirePatientDetailActions();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dental Consultation — Dr. Naveena Ramnath Dental Clinic</title>
+  <title>Dental Consultation — Dentagram</title>
   <link rel="icon" href="/Content/images/favicon.ico">
   <link rel="stylesheet" href="/Content/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
@@ -12,7 +12,9 @@
   <style>
     .ui-dc-gap-sm { gap: 8px; }
     .ui-dc-avatar { width: 40px; height: 40px; border-radius: 999px; background: var(--ui-mint, #E0F0EE); color: var(--ui-teal, #0B6466); border: 1px solid var(--ui-teal-border, rgba(11,100,102,.28)); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
-    .ui-dc-follow-input { width: 132px; min-height: 36px; }
+    .ui-dc-follow-input { width: 124px; min-height: 36px; }
+    .ui-dc-follow-group { width: auto; flex-wrap: nowrap; }
+    .ui-dc-follow-group > .form-control.ui-dc-follow-input { width: 118px !important; flex: 0 0 auto; }
     .ui-dc-select-auto { width: auto; min-width: 170px; }
     .ui-dc-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--ui-line, rgba(18,33,31,.1)); }
     .ui-dc-tabs .nav-link { white-space: nowrap; flex: 0 0 auto; border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--ui-ink-secondary, #3E504D); min-height: 38px; display: inline-flex; align-items: center; }
@@ -25,10 +27,12 @@
     }
     .ui-dc-tooth-row .tooth { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; min-width: 44px; min-height: 128px; margin: 0; padding: 6px 2px 5px; border-radius: 8px; border: 1px solid var(--ui-line, rgba(18,33,31,.14)); background: var(--ui-dental-enamel, #fcfdfd); }
     .ui-dc-tooth-row .tooth.ui-dc-mid-left { margin-right: 4px; }
-    .ui-dc-tooth-check { position: absolute; top: 4px; right: 4px; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--ui-line-strong, rgba(18,33,31,.28)); background: var(--ui-surface, #fff); pointer-events: none; transition: background-color 140ms ease, border-color 140ms ease; }
+    .ui-dc-tooth-check { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--ui-line-strong, rgba(18,33,31,.28)); background: var(--ui-surface, #fff); pointer-events: none; transition: background-color 140ms ease, border-color 140ms ease; }
     .ui-dc-tooth-row .tooth:hover .ui-dc-tooth-check { border-color: var(--ui-teal, #0B6466); }
     .ui-dc-tooth-row .tooth.selected .ui-dc-tooth-check { background: var(--ui-teal, #0B6466); border-color: var(--ui-teal, #0B6466); }
-    .ui-dc-tooth-row .tooth.selected .ui-dc-tooth-check::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid var(--ui-on-accent, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .ui-dc-tooth-row .tooth.selected .ui-dc-tooth-check::after { content: ""; position: absolute; left: 6px; top: 3px; width: 5px; height: 9px; border: solid var(--ui-on-accent, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    #desktopBothDentalChart .tooth { min-height: 106px; }
+    #desktopBothDentalChart .ui-dc-tooth-art { height: 70px; }
     .ui-dc-tooth-art { position: relative; display: block; width: 42px; height: 86px; margin-top: 10px; overflow: hidden; pointer-events: none; flex-shrink: 0; }
     .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { position: absolute; left: 50%; transform: translateX(-50%); width: 46px; height: 154px; max-width: none; object-fit: contain; pointer-events: none; }
     .ui-dc-tooth-art.upper img { top: -22px; }
@@ -87,7 +91,10 @@
               <input type="hidden" name="patientID" id="patientID" value="0000000">
               <input type="hidden" name="consultationID" id="consultationID" value="">
               <label for="followDate" class="small mb-0">Follow Up</label>
-              <input class="form-control form-control-sm tabular-nums ui-dc-follow-input" type="text" name="followDate" id="followDate" placeholder="DD/MM/YYYY" aria-label="Follow-up Date">
+              <div class="input-group input-group-sm ui-dc-follow-group">
+                <input class="form-control form-control-sm tabular-nums ui-dc-follow-input" type="text" name="followDate" id="followDate" placeholder="DD/MM/YYYY" aria-label="Follow-up Date">
+                <div class="input-group-append"><button type="button" id="dcFollowPickBtn" class="btn btn-outline-secondary" data-ui-date-for="followDate" aria-label="Pick follow-up date" title="Choose follow-up date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
+              </div>
               <button type="button" id="completeConsultation" class="btn btn-sm btn-primary"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Complete Consultation</button>
             </div>
           </div>
@@ -129,7 +136,7 @@
     <div class="ui-confirm-dialog ui-dc-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="dcClinicalModalTitle">
       <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
         <span id="dcClinicalModalTitle">Clinical Notes</span>
-        <button type="button" class="btn btn-sm btn-link text-dark p-1" data-ui-modal-close="1" aria-label="Close dialog">&times;</button>
+        <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close dialog">&times;</button>
       </div>
       <div id="dcClinicalModalBody" class="ui-dc-modal-body"></div>
     </div>
@@ -145,6 +152,16 @@
     function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     function todayDDMMYYYY() {
+      try {
+        var iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        var parts = iso.split('-');
+        if (parts.length === 3) return parts[2] + '/' + parts[1] + '/' + parts[0];
+      } catch (e) {}
+      try {
+        var ist = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        var parts = ist.split('-');
+        if (parts.length === 3) return parts[2] + '/' + parts[1] + '/' + parts[0];
+      } catch (e) {}
       var d = new Date();
       return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
     }
@@ -159,9 +176,45 @@
       return '';
     }
 
+    function hydrateProcedureCatalog() {
+      var dl = document.getElementById('dcProcCatalog');
+      var nameInp = document.getElementById('procName');
+      var costInp = document.getElementById('procCost');
+      if (!dl || !nameInp) return;
+      function fill(list) {
+        if (!Array.isArray(list) || !list.length) return;
+        dl.innerHTML = list.map(function (pr) {
+          var costNum = String(pr.cost || '').replace(/[^\d.]/g, '');
+          return '<option value="' + esc(pr.name) + '" data-cost="' + esc(costNum) + '">' + esc(pr.name) + (pr.cost ? ' (' + esc(pr.cost) + ')' : '') + '</option>';
+        }).join('');
+        if (!nameInp.dataset.dcCatalogBound) {
+          nameInp.dataset.dcCatalogBound = '1';
+          nameInp.addEventListener('input', function () {
+            if (!costInp || costInp.value) return;
+            var match = qsa('option', dl).find(function (o) { return o.value === nameInp.value; });
+            if (match && match.getAttribute('data-cost')) costInp.value = match.getAttribute('data-cost');
+          });
+        }
+      }
+      var snap = window.pulseLocalStore && window.pulseLocalStore.getSnapshot && window.pulseLocalStore.getSnapshot();
+      var cached = snap && snap.state && snap.state.proceduresMasterList;
+      if (Array.isArray(cached) && cached.length) {
+        fill(cached);
+      } else {
+        var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
+          ? window.pulseLocalStore.sync()
+          : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; });
+        req
+          .then(function (d) { if (d && d.state) fill(d.state.proceduresMasterList); })
+          .catch(function () {});
+      }
+    }
+
     function enhanceBillingWithWasm() {
       var sec4 = document.getElementById('section4');
       if (!sec4) return;
+      var billForm = sec4.querySelector('form[hx-post="/patient/savebill"]');
+      if (billForm) billForm.setAttribute('novalidate', '');
       var rows = qsa('tbody tr[data-cost]', sec4);
       var oldPill = document.getElementById('dcWasmBillingSummary');
       if (oldPill) oldPill.remove();
@@ -195,44 +248,159 @@
       if (backLink) backLink.href = chartHref;
       if (nameLink) nameLink.href = chartHref;
 
-      fetch('/api/patients', { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.json() : { patients: [] }; })
-        .then(function (res) {
-          var p = ((res && res.patients) || []).find(function (pt) { return String(pt.id) === String(pid); });
-          if (!p) return;
-          currentPatient = p;
-          var av = document.getElementById('dcPatientAvatar');
-          if (av) av.textContent = ((p.avatar || (p.firstName || 'P')[0] || 'P')).toUpperCase();
-          var fnEl = document.getElementById('PatientFirstName');
-          var lnEl = document.getElementById('PatientLastName');
-          var fnumEl = document.getElementById('PatientFileNumber');
-          if (fnEl) fnEl.textContent = (p.title ? p.title + ' ' : '') + (p.firstName || '') + (p.lastName ? ' ' : '');
-          if (lnEl) lnEl.textContent = p.lastName || '';
-          if (fnumEl) fnumEl.textContent = p.fileNumber ? ('#' + p.fileNumber) : '';
-          var mobEl = document.getElementById('dcHeaderMobile');
-          if (mobEl) mobEl.textContent = p.mobile || '--';
-          var addedEl = document.getElementById('dcHeaderAdded');
-          if (addedEl) addedEl.textContent = p.addedDate || '--';
-        }).catch(function () {});
-
-      fetch('/patient/getmedicalconditionlist?patientID=' + encodeURIComponent(pid), { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (conds) {
-          var banner = document.getElementById('dcHeaderAllergyBanner');
-          if (!banner) return;
-          var list = Array.isArray(conds) ? conds : [];
-          if (!list.length) {
-            banner.className = 'ui-alert-pill-clear';
-            banner.innerHTML = '<i class="fas fa-shield-alt" aria-hidden="true"></i> No known allergies';
-            return;
+      Promise.all([
+        fetch('/api/patients?q=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { patients: [] }; }).catch(function () { return { patients: [] }; }),
+        fetch('/patient/getmedicalconditionlist?patientID=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      ]).then(function (pair) {
+        var res = pair[0];
+        var conds = Array.isArray(pair[1]) ? pair[1] : [];
+        var p = ((res && res.patients) || []).find(function (pt) { return String(pt.id) === String(pid); }) || null;
+        var resolveP = p
+          ? Promise.resolve(p)
+          : fetch('/patient/editotherinformation?patientID=' + encodeURIComponent(pid) + '&format=json', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin', cache: 'no-store' })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (d) { return (d && d.patient) || null; })
+              .catch(function () { return null; });
+        return resolveP.then(function (resolvedPatient) {
+          p = resolvedPatient;
+          if (p) {
+            currentPatient = p;
+            var av = document.getElementById('dcPatientAvatar');
+            if (av) av.textContent = ((p.avatar || (p.firstName || 'P')[0] || 'P')).toUpperCase();
+            var fnEl = document.getElementById('PatientFirstName');
+            var lnEl = document.getElementById('PatientLastName');
+            var fnumEl = document.getElementById('PatientFileNumber');
+            if (fnEl) fnEl.textContent = (p.title ? p.title + ' ' : '') + (p.firstName || '') + (p.lastName ? ' ' : '');
+            if (lnEl) lnEl.textContent = p.lastName || '';
+            if (fnumEl) fnumEl.textContent = p.fileNumber ? (' · #' + p.fileNumber) : '';
+            var mobEl = document.getElementById('dcHeaderMobile');
+            if (mobEl) mobEl.textContent = p.mobile || '--';
+            var addedEl = document.getElementById('dcHeaderAdded');
+            if (addedEl) {
+              var rawAdded = String(p.addedDate || '').trim();
+              var dm = rawAdded.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+              if (dm) {
+                var mn = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(dm[2], 10) - 1] || dm[2];
+                addedEl.textContent = String(parseInt(dm[1], 10)).padStart(2, '0') + ' ' + mn + ' ' + dm[3];
+              } else {
+                addedEl.textContent = rawAdded || '--';
+              }
+            }
           }
-          var hasCrit = list.some(function (c) { return /high|critical|severe/i.test(String(c.alertLevel || '')); });
-          banner.className = hasCrit ? 'ui-alert-pill-critical' : 'ui-alert-pill-high';
-          banner.innerHTML = '<i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' + esc(list.map(function (c) { return c.name; }).join(', '));
-        }).catch(function () {});
+          var banner = document.getElementById('dcHeaderAllergyBanner');
+          if (banner) {
+            var names = [];
+            var seen = Object.create(null);
+            function pushAlert(raw) {
+              var clean = String(raw || '').trim();
+              if (!clean || /^(none|nil|n\/a|na|no known allergies)$/i.test(clean)) return;
+              var key = clean.toLowerCase();
+              if (seen[key]) return;
+              seen[key] = true;
+              names.push(clean);
+            }
+            function addAlertField(val) {
+              if (!val) return;
+              if (Array.isArray(val)) {
+                val.forEach(function (item) {
+                  if (item && typeof item === 'object') pushAlert(item.name || item.label || item.title || '');
+                  else pushAlert(item);
+                });
+                return;
+              }
+              var s = String(val).trim();
+              if (!s || /^(none|nil|n\/a|na|no known allergies)$/i.test(s)) return;
+              if (s.charAt(0) === '[') {
+                try {
+                  var parsed = JSON.parse(s);
+                  if (Array.isArray(parsed)) {
+                    addAlertField(parsed);
+                    return;
+                  }
+                } catch (e) {
+                  s = s.replace(/^\[|\]$/g, '').replace(/"/g, '');
+                }
+              }
+              s.split(/[,;\n]+/).forEach(pushAlert);
+            }
+            conds.forEach(function (c) { if (c && c.name) pushAlert(c.name); });
+            [p && p.allergies, p && p.medicalAlerts, p && p.medicalHistory, p && p.medicalConditions].forEach(addAlertField);
+            if (!names.length) {
+              banner.className = 'ui-alert-pill-clear';
+              banner.removeAttribute('data-rx-allergies');
+              banner.innerHTML = '<i class="fas fa-shield-alt" aria-hidden="true"></i> No known allergies';
+            } else {
+              var hasCrit = conds.some(function (c) { return /high|critical|severe/i.test(String(c.alertLevel || '')); })
+                || names.some(function (n) { return /penicillin|warfarin|anticoagulant|bleeding|anaphyl/i.test(String(n)); });
+              banner.className = hasCrit ? 'ui-alert-pill-critical' : 'ui-alert-pill-high';
+              banner.setAttribute('data-rx-allergies', JSON.stringify(names));
+              banner.innerHTML = '<i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' + esc(names.join(', '));
+            }
+          }
+        });
+      });
+    }
+
+    var dcActiveDialogReload = null;
+    var dcModalDelegated = false;
+
+    function ensureDcModalDelegation() {
+      if (dcModalDelegated) return;
+      var bodyEl = document.getElementById('dcClinicalModalBody');
+      if (!bodyEl) return;
+      dcModalDelegated = true;
+      bodyEl.addEventListener('click', function (e) {
+        var delBtn = e.target && e.target.closest ? e.target.closest('.js-arch-note-delete') : null;
+        if (!delBtn || delBtn.disabled) return;
+        var noteId = delBtn.getAttribute('data-note-id') || '';
+        var arch = delBtn.getAttribute('data-arch') || '';
+        var cid = delBtn.getAttribute('data-consultation-id') || '';
+        var pid = delBtn.getAttribute('data-patient-id') || resolvePatientId();
+        if (!noteId) return;
+        var runDel = function () {
+          delBtn.disabled = true;
+          fetch('/dental/deletearchnote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({ id: noteId, patientId: pid, arch: arch, consultationId: cid })
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+          }).then(function (res) {
+            if (!res.ok || (res.data && res.data.ok === false)) {
+              throw new Error((res.data && res.data.error) || 'Could not delete arch note.');
+            }
+            var msg = (res.data && res.data.message) || ((arch || 'Arch') + ' note deleted.');
+            if (window.dentagramSync) window.dentagramSync.notify('clinical');
+            if (typeof dcActiveDialogReload === 'function') dcActiveDialogReload(msg);
+          }).catch(function (err) {
+            var emsg = (err && err.message) || 'Could not delete arch note.';
+            var fb = bodyEl.querySelector('.ui-clinical-feedback');
+            if (fb) {
+              fb.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
+              fb.textContent = emsg;
+            } else if (window.uiNotify) {
+              window.uiNotify(emsg, 'error');
+            }
+            if (document.contains(delBtn)) delBtn.disabled = false;
+          });
+        };
+        if (typeof window.uiConfirm === 'function') {
+          window.uiConfirm({
+            title: 'Delete ' + (arch || 'Arch') + ' Note',
+            message: 'Permanently delete this saved arch note?',
+            confirmLabel: 'Delete',
+            danger: true
+          }).then(function (ok) { if (ok) runDel(); });
+        } else {
+          runDel();
+        }
+      });
     }
 
     function openClinicalDialog(title, url, opener, prefillTeeth) {
+      ensureDcModalDelegation();
       var titleEl = document.getElementById('dcClinicalModalTitle');
       var bodyEl = document.getElementById('dcClinicalModalBody');
       if (titleEl) titleEl.textContent = title;
@@ -240,7 +408,7 @@
       if (window.uiOpenModal) window.uiOpenModal('#dcClinicalModal', opener);
 
       function loadDialogBody(savedMessage) {
-        fetch(url, { credentials: 'same-origin' })
+        fetch(url + (url.indexOf('?') !== -1 ? '&' : '?') + '_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
             if (!bodyEl) return;
@@ -259,13 +427,22 @@
             var form = bodyEl.querySelector('form');
             if (form) {
               form.addEventListener('ui:clinical-saved', function (ev) {
-                loadDialogBody((ev && ev.detail && ev.detail.message) || 'Saved to local clinic store.');
+                var activePid = resolvePatientId();
+                if (activePid) hydrateConsultationHeader(activePid);
+                ['section2', 'section3', 'section4'].forEach(function (sid) {
+                  var pane = document.getElementById(sid);
+                  if (pane) pane.removeAttribute('data-dc-ssr-fresh');
+                });
+                var rxTab = document.getElementById('tab3');
+                if (rxTab && rxTab.classList.contains('active')) activateTab(rxTab);
+                loadDialogBody((ev && ev.detail && ev.detail.message) || 'Saved to clinic record.');
               });
             }
           }).catch(function () {
             if (bodyEl) bodyEl.innerHTML = '<div class="alert alert-danger m-0">Unable to load clinical dialog.</div>';
           });
       }
+      dcActiveDialogReload = loadDialogBody;
       loadDialogBody('');
     }
     window.dcOpenClinicalDialog = openClinicalDialog;
@@ -290,16 +467,30 @@
       });
 
       if (url && targetSel && pid) {
-        fetch(url + '?patientid=' + encodeURIComponent(pid), { credentials: 'same-origin' })
+        var existingTarget = document.querySelector(targetSel);
+        var isStaticFirstSwitch = existingTarget && existingTarget.getAttribute('data-dc-ssr-fresh') === '1' && (targetSel === '#section2' || targetSel === '#section3');
+        if (isStaticFirstSwitch) {
+          existingTarget.removeAttribute('data-dc-ssr-fresh');
+          if (targetSel === '#section2') hydrateProcedureCatalog();
+          if (targetSel === '#section4') enhanceBillingWithWasm();
+          return;
+        }
+        fetch(url + '?patientid=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
             var target = document.querySelector(targetSel);
             if (target) {
+              if (target.contains(document.activeElement) && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+                return;
+              }
               target.innerHTML = html;
               if (window.htmx) window.htmx.process(target);
+              if (target.id === 'section2') hydrateProcedureCatalog();
               if (target.id === 'section4') enhanceBillingWithWasm();
             }
           }).catch(function () {});
+      } else if (targetSel === '#section2') {
+        hydrateProcedureCatalog();
       } else if (targetSel === '#section4') {
         enhanceBillingWithWasm();
       }
@@ -328,6 +519,11 @@
       }
 
       hydrateConsultationHeader(pid);
+      ['section2', 'section3'].forEach(function (sid) {
+        var el = document.getElementById(sid);
+        if (el && el.children.length > 0) el.setAttribute('data-dc-ssr-fresh', '1');
+      });
+      hydrateProcedureCatalog();
       enhanceBillingWithWasm();
 
       var tabBar = document.getElementById('tabs1');
@@ -344,6 +540,7 @@
       document.body.addEventListener('htmx:afterSwap', function (evt) {
         var tid = evt.detail && evt.detail.target && evt.detail.target.id;
         if (tid === 'section2' || tid === 'section4') {
+          if (tid === 'section2') hydrateProcedureCatalog();
           if (tid === 'section4') enhanceBillingWithWasm();
         }
       });
@@ -378,30 +575,45 @@
         var fDate = (document.getElementById('followDate') || {}).value || '';
         var cid = (document.getElementById('consultationID') || {}).value || String(Date.now());
         var cDate = (document.getElementById('consultationDate') || {}).value || todayDDMMYYYY();
+        var urlParams = new URLSearchParams(window.location.search);
+        var apptIdParam = (urlParams.get('appointmentid') || urlParams.get('appointmentID') || '').trim();
 
         var doComplete = function () {
           btn.disabled = true;
           fetch('/dental/completeconsultation', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             credentials: 'same-origin',
             body: JSON.stringify({
               consultationID: cid,
               patientID: pid,
+              appointmentID: apptIdParam || undefined,
               consultationDate: cDate,
               followupDate: fDate,
               selectChart: (document.getElementById('selectChart') || {}).value || 'adult'
             })
-          }).then(function (r) { return r.json(); }).then(function () {
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+          }).then(function (wrap) {
+            if (!wrap.ok || (wrap.data && wrap.data.ok === false)) {
+              var cErr = new Error((wrap.data && wrap.data.error) || (wrap.status >= 500 ? ('Server error (HTTP ' + wrap.status + '). Please try again.') : 'Could not complete consultation.'));
+              cErr.status = wrap.status || 400;
+              throw cErr;
+            }
             btn.innerHTML = '<i class="fas fa-check mr-1" aria-hidden="true"></i>Completed';
             btn.classList.remove('btn-primary');
             btn.classList.add('btn-success');
-            if (window.uiNotify) window.uiNotify('Consultation completed and saved locally.', 'success');
+            if (window.dentagramSync) window.dentagramSync.notify('consultation');
+            if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
+            if (window.uiNotify) window.uiNotify('Consultation completed and saved.', 'success');
             var histTab = document.getElementById('tab6');
             if (histTab && histTab.classList.contains('active')) activateTab(histTab);
-          }).catch(function () {
+          }).catch(function (err) {
             btn.disabled = false;
-            if (window.uiNotify) window.uiNotify('Could not complete consultation.', 'error');
+            var msg = window.uiFormatFriendlyError
+              ? window.uiFormatFriendlyError(err, 'Could not complete consultation.')
+              : ((err && err.message) || 'Could not complete consultation.');
+            if (window.uiNotify) window.uiNotify(msg, 'error');
           });
         };
 

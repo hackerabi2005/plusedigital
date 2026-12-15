@@ -1,107 +1,194 @@
-# Pulse Digital Clinic — Project Handoff Document
+# Dentagram — Complete Engineering & QA Handoff
 
-> **Repository**: `c:\Users\Abish\Desktop\REA`  
-> **Target Reconstructed**: Pulse PMS (`mydigitalclinic.net`) — 100% local offline clone with upgraded UI/UX, durable local storage, HTMX, and WebAssembly  
-> **Live Site Safety**: Zero requests or writes were made to live `mydigitalclinic.net`.
+> **Repository:** `c:\Users\Abish\Desktop\REA`  
+> **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System on **Cloudflare Workers + Normalized Cloudflare D1 SQLite**, with per-doctor `tenant_id` partitioning, PBKDF2-SHA256 (`100,000` iterations) per-doctor authentication, first-login clinic onboarding, Admin Doctor Provisioning Portal (`/admin/login`, `/admin/doctors`), real-time `Asia/Kolkata` (IST) clinical & financial KPIs, `bill_payments` ledger CRUD, branch filtering, drug-allergy/anticoagulant safety cross-checks, HTMX, and Rust WebAssembly helpers (`wasm/pulse-compute`).  
+> **Last Updated:** `2026-12-15` (IST)  
+> **Companion Files:**  
+> - Git-ignored local passwords & IDs (**never commit**): `HANDOFF_CREDENTIALS.local.md`  
+> - Earlier real-time & clinical safety ledger add-on: `HANDOFF_ADDON_QA_REALTIME.md`  
+> - Security & Playwright E2E regression suite: `test_multi_tenant_security.js`  
+> - Full 14-Phase QA Report & 17-Bug Fix Verification: `C:\Users\Abish\Desktop\Dentagram-QA-Full\Dentagram-QA-Full-Report.md` & `Fix-Verification-Report.md`
 
 ---
 
-## 1. Quick Start
+## 1. Current Live Environment State (Verified)
 
-```bash
-# Start local server (default port 3000)
-npm start
-
-# Run end-to-end persistence, HTMX, WASM & scroll-motion tests
-node test_local_storage.js
-
-# Run full 42-check route, API, asset & workflow parity suite
-npm run verify
-```
-
-### Key Local URLs
-| Page | URL |
+| Resource | Current Value |
 | :--- | :--- |
-| Dashboard | `http://localhost:3000/home/index` |
-| Login | `http://localhost:3000/account/login` |
-| Calendar | `http://localhost:3000/calendar/index` |
-| Appointment List | `http://localhost:3000/home/appointmentlist` |
-| Patient Detail | `http://localhost:3000/patient/detail?patientid=2223997` |
-| Dental Consultation (Odontogram) | `http://localhost:3000/dental/consultation?patientid=2223997` |
-| Laboratory | `http://localhost:3000/lab/laboratory` |
-| Reports | `http://localhost:3000/report/reports` |
-| Patient Connect | `http://localhost:3000/patientconnect/index` |
-| Search | `http://localhost:3000/home/search` |
-| Settings | `http://localhost:3000/home/settings` |
-| Local Store Snapshot API | `http://localhost:3000/api/local-store` |
+| **Live Base URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` |
+| **Doctor Sign-In URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev/account/login` |
+| **Admin Portal URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev/admin/login` |
+| **Active Worker Version (`100%`)** | **`7cc8fd5c-950e-4779-a7a9-8c58b478805b`** (`UI_ASSET_VER = '29'`, `Total Upload: 1354.14 KiB / gzip: 267.41 KiB`, `20 ms` startup) |
+| **Worker Name & Config** | `pulse-digital-clinic` (`wrangler.jsonc`, compatibility date `2026-12-09`, `nodejs_compat`, Smart Placement, `REQUIRE_AUTH = "true"`) |
+| **Cloudflare D1 Database** | `pulse-clinic-db` (`783bb76d-1773-4f28-b344-83ea7619a54d`) — **7 migrations applied** (`0001`–`0007`); no new migration required for `?v=29` |
+| **Static Assets (`ASSETS`)** | `./public` (`93` built source assets -> `109` files incl. `/ui/*?v=29`, `public/_headers` with immutable caching incl. `/Content/ui/fonts/*` & `nosniff`, `0` dangling `sourceMappingURL` directives) |
+| **Worker Secrets Configured** | `AUTH_SECRET` (HMAC-SHA256 cookie signing), `ADMIN_PASSWORD` (Admin Portal), `CLINIC_PASSWORD` (legacy fallback) |
+| **Previous Deploys** | `57b8d14d-a377-4527-afa8-4905758146bf` (`?v=29` initial), `486a2899-6a7b-434e-bf8e-7f3a4125c7b9` (`?v=28`), `7cc6b23b-5971-4a69-969c-d75b958988e2` (`?v=27`), `2ea220fc-d0ff-44b0-85a8-d172290c74a4` (`?v=26`), `d939cb7d-b2a5-44d3-88b0-fefda39a9fa2` (`?v=25`), `ba66bb43-c0a7-4739-96da-ffbab96fdd7b` (`?v=24`), `102eddc1-69a0-4987-9596-a7aa93d36693` (`?v=22`), `e0cea37b-5fcc-43f9-a1e9-d5061dcb1399`, `75c14601-3c98-4b17-9569-05883c18edbf`, `3c4ec8e3-3e1c-4576-bdb3-b3eec12a6774` |
 
 ---
 
-## 2. Architecture & Directory Map
+## 2. What Was Built & Fixed (Complete History Through `?v=29`)
 
-### Backend (`server.js` + `lib/`)
-Refactored from a 2,755-line monolith into a modular, 65% smaller backend:
-- `server.js` (491 lines) — HTTP router, static/asset & `.wasm` (`application/wasm`) server, extension-guarded static file resolver, and HTML head injector (`UI_HEAD`).
-- `lib/seed.js` (129 lines) — Default clinic seed dataset (`patients`, `appointments`, `checkins`, `dentalConditions`, `dentalProcedures`, `prescriptions`, `notes`, `labOrders`, `communicationsList`, and settings catalogs).
-- `lib/store.js` (116 lines) — Atomic JSON disk persistence (`local_clinic_store.json`, overrideable via `CLINIC_STORE_PATH`), seed merge/reset helpers, and phone/date/INR formatters.
-- `lib/views.js` (232 lines) — Schema-driven `SETTINGS_SCHEMAS` table renderer (collapsed 13 repetitive table builders into one) and HTMX-enhanced HTML partial builders.
+### Phases A–D — Multi-Tenant Migration, Real-Time KPIs, IST Ledger & CSP Hardening
+- Migrated from single-tenant JSON state to normalized Cloudflare D1 SQLite (`migrations/0001_initial.sql` through `0006_appointment_checkin_and_ledger.sql`) with strict composite tenant partitioning (`tenant_id`), `bill_payments` ledger CRUD, invoice voiding with audit reasons, and `checkins.appointment_id` per-visit status transitions.
+- Built Admin Doctor Provisioning (`/admin/login`, `/admin/doctors`), isolated PBKDF2-SHA256 doctor auth (`/account/login`), D1 login brute-force rate limiting (8 attempts -> 15 min lock), `token_version` session invalidation, and forced first-login clinic onboarding (`/onboarding/profile`).
+- Added `window.dentagramSync` (`BroadcastChannel('dentagram-sync')`, `storage`, `visibilitychange`, `focus`, `pageshow`, `X-Dentagram-Kpis` instant DOM header patching, and 15s visible-tab polling), `Asia/Kolkata` IST date/time anchoring across dashboard/charts/slots, paise-accurate INR grouping (`formatINR`), Rust WASM helpers (`wasm/pulse-compute`, `ui/pulse-wasm.js`), and CSP-safe declarative HTMX (`0` `hx-on::after-request` strings).
+- Added clinical drug-allergy/interaction checks (Penicillin/Beta-lactam, NSAID/Aspirin, Sulfa, Local Anaesthetics, Warfarin/Anticoagulants) across Patient Detail & Consultation Rx forms.
 
-### Frontend (`ui/`)
-- `ui/tokens.css` (90 lines) — Single source of truth for design tokens (ceramic enamel `#F6F8F8`, clinical teal `#0B6466`, spacing, radii, shadows, z-index scale) + `@font-face` rules for local `Atkinson Hyperlegible Next` (`ui/fonts/*.woff2`).
-- `ui/ui.css` (~320 lines, reduced 94% from 4,676 lines) — Upgraded clinical teal theme, frosted-glass sticky header, high-contrast active tabs and day-scroller, responsive 390px mobile layout (0px horizontal overflow), smooth scroll motion, and `.ui-scroll-top` control.
-- `ui/htmx.min.js` — Vendored offline HTMX v2.0.4 powering declarative partial swaps (`hx-get`, `hx-post`, `hx-target`, `hx-swap`).
-- `ui/pulse-compute.wasm` (357 bytes) + `ui/pulse-wasm.js` (71 lines) — Zero-dependency compiled WebAssembly binary and JS wrapper (`window.pulseWasm`) exporting:
-  - `netAmount(cost, discount)` — net billing calculation
-  - `pendingBalance(bills)` — linear-memory pending balance aggregation
-  - `scoreMatch(query, text)` — case-insensitive prefix (`100`) / substring (`60`) / miss (`0`) search scorer
-- `ui/ui-flows.js` (197 lines) — Patient search WASM ranking, `localStorage` snapshot sync on load and after HTMX/jQuery mutations, keyboard shortcuts (`Ctrl+K`, `/`), horizontal wheel scrolling on the day strip, and scroll-state classes (`ui-scrolled`, `ui-scrolled-deep`).
-- `ui/ui-a11y.js` (35 lines) — Landmark roles, icon `aria-hidden`, auto `aria-label` on icon-only controls, `Escape` modal dismissal, and `htmx:afterSwap` re-enhancement.
+### Phases E–F (`?v=23` & `?v=24`, Deployed at `ba66bb43...`)
+- **Transport & Auth Privacy:** Enforced `301` `http://` -> `https://` redirects for non-local hosts; moved failed-login `UserName` & error state into an `HttpOnly` `DentagramLoginFlash` cookie with uniform non-enumerating copy (no `?u=` or `?error=` query strings); preserved `?returnUrl=` across signed-out routes incl. `/home/index`; bumped `token_version` on self-service password change (`/api/profile/password`).
+- **Financial Concurrency & Validation:** Added atomic SQLite `ROUND(balance, 2) >= ROUND(?, 2)` guards in `addBillPayment` (`src/mutations.js`) and capped per-bill `today_collected` at `MIN(MAX(0, b.paid), SUM(bp.amount))` (`src/db.js`) so concurrent payments/voids never let `Today:` exceed `Total collected`; rejected `paid > total` and invalid totals with HTTP `400`.
+- **Admin, Search & Clinical UI:** Added `#adminResetPwModal` & `#adminDeleteModal` confirmation dialogs; excluded `Pending setup` (`!d.profileCompleted`) from `#kpiActive`; added fallback clipboard copy & `'Copied!'` feedback on `#copyCredsBtn`; moved `#allergies2` out of collapsed Quick Add details; added confirmable duplicate-mobile warnings (`/home/index` & `/home/search`), `#searchAddPatientModal` reset on reopen, offline friendly error formatting, strict HTTPS YouTube/Vimeo allowlist on `/home/videos`, CSV formula neutralization (`=`, `+`, `-`, `@`, `\t`, `\r` prefixed with `'` in `src/security.js`), and deactivated-patient (`active = 0`) exclusions across slots/calendar/activity.
 
-### Pages, Partials & Assets
-- `cleaned-pages/` — All 16 primary HTML views.
-- `cleaned-partials/` — 25 HTML/JSON partials (including `homeweekly2.json`).
-- `captured-public-assets/` — 288 local static assets (including SVG odontogram teeth `11–48` and `51–85`).
-- `api/index.js` & `vercel.json` — Serverless deployment entrypoint packaged with `cleaned-pages`, `cleaned-partials`, `captured-public-assets`, `lib`, and `ui`.
-- `STACK.md`, `API_MAP.md`, `ROUTES.md` — Technical teardown, endpoint reference, and route inventory.
+### Phase G (`?v=25`, Deployed at `d939cb7d-b2a5-44d3-88b0-fefda39a9fa2`) — Deep Live QA Verification Fixes
+- **HTMX Detached-Form Self-Swap Fix (`ui/ui-flows.js`):** Forms whose `hx-target` replaces an ancestor container (`#PatientDetailsAccordions`, `#section2`, `#section3`) previously detached before `htmx:afterRequest` bubbled to `document`. Bound `{ once: true }` `handleHtmxAfterRequest` directly on `elt` during `htmx:beforeRequest` when `target.contains(elt)`, fixing `#MedicalCondition` (`Add Condition`) updating `#pdHeaderAllergyBanner`, timeline, and sync events.
+- **Billing Form `novalidate` & Panel Error Clearing (`lib/views.js`, `cleaned-pages/patient_detail.html`):** Added `novalidate` + explicit JS validation (`empty description`, `total <= 0`, `paid < 0`, `paid > total`) on `uiAddBillForm_*` so HTML5 `min="0.01"` no longer blocks clearing a prior `"Bill saved."` banner on `-100`; added `setPanelValidationErr` to `.js-bill-add-pay`, `.js-ep-save`, and `.js-eb-save`.
+- **`Open (0)` After-Hours Rollover Parity (`src/worker.js`, `ui/ui-flows.js`):** Capped `CANDIDATE_TIME_SLOTS` and `genSlotsFor` at `08:30 PM` to match Dashboard `BASE_SLOTS`, fixing `Book Next Slot` (`autoNext=1`) rolling cleanly to `09:00 AM` tomorrow when today shows `Open (0)`.
+- **Synchronous `DD MMM YYYY` Past-Slot Guard & Off-Hours Alert (`ui/ui-flows.js`):** Compared both `todayIstVal` (`11/12/2026`) and `formatDisplayDateShort(todayIstVal)` (`11 Dec 2026`) before submitting past slots today; added an inline `Outside clinic hours` warning banner in `#uiQuickBookConflict` for `< 09:00 AM` or `> 08:30 PM` (such as `06:00 AM`) without blocking emergency/after-hours saves.
+- **Medical History Alert Propagation & Consult `#tab3` Refresh (`lib/views.js`, `cleaned-pages/patient_detail.html`, `cleaned-pages/dental_consultation.html`, `ui/ui-flows.js`):** Included `p.medicalHistory` in `#pdHeaderAllergyBanner`, `#dcHeaderAllergyBanner`, and SSR `customizePatientPage`; cleared `data-dc-ssr-fresh` on `#section2`/`#section3`/`#section4` inside `ui:clinical-saved`; added `bleeding disorder` to the Warfarin/NSAID interaction rule in `wireRxAllergyCheck`.
+- **Cross-Tenant `404` IDOR Parity (`src/worker.js`):** Returned HTTP `404` (`shell.renderNotFoundHtml(...)`) on foreign/unknown explicit `PatientID` in `/patient/patientcommunication`, matching `/patient/detail` and `/dental/consultation`.
+- **Duplicate-Phone Debounce Race & Asset Version Parity (`cleaned-pages/home_index.html`, `cleaned-pages/search.html`, `lib/shell.js`, standalone HTMLs):** Cancelled pending duplicate-check timers and guarded async callbacks when `confirmedQuickDupPhone` / `confirmedSearchDupPhone` is active so `"Click Save again to continue anyway."` cannot be overwritten; aligned `UI_ASSET_VER = '25'` across `lib/shell.js` and `account_login.html`, `admin_login.html`, `admin_doctors.html`, `doctor_onboarding.html`.
+
+### Phase H (`?v=26`, Deployed at `2ea220fc-d0ff-44b0-85a8-d172290c74a4`) — Fresh Independent QA 16-Bug Resolution & Migration `0007`
+- **Backup Import Data-Loss Guard (`src/worker.js`, `cleaned-pages/profileview.html` — BUG-001):** Replaced silent `{}` fallback in `POST /api/local-store/import` with strict raw-body JSON & schema validation (`patients`/`appointments` arrays required, HTTP `400` before `replaceFullState`) and added client-side schema guard + `window.uiConfirm` overwrite warning dialog on `#importBackupInput`.
+- **Atomic Slot Race, Terminal Check-In & Date/Status Guards (`src/db.js`, `src/worker.js`, `lib/store.js` — BUG-002, BUG-003, BUG-011, BUG-012):** Enforced single-statement atomic `INSERT ... SELECT ... WHERE NOT EXISTS` in `insertAppointment` (`CheckConflict: true` -> HTTP `409`); blocked `POST /home/patientcheckin` on `Completed`/`Cancelled`/`No-Show` appointments (`400`); rejected booking deactivated patients (`400`); added `isValidCalendarDateDDMMYYYY` (`2020–2035`, rejecting `31/02/2026`, `1900`, `2100` while preserving `2030` and `03:00 AM`).
+- **Prior-Day Check-In Isolation, Legacy Payment Backfill & Optimistic Concurrency (`migrations/0007_qa_fresh_fixes.sql`, `src/db.js`, `src/worker.js`, `cleaned-pages/patient_detail.html` — BUG-004, BUG-005, BUG-006):** Added `checkins.checkin_date` (filtered to today IST across KPIs/Check Ins tab/badge), backfilled 1 `bill_payments` row per legacy non-voided paid/partial invoice (`legacy-pay-*`) for native Edit/Delete payment controls without inflating `Today:` collected, and added `patients.version` optimistic locking (`expectedVersion` -> HTTP `409` with reload prompt).
+- **Sub-Paisa Validation, Onboarding Draft Retention & Mid-Form 401 UX (`src/worker.js`, `cleaned-pages/patient_detail.html`, `ui/ui-flows.js` — BUG-007, BUG-008, BUG-013):** Rounded currency before `<= 0` check in `parseStrictMoney` (`0.001` -> HTTP `400` instead of `500`); merged submitted fields into `draftAccount` on `/onboarding/profile` validation errors (keeping `<details open>` on password mismatch); surfaced clear HTTP `401` session-expired notice with new-tab `/account/login` link while keeping unsaved edits.
+- **Patient Connect SSR & Tamil UCS-2, Admin Validation, Billing Report Voided Mode & Font Caching (`src/worker.js`, `cleaned-pages/patientconnect.html`, `cleaned-pages/admin_doctors.html`, `lib/views.js`, `scripts/build-assets.js`, `lib/shell.js` — BUG-009, BUG-010, BUG-014, BUG-015, BUG-016):** Matched Patient Connect SSR `Est. Cost` to `₹Math.ceil(credits * 0.5)` and detected non-ASCII/Tamil chars for 70/67-char UCS-2 SMS segments; rejected invalid Admin Login ID chars with HTTP `400` and cleared stale `#adminAlert` on success; displayed `Voided` in Billing Report & CSV `Mode` column; added `/Content/ui/fonts/*` immutable `Cache-Control`, returned HTTP `404` for foreign `GET /patient/getaddbill`, and bumped `UI_ASSET_VER = '26'`.
+
+### Phase I (`?v=27`, Deployed at `7cc6b23b-5971-4a69-969c-d75b958988e2`) — Full 14-Phase Independent QA Audit & All 17-Bug Resolution
+- **Full 14-Phase QA Audit (`RUN_SEED=205663609`, `RUN_TAG=jzj6c`):** Executed serialized live QA (`Phases 0–14`), local security/hostile/lockout (`Phase 13A`), M12 source/link integrity, M14/M15/M9/M10 device/a11y/fault/time-travel, M16 practising-dentist review, Chrome + Edge cross-browser checks, `3×150`-step seeded random walks, 210-patient volume/soak, and M3 backup oracle triangulation with Rule 4 negative self-test across `46/46` screens (`0` blank matrix cells, `0` secret leaks). Confirmed & double-reproduced `17` bugs (`0` Blocker, `7` High, `9` Medium, `1` Low), then fixed and verified all `17/17`.
+- **Financial Exclusion, Terminal Check-In & Live Asset Sync (`src/db.js`, `src/worker.js`, `lib/shell.js`, standalone auth HTMLs — BUG-001, BUG-002, BUG-003):** Excluded `patients.active != 1` from `buildFinancialSummaryStmt`, `listDoctorAccountsWithStats`, and `getUsageState` so deactivated balances never inflate Dashboard KPIs; rejected `Cancelled`/`Completed`/`No-Show` check-ins and inactive patient check-ins with HTTP `400` in `/home/patientcheckin` and `/home/appointmentstatus`; bumped `UI_ASSET_VER = '27'` across `lib/shell.js` and the 4 standalone auth/admin HTMLs and deployed fresh `/ui/ui-flows.js?v=27` (`147,558` bytes, restoring `#PatientCasePaper` & Confirm Payment modal on live).
+- **Clinical Safety, Reception Alerts, DOB/Guardian, Follow-Ups & Quick Add Reset (`src/db.js`, `src/worker.js`, `lib/seed.js`, `lib/views.js`, `ui/ui-flows.js`, `cleaned-pages/patient_detail.html`, `dental_consultation.html`, `appointment_list.html`, `home_index.html` — BUG-CLIN-01..06):**
+  - Parsed `data-rx-allergies` JSON cleanly with deduplication in `#pdHeaderAllergyBanner` / `#dcHeaderAllergyBanner` (`BUG-CLIN-01`).
+  - Loaded `patient_conditions` + `medicalAlerts` across Dashboard Schedule, Check Ins, Appointment List, and `GET /api/appointments`, rendering high-contrast alert badges (`BUG-CLIN-02`).
+  - Expanded `wireRxAllergyCheck` + `medicalConditionsMaster` for Pregnancy/Lactation contraindications (`Doxycycline`, `Tetracycline`, `Ibuprofen`, `Diclofenac`, `Ketorolac`, `Ciprofloxacin`, `Metronidazole`), Diabetes + systemic steroids, and Hypertension + chronic NSAIDs/epinephrine caution (`BUG-CLIN-03`).
+  - Prioritized valid `p.dob` over stale `p.age` in `computePatientAgeYears`, persisted `dob`/`age`/`emergencyContact` (and guardian aliases) in `/patient/editpersonalinformationpk`, and added DOB, Age & Guardian inputs to `Edit Patient Information` (`BUG-CLIN-04`).
+  - Normalized & surfaced `consultations.followup_date` in `/report/followupsreport` plus `/report/export.csv?module=followups` (`BUG-CLIN-05`).
+  - Reset `#male`/`#female` `Gender2` radio state in `resetQuickAddInputs()` (`BUG-CLIN-06`).
+- **Async Race, Error Handling, WCAG AA Contrast, A11y & 320px Reflow (`lib/views.js`, `lib/shell.js`, `cleaned-pages/home_index.html`, `ui/ui-flows.js`, `ui/ui.css`, `ui/ui-a11y.js` — BUG-DA-01..06):**
+  - Switched `.DayScrollItem` to `hx-sync="#AppointmentTimingsdiv:replace"` with monotonic sequence/`AbortController` guards so stale day-slot responses never overwrite newer clicks (`BUG-DA-01`).
+  - Added `parseJsonResponse()` content-type/`SyntaxError` guards and `#uiGlobalErrorBanner` Retry handling for HTML `200` / HTMX `500` responses (`BUG-DA-02`).
+  - Darkened `.btn-outline-warning` (`#7c5100`) and `.btn-outline-success` (`#146c43`) to pass WCAG 2.1 AA `>=4.5:1` contrast (`BUG-DA-03`); included doctor monogram in `#UserdropdownMenuButton` `aria-label` (`BUG-DA-04`); injected skip links, `<main id="main-content">`, and server + client Tamil `lang="ta"` tagging including `<option>` elements (`BUG-DA-05`); fixed `320px` header/tab clipping and bumped mobile header tap targets to `>=44x44px` (`BUG-DA-06`).
+- **Crawl & Source Hygiene (`src/worker.js`, `src/security.js`, `lib/shell.js`, `scripts/build-assets.js` — BUG-LOC-01..02):** Added unauthenticated `GET/HEAD /robots.txt` (`200 text/plain`), `X-Robots-Tag: noindex, nofollow`, `<meta name="robots" content="noindex, nofollow">`, and stripped dangling `sourceMappingURL` directives from built vendor CSS/JS.
+- **Repeatable QA Harness & `playwright-cli` Tooling (`qa/`):** Built `qa/run.js`, `qa/seeded_rng.js`, `qa/oracle_recompute.js` (with `--self-test` & `--self-test-fail`), `qa/insurance_suite.js`, `qa/phase13a_local.js`, `qa/m12_source_check.js`, `qa/phase10_suite.js`, `qa/edge_check.js`, and `qa/package.json` (`@playwright/cli` `^0.1.26` + `@axe-core/playwright`, leaving root `package.json` untouched). Installed `playwright-cli` skills locally & globally (`~/.agents/skills/playwright-cli`, `~/.claude/skills/playwright-cli`, `~/.gemini/config/skills/playwright-cli`) and added Rule 5 to `~/.gemini/GEMINI.md`.
+
+### Phase J (`?v=28`, Deployed at `486a2899-6a7b-434e-bf8e-7f3a4125c7b9`) — Deep QA Bug Fixes + Adversarial `playwright-cli` & Browser Subagent Bug Hunt (13 Additional Fixes)
+- **Billing, Clinical Safety, Scheduling & Shell Fixes (`src/worker.js`, `src/db.js`, `lib/shell.js`, `lib/views.js`, `ui/ui-flows.js`, `ui/ui-a11y.js`, `cleaned-pages/*`):**
+  - Enforced active-patient parity (`active = 1`) in Billing/Financial reports & `billing-report.csv` and exported `0` for Voided `Amount`/`Paid`/`Balance`.
+  - Added strict client + server clinical Vitals validation (rejects blank & impossible BP/Pulse/Temp/SpO2), Consultation billing overpayment (`paid > total`) validation, `₹0` expense rejection, reversed report date-range HTTP `400` + inline errors, and raised patient age cap to `120` (server `150`).
+  - Distinguished true network failures (`status === 0`) from HTTP `4xx`/`5xx` responses across Add Bill, Edit Invoice, Vitals, Lab Partner, Videos, and Fees (never showing `"You are offline"` on server errors); fixed `/patient/detail` Add Prescription allergy/Warfarin warnings (`window.uiCheckRxFormSubmit` capture phase).
+  - Enforced IST working hours (`09:00 AM – 08:30 PM`), no past dates/times, `<= 2` years ahead, and interval-overlap conflict detection (`HTTP 409`) by default on both create and reschedule; fixed Cancel on `Checked In` appointments; fixed Escape & stacked modal z-index/backdrop handling, auto-closing Add Bill modal, and non-stale Confirm Void refresh.
+  - Fixed stray `!DOCTYPE html>` in `wrapTamilRunsInHtml()` (`lib/shell.js`), eliminated CLS (`0.0000`) on `/calendar/index` & `/home/appointmentlist`, disabled `Save Campaign Log (Coming Soon)`, cleared `localStorage["dentagram.syncPulse"]` on `/account/logoff`, restored instant `#searchPatientBadge` & Dashboard Active Patients freshness, and surfaced clear suspended-account copy on `/account/login`.
+- **Adversarial `playwright-cli` + Visual Browser Subagent Hunt (13 Fixes):**
+  - Enforced default overlap check on `/calendar/saveevent` (create + reschedule), rejected whitespace-only bill descriptions, out-of-bounds ages, and negative/whitespace Lab/Procedure/Inventory/Note/Rx inputs with HTTP `400`; added `module=inventory`, `module=consultation`, and `module=expenses` CSV exports + UI buttons (returning `400` on unknown modules); added Lab Partner Delete (`POST /lab/deletepartner` + UI button).
+  - Fixed HTMX `htmx:beforeSwap` / `htmx:afterRequest` so HTTP `400` on `/home/expenses` Edit never wipes the ledger or fires `"Expense updated"` and `#uiGlobalErrorBanner` clears on next `2xx`; added `#editExpVendor` label, dynamic `Appointments (N)` filtered heading, consistent `₹` fee formatting, Patient Connect default max age `120`, tablet topbar dropdown `z-index` above `#mobSearch`, 10-digit phone validation on `/onboarding/profile` & Lab Partner, Block Slot `<select>` padding, and Edit Appointment past-slot parity.
+  - Bumped `UI_ASSET_VER = '28'` across `lib/shell.js` and the 4 standalone auth/admin templates.
+
+### Phase K (`?v=29`, Deployed at `7cc8fd5c-950e-4779-a7a9-8c58b478805b`) — 14-Bug Resolution, Full Live E2E Audit & Support Validation Hardening
+- **Optimistic Concurrency, Blocked Slots & Quick Book Resilience (`src/worker.js`, `src/db.js`, `cleaned-pages/patient_detail.html`, `ui/ui-flows.js`, `ui/ui.css` — BUG-01, BUG-02, BUG-12):**
+  - Froze `capturedVersion` on Edit Info modal open so cross-tab `dentagram:refresh` cannot overwrite `expectedVersion`, added Address field (`#edAddress`), preserved modal with Reload prompt on HTTP `409`, and added positive save toast (`BUG-01`).
+  - Enforced server-side blocked-slot overlap rejection (`HTTP 409`, `blocked: true`) in `/calendar/saveevent` (create & reschedule), exposed `blockedTimes`/`blockedSlots` in `/api/booked-times` and `/calendar/bookpatientappointment`, greyed out & disabled blocked slots in Quick Book picker, and guaranteed `#uiQuickBookSubmitBtn` reset on any `409`/error (`BUG-02`, `BUG-12`).
+- **Clinical Safety, Prescriptions, Arch Notes & Patient Header (`src/worker.js`, `src/mutations.js`, `lib/views.js`, `cleaned-pages/patient_detail.html`, `cleaned-pages/dental_consultation.html`, `ui/ui-flows.js` — BUG-07, BUG-08, BUG-09, BUG-11, BUG-14):**
+  - Added tenant-scoped Edit & Delete endpoints (`/patient/editprescription`, `/patient/deleteprescription`, `/dental/*` aliases) and UI controls on saved prescription rows (`BUG-07`).
+  - Displayed `#pdHeaderAgeGender` (`Age · Gender`) in Patient Detail header (`BUG-08`); suppressed duplicate toast when `.ui-clinical-feedback` inline alert is visible inside open Vitals/Rx/Bill modals (`BUG-09`).
+  - Synced `medicalConditions` and deduped `medicalAlerts` across Medical Alerts, inline Add Condition, and Edit Info, with dynamic 3-way Rx warning titles (`Pregnancy Contraindication`, `Drug Allergy Warning`, `Drug Interaction Warning`) (`BUG-11`).
+  - Added tenant-scoped `POST /dental/deletearchnote` and visible Delete controls on both Upper and Lower Arch Notes rows (`BUG-14`).
+- **Reports, CSV BOM, Fees Inline Errors, Stacked Modals & Mobile Tap Targets (`src/worker.js`, `lib/views.js`, `lib/shell.js`, `cleaned-pages/reports.html`, `cleaned-pages/admin_doctors.html`, `cleaned-pages/profileview.html`, `ui/ui-flows.js`, `ui/ui-a11y.js`, `ui/ui.css` — BUG-03, BUG-04, BUG-05, BUG-06, BUG-10, BUG-13):**
+  - Swapped HTTP `400`/`422` inline error alerts on `/settings/*` forms instead of discarding to `#uiGlobalErrorBanner` (`BUG-03`); layered stacked `.ui-modal-backdrop.is-open` z-index + single-Escape top-modal-only close with focus return (`BUG-04`); enforced `>= 44px` mobile (`<= 480px`) tap targets with `0` overflow across login, admin login, dashboard, search pagination, appointment list, reports, and calendar (`BUG-05`).
+  - Added 8th **Follow-ups** tab in Reports with a single visible dynamic `#reportExportCsvLink` across all 8 modules (`BUG-06`, `BUG-13`), prepended UTF-8 BOM (`\uFEFF`) to all `/report/export.csv` exports (`BUG-10`), added Inventory & Expenses sidebar links, refined Admin Doctors & Profile validation UX, added server-side HTTP `400` validation for blank `subject`/`message` on `POST /home/submitsupport`, and bumped `UI_ASSET_VER = '29'` across `lib/shell.js` and all 4 standalone templates.
 
 ---
 
-## 3. Local Storage & Persistence Design
+## 3. Architecture & File Map
 
-1. **Server JSON Store (`local_clinic_store.json`)**:
-   - Every mutating endpoint (`quickaddpatient`, `saveevent`, `deleteevent`, `patientcheckin`, `patientcheckout`, `savepatientnote`, `savebill`, `payment`, `patientdentaldetailconditions`, `addprocedure`, `addprescription`, `addlaborder`, `sendcommunication`) writes atomically (`*.tmp` → `renameSync`).
-   - File is git-ignored in `.gitignore`.
-   - Tests can isolate state via `CLINIC_STORE_PATH=/path/to/store.json`.
-2. **Browser `localStorage` Sync**:
-   - Synced automatically to `localStorage['pulse.clinicStateSnapshot']` on page load and after mutating HTMX/jQuery requests.
-3. **Management APIs & Console Utilities**:
-   - `GET /api/local-store` — Inspect current persisted state and record counts.
-   - `POST /api/local-store/import` — Restore state from a JSON snapshot.
-   - `POST /api/local-store/reset` — Reset cleanly back to seed data.
-   - Browser console: `window.pulseLocalStore.sync()`, `.getSnapshot()`, `.reset()`, `.restoreFromBrowser()`.
+### Backend (`src/` + `migrations/`)
+- `src/worker.js` — Main Cloudflare Worker entrypoint: HTTP->HTTPS redirect, Admin Portal (`/admin/*`, `/api/admin/*`), Doctor Auth & Onboarding (`/account/*`, `/onboarding/profile`), KPIs (`/api/dashboard/kpis`, `/home/kpis`), Appointments & Slots (`/calendar/*`, `/api/booked-times`, `/home/today*`), Clinical Panels & Billing CRUD (`/patient/*`, `/dental/*`), Lab/Videos/Reports/CSV (`/lab/*`, `/home/videos/*`, `/report/export.csv`), `/social/image` branded SVGs.
+- `src/db.js` — Tenant-scoped (`requireTenantId`) D1 queries, `buildFinancialSummaryStmt`, `loadDashboardKpisOnly`, `loadDashboardActivityOnly`, `loadPatientWithTables`, `attachPaymentsToBills`, `deletePatient`, `listDoctorAccountsWithStats`.
+- `src/mutations.js` — Write/readback D1 mutations (`addBillPayment` atomic balance check, `editBillPayment`, `editBill`, `voidBill`, `deleteBillPayment`, `deleteBill`, `recomputeBillFromPayments`, `addPatientMedicalConditions`, etc.).
+- `src/auth.js` — PBKDF2-SHA256 (`100,000` iter), HMAC-SHA256 session tokens (`PulseAuth`, `DentagramAdmin`, `DentagramLoginFlash`), D1 login rate limiter, `token_version` enforcement.
+- `src/security.js` — CSP (`'wasm-unsafe-eval'`), same-origin CSRF `403`, prototype-pollution stripping, `sanitizeEmbedUrl`, `safeCsvCell`, `sanitizeFilename`, HSTS/XFO/`no-store` headers.
+- `src/messaging.js` — SMS & WhatsApp adapter (currently `Coming Soon`).
+- `migrations/` — `0001_initial.sql`, `0002_seed.sql`, `0003_indexes.sql`, `0004_multi_tenant.sql`, `0005_bill_payments.sql`, `0006_appointment_checkin_and_ledger.sql`, `0007_qa_fresh_fixes.sql`.
 
----
-
-## 4. Technical Teardown Summary (`mydigitalclinic.net`)
-
-- **Rendering**: ASP.NET MVC 5 hybrid server-rendered HTML + AJAX-injected Razor HTML partials + Bootstrap 4 / AdminLTE / jQuery + ZingChart HTML5 canvas. No WebGL/3D pipeline (`webgl` on `<html>` is Modernizr feature detection).
-- **Animation**: CSS3 transitions/keyframes + jQuery DOM transitions + upgraded `prefers-reduced-motion`-safe smooth scroll and sticky header elevation.
-- **Textures / Visual Assets**: Vector SVG dental odontogram teeth (`11–48` permanent, `51–85` deciduous) styled via CSS filters (`drop-shadow`, `hue-rotate`, `sepia`) for clinical conditions, plus raster UI icons.
+### Shared Views, Frontend & WASM (`lib/`, `ui/`, `cleaned-pages/`, `cleaned-partials/`, `wasm/`)
+- `lib/store.js` — IST timezone helpers (`CLINIC_TIMEZONE = 'Asia/Kolkata'`), `roundCurrency`, `formatINR`, `formatDisplayDate`, phone/date normalizers.
+- `lib/shell.js` — Chrome & asset versioning (`UI_ASSET_VER = '29'`), `normalizeHtml`, skip-link/`<main>`/noindex/Tamil `lang="ta"` helpers, dynamic topbar/sidebar (`computeDoctorMonogram`), `renderNotFoundHtml`.
+- `lib/views.js` — All SSR HTML fragments (`BASE_SLOTS`, Dashboard slots/schedule/check-ins, `customizePatientPage`, `getPatientAllergyAlertList`, `renderClinicalPanelHtml`, `buildBillPanelHtml`, Reports, Settings, Profile subpages).
+- `ui/ui-flows.js` — `window.dentagramSync`, `wireRxAllergyCheck` (capture phase), `openQuickBookModal` + `buildCustomScrollableTimePicker`, HTMX double-submit locking + detached-form `handleHtmxAfterRequest`, global search.
+- `ui/ui-a11y.js` — Sidebar active highlighting (`profilePaths`, `patientPaths`, `settingsPaths`), focus management, modal Escape/trap handling, tooltips.
+- `ui/pulse-wasm.js` & `wasm/pulse-compute/` — Rust WASM helpers (`pendingBalance`, `batchInvoiceTotals`, `rankPatients`, `filterRecords`, `filterSlotMask`, tooth masks) with JS fallbacks.
+- `scripts/build-assets.js` — Builds `cleaned-pages/` (19), `cleaned-partials/` (9), `ui/`, and `captured-public-assets/` into `./public` and `src/generated/templates.js`.
 
 ---
 
-## 5. Verification Status
+## 4. Critical Engineering Invariants (Do Not Break)
 
-| Suite | Result | Coverage |
+1. **Always run `npm run build:assets` before `npm run test:security`.** (`npm run deploy` runs `build:assets` automatically via `wrangler.jsonc`, but local test scripts read `src/generated/templates.js` and `public/`.)
+2. **Always bump `UI_ASSET_VER`** in `lib/shell.js` **plus** the 4 standalone auth/admin templates (`cleaned-pages/account_login.html`, `admin_login.html`, `admin_doctors.html`, `doctor_onboarding.html`) whenever editing `/ui/*` assets (`public/_headers` sets `max-age=31536000, immutable`).
+3. **Never edit applied migrations (`0001`–`0007`).** Add `0008_*.sql` and apply locally first (`npm run db:migrate:local`) before remote (`npm run db:migrate:remote`).
+4. **Never trigger > 5 failed logins against the shared live Worker IP** without knowing that `src/auth.js` enforces an 8-attempt, 15-minute `ip:<CF-Connecting-IP>` + `acct:<loginId>` D1 rate limit.
+5. **Keep slot ranges & booking guards aligned across all 3 layers:** `09:00 AM – 08:30 PM` in `lib/views.js` (`BASE_SLOTS`), `src/worker.js` (`CANDIDATE_TIME_SLOTS`), and `ui/ui-flows.js` (`quickRanges`/`genSlotsFor`). As of `?v=28`, `/calendar/saveevent` rejects past IST dates/times, off-hours times (`< 09:00 AM` or `> 08:30 PM`), far-future dates (`> 2` years), and duration-overlapping slots (`409` by default on create & reschedule unless `ForceDoubleBook` is truthy), which `test_multi_tenant_security.js` verifies.
+6. **Never commit secrets or unused legacy entrypoints:** Keep `HANDOFF_CREDENTIALS.local.md` out of git; Cloudflare Worker deployment does **not** use legacy `server.js` or `api/index.js`.
+
+---
+
+## 5. Verification Status & Current Workspace State
+
+| Check / Suite | Scope | Latest Verified Result |
 | :--- | :--- | :--- |
-| `node test_local_storage.js` | **PASSED** | Disk persistence across server kill/restart (9 collections), real browser `WebAssembly.instantiate` (`netAmount`, `pendingBalance`, `scoreMatch`), live HTMX partial swap, `localStorage` sync, scroll motion, reset API, 0 page errors |
-| `npm run verify` (`verify.js`) | **42/42 PASSED** | All 16 primary routes, 20 backend/partial APIs, 288-item `ASSETS.json` manifest, 4 clinical workflows |
-| Visual & A11y Audit (Desktop 1366px + Tablet 768px + Mobile 390px) | **VERIFIED** | Multi-iteration Playwright + Axe-core loop confirming **0** Axe violations (down from 165), **0** legacy indigo leaks (down from 37), **0** broken images, **0px** horizontal overflow across all 16 routes, crisp secondary button hierarchy, deduplicated DataTables controls, and clean `/account/login` desktop header |
+| `npm run build:assets` | `./public` (`93` source -> `109` files) + `src/generated/templates.js` (`19` pages, `9` partials) | **PASS** (`exit 0`, `?v=29`, `0` sourcemaps) |
+| `npm run wasm:test` | `cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline` | **7 / 7 PASSED** |
+| `npm run test:security` | Local `wrangler dev` + local D1 + Chromium Playwright (`test_multi_tenant_security.js`) | **18 / 18 PASSED** |
+| `node qa/m12_source_check.js` | Source/link integrity across `33` screens & `21` assets (`?v=29`) | **PASS** (`33/33` HTTP `200`, `/robots.txt` `200`, `0` missing `noindex`, `0` sourcemaps) |
+| `node qa/phase13a_local.js` | Isolated local security: hostile XSS/SQLi/CSV-formula (`5/5`), IDOR (`0` leaks), CSRF `403`, 8-attempt lockout, pw revoke, backup/restore/reset | **PASS** (`0` dialogs, `0` 500s, `0` console/page errors) |
+| `node qa/phase10_suite.js` | M14 (`62` viewports `320–1920` + zoom/text/touch), M15 (`@axe-core/playwright` `17` screens + skip-links + Tamil `lang="ta"`), M9 faults, M10 (`28` TZ/clock cases) | **PASS** (`17/17` `0` Axe violations, `0` overflow, `outOfOrderKeptFresh: true`, `0` Tamil missing `lang="ta"`) |
+| **Targeted Phase K Playwright (`BUG-01..BUG-14`)** | Local `wrangler dev` + Chromium Playwright covering all 14 bugs (concurrency, blocked slots, fees inline 400, stacked modals, 390x844 tap targets, 8-tab Reports CSV, Rx edit/delete, Age/Gender header, single modal feedback, UTF-8 BOM, Pregnancy+Doxycycline, Quick Book 409 reset, Upper/Lower Arch Note delete) | **13 / 13 PASS** (all 14 bugs verified, `0` page errors) |
+| **Live Production Deploy & Smoke (`?v=29`)** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (`7cc8fd5c-950e-4779-a7a9-8c58b478805b`) via Playwright + Full Live QA Audit (Parts 1 & 2, `M6GDIC` & `CVMA66`, all test accounts cleaned up) | **PASS** (`0` Blocker/High/Medium bugs, `/home/submitsupport` Low finding fixed & redeployed; `/account/login` & `/admin/login` `200` `?v=29` `0` overflow & `0` console/page errs, `/robots.txt` `200`, `X-Robots-Tag: noindex, nofollow`, `/ui/ui-flows.js?v=29` `176,034` bytes, `/ui/ui.css?v=29` `111,740` bytes) |
+
+### Scope Limits & Current State Notes
+- **Untested outside Chrome/Edge & midnight window:** Bundled Playwright Firefox/WebKit binaries are not installed on host, and the live server `00:00–05:30 IST` real-clock midnight window was outside the execution hours (`13:43–14:04 IST` / `09:06–11:54 IST`; client/emulated midnight & leap-day checks passed `28/28`).
+- **Git working tree:** All `?v=29` fixes are deployed live at `7cc8fd5c-950e-4779-a7a9-8c58b478805b` and committed cleanly.
+- **Live `/admin/doctors` & Secrets (Production Ready):**
+  - All `17` legacy demo/QA accounts (`DG-1001`–`DG-1004`, `DG-QA*`, `DG-RT*`, `DG-FT*`, `DG-FTA*`) have been **pruned** (`0` accounts remain on `/admin/doctors`).
+  - `ADMIN_PASSWORD` has been **rotated** via `npx wrangler secret put ADMIN_PASSWORD` (old password verified rejected; new password stored in git-ignored `HANDOFF_CREDENTIALS.local.md`).
+  - Note: `/privacy` and `/terms` routes currently return `404` — publish legal/DPDP pages and bind a custom domain when launching publicly.
 
 ---
 
-## 6. Cleanup & Git Consolidation
+## 6. Next Actions & Operational Commands
 
-- Removed **~59.5 MB** of unused archive/screenshot folders (`docs/`, `captured-pages/`, `captured-partials/`, `screenshots/`, `screenshots_verification_loop/`, `ui-loop/`, `unslop/`, `journeys/`, `captured-api-responses/`) and **105** one-off root debug scripts/PNGs.
-- Added in-memory template and static path caching plus security headers (`X-Content-Type-Options`, `Referrer-Policy`) in `server.js`.
-- Consolidated all local branches (`journeys`, `unslop`) into `main` with a clean working tree.
+1. **Ready for real-clinic onboarding:** Sign into `/admin/login` (using the rotated password in git-ignored `HANDOFF_CREDENTIALS.local.md`) and provision real doctor accounts from `/admin/doctors`.
+2. **Optional post-launch roadmap:**
+   - Wire live SMS / WhatsApp credentials (`SMS_API_KEY`, `WHATSAPP_API_KEY`) in `src/messaging.js` and re-enable controls in `cleaned-pages/patientconnect.html`.
+   - Bind Cloudflare R2 if clinics need binary X-ray/OPG/PDF file storage (currently `patient_files` is explicitly labelled `Reference Log Only`).
+   - Add GST / HSN fields and FY sequential invoice numbering for GST-registered clinics.
+
+```powershell
+# Rebuild static assets + bundled templates (run before local tests or deploys)
+npm run build:assets
+
+# Run Rust WASM unit tests, core security suite, and repeatable QA suites
+npm run wasm:test
+npm run test:security
+node qa/run.js phase13a
+node qa/run.js m12
+node qa/run.js phase10
+node qa/edge_check.js
+node qa/oracle_recompute.js --self-test
+node qa/oracle_recompute.js --self-test-fail   # Expected exit 1 (Rule 4 negative check)
+
+# Local / remote D1 migrations & status check
+npm run db:migrate:local
+npm run db:migrate:remote
+npx wrangler d1 migrations list pulse-clinic-db --remote
+
+# Deploy & inspect live Worker versions
+npx wrangler deploy --dry-run
+npm run deploy
+npx wrangler deployments list | Select-Object -Last 8
+
+# Rotate Cloudflare Worker secrets
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put AUTH_SECRET
+```

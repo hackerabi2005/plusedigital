@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Account &amp; Local Data — Dr. Naveena Ramnath Dental Clinic</title>
+  <title>Account &amp; Data Backup — Dentagram</title>
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
@@ -21,9 +21,8 @@
       transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
     }
     .profile-tile:hover {
-      transform: translateY(-2px);
       border-color: var(--ui-teal-border, #B7D8D5) !important;
-      box-shadow: var(--ui-shadow-2, 0 6px 18px rgba(18, 33, 31, 0.08));
+      background: var(--ui-mint-soft, #F0F7F6);
     }
     .profile-icon-circle {
       width: 56px;
@@ -56,7 +55,7 @@
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </span>
             <h2 class="h6 mb-1" style="font-weight:600;">Profile</h2>
-            <p class="small text-muted m-0">Lead practitioner &amp; branches</p>
+            <p class="small text-muted m-0">Doctor details, branches &amp; password</p>
           </a>
         </div>
 
@@ -66,7 +65,7 @@
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             </span>
             <h2 class="h6 mb-1" style="font-weight:600;">Usage</h2>
-            <p class="small text-muted m-0">Store counts &amp; SMS wallet</p>
+            <p class="small text-muted m-0">Collections &amp; SMS/WhatsApp (Coming Soon)</p>
           </a>
         </div>
 
@@ -96,9 +95,9 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
           <div>
             <h2 id="localDataHeading" class="h5 m-0" style="font-weight:700;color:var(--ui-ink);">Local Clinic Data</h2>
-            <p class="small text-muted m-0">All patient records, schedules, lab orders, and settings are stored strictly on this workstation.</p>
+            <p class="small text-muted m-0">All patient records, schedules, lab orders, and settings are stored privately on this clinic workstation.</p>
           </div>
-          <span class="ui-status ui-status-confirmed">Offline Ready</span>
+          <span class="ui-status ui-status-confirmed">Saved On-Device</span>
         </div>
 
         <div class="row mb-4 tabular-nums" id="localStoreMetrics">
@@ -130,17 +129,21 @@
 
         <div id="localDataFeedback" class="mb-3" style="display:none;" role="status"></div>
 
-        <div class="d-flex flex-wrap align-items-center" style="gap:10px;">
-          <a href="/api/local-store" download="pulse-clinic-backup.json" class="btn btn-sm btn-primary">
-            <i class="fas fa-download mr-1" aria-hidden="true"></i>Export Clinic Backup (JSON)
-          </a>
-          <button type="button" id="importBackupBtn" class="btn btn-sm btn-outline-secondary">
-            <i class="fas fa-upload mr-1" aria-hidden="true"></i>Import Clinic Backup (JSON)
-          </button>
-          <input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true" tabindex="-1">
-          <button type="button" id="clearLocalPatientsBtn" class="btn btn-sm btn-outline-danger">
-            <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Clear All Local Patient Data
-          </button>
+        <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:12px;">
+          <div class="d-flex flex-wrap align-items-center" style="gap:10px;">
+            <a href="/api/local-store" download="dentagram-clinic-backup.json" class="btn btn-sm btn-primary">
+              <i class="fas fa-download mr-1" aria-hidden="true"></i>Export Clinic Backup (JSON)
+            </a>
+            <button type="button" id="importBackupBtn" class="btn btn-sm btn-outline-secondary">
+              <i class="fas fa-upload mr-1" aria-hidden="true"></i>Import Clinic Backup (JSON)
+            </button>
+            <input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true" tabindex="-1">
+          </div>
+          <div class="pt-2 pt-sm-0">
+            <button type="button" id="clearLocalPatientsBtn" class="btn btn-sm btn-outline-danger">
+              <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Clear All Local Patient Data
+            </button>
+          </div>
         </div>
       </section>
     </div>
@@ -149,24 +152,40 @@
   <script>
     (function () {
 
-      function refreshMetrics() {
-        fetch('/api/local-store', { credentials: 'same-origin' })
-          .then(function (r) { return r.json(); })
-          .then(function (p) {
-            if (!p || !p.counts) return;
-            document.getElementById('metricPatients').textContent = String(p.counts.patients ?? 0);
-            document.getElementById('metricAppointments').textContent = String(p.counts.appointments ?? 0);
-            document.getElementById('metricLabOrders').textContent = String(p.counts.labOrders ?? 0);
-            document.getElementById('metricSavedAt').textContent = p.savedAt ? new Date(p.savedAt).toLocaleString() : 'Local disk synced';
-          })
-          .catch(function () {});
+      function formatSavedAtIST(iso) {
+        if (!iso) return 'Synced';
+        try {
+          return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Kolkata',
+            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
+          }).format(new Date(iso)) + ' IST';
+        } catch (e) {
+          return new Date(iso).toLocaleString();
+        }
+      }
+
+      function applyMetrics(p) {
+        if (!p || !p.counts) return;
+        document.getElementById('metricPatients').textContent = String(p.counts.patients ?? 0);
+        document.getElementById('metricAppointments').textContent = String(p.counts.appointments ?? 0);
+        document.getElementById('metricLabOrders').textContent = String(p.counts.labOrders ?? 0);
+        document.getElementById('metricSavedAt').textContent = formatSavedAtIST(p.savedAt);
+      }
+
+      function refreshMetrics(force) {
+        var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
+          ? window.pulseLocalStore.sync(Boolean(force))
+          : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
+        req.then(applyMetrics).catch(function () {});
       }
 
       function showFeedback(text, isError) {
         var el = document.getElementById('localDataFeedback');
         el.className = isError ? 'ui-error-banner mb-3' : 'ui-alert ui-alert-success mb-3';
+        el.setAttribute('role', isError ? 'alert' : 'status');
         el.textContent = text;
         el.style.display = 'block';
+        if (isError && window.uiNotify) window.uiNotify(text, 'error');
       }
 
       document.getElementById('importBackupBtn').addEventListener('click', function () {
@@ -178,28 +197,69 @@
         if (!file) return;
         var reader = new FileReader();
         reader.onload = function () {
+          var raw = String(reader.result || '');
+          if (!raw.trim()) {
+            showFeedback('Selected backup file is empty. Existing clinic data was not modified.', true);
+            return;
+          }
+          var parsed;
           try {
-            var parsed = JSON.parse(String(reader.result || '{}'));
+            parsed = JSON.parse(raw);
+          } catch (err) {
+            showFeedback('Selected file is not valid JSON. Existing clinic data was not modified.', true);
+            return;
+          }
+          var target = (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.state && typeof parsed.state === 'object' && !Array.isArray(parsed.state))
+            ? parsed.state
+            : parsed;
+          if (!target || typeof target !== 'object' || Array.isArray(target) || !Array.isArray(target.patients) || !Array.isArray(target.appointments)) {
+            showFeedback('Invalid Dentagram clinic backup file (missing patients or appointments). Existing clinic data was not modified.', true);
+            return;
+          }
+          var ptCnt = target.patients.length;
+          var apptCnt = target.appointments.length;
+          var curPts = document.getElementById('metricPatients').textContent || '0';
+          var confirmPromise = window.uiConfirm
+            ? window.uiConfirm({
+                title: 'Replace Clinic Data With Backup?',
+                message: 'This backup contains ' + ptCnt + ' patients and ' + apptCnt + ' appointments. Importing it will replace your current ' + curPts + ' patients and overwrite any records added after this backup was exported.',
+                confirmLabel: 'Import & Replace Data',
+                cancelLabel: 'Cancel',
+                danger: true
+              })
+            : Promise.resolve(true);
+
+          confirmPromise.then(function (confirmed) {
+            if (!confirmed) return;
             fetch('/api/local-store/import', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'same-origin',
               body: JSON.stringify(parsed)
             })
-              .then(function (r) { return r.json(); })
-              .then(function (res) {
-                if (res && res.ok) {
-                  refreshMetrics();
-                  showFeedback('Local backup imported successfully.', false);
-                  if (window.uiNotify) window.uiNotify('Local clinic backup restored');
-                  if (window.pulseLocalStore) window.pulseLocalStore.sync();
+              .then(function (r) {
+                if (r.status === 401) throw new Error('Session expired. Please sign in again in a new tab and retry.');
+                return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+              })
+              .then(function (wrap) {
+                var res = wrap.data;
+                if (wrap.ok && res && res.ok) {
+                  applyMetrics(res);
+                  showFeedback('Clinic backup restored (' + (res.counts ? res.counts.patients : ptCnt) + ' patients). Any records added after the backup date were replaced.', false);
+                  if (window.uiNotify) window.uiNotify('Clinic backup restored');
+                  if (window.dentagramSync) window.dentagramSync.notify('import');
+                  if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
                 } else {
-                  showFeedback('Backup file could not be imported.', true);
+                  showFeedback((res && res.error) || 'Backup file could not be imported. Existing clinic data was not modified.', true);
                 }
+              })
+              .catch(function (err) {
+                showFeedback((err && err.message) || 'Backup file could not be imported.', true);
               });
-          } catch (err) {
-            showFeedback('Selected file is not valid JSON.', true);
-          }
+          });
+        };
+        reader.onerror = function () {
+          showFeedback('Could not read the selected backup file. Existing clinic data was not modified.', true);
         };
         reader.readAsText(file);
         e.target.value = '';
@@ -225,11 +285,12 @@
             body: '{}'
           })
             .then(function (r) { return r.json(); })
-            .then(function () {
-              refreshMetrics();
+            .then(function (res) {
+              applyMetrics(res);
               showFeedback('All local patient records cleared. Workstation is ready for new entries.', false);
               if (window.uiNotify) window.uiNotify('All local patient data cleared');
-              if (window.pulseLocalStore) window.pulseLocalStore.sync();
+              if (window.dentagramSync) window.dentagramSync.notify('clear-patients');
+              if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
             })
             .catch(function () {
               showFeedback('Could not clear local patient data.', true);
@@ -237,7 +298,13 @@
         });
       });
 
-      refreshMetrics();
+      document.addEventListener('dentagram:refresh', function (ev) {
+        if (ev && ev.detail && ev.detail.source === 'poll') return;
+        refreshMetrics(true);
+      });
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { refreshMetrics(); });
+      else refreshMetrics();
     })();
   </script>
 </body>

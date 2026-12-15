@@ -320,6 +320,7 @@ const server = http.createServer(async (req, res) => {
       'independence day': 'Happy Independence Day',
       'world environment day': 'World Environment Day',
       'ganesh chathurthi': 'Ganesh Chaturthi',
+      'ganesh chaturthi': 'Ganesh Chaturthi',
       'akshay tritiya': 'Akshay Tritiya',
       'eid mubarak': 'Eid Mubarak',
       'janmashtami': 'Happy Janmashtami',
@@ -333,7 +334,7 @@ const server = http.createServer(async (req, res) => {
       ? (niceMap[derivedCat.toLowerCase()] || derivedCat || stem)
       : (niceMap[stem.toLowerCase()] || stem);
     res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end(views.generateSocialImageSvg(query.title || derivedTitle || derivedCat, query.category || derivedCat || 'Dental Care'));
+    return res.end(views.generateSocialImageSvg(query.title || derivedTitle || derivedCat, query.category || derivedCat || 'Dental Care', query.kind || ''));
   }
 
   const staticFile = resolveStaticFile(parsed.pathname);
@@ -423,8 +424,8 @@ const server = http.createServer(async (req, res) => {
   if (PARTIAL_ROUTES[pathname]) return sendHtml(res, readPartial(PARTIAL_ROUTES[pathname]));
   if (JSON_LIST_ROUTES[pathname]) return sendJson(res, JSON_LIST_ROUTES[pathname]());
 
-  // Settings CRUD endpoints: POST /settings/:key/add and POST /settings/:key/delete
-  const settingsMatch = pathname.match(/^\/settings\/([a-z]+)\/(add|delete)$/);
+  // Settings CRUD endpoints: POST /settings/:key/add, /update, /delete
+  const settingsMatch = pathname.match(/^\/settings\/([a-z]+)\/(add|update|delete)$/);
   if (settingsMatch && req.method === 'POST') {
     const [, key, action] = settingsMatch;
     const schema = views.SETTINGS_SCHEMAS[key];
@@ -439,7 +440,22 @@ const server = http.createServer(async (req, res) => {
       if (!entry.status && schema.cols.some(([, f]) => f === 'status')) entry.status = 'Active';
       list.push(entry);
       saveState();
+    } else if (action === 'update') {
+      const targetId = String(body.id ?? '').trim();
+      const idx = list.findIndex((row, i) => (row.id !== undefined ? String(row.id) : String(i)) === targetId);
+      if (idx >= 0) {
+        for (const [, field] of schema.cols) {
+          if (body[field] !== undefined) list[idx][field] = String(body[field]).trim();
+        }
+        saveState();
+      }
     } else if (action === 'delete') {
+      if (key === 'users' && list.length <= 1) {
+        if ((req.headers.accept || '').includes('application/json') && !req.headers['hx-request']) {
+          return sendJson(res, { error: 'Cannot delete the last clinic administrator.' }, 400);
+        }
+        return sendHtml(res, `<div class="ui-alert ui-alert-error mb-2" role="alert">Cannot delete the last clinic administrator.</div>${views.buildSettingsTableFragment(key)}`);
+      }
       const targetId = String(body.id ?? '').trim();
       const idx = list.findIndex((row, i) => (row.id !== undefined ? String(row.id) : String(i)) === targetId);
       if (idx >= 0) {
@@ -571,11 +587,18 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/home/todaycheckins') return sendHtml(res, views.buildTodayCheckinsHtml());
   if (pathname === '/home/getrecentactivity') return sendHtml(res, views.buildRecentActivityHtml());
   if (pathname === '/home/getdeativatepatients') return sendHtml(res, views.buildDeactivatedPatientsHtml());
-  if (pathname === '/home/getnotificationcount') return sendJson(res, state.appointments.length);
+  if (pathname === '/home/getnotificationcount') {
+    const activeCount = state.appointments.filter((a) => !/cancel/i.test(String(a.status || ''))).length;
+    return sendJson(res, activeCount);
+  }
   if (pathname === '/home/getpatientcheckincount') return sendJson(res, state.checkins.length);
 
   if (pathname === '/home/getappointmentnotification') {
-    const items = state.appointments.slice(0, 6).map((a) => `<div class="p-2 border-bottom" style="font-size:13px;"><a href="/patient/detail?patientid=${encodeURIComponent(a.patientId)}" style="font-weight:600;">${esc(a.title)}</a> — <span style="font-variant-numeric:tabular-nums;">${esc(formatDateAndTime(a))}</span> (${esc(a.status)})</div>`).join('')
+    const items = state.appointments
+      .filter((a) => !/cancel/i.test(String(a.status || '')))
+      .slice(0, 6)
+      .map((a) => `<div class="p-2 border-bottom" style="font-size:13px;"><a href="/patient/detail?patientid=${encodeURIComponent(a.patientId)}" style="font-weight:600;">${esc(a.title)}</a> — <span style="font-variant-numeric:tabular-nums;">${esc(formatDateAndTime(a))}</span> (${esc(a.status)})</div>`)
+      .join('')
       || '<div class="p-2 text-muted small">No upcoming appointment alerts.</div>';
     return sendHtml(res, items);
   }

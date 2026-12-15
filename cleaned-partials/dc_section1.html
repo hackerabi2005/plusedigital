@@ -10,6 +10,7 @@
         <option value="pediatric">Pediatric (20 Teeth)</option>
         <option value="both">Mixed Dentition (52 Teeth)</option>
       </select>
+      <span class="badge badge-light border" title="FDI World Dental Federation two-digit tooth numbering">FDI Notation</span>
       <span id="dcSelectedTeethBadge" class="badge badge-pill badge-info tabular-nums" role="status" aria-live="polite">0 teeth selected</span>
       <span id="dcChartedSummaryBadge" class="badge badge-pill badge-secondary tabular-nums">0 charted</span>
     </div>
@@ -91,19 +92,34 @@
     '</div>';
   }
 
-  function buildCharts() {
+  var lastChartedTeeth = [];
+
+  function buildChartForMode(mode) {
     var adultEl = document.getElementById('desktopDentalChart');
     var pedEl = document.getElementById('desktopPediatricChart');
     var bothEl = document.getElementById('desktopBothDentalChart');
-    if (adultEl) adultEl.innerHTML = renderToothRow(ADULT_UPPER, 'upper', 'normal', 't-') + renderToothRow(ADULT_LOWER, 'lower', 'normal', 't-');
-    if (pedEl) pedEl.innerHTML = renderToothRow(PED_UPPER, 'upper', 'normal/pediatric', 'ped-') + renderToothRow(PED_LOWER, 'lower', 'normal/pediatric', 'ped-');
+    if (adultEl) adultEl.innerHTML = mode === 'adult' ? (renderToothRow(ADULT_UPPER, 'upper', 'normal', 't-') + renderToothRow(ADULT_LOWER, 'lower', 'normal', 't-')) : '';
+    if (pedEl) pedEl.innerHTML = mode === 'pediatric' ? (renderToothRow(PED_UPPER, 'upper', 'normal/pediatric', 'ped-') + renderToothRow(PED_LOWER, 'lower', 'normal/pediatric', 'ped-')) : '';
     if (bothEl) {
-      bothEl.innerHTML =
-        renderToothRow(ADULT_UPPER, 'upper', 'normal', 'ba-') +
-        renderToothRow(PED_UPPER, 'upper', 'normal/pediatric', 'bp-') +
-        renderToothRow(PED_LOWER, 'lower', 'normal/pediatric', 'bp-') +
-        renderToothRow(ADULT_LOWER, 'lower', 'normal', 'ba-');
+      bothEl.innerHTML = mode === 'both'
+        ? (renderToothRow(ADULT_UPPER, 'upper', 'normal', 'ba-') +
+           renderToothRow(PED_UPPER, 'upper', 'normal/pediatric', 'bp-') +
+           renderToothRow(PED_LOWER, 'lower', 'normal/pediatric', 'bp-') +
+           renderToothRow(ADULT_LOWER, 'lower', 'normal', 'ba-'))
+        : '';
     }
+  }
+
+  function applyChartedHighlights(chartedTeeth) {
+    var focusWrap = document.getElementById('dcChartFocusWrap');
+    qsa('.tooth', focusWrap).forEach(function (el) {
+      el.classList.remove('ui-tooth-has-condition', 'ui-tooth-caries', 'ui-tooth-rct', 'ui-tooth-crown', 'ui-tooth-dentin', 'ui-tooth-extraction', 'ui-tooth-bleeding');
+    });
+    (chartedTeeth || []).forEach(function (t) {
+      qsa('.tooth[data-tooth="' + t + '"]', focusWrap).forEach(function (tile) {
+        tile.classList.add('ui-tooth-has-condition');
+      });
+    });
   }
 
   function getSelectedTeeth() {
@@ -137,6 +153,17 @@
     }
   }
 
+  function updateChartedBadge() {
+    var cBadge = document.getElementById('dcChartedSummaryBadge');
+    if (!cBadge) return;
+    if (window.pulseWasm && typeof window.pulseWasm.summarizeTeethMask === 'function' && lastChartedTeeth.length) {
+      var s = window.pulseWasm.summarizeTeethMask(lastChartedTeeth);
+      cBadge.textContent = s.total + ' charted (' + s.upper + 'U / ' + s.lower + 'L)';
+    } else {
+      cBadge.textContent = lastChartedTeeth.length ? (lastChartedTeeth.length + ' entries') : '0 charted';
+    }
+  }
+
   function refreshDentalConditionsTable() {
     var pid = (document.getElementById('patientID') || {}).value || '';
     if (!pid) return;
@@ -146,33 +173,18 @@
         var wrap = document.getElementById('detailConditionsWrap');
         if (wrap) wrap.innerHTML = html;
 
-        qsa('.tooth', document.getElementById('dcChartFocusWrap')).forEach(function (el) {
-          el.classList.remove('ui-tooth-has-condition', 'ui-tooth-caries', 'ui-tooth-rct', 'ui-tooth-crown', 'ui-tooth-dentin', 'ui-tooth-extraction', 'ui-tooth-bleeding');
-        });
-
         var chartedTeeth = [];
         if (wrap) {
           qsa('tbody tr', wrap).forEach(function (tr) {
             var toothCell = tr.querySelector('td');
             if (!toothCell) return;
             var matches = (toothCell.textContent || '').match(/\d{2}/g) || [];
-            matches.forEach(function (t) {
-              chartedTeeth.push(t);
-              qsa('.tooth[data-tooth="' + t + '"]', document.getElementById('dcChartFocusWrap')).forEach(function (tile) {
-                tile.classList.add('ui-tooth-has-condition');
-              });
-            });
+            matches.forEach(function (t) { chartedTeeth.push(t); });
           });
         }
-        var cBadge = document.getElementById('dcChartedSummaryBadge');
-        if (cBadge) {
-          if (window.pulseWasm && typeof window.pulseWasm.summarizeTeethMask === 'function' && chartedTeeth.length) {
-            var s = window.pulseWasm.summarizeTeethMask(chartedTeeth);
-            cBadge.textContent = s.total + ' charted (' + s.upper + 'U / ' + s.lower + 'L)';
-          } else {
-            cBadge.textContent = chartedTeeth.length ? (chartedTeeth.length + ' entries') : '0 charted';
-          }
-        }
+        lastChartedTeeth = chartedTeeth;
+        applyChartedHighlights(chartedTeeth);
+        updateChartedBadge();
       }).catch(function () {});
   }
 
@@ -184,13 +196,14 @@
   }
 
   function wireOdontogram() {
-    buildCharts();
+    var initMode = (document.getElementById('selectChart') || {}).value || 'adult';
+    buildChartForMode(initMode);
     updateSelectedBadge();
     refreshDentalConditionsTable();
     if (window.pulseWasm && window.pulseWasm.ready) {
       window.pulseWasm.ready.then(function () {
         updateSelectedBadge();
-        refreshDentalConditionsTable();
+        updateChartedBadge();
       });
     }
 
@@ -200,9 +213,11 @@
         var mode = selChart.value || 'adult';
         var hid = document.getElementById('selectChart');
         if (hid) hid.value = mode;
+        buildChartForMode(mode);
         document.getElementById('desktopDentalChart').classList.toggle('d-none', mode !== 'adult');
         document.getElementById('desktopPediatricChart').classList.toggle('d-none', mode !== 'pediatric');
         document.getElementById('desktopBothDentalChart').classList.toggle('d-none', mode !== 'both');
+        applyChartedHighlights(lastChartedTeeth);
         updateSelectedBadge();
       });
     }

@@ -2,16 +2,24 @@
   "name": "pulse-digital-clinic-clone",
   "version": "1.0.0",
   "description": "1:1 Full-Fidelity Verified Clone of Pulse PMS (mydigitalclinic.net)",
-  "main": "server.js",
+  "main": "src/worker.js",
   "scripts": {
-    "start": "node server.js",
+    "build:assets": "node scripts/build-assets.js",
+    "dev": "wrangler dev --port 8787",
+    "start": "wrangler dev --port 3000",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply pulse-clinic-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply pulse-clinic-db --remote",
     "verify": "node verify.js",
+    "test:security": "node test_multi_tenant_security.js",
     "wasm:test": "cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline",
     "wasm:build": "powershell -NoProfile -ExecutionPolicy Bypass -File wasm/pulse-compute/build.ps1"
   },
   "author": "Reverse Engineer Anything (REA)",
   "license": "UNLICENSED",
   "devDependencies": {
-    "playwright": "^1.64.1"
+    "playwright": "^1.64.1",
+    "wrangler": "^4.172.1"
   }
 }

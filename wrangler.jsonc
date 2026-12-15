@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pulse-digital-clinic",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": {
+    "command": "node scripts/build-assets.js",
+    "watch_dir": ["cleaned-pages", "cleaned-partials", "ui", "captured-public-assets"]
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": false
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pulse-clinic-db",
+      "database_id": "783bb76d-1773-4f28-b344-83ea7619a54d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "REQUIRE_AUTH": "true"
+  },
+  "placement": {
+    "mode": "smart"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  }
+}

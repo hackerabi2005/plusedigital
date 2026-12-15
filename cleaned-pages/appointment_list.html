@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Appointment List — Dr. Naveena Ramnath Dental Clinic</title>
+  <title>Appointment List — Dentagram</title>
   <link rel="icon" href="/Content/images/favicon.ico">
   <link rel="stylesheet" href="/Content/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
@@ -13,8 +13,10 @@
     .ui-al-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .ui-al-search { min-width: 220px; max-width: 320px; flex: 1 1 220px; }
     .ui-al-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .ui-al-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .ui-al-actions .btn { min-height: 30px; display: inline-flex; align-items: center; }
+    .ui-al-actions { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+    .ui-al-actions .btn { min-height: 30px; display: inline-flex; align-items: center; white-space: nowrap; }
+    @media (max-width: 1199px) { .ui-al-actions { flex-wrap: wrap; } }
+    #AppointmentList { min-height: 360px; }
     #AppointmentList .card > .d-flex button[onclick*="uiOpenQuickBook"] { display: none; }
   </style>
 </head>
@@ -43,6 +45,8 @@
             <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="checked in" aria-pressed="false">Checked In</button>
             <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="in chair" aria-pressed="false">In Chair</button>
             <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="completed" aria-pressed="false">Completed</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="no-show" aria-pressed="false">No-Show</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary appt-status-pill" data-status="cancelled" aria-pressed="false">Cancelled</button>
           </div>
         </div>
       </div>
@@ -56,19 +60,78 @@
     'use strict';
 
     var activeStatus = 'all';
-    var checkedInIds = {};
+    var checkedInByApptId = {};
+    var apptMetaById = {};
+    var patientAlertsById = {};
 
     function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
     function escAttr(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+    function escHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+    function collectPatientAlerts(rawLists) {
+      var seen = Object.create(null);
+      var out = [];
+      function push(val) {
+        var clean = String(val || '').trim();
+        if (!clean || /^(none|nil|n\/a|na|no known allergies)$/i.test(clean)) return;
+        var k = clean.toLowerCase();
+        if (seen[k]) return;
+        seen[k] = true;
+        out.push(clean);
+      }
+      function addAny(src) {
+        if (!src) return;
+        if (Array.isArray(src)) {
+          src.forEach(function (x) {
+            if (x && typeof x === 'object') push(x.name || x.label || x.title || '');
+            else push(x);
+          });
+          return;
+        }
+        var s = String(src).trim();
+        if (!s) return;
+        if (s.charAt(0) === '[') {
+          try {
+            var parsed = JSON.parse(s);
+            if (Array.isArray(parsed)) { addAny(parsed); return; }
+          } catch (e) {}
+        }
+        s.split(/[,;\n]+/).forEach(push);
+      }
+      (rawLists || []).forEach(addAny);
+      return out;
+    }
 
     function syncCheckinsMap() {
-      return fetch('/api/local-store', { credentials: 'same-origin' })
+      return fetch('/api/local-store', { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : {}; })
         .then(function (st) {
           var src = (st && st.state) ? st.state : (st || {});
-          checkedInIds = {};
+          checkedInByApptId = {};
+          apptMetaById = {};
+          patientAlertsById = {};
+          var condsMap = src.patientConditions || {};
+          (src.patients || []).forEach(function (p) {
+            if (!p || !p.id) return;
+            var pid = String(p.id);
+            var conds = condsMap[pid] || [];
+            var alerts = collectPatientAlerts([conds, p.allergies, p.medicalAlerts, p.medicalHistory, p.medicalConditions]);
+            var isCrit = conds.some(function (c) { return /high|critical|severe/i.test(String(c.alertLevel || '')); })
+              || alerts.some(function (a) { return /penicillin|warfarin|anticoagulant|bleeding|anaphyl|hbv|hiv|hepatitis|diabet|hypertens|pregnan/i.test(String(a)); });
+            if (alerts.length) patientAlertsById[pid] = { alerts: alerts, isCrit: isCrit };
+          });
+          (src.appointments || []).forEach(function (a) {
+            if (a && a.id) apptMetaById[String(a.id)] = a;
+            if (a && a.patientId && Array.isArray(a.medicalAlerts) && a.medicalAlerts.length) {
+              var pidA = String(a.patientId);
+              var prev = patientAlertsById[pidA] || { alerts: [], isCrit: false };
+              var merged = collectPatientAlerts([prev.alerts, a.medicalAlerts]);
+              var crit = prev.isCrit || merged.some(function (x) { return /penicillin|warfarin|anticoagulant|bleeding|anaphyl|hbv|hiv|hepatitis|diabet|hypertens|pregnan/i.test(String(x)); });
+              if (merged.length) patientAlertsById[pidA] = { alerts: merged, isCrit: crit };
+            }
+          });
           (src.checkins || []).forEach(function (c) {
-            if (c.patientId) checkedInIds[String(c.patientId)] = String(c.checkInId || '');
+            if (c.appointmentId) checkedInByApptId[String(c.appointmentId)] = String(c.checkInId || '');
           });
         }).catch(function () {});
     }
@@ -99,32 +162,60 @@
       rows.forEach(function (tr) {
         var apptId = tr.getAttribute('data-appointmentid') || '';
         var pid = tr.getAttribute('data-patientid') || '';
+        var meta = apptMetaById[String(apptId)] || {};
         var nameLink = tr.querySelector('td:nth-child(2) a');
         var patientName = nameLink ? nameLink.textContent.trim() : 'Patient';
-        var isCheckedIn = Boolean(checkedInIds[String(pid)]);
         var cells = tr.querySelectorAll('td');
         if (!cells.length) return;
         var labels = ['Date & Time', 'Patient', 'Doctor', 'Location', 'Treatment', 'Status', 'Actions'];
         cells.forEach(function (td, i) {
           if (!td.getAttribute('data-label') && labels[i]) td.setAttribute('data-label', labels[i]);
         });
-        var statusTd = cells[5];
-        if (statusTd) {
-          var rawStatusTxt = (statusTd.textContent || '').trim().toLowerCase();
-          if (isCheckedIn && rawStatusTxt !== 'completed' && rawStatusTxt !== 'cancelled') {
-            statusTd.innerHTML = '<span class="ui-status ui-status-inchair">Checked In</span>';
+        var patientTd = cells[1];
+        if (patientTd) {
+          var attrAlerts = tr.getAttribute('data-medical-alerts') || '';
+          var storeInfo = patientAlertsById[String(pid)] || null;
+          var combinedAlerts = collectPatientAlerts([attrAlerts, meta.medicalAlerts, storeInfo && storeInfo.alerts]);
+          if (combinedAlerts.length) {
+            var isCrit = (storeInfo && storeInfo.isCrit)
+              || combinedAlerts.some(function (a) { return /penicillin|warfarin|anticoagulant|bleeding|anaphyl|hbv|hiv|hepatitis|diabet|hypertens|pregnan/i.test(String(a)); });
+            var existingBadge = patientTd.querySelector('.ui-al-alert-badge');
+            var badgeText = combinedAlerts.join(', ');
+            if (existingBadge) {
+              existingBadge.className = (isCrit ? 'ui-alert-pill-critical' : 'ui-alert-pill-high') + ' ui-al-alert-badge';
+              existingBadge.setAttribute('title', 'Medical / Allergy Alert: ' + badgeText);
+              existingBadge.innerHTML = '<i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' + escHtml(badgeText);
+            } else {
+              var wrap = document.createElement('div');
+              wrap.className = 'mt-1';
+              wrap.innerHTML = '<span class="' + (isCrit ? 'ui-alert-pill-critical' : 'ui-alert-pill-high') + ' ui-al-alert-badge" style="white-space:normal;line-height:1.35;text-align:left;" title="Medical / Allergy Alert: ' + escAttr(badgeText) + '"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' + escHtml(badgeText) + '</span>';
+              patientTd.appendChild(wrap);
+            }
           }
+        }
+        var statusTd = cells[5];
+        var rawStatusTxt = statusTd ? (statusTd.textContent || '').trim().toLowerCase() : '';
+        var checkinId = checkedInByApptId[String(apptId)] || '';
+        var isFinalStatus = rawStatusTxt === 'completed' || rawStatusTxt === 'cancelled' || rawStatusTxt === 'no-show';
+        var isCheckedIn = !isFinalStatus && (Boolean(checkinId) || rawStatusTxt === 'checked in');
+        if (statusTd && isCheckedIn) {
+          statusTd.innerHTML = '<span class="ui-status ui-status-inchair">Checked In</span>';
+          rawStatusTxt = 'checked in';
         }
         var actionTd = cells[cells.length - 1];
         actionTd.setAttribute('data-label', 'Actions');
         actionTd.innerHTML =
           '<div class="ui-al-actions">' +
-            (isCheckedIn
-              ? '<button type="button" class="btn btn-sm btn-outline-danger al-btn-checkout" data-checkinid="' + escAttr(checkedInIds[String(pid)]) + '" data-patientid="' + escAttr(pid) + '">Check Out</button>'
-              : '<button type="button" class="btn btn-sm btn-outline-secondary al-btn-checkin" data-patientid="' + escAttr(pid) + '">Check In</button>') +
-            '<a href="/dental/consultation?patientid=' + encodeURIComponent(pid) + '" class="btn btn-sm btn-primary">Consult</a>' +
-            '<a href="/patient/detail?patientid=' + encodeURIComponent(pid) + '" class="btn btn-sm btn-outline-secondary">Profile</a>' +
-            '<button type="button" class="btn btn-sm btn-outline-danger al-btn-cancel" data-appointmentid="' + escAttr(apptId) + '" data-patient="' + escAttr(patientName) + '">Cancel</button>' +
+            (isFinalStatus
+              ? '<a href="/patient/detail?patientid=' + encodeURIComponent(pid) + '" class="btn btn-sm btn-outline-secondary">Profile</a>'
+              : ((isCheckedIn
+                  ? '<button type="button" class="btn btn-sm btn-outline-danger al-btn-checkout" data-ui-self-confirm="1" data-appointmentid="' + escAttr(apptId) + '" data-checkinid="' + escAttr(checkinId) + '" data-patientid="' + escAttr(pid) + '">Check Out</button>'
+                  : '<button type="button" class="btn btn-sm btn-outline-secondary al-btn-checkin" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '">Check In</button>') +
+                '<a href="/dental/consultation?patientid=' + encodeURIComponent(pid) + '" class="btn btn-sm btn-primary">Consult</a>' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary al-btn-reschedule" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '" data-date="' + escAttr(meta.date || '') + '" data-time="' + escAttr(meta.time || '') + '">Reschedule</button>' +
+                '<button type="button" class="btn btn-sm btn-outline-success al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="Completed">Complete</button>' +
+                '<button type="button" class="btn btn-sm btn-outline-warning al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="No-Show">No-Show</button>' +
+                '<button type="button" class="btn btn-sm btn-outline-danger al-btn-cancel" data-ui-self-confirm="1" data-appointmentid="' + escAttr(apptId) + '" data-patient="' + escAttr(patientName) + '">Cancel</button>')) +
           '</div>';
       });
 
@@ -162,13 +253,13 @@
       rows.forEach(function (tr) {
         var statusEl = tr.querySelector('.ui-status');
         var statusTxt = (statusEl ? statusEl.textContent : '').trim().toLowerCase();
-        var pid = tr.getAttribute('data-patientid') || '';
-        var effectiveCheckedIn = Boolean(checkedInIds[String(pid)]);
-        var statusMatch = activeStatus === 'all' || statusTxt === activeStatus || (activeStatus === 'checked in' && effectiveCheckedIn);
+        var statusMatch = activeStatus === 'all' || statusTxt === activeStatus;
         var show = matchSet.has(tr) && statusMatch;
         tr.style.display = show ? '' : 'none';
         if (show) visibleCount += 1;
       });
+      var listHeading = document.querySelector('#AppointmentList h2');
+      if (listHeading) listHeading.textContent = 'Appointments (' + visibleCount + ')';
 
       if (visibleCount === 0) {
         var trEmpty = document.createElement('tr');
@@ -187,19 +278,16 @@
 
     function reloadAppointments() {
       syncCheckinsMap().then(function () {
-        if (window.htmx) {
-          window.htmx.ajax('GET', '/home/appointmentlist?partial=true', '#AppointmentList');
-        } else {
-          fetch('/home/appointmentlist?partial=true', { credentials: 'same-origin' })
-            .then(function (r) { return r.text(); })
-            .then(function (html) {
-              var host = document.getElementById('AppointmentList');
-              if (host) {
-                host.innerHTML = html;
-                enhanceAppointmentRows();
-              }
-            });
-        }
+        fetch('/home/appointmentlist?partial=true', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+          .then(function (html) {
+            var host = document.getElementById('AppointmentList');
+            if (host) {
+              host.innerHTML = html;
+              if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(host);
+              enhanceAppointmentRows();
+            }
+          }).catch(function () {});
       });
     }
 
@@ -245,10 +333,12 @@
         var inBtn = e.target && e.target.closest ? e.target.closest('.al-btn-checkin') : null;
         if (inBtn) {
           var pid = inBtn.getAttribute('data-patientid') || '';
-          fetch('/home/patientcheckin?patientID=' + encodeURIComponent(pid) + '&userID=17472', { credentials: 'same-origin' })
-            .then(function (r) { return r.text(); })
+          var apptIdIn = inBtn.getAttribute('data-appointmentid') || '';
+          fetch('/home/patientcheckin?patientID=' + encodeURIComponent(pid) + '&appointmentID=' + encodeURIComponent(apptIdIn), { method: 'POST', credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); return r.text(); })
             .then(function (resp) {
               if (window.uiNotify) window.uiNotify(String(resp).trim() === 'False' ? 'Patient is already checked in.' : 'Patient checked in.', 'success');
+              if (window.dentagramSync) window.dentagramSync.notify('appointments');
               reloadAppointments();
             }).catch(function () {});
           return;
@@ -258,9 +348,44 @@
         if (outBtn) {
           var cid = outBtn.getAttribute('data-checkinid') || '';
           var pidOut = outBtn.getAttribute('data-patientid') || '';
-          fetch('/home/patientcheckout?patientCheckInID=' + encodeURIComponent(cid) + '&patientID=' + encodeURIComponent(pidOut), { credentials: 'same-origin' })
+          var apptIdOut = outBtn.getAttribute('data-appointmentid') || '';
+          fetch('/home/patientcheckout?patientCheckInID=' + encodeURIComponent(cid) + '&patientID=' + encodeURIComponent(pidOut) + '&appointmentID=' + encodeURIComponent(apptIdOut), { method: 'POST', credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); })
             .then(function () {
-              if (window.uiNotify) window.uiNotify('Patient checked out.', 'success');
+              if (window.uiNotify) window.uiNotify('Patient checked out — visit completed.', 'success');
+              if (window.dentagramSync) window.dentagramSync.notify('appointments');
+              reloadAppointments();
+            }).catch(function () {});
+          return;
+        }
+
+        var reschedBtn = e.target && e.target.closest ? e.target.closest('.al-btn-reschedule') : null;
+        if (reschedBtn) {
+          if (window.uiOpenQuickBook) {
+            window.uiOpenQuickBook({
+              eventId: reschedBtn.getAttribute('data-appointmentid') || '0',
+              patientId: reschedBtn.getAttribute('data-patientid') || '',
+              date: reschedBtn.getAttribute('data-date') || '',
+              time: reschedBtn.getAttribute('data-time') || ''
+            });
+          }
+          return;
+        }
+
+        var statusBtn = e.target && e.target.closest ? e.target.closest('.al-btn-status') : null;
+        if (statusBtn) {
+          var stApptId = statusBtn.getAttribute('data-appointmentid') || '';
+          var nextSt = statusBtn.getAttribute('data-next-status') || '';
+          fetch('/home/appointmentstatus', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({ id: stApptId, status: nextSt })
+          }).then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); return r.json(); })
+            .then(function () {
+              if (window.uiNotify) window.uiNotify('Appointment marked ' + nextSt + '.', 'success');
+              if (window.dentagramSync) window.dentagramSync.notify('appointments');
               reloadAppointments();
             }).catch(function () {});
           return;
@@ -271,15 +396,27 @@
           var apptId = cancelBtn.getAttribute('data-appointmentid') || '';
           var pName = cancelBtn.getAttribute('data-patient') || 'this patient';
           var doCancel = function () {
+            if (cancelBtn.disabled) return;
+            cancelBtn.disabled = true;
             fetch('/calendar/deleteevent', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'same-origin',
+              cache: 'no-store',
               body: JSON.stringify({ EventID: apptId })
+            }).then(function (r) {
+              if (!r.ok) throw new Error('Could not cancel appointment.');
+              if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+              return r.text();
             }).then(function () {
               if (window.uiNotify) window.uiNotify('Appointment cancelled.', 'success');
+              if (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function') window.pulseLocalStore.sync(true);
+              if (window.dentagramSync) window.dentagramSync.notify('appointments', { skipSelfKpiFetch: true });
               reloadAppointments();
-            }).catch(function () {});
+            }).catch(function (err) {
+              cancelBtn.disabled = false;
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not cancel appointment.', 'error');
+            });
           };
           if (typeof window.uiConfirm === 'function') {
             window.uiConfirm({
@@ -298,6 +435,12 @@
         if (evt.detail && evt.detail.target && evt.detail.target.id === 'AppointmentList') {
           enhanceAppointmentRows();
         }
+      });
+
+      window.loadAppointments = reloadAppointments;
+      document.addEventListener('dentagram:refresh', function (ev) {
+        if (ev && ev.detail && ev.detail.source === 'poll') return;
+        reloadAppointments();
       });
     });
 

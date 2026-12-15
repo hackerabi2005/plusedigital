@@ -27,15 +27,13 @@
           </div>
           <div class="form-group col-sm-6 mb-2">
             <label for="reportLocation" class="small text-muted mb-1">Clinic Location</label>
-            <select id="reportLocation" name="fileLocation" class="form-control form-control-sm">
+            <select id="reportLocation" name="fileLocation" class="form-control form-control-sm" data-clinic-locations="na">
               <option value="N/A">All Locations</option>
-              <option value="1395">Vaiyapuri Nagar, Kurumbpalayam</option>
-              <option value="1396">Band Lane, Ooty</option>
             </select>
           </div>
         </div>
         <div class="form-row">
-          <div class="form-group col-sm-6 mb-2">
+          <div class="form-group col-sm-5 mb-2">
             <label for="reportStatus" class="small text-muted mb-1">Patient Status</label>
             <select id="reportStatus" name="patient" class="form-control form-control-sm">
               <option value="1" selected>Active</option>
@@ -43,9 +41,9 @@
               <option value="all">All</option>
             </select>
           </div>
-          <div class="form-group col-sm-6 mb-2">
+          <div class="form-group col-sm-7 mb-2">
             <label for="reportKeyword" class="small text-muted mb-1">Search Keyword</label>
-            <input type="search" id="reportKeyword" name="search" class="form-control form-control-sm" placeholder="Name, file #, mobile">
+            <input type="search" id="reportKeyword" name="search" class="form-control form-control-sm" placeholder="Name or phone">
           </div>
         </div>
         <div class="mt-3">

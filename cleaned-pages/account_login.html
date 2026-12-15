@@ -3,232 +3,132 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In — Dr. Naveena Ramnath Dental Clinic</title>
+  <title>Doctor Sign In — Dentagram</title>
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
+      margin: 0; padding: 0; min-height: 100vh; overflow-x: hidden;
       background: var(--ui-enamel, #F6F8F8);
       color: var(--ui-ink, #12211F);
       font-family: var(--ui-font, "Atkinson Hyperlegible Next", system-ui, sans-serif);
     }
     .login-shell {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 16px;
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 24px 16px;
     }
     .login-card {
-      width: 100%;
-      max-width: 440px;
+      width: 100%; max-width: 440px;
       background: var(--ui-surface, #FFFFFF);
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
       border-radius: var(--ui-r-card, 12px);
-      box-shadow: var(--ui-shadow-2, 0 8px 24px rgba(18, 33, 31, 0.08));
+      box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(18, 33, 31, 0.05));
       padding: 32px 28px;
     }
-    .login-kicker {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--ui-teal, #0B6466);
-      margin: 0 0 6px 0;
+    .login-brand-row {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 12px;
     }
-    .login-clinic-name {
-      font-size: 22px;
-      font-weight: 700;
-      line-height: 1.25;
-      letter-spacing: -0.01em;
-      color: var(--ui-ink, #12211F);
-      margin: 0 0 6px 0;
+    .login-wordmark {
+      display: block; height: 42px; width: auto; object-fit: contain;
+    }
+    .login-kicker {
+      font-size: 13px; font-weight: 500; color: var(--ui-muted, #556663); margin: 0;
     }
     .login-subtitle {
-      font-size: 14px;
-      color: var(--ui-muted, #475B58);
-      margin: 0 0 20px 0;
+      font-size: 14px; line-height: 1.5; color: var(--ui-ink-secondary, #3E504D); margin: 0 0 20px 0;
     }
     .login-local-badge {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      margin-bottom: 22px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; margin-bottom: 20px;
       border-radius: var(--ui-r-control, 8px);
-      background: var(--ui-ok-soft, #E6F4EC);
-      border: 1px solid var(--ui-ok-border, #B8DFC9);
-      color: var(--ui-ok-dark, #085E33);
-      font-size: 13px;
-      font-weight: 500;
+      background: var(--ui-surface-subtle, #EEF2F2);
+      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
+      color: var(--ui-ink-secondary, #3E504D);
+      font-size: 13px; font-weight: 400;
     }
-    .login-local-badge svg {
-      flex-shrink: 0;
-    }
-    .login-field {
-      margin-bottom: 16px;
-    }
+    .login-local-badge svg { flex-shrink: 0; }
+    .login-field { margin-bottom: 16px; }
     .login-field label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ui-ink, #12211F);
-      margin-bottom: 6px;
+      display: block; font-size: 13px; font-weight: 600;
+      color: var(--ui-ink, #12211F); margin-bottom: 6px;
     }
     .login-input {
-      width: 100%;
-      min-height: 44px;
-      padding: 10px 12px;
-      font-size: 14px;
-      color: var(--ui-ink, #12211F);
-      background: var(--ui-surface, #FFFFFF);
+      width: 100%; min-height: 44px; padding: 10px 12px; font-size: 14px;
+      color: var(--ui-ink, #12211F); background: var(--ui-surface, #FFFFFF);
       border: 1px solid var(--ui-line-strong, rgba(18, 33, 31, 0.22));
       border-radius: var(--ui-r-control, 8px);
       transition: border-color 140ms ease, box-shadow 140ms ease;
     }
     .login-input:focus {
-      outline: none;
-      border-color: var(--ui-teal, #0B6466);
+      outline: none; border-color: var(--ui-teal, #0B6466);
       box-shadow: 0 0 0 3px var(--ui-teal-ring, rgba(11, 100, 102, 0.18));
     }
+    .login-password-wrap { position: relative; display: flex; align-items: center; }
+    .login-password-wrap .login-input { padding-right: 72px; }
+    .login-toggle-pw {
+      position: absolute; right: 6px; min-height: 32px; padding: 4px 10px;
+      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
+      border-radius: 6px; background: var(--ui-surface-subtle, #EEF2F2);
+      color: var(--ui-ink-secondary, #3E504D); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .login-toggle-pw:hover { background: var(--ui-mint-soft, #F0F7F6); color: var(--ui-teal, #0B6466); }
+    @media (max-width: 768px) { .login-toggle-pw { min-height: 32px !important; height: 32px; } }
     .login-row-between {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 20px;
-      font-size: 13px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 20px; font-size: 13px;
     }
     .login-link-btn {
-      background: none;
-      border: none;
-      padding: 6px 4px;
-      min-height: 44px;
-      color: var(--ui-teal, #0B6466);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 2px;
+      background: none; border: none; padding: 6px 4px; min-height: 44px;
+      color: var(--ui-teal, #0B6466); font-size: 13px; font-weight: 600;
+      cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
     }
-    .login-link-btn:hover {
-      color: var(--ui-teal-dark, #085153);
-    }
+    .login-link-btn:hover { color: var(--ui-teal-dark, #085153); }
     .login-submit {
-      width: 100%;
-      min-height: 44px;
-      padding: 11px 16px;
-      border: none;
+      width: 100%; min-height: 44px; padding: 11px 16px; border: none;
       border-radius: var(--ui-r-control, 8px);
-      background: var(--ui-teal, #0B6466);
-      color: var(--ui-on-accent, #FFFFFF);
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--ui-teal, #0B6466); color: var(--ui-on-accent, #FFFFFF);
+      font-size: 15px; font-weight: 600; cursor: pointer;
       transition: background-color 140ms ease;
     }
-    .login-submit:hover {
-      background: var(--ui-teal-dark, #085153);
-    }
-    .login-branches {
-      margin-top: 20px;
-      padding-top: 16px;
+    .login-submit:hover { background: var(--ui-teal-dark, #085153); }
+    .login-footer {
+      margin-top: 20px; padding-top: 16px;
       border-top: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
-      font-size: 12px;
-      color: var(--ui-muted, #475B58);
-      text-align: center;
-      line-height: 1.5;
+      font-size: 12px; color: var(--ui-muted, #475B58);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
     }
+    .login-footer a {
+      color: var(--ui-teal, #0B6466); font-weight: 600; text-decoration: none;
+    }
+    .login-footer a:hover { text-decoration: underline; }
     .login-error {
-      display: none;
-      margin-bottom: 14px;
-      padding: 10px 12px;
+      display: none; margin-bottom: 14px; padding: 10px 12px;
       border-radius: var(--ui-r-control, 8px);
       background: var(--ui-danger-soft, #FCECEB);
       border: 1px solid var(--ui-danger-border, #F5C2BE);
-      color: var(--ui-danger, #B42318);
-      font-size: 13px;
-      font-weight: 500;
+      color: var(--ui-danger, #B42318); font-size: 13px; font-weight: 500;
     }
-    .login-error.is-visible {
-      display: block;
-    }
+    .login-error.is-visible { display: block; }
     .local-modal {
-      width: 100%;
-      max-width: 420px;
-      background: var(--ui-surface, #FFFFFF);
+      width: 100%; max-width: 420px; background: var(--ui-surface, #FFFFFF);
       border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
       border-radius: var(--ui-r-card, 12px);
-      box-shadow: var(--ui-shadow-2, 0 12px 32px rgba(18, 33, 31, 0.16));
-      padding: 24px;
+      box-shadow: var(--ui-shadow-2, 0 12px 32px rgba(18, 33, 31, 0.16)); padding: 24px;
     }
-    .local-modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-    .local-modal-title {
-      font-size: 17px;
-      font-weight: 700;
-      margin: 0;
-      color: var(--ui-ink, #12211F);
-    }
+    .local-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .local-modal-title { font-size: 17px; font-weight: 700; margin: 0; color: var(--ui-ink, #12211F); }
     .local-modal-close {
-      min-width: 44px;
-      min-height: 44px;
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.15));
-      background: var(--ui-surface, #FFFFFF);
-      color: var(--ui-ink, #12211F);
-      border-radius: 8px;
-      font-size: 20px;
-      line-height: 1;
-      cursor: pointer;
+      min-width: 44px; min-height: 44px; border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.15));
+      background: var(--ui-surface, #FFFFFF); color: var(--ui-ink, #12211F);
+      border-radius: 8px; font-size: 20px; line-height: 1; cursor: pointer;
     }
-    .local-modal-body {
-      font-size: 14px;
-      line-height: 1.55;
-      color: var(--ui-ink-secondary, #2B3D3A);
-      margin-bottom: 18px;
-    }
-    .local-modal-code {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: var(--ui-surface-subtle, #F0F5F4);
-      font-size: 13px;
-      color: var(--ui-ink, #12211F);
-    }
-    .local-modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    }
+    .local-modal-body { font-size: 14px; line-height: 1.55; color: var(--ui-ink-secondary, #2B3D3A); margin-bottom: 18px; }
+    .local-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
     .btn-local-secondary {
-      min-height: 44px;
-      padding: 8px 16px;
-      border-radius: 8px;
+      min-height: 44px; padding: 8px 16px; border-radius: 8px;
       border: 1px solid var(--ui-line-strong, rgba(18, 33, 31, 0.22));
-      background: var(--ui-surface, #FFFFFF);
-      color: var(--ui-ink, #12211F);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-local-primary {
-      min-height: 44px;
-      padding: 8px 16px;
-      border-radius: 8px;
-      border: none;
-      background: var(--ui-teal, #0B6466);
-      color: #FFFFFF;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--ui-surface, #FFFFFF); color: var(--ui-ink, #12211F);
+      font-size: 14px; font-weight: 600; cursor: pointer;
     }
   </style>
 </head>
@@ -237,41 +137,48 @@
 
   <main id="main-content" role="main" class="login-shell">
     <section class="login-card" aria-labelledby="loginHeading">
-      <p class="login-kicker">Clinical Workstation</p>
-      <h1 id="loginHeading" class="login-clinic-name">Dr. Naveena Ramnath Dental Clinic</h1>
-      <p class="login-subtitle">Practitioner sign-in for appointments, charting, and billing.</p>
+      <div class="login-brand-row">
+        <img src="/ui/dentagram-logo.png?v=29" alt="Dentagram" class="login-wordmark" width="148" height="42">
+        <h1 id="loginHeading" class="login-kicker">Dental clinic workstation</h1>
+      </div>
+      <p class="login-subtitle">Sign in with your doctor login ID to open your private patient records, odontogram charts, and billing</p>
 
       <div class="login-local-badge" role="status">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           <path d="m9 12 2 2 4-4"/>
         </svg>
-        <span>Local-first mode active &mdash; all clinic records stay on-device.</span>
+        <span>Isolated per-doctor database — patient records remain private to your login</span>
       </div>
 
       <div id="loginErrorBanner" class="login-error" role="alert"></div>
 
       <form id="loginForm" action="/account/login" method="post" novalidate>
+        <input type="hidden" id="loginReturnUrl" name="returnUrl" value="">
         <div class="login-field">
-          <label for="UserName">Practitioner Username or Email</label>
-          <input id="UserName" name="UserName" type="text" class="login-input" value="drnaveenaramnath@gmail.com" autocomplete="username" placeholder="Enter practitioner email or username" required>
+          <label for="UserName">Doctor Login ID or Email</label>
+          <input id="UserName" name="UserName" type="text" class="login-input" value="" autocomplete="username" placeholder="e.g. DG-1001 or doctor@clinic.com" required autofocus>
         </div>
 
         <div class="login-field">
           <label for="Password">Password</label>
-          <input id="Password" name="Password" type="password" class="login-input" value="local-workstation" autocomplete="current-password" placeholder="Enter password" required>
+          <div class="login-password-wrap">
+            <input id="Password" name="Password" type="password" class="login-input" value="" autocomplete="current-password" placeholder="Enter your password" required>
+            <button type="button" id="togglePasswordBtn" class="login-toggle-pw" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
         </div>
 
         <div class="login-row-between">
-          <span style="color:var(--ui-muted,#475B58);">Offline clinic session</span>
+          <span style="color:var(--ui-muted,#475B58);">Encrypted cloud session</span>
           <button type="button" id="openForgotBtn" class="login-link-btn">Forgot Password?</button>
         </div>
 
-        <button type="submit" class="login-submit">Sign In to Workstation</button>
+        <button type="submit" class="login-submit">Sign In to Dentagram</button>
       </form>
 
-      <div class="login-branches">
-        Vaiyapuri Nagar, Kurumbpalayam (Coimbatore) &middot; Band Lane, Ooty
+      <div class="login-footer">
+        <span>First login? You&rsquo;ll set up your clinic profile next.</span>
+        <a href="/admin/login">Admin Portal &rarr;</a>
       </div>
     </section>
   </main>
@@ -279,17 +186,15 @@
   <div id="forgotModalBackdrop" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
     <div class="local-modal" role="dialog" aria-modal="true" aria-labelledby="forgotModalTitle">
       <div class="local-modal-header">
-        <h2 id="forgotModalTitle" class="local-modal-title">Local Workstation Access</h2>
+        <h2 id="forgotModalTitle" class="local-modal-title">Doctor Account Recovery</h2>
         <button type="button" id="closeForgotBtn" class="local-modal-close" data-ui-modal-close aria-label="Close dialog">&times;</button>
       </div>
       <div class="local-modal-body">
-        <p style="margin:0 0 10px 0;">This workstation runs locally on this computer with zero external cloud login servers.</p>
-        <p style="margin:0 0 10px 0;">Default practitioner account: <code class="local-modal-code">drnaveenaramnath@gmail.com</code></p>
-        <p style="margin:0;">Click <strong>Fill Local Credentials</strong> below to sign in immediately, or manage staff access under <strong>Settings &rarr; Users</strong> after signing in.</p>
+        <p style="margin:0 0 10px 0;">Each doctor has an isolated Dentagram account with a unique Login ID and personal password.</p>
+        <p style="margin:0;">If you forgot your password or need a new doctor login ID, please contact your <strong>Dentagram Clinic Administrator</strong> to issue a password reset from the Admin Portal.</p>
       </div>
       <div class="local-modal-actions">
         <button type="button" id="cancelForgotBtn" class="btn-local-secondary" data-ui-modal-close>Close</button>
-        <button type="button" id="fillLocalCredsBtn" class="btn-local-primary">Fill Local Credentials</button>
       </div>
     </div>
   </div>
@@ -304,7 +209,27 @@
       var openBtn = document.getElementById('openForgotBtn');
       var closeBtn = document.getElementById('closeForgotBtn');
       var cancelBtn = document.getElementById('cancelForgotBtn');
-      var fillBtn = document.getElementById('fillLocalCredsBtn');
+
+      var params = new URLSearchParams(window.location.search);
+      var errCode = params.get('error');
+      var preUser = params.get('u');
+      var returnUrlVal = params.get('returnUrl');
+      var returnInput = document.getElementById('loginReturnUrl');
+      if (returnInput && returnUrlVal) returnInput.value = returnUrlVal;
+      if (userInput && preUser && !userInput.value) {
+        userInput.value = preUser;
+      }
+      if (errBanner && errCode) {
+        if (errCode === 'locked') {
+          errBanner.textContent = 'Too many failed sign-in attempts. Please wait 15 minutes and try again.';
+        } else {
+          errBanner.textContent = 'Invalid Doctor Login ID or password. Please check your credentials and try again.';
+        }
+        errBanner.classList.add('is-visible');
+        if (userInput && userInput.value && passInput) {
+          setTimeout(function () { try { passInput.focus(); } catch (e) {} }, 20);
+        }
+      }
 
       function openModal() {
         if (window.uiOpenModal) {
@@ -329,25 +254,26 @@
         }
       }
 
+      var togglePwBtn = document.getElementById('togglePasswordBtn');
+      if (togglePwBtn && passInput) {
+        togglePwBtn.addEventListener('click', function () {
+          var show = passInput.type === 'password';
+          passInput.type = show ? 'text' : 'password';
+          togglePwBtn.textContent = show ? 'Hide' : 'Show';
+          togglePwBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          togglePwBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        });
+      }
       if (openBtn) openBtn.addEventListener('click', openModal);
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
       if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
-      if (fillBtn) {
-        fillBtn.addEventListener('click', function () {
-          userInput.value = 'drnaveenaramnath@gmail.com';
-          passInput.value = 'local-workstation';
-          errBanner.classList.remove('is-visible');
-          closeModal();
-          userInput.focus();
-        });
-      }
       if (form) {
         form.addEventListener('submit', function (e) {
           var u = (userInput.value || '').trim();
           var p = (passInput.value || '').trim();
           if (!u || !p) {
             e.preventDefault();
-            errBanner.textContent = 'Please enter both username and password to open the clinical workstation.';
+            errBanner.textContent = 'Please enter both your Doctor Login ID and password.';
             errBanner.classList.add('is-visible');
             (!u ? userInput : passInput).focus();
           }

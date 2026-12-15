@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Patient Connect — Dr. Naveena Ramnath Dental Clinic</title>
+  <title>Patient Connect — Dentagram</title>
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
@@ -49,9 +49,31 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:10px;">
         <div>
           <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Patient Connect</h1>
-          <p class="small text-muted m-0">Filter patients, compose clinic SMS reminders, and track local delivery logs &amp; SMS credits.</p>
+          <p class="small text-muted m-0">Filter patients, compose clinic reminders, and preview upcoming SMS &amp; WhatsApp SMS campaigns.</p>
         </div>
         <span class="badge ui-badge ui-badge-teal tabular-nums" id="pcAudienceBadge">0 matching recipients</span>
+      </div>
+
+      <!-- SMS & WhatsApp SMS Coming Soon Banner -->
+      <div class="row mb-3">
+        <div class="col-md-6 mb-2 mb-md-0">
+          <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong style="font-size:14px;font-weight:600;color:var(--ui-ink);"><i class="fas fa-sms mr-2" style="color:var(--ui-teal);" aria-hidden="true"></i>SMS Gateway</strong>
+              <span class="ui-pill-quiet">Coming soon</span>
+            </div>
+            <p class="small text-muted m-0">Direct patient SMS reminders and recalls will activate once your SMS API key is connected</p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong style="font-size:14px;font-weight:600;color:var(--ui-ink);"><i class="fab fa-whatsapp mr-2" style="color:var(--ui-ok-dark);" aria-hidden="true"></i>WhatsApp SMS</strong>
+              <span class="ui-pill-quiet">Coming soon</span>
+            </div>
+            <p class="small text-muted m-0">Automated WhatsApp appointment confirmations, follow-ups, and billing alerts are coming soon</p>
+          </div>
+        </div>
       </div>
 
       <div class="row">
@@ -98,9 +120,9 @@
             <div class="form-group mb-3">
               <label class="small font-weight-bold text-muted mb-1" for="pcAgeMin">Age Range (Years)</label>
               <div class="d-flex align-items-center" style="gap:8px;">
-                <input type="number" id="pcAgeMin" class="form-control form-control-sm tabular-nums" min="0" max="100" value="0" aria-label="Minimum age">
+                <input type="number" id="pcAgeMin" class="form-control form-control-sm tabular-nums" min="0" max="120" value="0" aria-label="Minimum age">
                 <span class="small text-muted">to</span>
-                <input type="number" id="pcAgeMax" class="form-control form-control-sm tabular-nums" min="0" max="100" value="100" aria-label="Maximum age">
+                <input type="number" id="pcAgeMax" class="form-control form-control-sm tabular-nums" min="0" max="120" value="120" aria-label="Maximum age">
               </div>
             </div>
 
@@ -122,8 +144,6 @@
               <label for="pcLocationSelect" class="small font-weight-bold text-muted mb-1">Clinic Location</label>
               <select id="pcLocationSelect" class="form-control form-control-sm">
                 <option value="all">All Locations</option>
-                <option value="1395">Vaiyapuri Nagar, Kurumbpalayam</option>
-                <option value="1396">Band Lane, Ooty</option>
               </select>
             </div>
           </div>
@@ -132,28 +152,36 @@
         <!-- Wallet + Composer -->
         <div class="col-lg-8 col-md-12 mb-3">
           <div class="card p-3 mb-3">
-            <h2 class="h6 mb-3 pb-2 border-bottom" style="font-weight:600;">Local SMS Wallet</h2>
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+              <h2 class="h6 m-0" style="font-weight:600;">SMS &amp; WhatsApp credits wallet</h2>
+              <span class="ui-pill-quiet">Coming soon</span>
+            </div>
             <form id="pcWalletForm" class="form-row align-items-end">
               <div class="col-sm-4 mb-2 mb-sm-0">
                 <div class="small text-muted">Available Balance</div>
                 <div id="pcWalletBalance" class="h5 m-0 tabular-nums" style="color:var(--ui-teal);font-weight:700;">&#8377;0</div>
               </div>
               <div class="col-sm-4 mb-2 mb-sm-0">
-                <label for="pcWalletAmount" class="sr-only">Credit amount in INR</label>
-                <input type="number" id="pcWalletAmount" min="50" step="50" class="form-control form-control-sm tabular-nums" placeholder="Amount (&#8377;)" value="500" required>
+                <label for="pcWalletAmount" class="small text-muted mb-1">Top-up Amount (&#8377;)</label>
+                <input type="number" id="pcWalletAmount" min="50" step="50" class="form-control form-control-sm tabular-nums" placeholder="Amount (&#8377;)" value="500" disabled aria-disabled="true">
               </div>
               <div class="col-sm-4">
-                <button type="submit" id="pcAddCreditBtn" class="btn btn-sm btn-outline-secondary btn-block">Add Credit</button>
+                <button type="submit" id="pcAddCreditBtn" class="btn btn-sm btn-outline-secondary btn-block" disabled aria-disabled="true" title="Wallet top-ups activate when SMS &amp; WhatsApp gateway launches">Add Credit (Coming Soon)</button>
               </div>
             </form>
           </div>
 
           <div class="card p-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
-              <h2 class="h6 m-0" style="font-weight:600;">Send Message to Patients</h2>
-              <div class="d-flex align-items-center" style="gap:6px;">
+              <h2 class="h6 m-0" style="font-weight:600;">Compose campaign draft <span class="ui-pill-quiet ml-2">SMS &amp; WhatsApp coming soon</span></h2>
+              <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+                <label for="pcChannelSelect" class="small text-muted mb-0">Channel:</label>
+                <select id="pcChannelSelect" class="form-control form-control-sm" style="width:auto;min-width:155px;">
+                  <option value="SMS" selected>SMS (Coming Soon)</option>
+                  <option value="WhatsApp SMS">WhatsApp SMS (Coming Soon)</option>
+                </select>
                 <label for="pcLanguageSelect" class="small text-muted mb-0">Language:</label>
-                <select id="pcLanguageSelect" class="form-control form-control-sm" style="width:auto;min-width:110px;">
+                <select id="pcLanguageSelect" class="form-control form-control-sm" style="width:auto;min-width:100px;">
                   <option value="en" selected>English</option>
                   <option value="ta">Tamil</option>
                 </select>
@@ -175,8 +203,8 @@
               </div>
 
               <div class="form-group mb-2">
-                <label for="pcMessageInput" class="sr-only">SMS message text</label>
-                <textarea id="pcMessageInput" rows="4" class="form-control" lang="en" placeholder="Write a polite appointment reminder or seasonal dental care message..." required>Vanakkam {Patient Name}, it is time for your 6-month dental checkup at Dr. Naveena Ramnath Dental Clinic.</textarea>
+                <label for="pcMessageInput" class="sr-only">Message text</label>
+                <textarea id="pcMessageInput" rows="4" class="form-control" lang="en" placeholder="Write a polite appointment reminder or seasonal dental care message..." required>Hello {Patient Name}, it is time for your 6-month dental checkup at {Clinic Name}.</textarea>
               </div>
 
               <div class="mb-3">
@@ -186,11 +214,12 @@
 
               <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top" style="gap:8px;">
                 <div class="small text-muted tabular-nums">
-                  Recipients: <strong id="pcRecipientCount">0</strong> &middot;
-                  Est. Credits: <strong id="pcCreditEstimate">0</strong> &middot;
-                  Est. Cost: <strong id="pcCostEstimate">&#8377;0</strong>
+                  Recipients: <strong id="pcRecipientCount">&mdash;</strong> &middot;
+                  Est. Credits: <strong id="pcCreditEstimate">&mdash;</strong> &middot;
+                  Est. Cost: <strong id="pcCostEstimate">&mdash;</strong>
+                  <span id="pcSkippedNotice" class="text-warning ml-2" style="display:none;" role="status"></span>
                 </div>
-                <button type="submit" id="pcSendNowBtn" class="btn btn-primary btn-sm">Send Now</button>
+                <button type="submit" id="pcSendNowBtn" class="btn btn-sm btn-outline-secondary" disabled aria-disabled="true" title="Campaign dispatch activates when SMS &amp; WhatsApp gateway launches">Save Campaign Log (Coming Soon)</button>
               </div>
             </form>
           </div>
@@ -253,6 +282,7 @@
       var recCountEl = document.getElementById('pcRecipientCount');
       var credEstEl = document.getElementById('pcCreditEstimate');
       var costEstEl = document.getElementById('pcCostEstimate');
+      var skippedNoticeEl = document.getElementById('pcSkippedNotice');
       var badgeEl = document.getElementById('pcAudienceBadge');
       var langSelect = document.getElementById('pcLanguageSelect');
       var presetChipsEl = document.getElementById('pcPresetChips');
@@ -265,43 +295,44 @@
       var patientConditionsMap = {};
       var allAppointments = [];
       var audienceReqSeq = 0;
+      var initialHydrated = false;
 
       var BUILTIN_PRESETS = [
         {
           id: 'recall-en',
           lang: 'en',
           title: '6-Month Checkup Recall',
-          text: 'Vanakkam {Patient Name}, it is time for your 6-month dental checkup at Dr. Naveena Ramnath Dental Clinic.'
+          text: 'Hello {Patient Name}, it is time for your 6-month dental checkup at {Clinic Name}.'
         },
         {
           id: 'appt-en',
           lang: 'en',
           title: 'Appointment Reminder',
-          text: 'Dear {Patient Name}, your dental visit at Dr. Naveena Ramnath Dental Clinic is confirmed. Reply to reschedule.'
+          text: 'Dear {Patient Name}, your dental visit at {Clinic Name} is confirmed. Reply to reschedule.'
         },
         {
           id: 'camp-en',
           lang: 'en',
           title: 'Preventive Scaling Notice',
-          text: 'Dear {Patient Name}, preventive oral screening slots are open at our Vaiyapuri Nagar & Ooty clinics this week.'
+          text: 'Dear {Patient Name}, preventive oral screening slots are open at {Clinic Name} this week.'
         },
         {
           id: 'recall-ta',
           lang: 'ta',
           title: 'பல் பரிசோதனை நினைவூட்டல்',
-          text: 'வணக்கம் {Patient Name}, உங்கள் 6 மாத பல் மருத்துவப் பரிசோதனைக்கான நேரம் வந்துவிட்டது. டாக்டர் நவீனா ராம்நாத் பல் மருத்துவமனை.'
+          text: 'வணக்கம் {Patient Name}, உங்கள் 6 மாத பல் மருத்துவப் பரிசோதனைக்கான நேரம் வந்துவிட்டது. {Clinic Name}.'
         },
         {
           id: 'appt-ta',
           lang: 'ta',
           title: 'நேர ஒதுக்கீடு உறுதிப்படுத்தல்',
-          text: 'அன்புள்ள {Patient Name}, டாக்டர் நவீனா ராம்நாத் பல் மருத்துவமனையில் உங்கள் சந்திப்பு உறுதி செய்யப்பட்டுள்ளது.'
+          text: 'அன்புள்ள {Patient Name}, {Clinic Name} மருத்துவமனையில் உங்கள் சந்திப்பு உறுதி செய்யப்பட்டுள்ளது.'
         },
         {
           id: 'care-ta',
           lang: 'ta',
           title: 'சிகிச்சைக்குப் பிந்தைய கவனிப்பு',
-          text: 'வணக்கம் {Patient Name}, சிகிச்சைக்குப் பிறகு ஏதேனும் அசௌகரியம் இருந்தால் எங்கள் மருத்துவமனையைத் தொடர்பு கொள்ளவும்.'
+          text: 'வணக்கம் {Patient Name}, சிகிச்சைக்குப் பிறகு ஏதேனும் அசௌகரியம் இருந்தால் {Clinic Name} மருத்துவமனையைத் தொடர்பு கொள்ளவும்.'
         }
       ];
       var activePresets = BUILTIN_PRESETS.slice();
@@ -313,14 +344,28 @@
         if (allPatients.length && allPatients[0] && allPatients[0].fullName) {
           return allPatients[0].fullName;
         }
-        return langSelect.value === 'ta' ? 'மாதிரி நோயாளி' : 'Sample Patient';
+        return langSelect.value === 'ta' ? 'நோயாளி' : '{Patient Name}';
       }
 
       function getClinicLabel() {
-        return langSelect.value === 'ta'
-          ? 'டாக்டர் நவீனா ராம்நாத் பல் மருத்துவமனை'
-          : 'Dr. Naveena Ramnath Dental Clinic';
+        var doc = window.__DENTAGRAM_DOCTOR__ || {};
+        return doc.clinicName || 'Dentagram Dental Clinic';
       }
+
+      function populateClinicLocations() {
+        var locSel = document.getElementById('pcLocationSelect');
+        if (!locSel) return;
+        var doc = window.__DENTAGRAM_DOCTOR__ || {};
+        var locs = Array.isArray(doc.locations) ? doc.locations : [];
+        locSel.innerHTML = '<option value="all">All Locations</option>';
+        locs.forEach(function (l) {
+          var o = document.createElement('option');
+          o.value = String(l.id);
+          o.textContent = l.name;
+          locSel.appendChild(o);
+        });
+      }
+      populateClinicLocations();
 
       function applyLanguageStyling(lang) {
         var isTamil = lang === 'ta';
@@ -341,7 +386,6 @@
       function isKnownPresetText(txt) {
         var norm = String(txt || '').trim();
         if (!norm) return true;
-        if (norm === 'Dear {Patient Name}, this is a friendly reminder for your dental check-up at Dr. Naveena Ramnath Dental Clinic.') return true;
         return activePresets.some(function (pr) { return pr.text.trim() === norm; }) ||
                BUILTIN_PRESETS.some(function (pr) { return pr.text.trim() === norm; });
       }
@@ -353,9 +397,12 @@
           .replace(/\{Clinic Name\}/gi, getClinicLabel());
         previewEl.textContent = rendered || '(Preview appears here as you type)';
         var len = rendered.length;
-        var unit = langSelect.value === 'ta' ? 70 : 160;
-        var segments = Math.max(1, Math.ceil(len / unit));
-        counterEl.textContent = len + ' / ' + (segments * unit) + ' chars (' + segments + ' SMS)';
+        var isUnicode = langSelect.value === 'ta' || /[^\u0000-\u007F]/.test(rendered);
+        var singleMax = isUnicode ? 70 : 160;
+        var concatUnit = isUnicode ? 67 : 153;
+        var segments = len === 0 ? 0 : (len <= singleMax ? 1 : Math.ceil(len / concatUnit));
+        var maxChars = segments <= 1 ? singleMax : (segments * concatUnit);
+        counterEl.textContent = len + ' / ' + maxChars + ' chars (' + segments + ' SMS' + (isUnicode ? ', Unicode' : '') + ')';
         var credits = currentCount * segments;
         credEstEl.textContent = String(credits);
         costEstEl.textContent = '\u20B9' + Math.ceil(credits * 0.5);
@@ -432,8 +479,8 @@
         var dateWindow = dateRadio ? dateRadio.value : 'all';
         var rawMin = document.getElementById('pcAgeMin').value;
         var rawMax = document.getElementById('pcAgeMax').value;
-        var ageMin = rawMin === '' ? 0 : Math.max(0, Math.min(100, Number(rawMin) || 0));
-        var ageMax = rawMax === '' ? 100 : Math.max(0, Math.min(120, Number(rawMax) || 100));
+        var ageMin = rawMin === '' ? 0 : Math.max(0, Math.min(120, Number(rawMin) || 0));
+        var ageMax = rawMax === '' ? 120 : Math.max(0, Math.min(120, Number(rawMax) || 120));
         return {
           dateWindow: dateWindow,
           gender: gender,
@@ -451,18 +498,19 @@
         if (p.active !== false) flags |= 1;
         if (String(p.gender) === '1') flags |= 2;
         if (String(p.gender) === '2') flags |= 4;
-        if (String(p.locationId) === '1395') flags |= 8;
-        if (String(p.locationId) === '1396') flags |= 16;
         return flags;
       }
 
+      function hasValidPhone(p) {
+        var digits = String((p && (p.mobile || p.phone)) || '').replace(/\D/g, '');
+        return digits.length >= 7;
+      }
+
       function filterLocalWithWasm(f) {
-        if (f.gender === 'none' || !allPatients.length) return [];
+        if (f.gender === 'none' || !allPatients.length) return { patients: [], skippedNoPhone: 0 };
         var facetMask = 1; // active
         if (f.gender === '1') facetMask |= 2;
         else if (f.gender === '2') facetMask |= 4;
-        if (f.locationId === '1395') facetMask |= 8;
-        else if (f.locationId === '1396') facetMask |= 16;
 
         var candidates = (window.pulseWasm && typeof window.pulseWasm.filterRecords === 'function')
           ? window.pulseWasm.filterRecords(allPatients, {
@@ -472,9 +520,13 @@
             }).items
           : allPatients.filter(function (p) { return (buildPatientFlags(p) & facetMask) === facetMask; });
 
+        if (f.locationId && f.locationId !== 'all') {
+          candidates = candidates.filter(function (p) { return String(p.locationId || '') === String(f.locationId); });
+        }
+
         var cutoffDays = f.dateWindow === '1' ? 30 : (f.dateWindow === '3' ? 90 : (f.dateWindow === '12' ? 365 : 0));
         var nowMs = Date.now();
-        var ageFilterActive = f.ageMin > 0 || f.ageMax < 100;
+        var ageFilterActive = f.ageMin > 0 || f.ageMax < 120;
 
         var grpObj = f.patientGroup !== 'all'
           ? groupsList.find(function (g) { return String(g.id) === String(f.patientGroup) || g.name.toLowerCase() === String(f.patientGroup).toLowerCase(); })
@@ -490,7 +542,7 @@
           ? [String(f.medicalCondition).toLowerCase(), condObj && condObj.name.toLowerCase(), condObj && String(condObj.id)].filter(Boolean)
           : [];
 
-        return candidates.filter(function (p) {
+        var matched = candidates.filter(function (p) {
           if (ageFilterActive) {
             var age = computeAgeYears(p);
             if (age === null || age < f.ageMin || age > f.ageMax) return false;
@@ -521,20 +573,37 @@
           }
           return true;
         });
+        var withPhone = matched.filter(hasValidPhone);
+        return { patients: withPhone, skippedNoPhone: matched.length - withPhone.length };
       }
 
-      function applyAudienceSummary(list) {
-        matchingPatients = Array.isArray(list) ? list : [];
+      function applyAudienceSummary(list, skippedNoPhone) {
+        var rawList = Array.isArray(list) ? list : [];
+        matchingPatients = rawList.filter(hasValidPhone);
         currentCount = matchingPatients.length;
+        var clientSkipped = rawList.length - matchingPatients.length;
+        var skipped = typeof skippedNoPhone === 'number' ? Math.max(skippedNoPhone, clientSkipped) : clientSkipped;
         recCountEl.textContent = String(currentCount);
         badgeEl.textContent = currentCount + (currentCount === 1 ? ' matching recipient' : ' matching recipients');
+        if (skippedNoticeEl) {
+          if (skipped > 0) {
+            skippedNoticeEl.textContent = skipped + (skipped === 1 ? ' patient skipped: no phone number' : ' patients skipped: no phone number');
+            skippedNoticeEl.style.display = 'inline';
+          } else {
+            skippedNoticeEl.textContent = '';
+            skippedNoticeEl.style.display = 'none';
+          }
+        }
         updatePreview();
       }
 
       function updateAudienceCount() {
         var f = getFilterState();
-        // Instant local Rust WASM filtering feedback
-        applyAudienceSummary(filterLocalWithWasm(f));
+        // Instant local Rust WASM filtering feedback once initial patient state is loaded
+        if (initialHydrated) {
+          var localRes = filterLocalWithWasm(f);
+          applyAudienceSummary(localRes.patients, localRes.skippedNoPhone);
+        }
 
         var reqId = ++audienceReqSeq;
         var qs = new URLSearchParams({
@@ -548,17 +617,18 @@
           lang: f.lang
         });
 
-        fetch('/api/patientconnect/audience?' + qs.toString(), { credentials: 'same-origin' })
+        fetch('/api/patientconnect/audience?' + qs.toString(), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (res) {
             if (!res || reqId !== audienceReqSeq) return;
+            initialHydrated = true;
             if (Array.isArray(res.presets) && res.presets.length) {
               // Merge server presets for current language without losing the other language
               var other = activePresets.filter(function (pr) { return pr.lang !== f.lang; });
               activePresets = other.concat(res.presets);
               renderPresetChips(f.lang);
             }
-            applyAudienceSummary(res.patients || []);
+            applyAudienceSummary(res.patients || [], typeof res.skippedNoPhone === 'number' ? res.skippedNoPhone : undefined);
           })
           .catch(function () {});
       }
@@ -575,7 +645,7 @@
         document.getElementById('pcGenderMale').checked = true;
         document.getElementById('pcGenderFemale').checked = true;
         document.getElementById('pcAgeMin').value = '0';
-        document.getElementById('pcAgeMax').value = '100';
+        document.getElementById('pcAgeMax').value = '120';
         document.getElementById('pcGroupSelect').value = 'all';
         document.getElementById('pcConditionSelect').value = 'all';
         document.getElementById('pcLocationSelect').value = 'all';
@@ -625,8 +695,10 @@
       }
 
       function hydrateInitialData() {
-        fetch('/api/local-store', { credentials: 'same-origin' })
-          .then(function (r) { return r.json(); })
+        var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
+          ? window.pulseLocalStore.sync()
+          : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
+        req
           .then(function (p) {
             if (p && p.state) {
               allPatients = p.state.patients || [];
@@ -652,6 +724,7 @@
                 o.textContent = m.name;
                 condSel.appendChild(o);
               });
+              initialHydrated = true;
               updateAudienceCount();
             }
           })
@@ -660,24 +733,16 @@
 
       document.getElementById('pcWalletForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        var amt = Number(document.getElementById('pcWalletAmount').value || 0);
-        if (amt <= 0) return;
-        fetch('/patientconnect/addcredit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({ amount: amt, product: 'Bulk SMS Credit' })
-        })
-          .then(function (r) { return r.json(); })
-          .then(function (res) {
-            renderWallet(res.walletBalance, res.transactions);
-            if (window.uiNotify) window.uiNotify('Added \u20B9' + amt + ' to local SMS wallet');
-            if (window.pulseLocalStore) window.pulseLocalStore.sync();
-          });
+        if (window.uiNotify) window.uiNotify('SMS & WhatsApp wallet top-ups are coming soon.', 'info');
       });
 
       document.getElementById('pcSmsForm').addEventListener('submit', function (e) {
         e.preventDefault();
+        var btn = document.getElementById('pcSendNowBtn');
+        if (btn && btn.disabled) {
+          if (window.uiNotify) window.uiNotify('SMS & WhatsApp campaign dispatch is coming soon.', 'info');
+          return;
+        }
         var message = (msgInput.value || '').trim();
         if (!message) return;
         if (currentCount === 0) {
@@ -685,13 +750,19 @@
           return;
         }
         var f = getFilterState();
+        var channelEl = document.getElementById('pcChannelSelect');
+        var channel = (channelEl && channelEl.value) || 'SMS';
+        if (btn) btn.disabled = true;
         fetch('/patientconnect/sendbulkpatientmessage', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           credentials: 'same-origin',
+          cache: 'no-store',
           body: JSON.stringify({
             Message: message,
             PatientCount: currentCount,
+            recipientIds: matchingPatients.map(function (p) { return p.id; }),
+            channel: channel,
             lang: f.lang,
             gender: f.gender,
             locationId: f.locationId,
@@ -702,21 +773,41 @@
             medicalCondition: f.medicalCondition
           })
         })
-          .then(function (r) { return r.json(); })
-          .then(function (res) {
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+          })
+          .then(function (wrap) {
+            if (!wrap.ok || (wrap.data && wrap.data.ok === false)) {
+              throw new Error((wrap.data && wrap.data.error) || 'Could not log campaign.');
+            }
+            var res = wrap.data;
             loadSmsHistory();
             var sent = (res && res.sent !== undefined) ? res.sent : currentCount;
-            if (window.uiNotify) window.uiNotify('SMS logged locally for ' + sent + ' recipients');
-            if (window.pulseLocalStore) window.pulseLocalStore.sync();
-          });
+            if (window.uiNotify) window.uiNotify(channel + ' campaign logged locally for ' + sent + ' recipients (live gateway coming soon)', 'success');
+            if (window.dentagramSync) window.dentagramSync.notify('communications');
+            if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
+          })
+          .catch(function (err) {
+            var msg = window.uiFormatFriendlyError
+              ? window.uiFormatFriendlyError(err, 'Could not log campaign.')
+              : ((err && err.message) || 'Could not log campaign.');
+            if (window.uiNotify) window.uiNotify(msg, 'error');
+          })
+          .finally(function () { if (btn) btn.disabled = false; });
+      });
+
+      document.addEventListener('dentagram:refresh', function (ev) {
+        if (ev && ev.detail && ev.detail.source === 'poll') return;
+        hydrateInitialData();
+        loadSmsHistory();
       });
 
       document.getElementById('pcRefreshHistoryBtn').addEventListener('click', loadSmsHistory);
 
       applyLanguageStyling(langSelect.value === 'ta' ? 'ta' : 'en');
       renderPresetChips(langSelect.value === 'ta' ? 'ta' : 'en');
-      updatePreview();
-      hydrateInitialData();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hydrateInitialData);
+      else hydrateInitialData();
       updateAudienceCount();
       loadSmsHistory();
     })();

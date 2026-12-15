@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clinic Notes &amp; Local Issue Log — Dr. Naveena Ramnath Dental Clinic</title>
+  <title>Clinic Notes &amp; Local Issue Log — Dentagram</title>
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
@@ -23,7 +23,7 @@
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
-  <!-- UI_CLINIC_CHROME:active=profile -->
+  <!-- UI_CLINIC_CHROME:active=none -->
 
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
@@ -37,21 +37,21 @@
         <div class="col-lg-7 col-md-12 mb-3">
           <div class="card p-4 h-100">
             <h2 class="h6 mb-3 pb-2 border-bottom" style="font-weight:600;">Log a Clinic Note or Issue</h2>
-            <div id="supportFeedback" class="mb-3" style="display:none;" role="status"></div>
-            <form id="supportLogForm">
+            <div id="supportFeedback" class="mb-3" style="display:none;" role="status" aria-live="polite"></div>
+            <form id="supportLogForm" novalidate>
               <div class="form-row">
                 <div class="form-group col-sm-6 mb-2">
                   <label for="supportName" class="small font-weight-bold mb-1">Staff Member</label>
-                  <input id="supportName" name="name" type="text" class="form-control form-control-sm" value="Dr. Naveena Ramnath" required>
+                  <input id="supportName" name="name" type="text" class="form-control form-control-sm" value="" placeholder="Doctor or staff name" required>
                 </div>
                 <div class="form-group col-sm-6 mb-2">
                   <label for="supportEmail" class="small font-weight-bold mb-1">Clinic Email</label>
-                  <input id="supportEmail" name="email" type="email" class="form-control form-control-sm" value="drnaveenaramnath@gmail.com">
+                  <input id="supportEmail" name="email" type="email" class="form-control form-control-sm" value="" placeholder="clinic@example.com">
                 </div>
               </div>
               <div class="form-group mb-2">
                 <label for="supportSubject" class="small font-weight-bold mb-1">Subject</label>
-                <input id="supportSubject" name="subject" type="text" class="form-control form-control-sm" placeholder="e.g. Autoclave servicing, Printer calibration, Backup note" required>
+                <input id="supportSubject" name="subject" type="text" class="form-control form-control-sm" placeholder="e.g. Autoclave servicing, Printer note" required>
               </div>
               <div class="form-group mb-3">
                 <label for="supportMessage" class="small font-weight-bold mb-1">Details</label>
@@ -69,8 +69,8 @@
             <div class="d-flex align-items-start mb-3" style="gap:12px;">
               <span class="diag-icon" aria-hidden="true"><i class="fas fa-shield-alt"></i></span>
               <div>
-                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">Local-First Storage Active</div>
-                <div class="small text-muted">Zero cloud dependency. All records persist atomically to local JSON storage.</div>
+                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">On-Device Clinic Storage</div>
+                <div class="small text-muted">Patient records, notes, and schedules are stored privately on this workstation.</div>
               </div>
             </div>
             <div class="d-flex align-items-start mb-3" style="gap:12px;">
@@ -84,7 +84,7 @@
               <span class="diag-icon" aria-hidden="true"><i class="fas fa-map-marker-alt"></i></span>
               <div>
                 <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">Clinic Branches</div>
-                <div class="small text-muted">Vaiyapuri Nagar, Kurumbpalayam (Coimbatore) &middot; Band Lane, Ooty</div>
+                <div id="diagBranchesText" class="small text-muted">Main Clinic</div>
               </div>
             </div>
             <div class="d-flex flex-wrap pt-2 border-top" style="gap:8px;">
@@ -159,9 +159,11 @@
         }).join('');
       }
 
-      function hydrate() {
-        fetch('/api/local-store', { credentials: 'same-origin' })
-          .then(function (r) { return r.json(); })
+      function hydrate(force) {
+        var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
+          ? window.pulseLocalStore.sync(Boolean(force))
+          : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
+        req
           .then(function (p) {
             if (!p) return;
             var c = p.counts || {};
@@ -181,9 +183,27 @@
 
       document.getElementById('supportLogForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        var subject = document.getElementById('supportSubject').value.trim();
-        var message = document.getElementById('supportMessage').value.trim();
-        if (!subject || !message) return;
+        var subEl = document.getElementById('supportSubject');
+        var msgEl = document.getElementById('supportMessage');
+        var fb = document.getElementById('supportFeedback');
+        var subject = subEl.value.trim();
+        var message = msgEl.value.trim();
+        subEl.classList.remove('is-invalid');
+        msgEl.classList.remove('is-invalid');
+        if (!subject || !message) {
+          if (!subject) subEl.classList.add('is-invalid');
+          if (!message) msgEl.classList.add('is-invalid');
+          fb.className = 'ui-alert ui-alert-error mb-3';
+          fb.setAttribute('role', 'alert');
+          fb.textContent = !subject && !message
+            ? 'Please enter both a Subject and Details before saving.'
+            : (!subject ? 'Please enter a Subject for this clinic log entry.' : 'Please enter Details describing the note or issue.');
+          fb.style.display = 'block';
+          (!subject ? subEl : msgEl).focus();
+          return;
+        }
+        fb.style.display = 'none';
+        fb.setAttribute('role', 'status');
         fetch('/home/submitsupport', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -204,14 +224,14 @@
               fb.className = 'ui-alert ui-alert-success mb-3';
               fb.textContent = 'Note saved locally under ID ' + res.ticket.id + '.';
               fb.style.display = 'block';
-              hydrate();
+              hydrate(true);
               if (window.uiNotify) window.uiNotify('Clinic note saved locally');
-              if (window.pulseLocalStore) window.pulseLocalStore.sync();
             }
           });
       });
 
-      hydrate();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { hydrate(); });
+      else hydrate();
     })();
   </script>
 </body>

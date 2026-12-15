@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portal Sign In — Dentagram</title>
+  <link rel="shortcut icon" href="/Content/images/favicon.ico">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      background: var(--ui-enamel, #F6F8F8); color: var(--ui-ink, #12211F);
+      font-family: var(--ui-font, "Atkinson Hyperlegible Next", system-ui, sans-serif);
+    }
+    .admin-shell {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+    }
+    .admin-card {
+      width: 100%; max-width: 420px; background: var(--ui-surface, #fff);
+      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10)); border-radius: 12px;
+      box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(18, 33, 31, 0.05)); padding: 32px 28px;
+    }
+    .admin-wordmark { display: block; height: 36px; width: auto; object-fit: contain; margin-bottom: 12px; }
+    .admin-title { font-size: 20px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.01em; }
+    .admin-sub { font-size: 13px; line-height: 1.5; color: var(--ui-muted, #556663); margin: 0 0 20px; }
+    .admin-field { margin-bottom: 16px; }
+    .admin-field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .admin-input {
+      width: 100%; min-height: 44px; padding: 10px 12px; font-size: 14px;
+      border: 1px solid var(--ui-line-strong, rgba(18, 33, 31, 0.22)); border-radius: 8px;
+    }
+    .admin-input:focus { outline: none; border-color: var(--ui-teal, #0B6466); box-shadow: 0 0 0 3px rgba(11, 100, 102, 0.18); }
+    .admin-pw-wrap { position: relative; display: flex; align-items: center; }
+    .admin-pw-wrap .admin-input { padding-right: 72px; }
+    .admin-toggle-pw {
+      position: absolute; right: 6px; min-height: 32px; padding: 4px 10px;
+      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14)); border-radius: 6px;
+      background: var(--ui-surface-subtle, #EEF2F2); color: var(--ui-ink-secondary, #3E504D);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .admin-btn {
+      width: 100%; min-height: 44px; border: none; border-radius: 8px;
+      background: var(--ui-teal, #0B6466); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .admin-btn:hover { background: var(--ui-teal-dark, #085153); }
+    .admin-err {
+      display: none; margin-bottom: 14px; padding: 10px 12px; border-radius: 8px;
+      background: #FCECEB; border: 1px solid #F5C2BE; color: #B42318; font-size: 13px;
+    }
+    .admin-err.is-visible { display: block; }
+    .admin-back { margin-top: 18px; text-align: center; font-size: 13px; }
+    .admin-back a { color: var(--ui-teal, #0B6466); font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="admin-shell">
+    <section class="admin-card" aria-labelledby="adminLoginHeading">
+      <img src="/ui/dentagram-logo.png?v=29" alt="Dentagram" class="admin-wordmark" width="128" height="36">
+      <h1 id="adminLoginHeading" class="admin-title">Doctor provisioning portal</h1>
+      <p class="admin-sub">Sign in with your administrator password to create doctor login IDs and manage access</p>
+
+      <div id="adminErrBanner" class="admin-err" role="alert"></div>
+
+      <form action="/admin/login" method="post">
+        <div class="admin-field">
+          <label for="adminPassword">Administrator Password</label>
+          <div class="admin-pw-wrap">
+            <input id="adminPassword" name="Password" type="password" class="admin-input" autocomplete="current-password" placeholder="Enter administrator password" required autofocus>
+            <button type="button" id="toggleAdminPw" class="admin-toggle-pw" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="admin-btn">Open Admin Portal</button>
+      </form>
+
+      <div class="admin-back">
+        <a href="/account/login">&larr; Back to Doctor Sign In</a>
+      </div>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var err = new URLSearchParams(window.location.search).get('error');
+      var el = document.getElementById('adminErrBanner');
+      if (el && err) {
+        el.textContent = err === 'locked'
+          ? 'Too many failed attempts. Please wait 15 minutes and try again.'
+          : 'Invalid administrator password. Please try again.';
+        el.classList.add('is-visible');
+      }
+      var pw = document.getElementById('adminPassword');
+      var btn = document.getElementById('toggleAdminPw');
+      if (btn && pw) {
+        btn.addEventListener('click', function () {
+          var show = pw.type === 'password';
+          pw.type = show ? 'text' : 'password';
+          btn.textContent = show ? 'Hide' : 'Show';
+          btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

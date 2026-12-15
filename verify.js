@@ -4,30 +4,35 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8787';
 const parsedBase = new URL(BASE_URL);
+const CLINIC_PASSWORD = process.env.CLINIC_PASSWORD || '';
+const CLINIC_USER = process.env.CLINIC_USER || 'drnaveenaramnath@gmail.com';
+let sessionCookie = '';
 
 console.log('=====================================================');
 console.log(' PULSE DIGITAL CLINIC — CYCLE-2 VERIFIER             ');
 console.log(' Target:', BASE_URL);
 console.log('=====================================================\n');
 
-function fetchUrl(pathname, method = 'GET', body = null, headers = {}) {
+function fetchUrl(pathname, method = 'GET', body = null, headers = {}, skipCookie = false) {
   return new Promise((resolve, reject) => {
+    const reqHeaders = {
+      'User-Agent': 'PulseClinic-Cycle2-Verifier/2.0',
+      ...(!skipCookie && sessionCookie ? { Cookie: sessionCookie } : {}),
+      ...headers
+    };
     const opts = {
       hostname: parsedBase.hostname,
       port: parsedBase.port || (parsedBase.protocol === 'https:' ? 443 : 80),
       path: pathname,
       method,
-      headers: {
-        'User-Agent': 'PulseClinic-Cycle2-Verifier/2.0',
-        ...headers
-      }
+      headers: reqHeaders
     };
-    if (body) {
+    if (body !== null && body !== undefined) {
       if (typeof body === 'object') {
         body = JSON.stringify(body);
-        opts.headers['Content-Type'] = 'application/json';
+        opts.headers['Content-Type'] = opts.headers['Content-Type'] || 'application/json';
       }
       opts.headers['Content-Length'] = Buffer.byteLength(body);
     }
@@ -48,7 +53,7 @@ function fetchUrl(pathname, method = 'GET', body = null, headers = {}) {
     });
 
     req.on('error', (err) => reject(err));
-    if (body) req.write(body);
+    if (body !== null && body !== undefined) req.write(body);
     req.end();
   });
 }
@@ -70,6 +75,30 @@ async function runVerification() {
     } else {
       results.failed++;
       console.error(`  [FAIL] ${testName} - ${message}`);
+    }
+  }
+
+  // =========================================================================
+  // Stage 0: Auth Gate Check & Login (when CLINIC_PASSWORD is set)
+  // =========================================================================
+  if (CLINIC_PASSWORD) {
+    console.log('Stage 0: PulseAuth Protection & Login');
+    try {
+      const unauthApi = await fetchUrl('/api/local-store', 'GET', null, {}, true);
+      const unauthPage = await fetchUrl('/home/index', 'GET', null, {}, true);
+      const badLogin = await fetchUrl('/account/login', 'POST', `UserName=${encodeURIComponent(CLINIC_USER)}&Password=wrong-password`, {
+        'Content-Type': 'application/x-www-form-urlencoded'
+      }, true);
+      const okLogin = await fetchUrl('/account/login', 'POST', `UserName=${encodeURIComponent(CLINIC_USER)}&Password=${encodeURIComponent(CLINIC_PASSWORD)}`, {
+        'Content-Type': 'application/x-www-form-urlencoded'
+      }, true);
+      const setCookie = [].concat(okLogin.headers['set-cookie'] || []).find((c) => c.startsWith('PulseAuth='));
+      if (setCookie) sessionCookie = setCookie.split(';')[0];
+      const authGateOk = unauthApi.statusCode === 401 && unauthPage.statusCode === 302 && badLogin.statusCode === 302 && String(badLogin.headers.location || '').includes('error=1');
+      record('Stage 0: Auth Gate', 'Unauthenticated API=401, Page=302, Invalid Password rejected', authGateOk, `api=${unauthApi.statusCode} page=${unauthPage.statusCode} bad=${badLogin.headers.location}`);
+      record('Stage 0: Auth Gate', 'Valid credentials issue signed HttpOnly PulseAuth cookie', Boolean(sessionCookie && okLogin.statusCode === 302 && okLogin.headers.location === '/home/index'), `status=${okLogin.statusCode} location=${okLogin.headers.location || ''} hasCookie=${Boolean(setCookie)}`);
+    } catch (e) {
+      record('Stage 0: Auth Gate', 'Authentication flow', false, e.message);
     }
   }
 
@@ -302,16 +331,19 @@ async function runVerification() {
     }
     record('Stage 3: Assets & WASM', 'Rust crate cargo test --offline passes', cargoOk, cargoMsg);
 
-    let apiLoads = false;
-    let apiErr = '';
+    let cfReady = false;
+    let cfErr = '';
     try {
-      const handler = require(path.join(process.cwd(), 'api', 'index.js'));
-      const vercelCfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'));
-      apiLoads = typeof handler === 'function' && Boolean(vercelCfg);
+      const wranglerRaw = fs.readFileSync(path.join(process.cwd(), 'wrangler.jsonc'), 'utf8');
+      const hasWorker = fs.existsSync(path.join(process.cwd(), 'src', 'worker.js'));
+      const hasDb = fs.existsSync(path.join(process.cwd(), 'src', 'db.js'));
+      const hasAuth = fs.existsSync(path.join(process.cwd(), 'src', 'auth.js'));
+      const hasMigrations = fs.existsSync(path.join(process.cwd(), 'migrations', '0001_initial.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0002_seed.sql'));
+      cfReady = wranglerRaw.includes('"d1_databases"') && wranglerRaw.includes('"assets"') && hasWorker && hasDb && hasAuth && hasMigrations;
     } catch (e) {
-      apiErr = e.message;
+      cfErr = e.message;
     }
-    record('Stage 3: Assets & WASM', 'Hosting Sanity: api/index.js exports function & valid vercel.json', apiLoads, apiErr);
+    record('Stage 3: Assets & WASM', 'Hosting Sanity: wrangler.jsonc, D1 migrations & Worker modules present', cfReady, cfErr);
   } catch (err) {
     record('Stage 3: Assets & WASM', 'Assets & WASM verification', false, err.message);
   }

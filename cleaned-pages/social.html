@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clinic Posters — Dr. Naveena Ramnath Dental Clinic</title>
+  <title>Clinic Posters — Dentagram</title>
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
@@ -12,6 +12,18 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+    }
+    @media (max-width: 768px) {
+      .social-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+      }
+      .social-pills::-webkit-scrollbar { display: none; }
+      .social-pill { flex: 0 0 auto; white-space: nowrap; }
     }
     .social-pill {
       min-height: 38px;
@@ -44,14 +56,26 @@
     }
     .poster-img-wrap {
       aspect-ratio: 5 / 3;
-      background: var(--ui-mint-soft, #F0F7F6);
+      background: linear-gradient(90deg, var(--ui-surface-subtle, #EEF4F3) 25%, var(--ui-mint-soft, #F7FBFA) 50%, var(--ui-surface-subtle, #EEF4F3) 75%);
+      background-size: 200% 100%;
+      animation: ui-skeleton-shimmer 1.4s ease-in-out infinite;
       overflow: hidden;
+      position: relative;
+    }
+    .poster-img-wrap.is-loaded {
+      animation: none;
+      background: var(--ui-surface, #FFFFFF);
     }
     .poster-img-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+    .poster-img-wrap.is-loaded img {
+      opacity: 1;
     }
     .poster-body {
       padding: 14px;
@@ -72,7 +96,7 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:12px;">
         <div>
           <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Posters &amp; Greeting Cards</h1>
-          <p class="small text-muted m-0">Local vector posters branded for Dr. Naveena Ramnath Dental Clinic &mdash; download SVG or copy captions offline.</p>
+          <p class="small text-muted m-0">Vector posters branded dynamically for your clinic &mdash; download SVG or copy captions anytime.</p>
         </div>
         <div class="d-flex align-items-center" style="gap:8px;">
           <label for="socialSearchInput" class="sr-only">Filter posters by title or occasion</label>
@@ -108,7 +132,7 @@
         { category: 'Holi', title: 'Holi' },
         { category: 'Shivratri', title: 'Shivratri' },
         { category: 'World Environment Day', title: 'World Environment Day' },
-        { category: 'Ganesh Chathurthi', title: 'Ganesh Chaturthi' },
+        { category: 'Ganesh Chaturthi', title: 'Ganesh Chaturthi' },
         { category: 'Akshay Tritiya', title: 'Akshay Tritiya' },
         { category: 'Eid Mubarak', title: 'Eid Mubarak' },
         { category: 'Pongal', title: 'Pongal' },
@@ -141,11 +165,19 @@
       }
 
       function posterUrl(p) {
-        return '/social/image?title=' + encodeURIComponent(p.title) + '&category=' + encodeURIComponent(p.category);
+        var doc = window.__DENTAGRAM_DOCTOR__ || {};
+        var tid = doc.userId || doc.loginId || 'dg';
+        var brandKey = (doc.clinicName || '') + '|' + (Array.isArray(doc.locations) ? doc.locations.map(function (l) { return l.name; }).join(',') : '');
+        return '/social/image?title=' + encodeURIComponent(p.title) + '&category=' + encodeURIComponent(p.category) + '&t=' + encodeURIComponent(tid) + '&v=' + encodeURIComponent(brandKey || 'dg3');
       }
 
       function buildCaption(p) {
-        return p.title + ' — Warm wishes from Dr. Naveena Ramnath Dental Clinic (Vaiyapuri Nagar, Kurumbpalayam & Band Lane, Ooty). Book your preventive dental check-up today!';
+        var doc = window.__DENTAGRAM_DOCTOR__ || {};
+        var clinic = doc.clinicName || 'Dentagram Dental Clinic';
+        var branches = Array.isArray(doc.locations) && doc.locations.length
+          ? ' (' + doc.locations.map(function (l) { return l.name; }).filter(Boolean).join(' & ') + ')'
+          : '';
+        return p.title + ' — Warm wishes from ' + clinic + branches + '. Book your preventive dental check-up today!';
       }
 
       var uniqueCats = ['All'];
@@ -192,14 +224,15 @@
         }
 
         emptyEl.style.display = 'none';
-        gridEl.innerHTML = filtered.map(function (p) {
+        gridEl.innerHTML = filtered.map(function (p, idx) {
           var url = posterUrl(p);
           var slug = p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'clinic-poster';
           var caption = buildCaption(p);
+          var loadingAttr = idx >= 4 ? 'loading="lazy"' : 'loading="eager"';
           return '<div class="col-xl-3 col-lg-4 col-md-6 col-12 mb-3">' +
             '<article class="card poster-card">' +
-              '<div class="poster-img-wrap">' +
-                '<img src="' + esc(url) + '" alt="' + esc(p.title) + ' — ' + esc(p.category) + ' clinic poster" width="600" height="360">' +
+              '<div class="poster-img-wrap ui-loading-skeleton">' +
+                '<img class="js-poster-img" src="' + esc(url) + '" alt="' + esc(p.title) + ' — ' + esc(p.category) + ' clinic poster" width="600" height="360" ' + loadingAttr + ' decoding="async">' +
               '</div>' +
               '<div class="poster-body">' +
                 '<div>' +
@@ -214,6 +247,21 @@
             '</article>' +
           '</div>';
         }).join('');
+
+        gridEl.querySelectorAll('img.js-poster-img').forEach(function (img) {
+          var wrap = img.closest('.poster-img-wrap');
+          var markLoaded = function () {
+            if (wrap) {
+              wrap.classList.remove('ui-loading-skeleton');
+              wrap.classList.add('is-loaded');
+            }
+          };
+          if (img.complete) markLoaded();
+          else {
+            img.addEventListener('load', markLoaded, { once: true });
+            img.addEventListener('error', markLoaded, { once: true });
+          }
+        });
       }
 
       pillsEl.addEventListener('click', function (e) {
@@ -256,6 +304,18 @@
         searchEl.value = '';
         renderPills();
         renderGrid();
+      });
+
+      document.addEventListener('dentagram:refresh', function (ev) {
+        if (ev && ev.detail && ev.detail.source === 'poll') return;
+        fetch('/api/doctor/me', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (res) {
+            if (res && res.ok && res.doctor) {
+              window.__DENTAGRAM_DOCTOR__ = res.doctor;
+              renderGrid();
+            }
+          }).catch(function () {});
       });
 
       renderPills();

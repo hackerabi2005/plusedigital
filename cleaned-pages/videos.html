@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Patient Education Video Library — Dr. Naveena Ramnath Dental Clinic</title>
+  <title>Patient Education Video Library — Dentagram</title>
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
@@ -12,6 +12,18 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+    }
+    @media (max-width: 768px) {
+      .vid-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+      }
+      .vid-pills::-webkit-scrollbar { display: none; }
+      .vid-pill { flex: 0 0 auto; white-space: nowrap; }
     }
     .vid-pill {
       min-height: 36px;
@@ -90,13 +102,13 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:12px;">
         <div>
           <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Patient Education Library</h1>
-          <p class="small text-muted m-0">Offline chairside visual guides &amp; talking points. Attach your own hosted video links anytime.</p>
+          <p class="small text-muted m-0">Chairside visual guides and procedure talking points. Attach your clinic&rsquo;s hosted video links anytime.</p>
         </div>
-        <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+        <div class="d-flex flex-wrap flex-lg-nowrap align-items-center" style="gap:8px;">
           <label for="videoSearchInput" class="sr-only">Search patient education topics</label>
-          <input id="videoSearchInput" type="search" class="form-control form-control-sm" style="min-width:220px;" placeholder="Search topics (e.g. Root Canal, Brushing)">
-          <span id="videoCountBadge" class="badge ui-badge ui-badge-teal tabular-nums">0 topics</span>
-          <button type="button" id="openAddVideoBtn" class="btn btn-sm btn-primary">+ Add Video Link</button>
+          <input id="videoSearchInput" type="search" class="form-control form-control-sm" style="min-width:210px;width:230px;" placeholder="Search topics (RCT, Brushing)">
+          <span id="videoCountBadge" class="badge ui-badge ui-badge-teal tabular-nums text-nowrap">0 topics</span>
+          <button type="button" id="openAddVideoBtn" class="btn btn-sm btn-primary text-nowrap">+ Add Video Link</button>
         </div>
       </div>
 
@@ -127,17 +139,13 @@
           <span id="guideModalCat" class="badge ui-badge ui-badge-teal mb-1">Dental Care</span>
           <h2 id="guideModalTitle" class="h5 m-0" style="font-weight:700;color:var(--ui-ink);">Topic Title</h2>
         </div>
-        <button type="button" id="closeGuideModalBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close aria-label="Close guide">&times;</button>
+        <button type="button" id="closeGuideModalBtn" class="ui-modal-close" data-ui-modal-close aria-label="Close guide">&times;</button>
       </div>
       <div id="guideMediaArea" class="mb-3"></div>
       <div class="mb-3">
         <h3 class="h6" style="font-weight:600;">Chairside Talking Points</h3>
         <p id="guideModalSummary" class="small text-muted mb-2"></p>
-        <ul class="small pl-3 mb-0" style="color:var(--ui-ink-secondary);line-height:1.6;">
-          <li>Review pre-procedure comfort, anesthesia, and expected chair time with the patient.</li>
-          <li>Demonstrate post-care hygiene steps and schedule the follow-up review date.</li>
-          <li>Provide written clinic instructions from the Consultation Preview &amp; Print tab.</li>
-        </ul>
+        <ul id="guideTalkingPointsList" class="small pl-3 mb-0" style="color:var(--ui-ink-secondary);line-height:1.6;"></ul>
       </div>
       <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top" style="gap:8px;">
         <button type="button" id="guideAttachLinkBtn" class="btn btn-sm btn-outline-secondary">Attach / Edit Video Link</button>
@@ -151,9 +159,9 @@
     <div class="vid-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <h2 id="editModalTitle" class="h5 m-0" style="font-weight:700;color:var(--ui-ink);">Add / Edit Video Link</h2>
-        <button type="button" id="closeEditModalBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close aria-label="Close modal">&times;</button>
+        <button type="button" id="closeEditModalBtn" class="ui-modal-close" data-ui-modal-close aria-label="Close modal">&times;</button>
       </div>
-      <form id="videoEditForm">
+      <form id="videoEditForm" novalidate>
         <input type="hidden" id="editVideoId" value="">
         <div class="form-group mb-2">
           <label for="editVideoTitle" class="small font-weight-bold mb-1">Topic Title</label>
@@ -175,13 +183,14 @@
         </div>
         <div class="form-group mb-3">
           <label for="editVideoEmbedUrl" class="small font-weight-bold mb-1">Hosted / Embed Video URL <span class="text-muted font-weight-normal">(optional &mdash; leave blank for offline guide)</span></label>
-          <input id="editVideoEmbedUrl" type="url" class="form-control form-control-sm" placeholder="Paste hosted embed URL after deployment (never auto-loaded)">
+          <input id="editVideoEmbedUrl" type="text" inputmode="url" class="form-control form-control-sm" placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/...">
         </div>
+        <div id="editVideoError" class="ui-error-banner mb-2 d-none" role="alert"></div>
         <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top" style="gap:8px;">
           <button type="button" id="deleteVideoBtn" class="btn btn-sm btn-outline-danger" style="display:none;">Delete Topic</button>
           <div class="d-flex" style="gap:8px;margin-left:auto;">
             <button type="button" id="cancelEditBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>
-            <button type="submit" class="btn btn-sm btn-primary">Save Topic</button>
+            <button type="submit" id="saveVideoSubmitBtn" class="btn btn-sm btn-primary">Save Topic</button>
           </div>
         </div>
       </form>
@@ -210,8 +219,103 @@
         });
       }
 
+      var TALKING_POINTS = {
+        'vid-1': [
+          'Local anesthesia keeps the tooth completely numb while inflamed pulp tissue is gently removed.',
+          'Canals are disinfected, shaped, and sealed to prevent reinfection and preserve your natural root.',
+          'A full-coverage crown is recommended afterward to protect the tooth from chewing fractures.'
+        ],
+        'vid-2': [
+          'Angle soft bristles at 45 degrees toward the gumline using short, gentle circular strokes for 2 minutes.',
+          'Clean between every tooth once daily with floss or interdental brushes where bristles cannot reach.',
+          'Replace toothbrushes every 3 months and use pea-sized fluoridated toothpaste morning and night.'
+        ],
+        'vid-3': [
+          'A medical-grade titanium fixture replaces the missing tooth root without grinding adjacent healthy teeth.',
+          'Bone integration takes 8–12 weeks on average before the final zirconia or ceramic crown is attached.',
+          'Brush and floss around the implant crown daily and attend 6-month hygiene checks.'
+        ],
+        'vid-4': [
+          'Ultrasonic vibrations lift calcified tartar above and below the gumline without scratching enamel.',
+          'Removing bacterial deposits resolves gum bleeding, swelling, and persistent bad breath.',
+          'Routine scaling every 6 months helps prevent progressive periodontal bone loss.'
+        ],
+        'vid-5': [
+          'Both braces and clear aligners apply gentle, controlled force to guide teeth into balanced alignment.',
+          'Clear aligners must be worn 20–22 hours daily and removed only for meals and brushing.',
+          'Consistent retainer wear after active treatment prevents teeth from drifting back.'
+        ],
+        'vid-6': [
+          'Custom crowns encase weakened, cracked, or root-canal-treated teeth to restore full chewing strength.',
+          'Zirconia offers high durability for molars, while layered ceramics match front-tooth translucency.',
+          'Avoid biting ice or hard shells and floss cleanly around the crown margin each evening.'
+        ],
+        'vid-7': [
+          'Bite firmly on sterile gauze for 45 minutes after extraction to form a stable protective blood clot.',
+          'Avoid spitting forcefully, rinsing, smoking, or drinking through straws for the first 24 hours.',
+          'Start gentle warm salt-water rinses after 24 hours and eat soft, cool foods for 1–2 days.'
+        ],
+        'vid-8': [
+          'Exposed dentin tubules near worn enamel or receding gums transmit sudden hot, cold, or sweet triggers.',
+          'Desensitizing toothpaste, fluoride varnish, or bonded resin seals exposed root surfaces comfortably.',
+          'Use gentle brushing pressure and limit acidic beverages to prevent further enamel wear.'
+        ],
+        'vid-9': [
+          'Pit-and-fissure sealants coat deep grooves on newly erupted back molars to block food and bacteria.',
+          'Placement is painless, requires no drilling, and takes only a few minutes per tooth.',
+          'Combine sealants with 6-month fluoride checks and supervised evening brushing.'
+        ],
+        'vid-10': [
+          'Impacted wisdom teeth trap plaque behind second molars, causing pericoronitis, swelling, or decay.',
+          'A radiograph confirms root position relative to jaw nerves before planning comfortable removal.',
+          'Early planned removal heals faster and protects neighboring molar bone support.'
+        ],
+        'vid-11': [
+          'Decay is selectively removed while preserving maximum healthy natural tooth structure.',
+          'Shade-matched composite resin bonds directly to enamel and hardens immediately under curing light.',
+          'You can chew carefully right after numbness wears off, as the restoration is fully set.'
+        ],
+        'vid-12': [
+          'A fixed bridge anchors a lifelike replacement tooth to neighboring teeth across a 1–2 tooth gap.',
+          'Closing the gap prevents opposing and adjacent teeth from shifting out of your bite.',
+          'Use a floss threader or water flosser daily underneath the bridge pontic to keep gums healthy.'
+        ],
+        'vid-13': [
+          'Deep periodontal pockets harbor bacteria that gradually erode supporting jawbone around roots.',
+          'Scaling and root planing smooths root surfaces so inflamed gums can reattach snugly.',
+          'Three-to-four-month maintenance cleanings keep pocket depths stable long term.'
+        ],
+        'vid-14': [
+          'Nighttime grinding places heavy lateral forces on enamel, restorations, and jaw joints.',
+          'A custom-fitted occlusal night guard cushions teeth and relaxes strained jaw muscles.',
+          'Rinse the guard with cool water daily and store it dry in its ventilated case.'
+        ],
+        'vid-15': [
+          'In-office whitening isolates and protects gums before applying clinically controlled whitening gel.',
+          'Temporary mild tooth sensitivity settles within 24–48 hours using remineralizing paste.',
+          'Limit coffee, tea, and turmeric staining during the first 48 hours for lasting brightness.'
+        ],
+        'vid-16': [
+          'Brush removable dentures daily over a folded towel using a soft denture brush and non-abrasive cleanser.',
+          'Remove dentures overnight and soak in plain water or cleansing solution so gum tissues can rest.',
+          'Schedule periodic fit checks for relining as jaw ridges naturally remodel over time.'
+        ],
+        'vid-17': [
+          'Elevated blood glucose slows gum healing and increases vulnerability to periodontal infection.',
+          'Treating active gum inflammation can in turn support steadier glycemic control.',
+          'Share recent HbA1c readings and morning meal/medication timing before surgical visits.'
+        ],
+        'vid-18': [
+          'For an avulsed permanent tooth, hold only by the crown—never touch or scrub the root surface.',
+          'Store the tooth in cold milk or inside the patient’s cheek and reach the clinic within 30–60 minutes.',
+          'For chipped teeth or pain, bring any fragments and avoid applying aspirin directly to gums.'
+        ]
+      };
+
       function thumbUrl(v) {
-        return '/social/image?title=' + encodeURIComponent(v.title) + '&category=' + encodeURIComponent(v.category || 'Dental Care') + '&v=3';
+        var doc = window.__DENTAGRAM_DOCTOR__ || {};
+        var tid = doc.userId || doc.loginId || 'dg';
+        return '/social/image?title=' + encodeURIComponent(v.title) + '&category=' + encodeURIComponent(v.category || 'Dental Care') + '&kind=guide&t=' + encodeURIComponent(tid) + '&v=dg2';
       }
 
       function renderPills() {
@@ -306,6 +410,15 @@
         document.getElementById('guideModalCat').textContent = v.category || 'Dental Care';
         document.getElementById('guideModalTitle').textContent = v.title;
         document.getElementById('guideModalSummary').textContent = v.summary || '';
+        var ptsEl = document.getElementById('guideTalkingPointsList');
+        if (ptsEl) {
+          var pts = TALKING_POINTS[v.id] || [
+            'Discuss clinical indications, comfort steps, and expected appointment duration for ' + v.title + '.',
+            'Confirm home care hygiene instructions and any follow-up precautions.',
+            'Provide a printed treatment summary from Consultation Preview & Print if requested.'
+          ];
+          ptsEl.innerHTML = pts.map(function (pt) { return '<li>' + esc(pt) + '</li>'; }).join('');
+        }
         var mediaArea = document.getElementById('guideMediaArea');
         var hasLink = Boolean(v.embedUrl && String(v.embedUrl).trim());
         if (hasLink) {
@@ -318,7 +431,12 @@
           var playBtn = document.getElementById('loadExternalEmbedBtn');
           if (playBtn) {
             playBtn.addEventListener('click', function () {
-              mediaArea.innerHTML = '<iframe class="vid-embed-frame" src="' + esc(v.embedUrl) + '" title="' + esc(v.title) + '" allowfullscreen referrerpolicy="no-referrer"></iframe>';
+              var rawUrl = String(v.embedUrl || '').trim();
+              if (!isAllowedEmbedUrl(rawUrl)) {
+                if (window.uiNotify) window.uiNotify('Only HTTPS YouTube or Vimeo embed URLs are permitted.', 'error');
+                return;
+              }
+              mediaArea.innerHTML = '<iframe class="vid-embed-frame" src="' + esc(rawUrl) + '" title="' + esc(v.title) + '" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen referrerpolicy="no-referrer"></iframe>';
             });
           }
         } else {
@@ -356,6 +474,8 @@
         document.getElementById('editVideoDuration').value = video ? (video.duration || '3:00') : '3:00';
         document.getElementById('editVideoSummary').value = video ? (video.summary || '') : '';
         document.getElementById('editVideoEmbedUrl').value = video ? (video.embedUrl || '') : '';
+        var errBox = document.getElementById('editVideoError');
+        if (errBox) { errBox.classList.add('d-none'); errBox.textContent = ''; }
         document.getElementById('deleteVideoBtn').style.display = video ? 'inline-block' : 'none';
         if (window.uiOpenModal) {
           window.uiOpenModal(editModal, openerEl);
@@ -433,6 +553,20 @@
       document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
       document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
 
+      function isAllowedEmbedUrl(rawUrl) {
+        try {
+          var u = new URL(String(rawUrl || '').trim());
+          var h = String(u.hostname || '').toLowerCase();
+          return u.protocol === 'https:' && (
+            h === 'youtube.com' || h.endsWith('.youtube.com') ||
+            h === 'youtu.be' || h === 'youtube-nocookie.com' || h.endsWith('.youtube-nocookie.com') ||
+            h === 'vimeo.com' || h === 'player.vimeo.com'
+          );
+        } catch (ex) {
+          return false;
+        }
+      }
+
       document.getElementById('videoEditForm').addEventListener('submit', function (e) {
         e.preventDefault();
         var payload = {
@@ -443,38 +577,93 @@
           summary: document.getElementById('editVideoSummary').value.trim(),
           embedUrl: document.getElementById('editVideoEmbedUrl').value.trim()
         };
-        if (!payload.title) return;
+        var errBox = document.getElementById('editVideoError');
+        var showVidErr = function (msg) {
+          if (errBox) { errBox.textContent = msg; errBox.classList.remove('d-none'); }
+          if (window.uiNotify) window.uiNotify(msg, 'error');
+        };
+        if (errBox) { errBox.classList.add('d-none'); errBox.textContent = ''; }
+        if (!payload.title) return showVidErr('Please enter a video topic title.');
+        if (payload.embedUrl && !isAllowedEmbedUrl(payload.embedUrl)) {
+          return showVidErr('Only HTTPS YouTube or Vimeo embed URLs are permitted.');
+        }
         fetch('/home/videos/save', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           credentials: 'same-origin',
+          cache: 'no-store',
           body: JSON.stringify(payload)
         })
-          .then(function (r) { return r.json(); })
-          .then(function () {
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+          })
+          .then(function (res) {
+            if (!res.ok || (res.data && res.data.ok === false)) {
+              var vErr = new Error((res.data && res.data.error) || (res.status >= 500 ? ('Server error (HTTP ' + res.status + '). Please try again.') : 'Could not save education topic.'));
+              vErr.status = res.status || 400;
+              throw vErr;
+            }
             closeEditModal();
             fetchVideos();
-            if (window.uiNotify) window.uiNotify('Education topic saved locally');
+            if (window.uiNotify) window.uiNotify('Education topic saved.', 'success');
             if (window.pulseLocalStore) window.pulseLocalStore.sync();
+          })
+          .catch(function (err) {
+            var msg = window.uiFormatFriendlyError
+              ? window.uiFormatFriendlyError(err, 'Could not save education topic.')
+              : ((err && err.message) || 'Could not save education topic.');
+            showVidErr(msg);
           });
       });
 
       document.getElementById('deleteVideoBtn').addEventListener('click', function () {
+        var delBtn = this;
         var id = document.getElementById('editVideoId').value.trim();
-        if (!id) return;
-        fetch('/home/videos/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({ id: id })
-        })
-          .then(function (r) { return r.json(); })
-          .then(function () {
-            closeEditModal();
-            fetchVideos();
-            if (window.uiNotify) window.uiNotify('Education topic removed');
-            if (window.pulseLocalStore) window.pulseLocalStore.sync();
-          });
+        var title = (document.getElementById('editVideoTitle') && document.getElementById('editVideoTitle').value.trim()) || 'this education topic';
+        if (!id || delBtn.disabled) return;
+        var runDelete = function () {
+          delBtn.disabled = true;
+          fetch('/home/videos/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({ id: id })
+          })
+            .then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+            })
+            .then(function (res) {
+              if (!res.ok || (res.data && res.data.ok === false)) {
+                var dvErr = new Error((res.data && res.data.error) || (res.status >= 500 ? ('Server error (HTTP ' + res.status + '). Please try again.') : 'Could not remove education topic.'));
+                dvErr.status = res.status || 400;
+                throw dvErr;
+              }
+              closeEditModal();
+              fetchVideos();
+              if (window.uiNotify) window.uiNotify('Education topic removed.', 'success');
+              if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
+            })
+            .catch(function (err) {
+              var msg = window.uiFormatFriendlyError
+                ? window.uiFormatFriendlyError(err, 'Could not remove education topic.')
+                : ((err && err.message) || 'Could not remove education topic.');
+              var errBox = document.getElementById('editVideoError');
+              if (errBox) { errBox.textContent = msg; errBox.classList.remove('d-none'); }
+              if (window.uiNotify) window.uiNotify(msg, 'error');
+            })
+            .finally(function () { delBtn.disabled = false; });
+        };
+        if (typeof window.uiConfirm === 'function') {
+          window.uiConfirm({
+            title: 'Delete Video Topic',
+            message: 'Remove "' + title + '" from Patient Guides?',
+            confirmLabel: 'Delete',
+            danger: true
+          }).then(function (ok) { if (ok) runDelete(); });
+        } else {
+          runDelete();
+        }
       });
 
       fetchVideos();

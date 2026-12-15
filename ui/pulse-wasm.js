@@ -80,37 +80,61 @@
     return d <= 0 ? c : Math.max(0, c - d);
   }
 
+  function toPaise(val) {
+    var n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.round((n + Number.EPSILON) * 100);
+  }
+
   function pendingBalance(bills) {
-    var list = Array.isArray(bills) ? bills : [];
+    var list = (Array.isArray(bills) ? bills : []).filter(function (b) {
+      return b && String(b.status || '').toLowerCase() !== 'voided';
+    });
     if (!list.length) return 0;
-    var scratch = getScratch();
-    if (!exports || typeof exports.sum_pending !== 'function' || !scratch) {
-      var sum = 0;
+    var MAX_SAFE_I32_PAISE = 1000000000; // ₹1 crore per item safe inside i32 sum
+    var canUseWasm = Boolean(exports && typeof exports.sum_pending === 'function' && getScratch());
+    if (canUseWasm) {
+      var roughSum = 0;
+      for (var checkIdx = 0; checkIdx < list.length; checkIdx++) {
+        var cItem = list[checkIdx] || {};
+        var cVal = cItem.balance !== undefined && cItem.amount === undefined ? toPaise(cItem.balance) : toPaise(cItem.amount);
+        roughSum += cVal;
+        if (cVal > MAX_SAFE_I32_PAISE || roughSum > 2000000000) {
+          canUseWasm = false;
+          break;
+        }
+      }
+    }
+    var scratch = canUseWasm ? getScratch() : null;
+    if (!canUseWasm || !scratch) {
+      var sumPaise = 0;
       for (var i = 0; i < list.length; i++) {
         var b = list[i] || {};
-        var due = b.balance !== undefined ? Number(b.balance) : ((Number(b.amount) || 0) - (Number(b.paid) || 0));
-        if (due > 0) sum += Math.round(due);
+        var duePaise = b.balance !== undefined
+          ? Math.round((Number(b.balance) || 0) * 100)
+          : (toPaise(b.amount) - toPaise(b.paid));
+        if (duePaise > 0) sumPaise += duePaise;
       }
-      return sum;
+      return Math.round(sumPaise) / 100;
     }
     var maxPairs = Math.floor(scratch.len / 8);
-    var total = 0;
+    var totalPaise = 0;
     for (var offset = 0; offset < list.length; offset += maxPairs) {
       var n = Math.min(maxPairs, list.length - offset);
       var view = new Int32Array(exports.memory.buffer, scratch.ptr, n * 2);
       for (var j = 0; j < n; j++) {
         var item = list[offset + j] || {};
         if (item.balance !== undefined && item.amount === undefined) {
-          view[j * 2] = Math.max(0, Math.round(Number(item.balance) || 0));
+          view[j * 2] = toPaise(item.balance);
           view[j * 2 + 1] = 0;
         } else {
-          view[j * 2] = Math.round(Number(item.amount) || 0);
-          view[j * 2 + 1] = Math.round(Number(item.paid) || 0);
+          view[j * 2] = toPaise(item.amount);
+          view[j * 2 + 1] = toPaise(item.paid);
         }
       }
-      total += exports.sum_pending(scratch.ptr, n);
+      totalPaise += exports.sum_pending(scratch.ptr, n);
     }
-    return total;
+    return Math.round(totalPaise) / 100;
   }
 
   function batchInvoiceTotals(itemsOrCosts, maybeDiscounts) {
@@ -129,18 +153,26 @@
     var count = costs.length;
     if (!count) return { gross: 0, discount: 0, net: 0, count: 0 };
 
-    var scratch = getScratch();
-    if (!exports || typeof exports.batch_invoice_totals !== 'function' || !scratch) {
+    var canUseWasm = Boolean(exports && typeof exports.batch_invoice_totals === 'function' && getScratch());
+    if (canUseWasm) {
+      var roughGross = 0;
+      for (var ci = 0; ci < count; ci++) {
+        roughGross += toPaise(costs[ci]);
+        if (roughGross > 2000000000) { canUseWasm = false; break; }
+      }
+    }
+    var scratch = canUseWasm ? getScratch() : null;
+    if (!canUseWasm || !scratch) {
       var g = 0, d = 0, n = 0;
       for (var k = 0; k < count; k++) {
-        var c = Math.max(0, Math.round(Number(costs[k]) || 0));
-        var dr = Math.max(0, Math.round(Number(discounts[k]) || 0));
+        var c = toPaise(costs[k]);
+        var dr = toPaise(discounts[k]);
         var effD = Math.min(c, dr);
         g += c;
         d += effD;
         n += (c - effD);
       }
-      return { gross: g, discount: d, net: n, count: count };
+      return { gross: Math.round(g) / 100, discount: Math.round(d) / 100, net: Math.round(n) / 100, count: count };
     }
 
     var chunkCap = Math.max(1, Math.floor((scratch.len - 32) / 8));
@@ -153,8 +185,8 @@
       var cView = new Int32Array(exports.memory.buffer, costsPtr, len);
       var dView = new Int32Array(exports.memory.buffer, discPtr, len);
       for (var m = 0; m < len; m++) {
-        cView[m] = Math.round(Number(costs[off + m]) || 0);
-        dView[m] = Math.round(Number(discounts[off + m]) || 0);
+        cView[m] = toPaise(costs[off + m]);
+        dView[m] = toPaise(discounts[off + m]);
       }
       exports.batch_invoice_totals(costsPtr, discPtr, len, outPtr, outPtr + 4, outPtr + 8);
       var outView = new Int32Array(exports.memory.buffer, outPtr, 3);
@@ -162,7 +194,12 @@
       totalDiscount += outView[1];
       totalNet += outView[2];
     }
-    return { gross: totalGross, discount: totalDiscount, net: totalNet, count: count };
+    return {
+      gross: Math.round(totalGross) / 100,
+      discount: Math.round(totalDiscount) / 100,
+      net: Math.round(totalNet) / 100,
+      count: count
+    };
   }
 
   function jsScoreFallback(query, text) {

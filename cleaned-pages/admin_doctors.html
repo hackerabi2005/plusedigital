@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctor Accounts Admin — Dentagram</title>
+  <link rel="shortcut icon" href="/Content/images/favicon.ico">
+  <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
+  <style>
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--ui-enamel, #F6F8F8); color: var(--ui-ink, #12211F);
+      font-family: var(--ui-font, "Atkinson Hyperlegible Next", system-ui, sans-serif);
+    }
+    .admin-topbar {
+      background: var(--ui-surface, #fff); border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
+      padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .admin-main { max-width: 1280px; margin: 24px auto; padding: 0 16px 48px; }
+    .cred-box {
+      background: #E6F4EC; border: 1px solid #B8DFC9; border-radius: 10px;
+      padding: 16px 18px; color: #085E33;
+    }
+    .cred-code {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      background: #fff; border: 1px solid rgba(8, 94, 51, 0.2); color: #12211F;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="admin-topbar">
+    <div class="ui-brand-lockup" style="gap:12px;">
+      <img src="/ui/dentagram-logo.png?v=29" alt="Dentagram" class="ui-brand-wordmark" width="100" height="28">
+      <span class="ui-brand-sep" aria-hidden="true"></span>
+      <span class="ui-brand-clinic">Doctor provisioning</span>
+    </div>
+    <div class="d-flex align-items-center" style="gap:8px;">
+      <a href="/account/login" class="btn btn-sm btn-outline-secondary">Doctor sign-in</a>
+      <a href="/admin/logout" class="btn btn-sm btn-outline-danger">Sign out</a>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <section class="ui-kpi-strip" id="adminKpis" aria-label="Platform overview">
+      <div class="ui-kpi-cell"><span class="ui-kpi-label">Provisioned doctors</span><span id="kpiDoctors" class="ui-kpi-value">&mdash;</span></div>
+      <div class="ui-kpi-cell"><span class="ui-kpi-label">Active accounts</span><span id="kpiActive" class="ui-kpi-value ui-kpi-value-ok">&mdash;</span></div>
+      <div class="ui-kpi-cell"><span class="ui-kpi-label">Total patients (isolated)</span><span id="kpiPatients" class="ui-kpi-value">&mdash;</span></div>
+      <div class="ui-kpi-cell"><span class="ui-kpi-label">Total collected</span><span id="kpiCollected" class="ui-kpi-value">&mdash;</span></div>
+    </section>
+
+    <div id="credBanner" class="cred-box mb-3" style="display:none;" role="status">
+      <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap:12px;">
+        <div>
+          <div class="font-weight-bold mb-1" id="credBannerTitle">Doctor Login Ready to Share</div>
+          <div class="small mb-1">Login URL: <span class="cred-code" id="credUrl"></span></div>
+          <div class="small mb-1">Doctor Login ID: <span class="cred-code" id="credLoginId"></span> &nbsp; Password: <span class="cred-code" id="credPassword"></span></div>
+          <div class="small">When this doctor signs in for the first time, Dentagram will open their personal <strong>Clinic Profile Setup</strong> page automatically.</div>
+        </div>
+        <div class="d-flex align-items-center" style="gap:6px;">
+          <button type="button" id="copyCredsBtn" class="btn btn-sm btn-success">Copy Credentials</button>
+          <button type="button" id="dismissCredBannerBtn" class="btn btn-sm btn-outline-secondary" aria-label="Dismiss credentials card">&times;</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminAlert" class="alert d-none mb-3" role="alert"></div>
+
+    <!-- Create Doctor Account Form -->
+    <section class="card p-4 mb-4">
+      <h2 class="h6 font-weight-bold mb-1">Create New Doctor Login</h2>
+      <p class="small text-muted mb-3">Each doctor gets an isolated database partition with zero data overlap with other doctors.</p>
+      <form id="createDoctorForm">
+        <div class="form-row">
+          <div class="col-md-3 mb-2">
+            <label for="newLoginId" class="small font-weight-bold mb-1">Unique Login ID *</label>
+            <input id="newLoginId" name="loginId" type="text" class="form-control form-control-sm" placeholder="e.g. DG-1001" maxlength="64" required>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label for="newPassword" class="small font-weight-bold mb-1">Initial Password *</label>
+            <div class="input-group input-group-sm">
+              <input id="newPassword" name="password" type="text" class="form-control" placeholder="Min 8 chars" minlength="8" maxlength="128" required>
+              <div class="input-group-append">
+                <button type="button" id="genPwBtn" class="btn btn-outline-secondary" title="Generate strong password">Auto</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label for="newDocName" class="small font-weight-bold mb-1">Doctor Name <span class="badge badge-light border font-weight-normal">(Optional)</span></label>
+            <input id="newDocName" name="doctorName" type="text" class="form-control form-control-sm" placeholder="Doctor sets on first login" maxlength="100">
+          </div>
+          <div class="col-md-3 mb-2">
+            <label for="newDocEmail" class="small font-weight-bold mb-1">Email (Optional)</label>
+            <input id="newDocEmail" name="email" type="email" class="form-control form-control-sm" placeholder="doctor@clinic.com" maxlength="120">
+          </div>
+        </div>
+        <div class="mt-2 d-flex justify-content-end">
+          <button type="submit" id="createDocSubmitBtn" class="btn btn-sm btn-primary px-4">+ Create Isolated Doctor Account</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Doctors Table -->
+    <section class="card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:8px;">
+        <h2 class="h6 font-weight-bold m-0">Provisioned Doctor Accounts</h2>
+        <div class="d-flex align-items-center" style="gap:8px;">
+          <label for="adminDocSearch" class="sr-only">Filter doctors</label>
+          <input id="adminDocSearch" type="search" class="form-control form-control-sm" style="width:220px;" placeholder="Filter by Login ID, doctor, clinic...">
+          <button type="button" id="refreshDoctorsBtn" class="btn btn-sm btn-outline-secondary">Refresh</button>
+        </div>
+      </div>
+      <div class="table-responsive" tabindex="0">
+        <table class="table table-sm table-bordered mb-0">
+          <thead>
+            <tr>
+              <th>Login ID</th>
+              <th>Doctor &amp; clinic</th>
+              <th>Status</th>
+              <th>Patients</th>
+              <th>Collected</th>
+              <th>Last login</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="doctorsTbody">
+            <tr><td colspan="7" class="text-center text-muted py-3">Loading doctor accounts&hellip;</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="adminResetPwModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true" style="display:none;">
+    <div class="ui-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="adminResetTitle" style="max-width:460px;">
+      <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
+        <span id="adminResetTitle">Confirm Password Reset</span>
+        <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close password reset confirmation">&times;</button>
+      </div>
+      <div class="ui-confirm-dialog-body p-3">
+        <p class="mb-2" id="adminResetMsg">Reset password for this doctor account?</p>
+        <p class="small text-muted mb-0">Their current password and any signed-in sessions will stop working immediately.</p>
+      </div>
+      <div class="ui-confirm-dialog-actions">
+        <button type="button" id="cancelAdminResetBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="cancel">Cancel</button>
+        <button type="button" id="confirmAdminResetBtn" class="btn btn-sm btn-danger">Reset Password</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminDeleteModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true" style="display:none;">
+    <div class="ui-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="adminDelTitle" style="max-width:460px;">
+      <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
+        <span id="adminDelTitle">Confirm Permanent Deletion</span>
+        <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close delete confirmation">&times;</button>
+      </div>
+      <div class="ui-confirm-dialog-body p-3">
+        <p class="mb-2" id="adminDelMsg">Are you sure you want to permanently delete this doctor account?</p>
+        <p class="small text-danger mb-0"><strong>Warning:</strong> All patients, appointments, clinical records, and invoices isolated under this doctor account will be permanently deleted.</p>
+      </div>
+      <div class="ui-confirm-dialog-actions">
+        <button type="button" id="cancelAdminDeleteBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="cancel">Cancel</button>
+        <button type="button" id="confirmAdminDeleteBtn" class="btn btn-sm btn-danger">Delete Doctor Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
+      function fmtINR(v) {
+        return '\u20B9' + Number(v || 0).toLocaleString('en-IN');
+      }
+      function randPassword() {
+        var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#%';
+        var arr = new Uint8Array(12);
+        crypto.getRandomValues(arr);
+        var out = '';
+        for (var i = 0; i < arr.length; i++) out += chars[arr[i] % chars.length];
+        return out;
+      }
+
+      var lastCredText = '';
+      function showAlert(msg, isErr) {
+        var el = document.getElementById('adminAlert');
+        el.className = 'alert ' + (isErr ? 'alert-danger' : 'alert-success') + ' mb-3';
+        el.textContent = msg;
+      }
+      function showCreds(title, loginId, password) {
+        var al = document.getElementById('adminAlert');
+        if (al) { al.className = 'alert d-none mb-3'; al.textContent = ''; }
+        var loginUrl = window.location.origin + '/account/login';
+        document.getElementById('credBannerTitle').textContent = title;
+        document.getElementById('credUrl').textContent = loginUrl;
+        document.getElementById('credLoginId').textContent = loginId;
+        document.getElementById('credPassword').textContent = password;
+        document.getElementById('credBanner').style.display = 'block';
+        lastCredText = 'Dentagram Doctor Login\nURL: ' + loginUrl + '\nLogin ID: ' + loginId + '\nPassword: ' + password;
+      }
+
+      document.getElementById('copyCredsBtn').addEventListener('click', function () {
+        var btn = this;
+        if (!lastCredText) return;
+        function markCopied() {
+          btn.textContent = 'Copied!';
+          showAlert('Login credentials copied to clipboard.', false);
+          setTimeout(function () {
+            if (btn) btn.textContent = 'Copy Credentials';
+          }, 2200);
+        }
+        function fallbackCopy() {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = lastCredText;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = document.execCommand && document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (ok) { markCopied(); return; }
+          } catch (e) {}
+          showAlert('Could not access clipboard automatically. Please copy the credentials manually.', true);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lastCredText).then(markCopied).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      });
+
+      var dismissCredBtn = document.getElementById('dismissCredBannerBtn');
+      if (dismissCredBtn) {
+        dismissCredBtn.addEventListener('click', function () {
+          var cb = document.getElementById('credBanner');
+          if (cb) cb.style.display = 'none';
+        });
+      }
+
+      function clearAdminAlert() {
+        var al = document.getElementById('adminAlert');
+        if (al && !al.classList.contains('d-none')) {
+          al.className = 'alert d-none mb-3';
+          al.textContent = '';
+        }
+      }
+      var createFormEl = document.getElementById('createDoctorForm');
+      if (createFormEl) createFormEl.addEventListener('input', clearAdminAlert);
+
+      document.getElementById('genPwBtn').addEventListener('click', function () {
+        document.getElementById('newPassword').value = randPassword();
+      });
+
+      function suggestNextLoginId(list) {
+        var inp = document.getElementById('newLoginId');
+        if (inp && !inp.value) {
+          var maxN = 1000;
+          (list || []).forEach(function (d) {
+            var m = String(d.loginId || '').match(/^DG-(\d+)$/i);
+            if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
+          });
+          inp.value = 'DG-' + (maxN + 1);
+        }
+        var pw = document.getElementById('newPassword');
+        if (pw && !pw.value) pw.value = randPassword();
+      }
+
+      var cachedDoctorsList = [];
+      function fmtDateIST(iso) {
+        if (!iso) return 'Never';
+        try {
+          return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Kolkata',
+            day: '2-digit', month: 'short', year: 'numeric'
+          }).format(new Date(iso));
+        } catch (e) {
+          return new Date(iso).toLocaleDateString();
+        }
+      }
+
+      function renderDoctorsTable() {
+        var q = (document.getElementById('adminDocSearch') && document.getElementById('adminDocSearch').value || '').trim().toLowerCase();
+        var list = q
+          ? cachedDoctorsList.filter(function (d) {
+              return [d.loginId, d.doctorName, d.clinicName, d.email, d.status].join(' ').toLowerCase().indexOf(q) !== -1;
+            })
+          : cachedDoctorsList;
+        var tbody = document.getElementById('doctorsTbody');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">' + (cachedDoctorsList.length ? 'No doctor accounts match your search.' : 'No doctor accounts created yet. Create your first isolated doctor login above.') + '</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(function (d) {
+          var active = d.status === 'Active';
+          var st = d.stats || {};
+          var statusPill = !active
+            ? '<span class="ui-pill-danger">Suspended</span>'
+            : (d.profileCompleted ? '<span class="ui-pill-ok">Active</span>' : '<span class="ui-pill-warn">Pending setup</span>');
+          var lastLogin = fmtDateIST(d.lastLoginAt);
+          var actPts = Number(st.activePatients != null ? st.activePatients : (st.patients || 0));
+          var totPts = Number(st.totalPatients != null ? st.totalPatients : actPts);
+          var ptCell = totPts > actPts ? (esc(actPts) + ' <span class="small text-muted">(' + esc(totPts) + ' total)</span>') : esc(actPts);
+          return '<tr>' +
+            '<td style="white-space:nowrap;"><strong>' + esc(d.loginId) + '</strong><div class="small text-muted">' + esc(d.email || '') + '</div></td>' +
+            '<td><strong>' + esc(d.doctorName || 'Pending setup') + '</strong><div class="small text-muted">' + esc(d.clinicName || 'Not set yet') + '</div></td>' +
+            '<td>' + statusPill + '</td>' +
+            '<td class="tabular-nums">' + ptCell + '</td>' +
+            '<td class="tabular-nums">' + esc(fmtINR(st.totalCollected || 0)) + '</td>' +
+            '<td class="small text-muted tabular-nums" style="white-space:nowrap;">' + esc(lastLogin) + '</td>' +
+            '<td style="white-space:nowrap;">' +
+              '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-reset-pw" data-id="' + esc(d.id) + '" data-login="' + esc(d.loginId) + '">Reset PW</button>' +
+              '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-toggle-status" data-id="' + esc(d.id) + '" data-next="' + (active ? 'Suspended' : 'Active') + '">' + (active ? 'Suspend' : 'Activate') + '</button>' +
+              '<button type="button" class="btn btn-xs btn-outline-danger js-delete-doc" data-id="' + esc(d.id) + '" data-login="' + esc(d.loginId) + '">Delete</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function loadDoctors() {
+        fetch('/api/admin/doctors', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            if (r.status === 401) { window.location.href = '/admin/login'; return null; }
+            return r.json();
+          })
+          .then(function (res) {
+            if (!res || !res.ok) return;
+            cachedDoctorsList = res.doctors || [];
+            var list = cachedDoctorsList;
+            document.getElementById('kpiDoctors').textContent = String(list.length);
+            document.getElementById('kpiActive').textContent = String(list.filter(function (d) { return d.status === 'Active' && Boolean(d.profileCompleted); }).length);
+            document.getElementById('kpiPatients').textContent = String(list.reduce(function (s, d) { return s + Number((d.stats && (d.stats.activePatients != null ? d.stats.activePatients : d.stats.patients)) || 0); }, 0));
+            document.getElementById('kpiCollected').textContent = fmtINR(list.reduce(function (s, d) { return s + Number((d.stats && d.stats.totalCollected) || 0); }, 0));
+            suggestNextLoginId(list);
+            renderDoctorsTable();
+          })
+          .catch(function () {});
+      }
+
+      var searchDocInp = document.getElementById('adminDocSearch');
+      if (searchDocInp) searchDocInp.addEventListener('input', function () { clearAdminAlert(); renderDoctorsTable(); });
+
+      document.getElementById('createDoctorForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('createDocSubmitBtn');
+        if (btn && btn.disabled) return;
+        if (btn) btn.disabled = true;
+        var payload = {
+          loginId: document.getElementById('newLoginId').value.trim(),
+          password: document.getElementById('newPassword').value,
+          doctorName: document.getElementById('newDocName').value.trim(),
+          email: document.getElementById('newDocEmail').value.trim()
+        };
+        fetch('/api/admin/doctors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          body: JSON.stringify(payload)
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res || !res.ok) {
+              showAlert((res && res.error) || 'Could not create doctor account.', true);
+              return;
+            }
+            showCreds('New Doctor Account Created — Share These Credentials', res.doctor.loginId, res.initialPassword);
+            document.getElementById('newLoginId').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('newDocName').value = '';
+            document.getElementById('newDocEmail').value = '';
+            loadDoctors();
+          })
+          .catch(function () { showAlert('Request failed.', true); })
+          .finally(function () { if (btn) btn.disabled = false; });
+      });
+
+      var pendingDeleteDoc = null;
+      var adminDelModal = document.getElementById('adminDeleteModal');
+      var adminDelMsg = document.getElementById('adminDelMsg');
+      var confirmAdminDelBtn = document.getElementById('confirmAdminDeleteBtn');
+
+      function closeAdminDeleteModal() {
+        pendingDeleteDoc = null;
+        if (window.uiCloseModal) window.uiCloseModal(adminDelModal);
+        else {
+          adminDelModal.style.display = 'none';
+          adminDelModal.setAttribute('data-ui-modal', 'closed');
+        }
+      }
+
+      if (adminDelModal) {
+        adminDelModal.addEventListener('ui:modal-close', function () { pendingDeleteDoc = null; });
+      }
+
+      if (confirmAdminDelBtn) {
+        confirmAdminDelBtn.addEventListener('click', function () {
+          if (!pendingDeleteDoc) return;
+          var targetId = pendingDeleteDoc.id;
+          var targetLogin = pendingDeleteDoc.login;
+          confirmAdminDelBtn.disabled = true;
+          fetch('/api/admin/doctors/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({ id: targetId })
+          }).then(function (r) {
+            if (r.status === 401) { window.location.href = '/admin/login'; return null; }
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+          }).then(function (wrap) {
+            if (!wrap) return;
+            closeAdminDeleteModal();
+            if (wrap.ok && wrap.data && wrap.data.ok) {
+              cachedDoctorsList = cachedDoctorsList.filter(function (d) { return String(d.id) !== String(targetId); });
+              renderDoctorsTable();
+              showAlert('Doctor account "' + targetLogin + '" deleted.', false);
+              loadDoctors();
+            } else {
+              showAlert((wrap.data && wrap.data.error) || 'Could not delete doctor account.', true);
+            }
+          }).catch(function () {
+            closeAdminDeleteModal();
+            showAlert('Delete request failed.', true);
+          }).finally(function () {
+            confirmAdminDelBtn.disabled = false;
+          });
+        });
+      }
+
+      var pendingResetDoc = null;
+      var adminResetModal = document.getElementById('adminResetPwModal');
+      var adminResetMsg = document.getElementById('adminResetMsg');
+      var confirmAdminResetBtn = document.getElementById('confirmAdminResetBtn');
+
+      function closeAdminResetModal() {
+        pendingResetDoc = null;
+        if (window.uiCloseModal) window.uiCloseModal(adminResetModal);
+        else if (adminResetModal) {
+          adminResetModal.style.display = 'none';
+          adminResetModal.setAttribute('data-ui-modal', 'closed');
+        }
+      }
+
+      if (confirmAdminResetBtn) {
+        confirmAdminResetBtn.addEventListener('click', function () {
+          if (!pendingResetDoc) return;
+          var targetId = pendingResetDoc.id;
+          var targetLogin = pendingResetDoc.login;
+          var nextPw = randPassword();
+          confirmAdminResetBtn.disabled = true;
+          fetch('/api/admin/doctors/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({ id: targetId, password: nextPw })
+          }).then(function (r) { return r.json(); }).then(function (res) {
+            closeAdminResetModal();
+            if (res && res.ok) showCreds('Password Reset — Share Updated Credentials', targetLogin, res.newPassword);
+            else showAlert((res && res.error) || 'Password reset failed.', true);
+          }).catch(function () {
+            closeAdminResetModal();
+            showAlert('Password reset request failed.', true);
+          }).finally(function () {
+            confirmAdminResetBtn.disabled = false;
+          });
+        });
+      }
+
+      document.getElementById('doctorsTbody').addEventListener('click', function (e) {
+        var resetBtn = e.target.closest('.js-reset-pw');
+        if (resetBtn) {
+          pendingResetDoc = {
+            id: resetBtn.getAttribute('data-id'),
+            login: resetBtn.getAttribute('data-login')
+          };
+          if (adminResetMsg) {
+            adminResetMsg.innerHTML = 'Reset password for doctor account <strong>' + esc(pendingResetDoc.login) + '</strong>?';
+          }
+          if (window.uiOpenModal) {
+            window.uiOpenModal(adminResetModal, resetBtn);
+          } else if (adminResetModal) {
+            adminResetModal.setAttribute('data-ui-modal', 'open');
+            adminResetModal.setAttribute('aria-hidden', 'false');
+            adminResetModal.style.display = 'flex';
+          }
+          setTimeout(function () {
+            try { confirmAdminResetBtn.focus(); } catch (err) {}
+          }, 30);
+          return;
+        }
+        var toggleBtn = e.target.closest('.js-toggle-status');
+        if (toggleBtn) {
+          var targetDocId = toggleBtn.getAttribute('data-id');
+          var nextStatus = toggleBtn.getAttribute('data-next');
+          var matchedDoc = cachedDoctorsList.find(function (x) { return String(x.id) === String(targetDocId); });
+          var docLabel = (matchedDoc && matchedDoc.loginId) || 'this doctor account';
+          var runStatusToggle = function () {
+            fetch('/api/admin/doctors/status', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ id: targetDocId, status: nextStatus })
+            }).then(function (r) {
+              if (r.status === 401) { window.location.href = '/admin/login'; return null; }
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            }).then(function (wrap) {
+              if (!wrap) return;
+              if (wrap.ok && wrap.data && wrap.data.ok) {
+                showAlert('Doctor account status updated.', false);
+                loadDoctors();
+              } else {
+                showAlert((wrap.data && wrap.data.error) || 'Could not update doctor status.', true);
+              }
+            }).catch(function () {
+              showAlert('Could not update doctor status.', true);
+            });
+          };
+          if (nextStatus === 'Suspended' && typeof window.uiConfirm === 'function') {
+            window.uiConfirm({
+              title: 'Suspend Doctor Account?',
+              message: 'Suspend "' + docLabel + '"? They will be signed out and blocked from signing in until reactivated.',
+              confirmLabel: 'Suspend Account',
+              danger: true
+            }).then(function (ok) { if (ok) runStatusToggle(); });
+          } else {
+            runStatusToggle();
+          }
+          return;
+        }
+        var delBtn = e.target.closest('.js-delete-doc');
+        if (delBtn) {
+          var delId = delBtn.getAttribute('data-id');
+          var delLogin = delBtn.getAttribute('data-login');
+          pendingDeleteDoc = { id: delId, login: delLogin };
+          if (adminDelMsg) {
+            adminDelMsg.innerHTML = 'Permanently delete doctor account <strong>' + esc(delLogin) + '</strong>?';
+          }
+          if (window.uiOpenModal) {
+            window.uiOpenModal(adminDelModal, delBtn);
+          } else {
+            adminDelModal.setAttribute('data-ui-modal', 'open');
+            adminDelModal.setAttribute('aria-hidden', 'false');
+            adminDelModal.style.display = 'flex';
+          }
+          setTimeout(function () {
+            try { confirmAdminDelBtn.focus(); } catch (err) {}
+          }, 30);
+        }
+      });
+
+      document.getElementById('refreshDoctorsBtn').addEventListener('click', loadDoctors);
+      loadDoctors();
+    })();
+  </script>
+</body>
+</html>

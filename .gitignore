@@ -1,9 +1,15 @@
 node_modules/
 *.log
 .env
-.DS_Store
-Thumbs.db
+.dev.vars
 .vercel
+.wrangler/
+public/
+src/generated/
+worker-configuration.d.ts
 local_clinic_store.json
 local_clinic_store.json.tmp
 verify_report.html
+HANDOFF_CREDENTIALS.local.md
+*.local.md
+.playwright-cli/

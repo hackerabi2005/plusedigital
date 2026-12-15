@@ -66,7 +66,13 @@
       try { auto.focus(); return; } catch (e) {}
     }
     var list = visibleFocusables(container);
-    var target = list[0] || container;
+    var primary = list.filter(function (el) {
+      return !el.hasAttribute('data-ui-modal-close') && !el.classList.contains('ui-modal-close') && !el.classList.contains('local-modal-close');
+    });
+    var firstInput = primary.find(function (el) {
+      return /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
+    });
+    var target = firstInput || primary[0] || list[0] || container;
     if (target === container && !container.hasAttribute('tabindex')) {
       container.setAttribute('tabindex', '-1');
     }
@@ -127,6 +133,12 @@
   }
 
   function getActiveCustomModal() {
+    for (var s = modalStack.length - 1; s >= 0; s--) {
+      var stEl = modalStack[s] && modalStack[s].el;
+      if (stEl && document.contains(stEl) && isVisible(stEl)) {
+        return getModalDialogContainer(stEl);
+      }
+    }
     var backdrops = document.querySelectorAll(CUSTOM_MODAL_SELECTOR);
     for (var i = backdrops.length - 1; i >= 0; i--) {
       if (isVisible(backdrops[i])) {
@@ -170,6 +182,54 @@
     });
   }
 
+  var autoModalTitleSeq = 0;
+
+  function ensureModalDialogA11y(backdrop) {
+    if (!backdrop) return null;
+    var dialog = getModalDialogContainer(backdrop);
+    if (!dialog) return null;
+    if (!dialog.getAttribute('role')) dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    if (!dialog.getAttribute('aria-labelledby') && !dialog.getAttribute('aria-label')) {
+      var titleEl = dialog.querySelector('[id$="Title"], .ui-confirm-dialog-header, .modal-title, h1, h2, h3, h4');
+      if (titleEl) {
+        if (!titleEl.id) {
+          autoModalTitleSeq += 1;
+          titleEl.id = 'uiModalTitle_' + autoModalTitleSeq;
+        }
+        dialog.setAttribute('aria-labelledby', titleEl.id);
+      }
+    }
+    return dialog;
+  }
+
+  function syncModalStackLayers() {
+    modalStack = modalStack.filter(function (entry) {
+      return entry && entry.el && document.contains(entry.el) && isVisible(entry.el);
+    });
+    var visibleBackdrops = document.querySelectorAll(CUSTOM_MODAL_SELECTOR);
+    for (var i = 0; i < visibleBackdrops.length; i++) {
+      var bd = visibleBackdrops[i];
+      if (!isVisible(bd)) continue;
+      var tracked = modalStack.some(function (m) { return m.el === bd; });
+      if (!tracked) {
+        var opener = document.activeElement && document.activeElement !== document.body && !bd.contains(document.activeElement)
+          ? document.activeElement
+          : null;
+        modalStack.push({ el: bd, opener: opener });
+        bindModalBackdropOnce(bd);
+        ensureModalDialogA11y(bd);
+        lockBodyScroll();
+      }
+    }
+    var topIdx = modalStack.length - 1;
+    for (var s = 0; s < modalStack.length; s++) {
+      var el = modalStack[s].el;
+      el.style.zIndex = String(2060 + (s + 1) * 20);
+      el.classList.toggle('ui-modal-underlay', s < topIdx);
+    }
+  }
+
   function openModal(elOrSelector, openerEl) {
     var backdrop = resolveElement(elOrSelector);
     if (!backdrop) return null;
@@ -179,8 +239,10 @@
         ? document.activeElement
         : null);
 
-    // Move existing entry to top of stack or push new entry
-    modalStack = modalStack.filter(function (entry) { return entry.el !== backdrop; });
+    // Prune detached or hidden entries, then move existing entry to top of stack or push new entry
+    modalStack = modalStack.filter(function (entry) {
+      return entry && entry.el && document.contains(entry.el) && isVisible(entry.el) && entry.el !== backdrop;
+    });
     modalStack.push({ el: backdrop, opener: trigger });
 
     bindModalBackdropOnce(backdrop);
@@ -194,9 +256,8 @@
       backdrop.style.display = 'flex';
     }
 
-    var dialog = getModalDialogContainer(backdrop);
-    if (dialog && !dialog.getAttribute('role')) dialog.setAttribute('role', 'dialog');
-    if (dialog) dialog.setAttribute('aria-modal', 'true');
+    var dialog = ensureModalDialogA11y(backdrop);
+    syncModalStackLayers();
 
     lockBodyScroll();
     hideTooltip();
@@ -232,9 +293,12 @@
       backdrop.setAttribute('data-ui-modal', 'closed');
     }
     backdrop.classList.remove('is-open');
+    backdrop.classList.remove('ui-modal-underlay');
     backdrop.setAttribute('aria-hidden', 'true');
     backdrop.style.display = 'none';
+    backdrop.style.zIndex = '';
 
+    syncModalStackLayers();
     unlockBodyScrollIfNoneOpen();
 
     try {
@@ -242,8 +306,19 @@
     } catch (e) {}
 
     var restoreTarget = resolveElement(cfg.openerEl) || (entry && entry.opener);
-    if (cfg.restoreFocus !== false && restoreTarget && document.contains(restoreTarget) && typeof restoreTarget.focus === 'function') {
-      setTimeout(function () { try { restoreTarget.focus(); } catch (e) {} }, 25);
+    var parentEntry = modalStack.length ? modalStack[modalStack.length - 1] : null;
+    if (cfg.restoreFocus !== false) {
+      if (parentEntry && parentEntry.el && document.contains(parentEntry.el) && isVisible(parentEntry.el)) {
+        var parentDialog = getModalDialogContainer(parentEntry.el);
+        setTimeout(function () {
+          if (restoreTarget && parentEntry.el.contains(restoreTarget) && typeof restoreTarget.focus === 'function') {
+            try { restoreTarget.focus(); return; } catch (e) {}
+          }
+          focusInto(parentDialog || parentEntry.el);
+        }, 25);
+      } else if (restoreTarget && document.contains(restoreTarget) && typeof restoreTarget.focus === 'function') {
+        setTimeout(function () { try { restoreTarget.focus(); } catch (e) {} }, 25);
+      }
     }
     return true;
   }
@@ -296,20 +371,8 @@
     }
 
     // Track declarative .ui-modal-backdrop[data-ui-modal="open"] or legacy .is-open modals opened outside uiOpenModal
-    var activeCustom = getActiveCustomModal();
-    if (activeCustom) {
-      var bd = activeCustom.closest('.ui-modal-backdrop, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || activeCustom;
-      var tracked = modalStack.some(function (m) { return m.el === bd; });
-      if (!tracked) {
-        var opener = document.activeElement && document.activeElement !== document.body && !bd.contains(document.activeElement)
-          ? document.activeElement
-          : null;
-        modalStack.push({ el: bd, opener: opener });
-        bindModalBackdropOnce(bd);
-        lockBodyScroll();
-      }
-    } else if (modalStack.length > 0) {
-      modalStack = modalStack.filter(function (m) { return isVisible(m.el); });
+    syncModalStackLayers();
+    if (modalStack.length === 0) {
       unlockBodyScrollIfNoneOpen();
     }
   }
@@ -351,7 +414,10 @@
       '/home/packageremedies', '/packageremedies'
     ];
     var patientPaths = ['/home/search', '/search', '/patient/detail', '/patient/patientdetail', '/dental/consultation', '/patient/patientcommunication'];
-    var profilePaths = ['/home/profileview', '/profileview', '/home/profile', '/home/myaccount', '/home/usage', '/home/usageview', '/home/paymenthistory', '/home/expenses', '/expense/expense', '/expense/index', '/inventory/index', '/inventory/inventory', '/home/support', '/support', '/home/faq', '/faq'];
+    var expensePaths = ['/home/expenses', '/expense/expense', '/expense/index'];
+    var inventoryPaths = ['/inventory/index', '/inventory/inventory'];
+    var profilePaths = ['/home/profileview', '/profileview', '/home/myaccount', '/home/usage', '/home/usageview', '/home/paymenthistory'];
+    var foundSidebarActive = false;
 
     document.querySelectorAll('#dekstopmenu .sidebar-menu a, aside.main-sidebar .sidebar-menu a').forEach(function (a) {
       var href = (a.getAttribute('href') || '').toLowerCase().split('?')[0].replace(/\/+$/, '') || '/';
@@ -360,11 +426,17 @@
         isCurrent = true;
       } else if (href === '/home/search' && patientPaths.indexOf(path) >= 0) {
         isCurrent = true;
+      } else if (href === '/home/expenses' && expensePaths.indexOf(path) >= 0) {
+        isCurrent = true;
+      } else if (href === '/inventory/index' && inventoryPaths.indexOf(path) >= 0) {
+        isCurrent = true;
       } else if (href === '/home/settings' && settingsPaths.indexOf(path) >= 0) {
         isCurrent = true;
       } else if (href === '/home/profileview' && profilePaths.indexOf(path) >= 0) {
         isCurrent = true;
       }
+      if (isCurrent && foundSidebarActive) isCurrent = false;
+      if (isCurrent) foundSidebarActive = true;
 
       if (isCurrent) {
         a.setAttribute('aria-current', 'page');
@@ -401,9 +473,10 @@
         var card = wrap.closest('.card, .box, section');
         var heading = card && card.querySelector('h1, h2, h3, h4, .card-title, .box-title');
         var containerId = (wrap.parentElement && wrap.parentElement.id) || (table && table.id) || '';
+        var rawId = containerId.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim();
         base = (caption && caption.textContent.trim()) ||
           (heading && heading.textContent.trim()) ||
-          (containerId ? containerId.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim() + ' table' : 'Scrollable data table');
+          (rawId ? (/\btable$/i.test(rawId) ? rawId : rawId + ' table') : 'Scrollable data table');
         base = base.slice(0, 72);
       }
       var key = base.toLowerCase();
@@ -475,6 +548,55 @@
     document.querySelectorAll('#chartDiv3-text-ruler, [id$="-text-ruler"], .zc-text-ruler').forEach(function (node) {
       node.setAttribute('aria-hidden', 'true');
       node.setAttribute('role', 'presentation');
+    });
+  }
+
+  var TAMIL_TEST_RE = /[\u0B80-\u0BFF]/;
+  var TAMIL_SPLIT_RE = /([\u0B80-\u0BFF]+(?:\s+[\u0B80-\u0BFF]+)*)/g;
+
+  function annotateTamilTextNodes(root) {
+    var target = root || document.body;
+    if (!target || typeof document.createTreeWalker !== 'function') return;
+    var walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+    var nodes = [];
+    var node;
+    while ((node = walker.nextNode())) {
+      var val = node.nodeValue;
+      if (!val || !TAMIL_TEST_RE.test(val)) continue;
+      var parent = node.parentElement;
+      if (!parent) continue;
+      var tag = parent.tagName;
+      if (tag === 'OPTION') {
+        var optLang = parent.closest ? parent.closest('[lang]') : null;
+        if (!optLang || String(optLang.getAttribute('lang') || '').toLowerCase().indexOf('ta') !== 0) {
+          parent.setAttribute('lang', 'ta');
+        }
+        continue;
+      }
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT' || tag === 'CODE' || tag === 'PRE') continue;
+      if (parent.closest && parent.closest('svg')) continue;
+      var langAnc = parent.closest ? parent.closest('[lang]') : null;
+      if (langAnc && String(langAnc.getAttribute('lang') || '').toLowerCase().indexOf('ta') === 0) continue;
+      nodes.push(node);
+    }
+    nodes.forEach(function (txtNode) {
+      var raw = txtNode.nodeValue || '';
+      var parts = raw.split(TAMIL_SPLIT_RE);
+      if (parts.length <= 1) return;
+      var frag = document.createDocumentFragment();
+      for (var i = 0; i < parts.length; i++) {
+        var part = parts[i];
+        if (!part) continue;
+        if (TAMIL_TEST_RE.test(part)) {
+          var span = document.createElement('span');
+          span.setAttribute('lang', 'ta');
+          span.textContent = part;
+          frag.appendChild(span);
+        } else {
+          frag.appendChild(document.createTextNode(part));
+        }
+      }
+      if (txtNode.parentNode) txtNode.parentNode.replaceChild(frag, txtNode);
     });
   }
 
@@ -553,10 +675,60 @@
     enhanceTablists();
     fixZingChartRegion();
     enhanceSidebarNav();
+    annotateTamilTextNodes(document.body);
     syncModalFocusState();
   }
 
   // Global keyboard handler: Tab focus trap, Escape close topmost overlay, Tablist Arrow/Home/End roving nav, Enter/Space on role="button" anchors
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      hideTooltip();
+      syncModalStackLayers();
+      var custom = getActiveCustomModal();
+      if (custom) {
+        var backdrop = custom.closest('.ui-modal-backdrop, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || custom;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        var closeBtn = backdrop.querySelector('[data-ui-modal-close]');
+        if (closeBtn) {
+          closeBtn.click();
+          if (document.contains(backdrop) && isVisible(backdrop)) closeModal(backdrop);
+          return;
+        }
+        var ev = new CustomEvent('ui:escape-modal', { bubbles: true, cancelable: true });
+        backdrop.dispatchEvent(ev);
+        if (!ev.defaultPrevented && document.contains(backdrop) && isVisible(backdrop)) {
+          closeModal(backdrop);
+        }
+        return;
+      }
+      var bs = getActiveBootstrapModal();
+      if (bs) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        closeBootstrapModal(bs);
+        return;
+      }
+      var activeDrw = getActiveDrawer();
+      if (activeDrw) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (typeof window.uiCloseDrawer === 'function') {
+          window.uiCloseDrawer(true);
+        } else {
+          document.body.classList.remove('sidebar-open', 'ui-drawer-open');
+          activeDrw.classList.remove('is-open');
+          var trig = document.getElementById('dekstopMenuIcon') || document.querySelector('[data-toggle="offcanvas"]');
+          if (trig) { trig.setAttribute('aria-expanded', 'false'); try { trig.focus(); } catch (err) {} }
+        }
+        return;
+      }
+    }
+  }, true);
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Tab') {
       var customModal = getActiveCustomModal();
@@ -569,43 +741,6 @@
     }
 
     if (e.key === 'Escape') {
-      hideTooltip();
-      var custom = getActiveCustomModal();
-      if (custom) {
-        var backdrop = custom.closest('.ui-modal-backdrop, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || custom;
-        e.preventDefault();
-        var closeBtn = backdrop.querySelector('[data-ui-modal-close]');
-        if (closeBtn) {
-          closeBtn.click();
-          if (isVisible(backdrop)) closeModal(backdrop);
-          return;
-        }
-        var ev = new CustomEvent('ui:escape-modal', { bubbles: true, cancelable: true });
-        backdrop.dispatchEvent(ev);
-        if (!ev.defaultPrevented && isVisible(backdrop)) {
-          closeModal(backdrop);
-        }
-        return;
-      }
-      var bs = getActiveBootstrapModal();
-      if (bs) {
-        e.preventDefault();
-        closeBootstrapModal(bs);
-        return;
-      }
-      var activeDrw = getActiveDrawer();
-      if (activeDrw) {
-        e.preventDefault();
-        if (typeof window.uiCloseDrawer === 'function') {
-          window.uiCloseDrawer(true);
-        } else {
-          document.body.classList.remove('sidebar-open', 'ui-drawer-open');
-          activeDrw.classList.remove('is-open');
-          var trig = document.getElementById('dekstopMenuIcon') || document.querySelector('[data-toggle="offcanvas"]');
-          if (trig) { trig.setAttribute('aria-expanded', 'false'); try { trig.focus(); } catch (err) {} }
-        }
-        return;
-      }
       return;
     }
 
@@ -679,6 +814,7 @@
           fixZingChartRegion();
           enhanceScrollableRegions();
           enhanceTablists();
+          annotateTamilTextNodes(document.body);
           syncModalFocusState();
         });
       });
