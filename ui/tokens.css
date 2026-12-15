@@ -34,14 +34,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Noto Sans Tamil";
-  src: url("/Content/ui/fonts/NotoSansTamil-Variable.ttf") format("truetype");
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   /* Neutrals — Ceramic Enamel */
   --ui-enamel: #F6F8F8;
@@ -96,9 +88,8 @@
   --ui-dental-calculus: #D98A1A;
 
   /* Typography */
-  --ui-font-sans: "Atkinson Hyperlegible Next", "Nirmala UI", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ui-font: var(--ui-font-sans);
-  --ui-font-tamil: "Noto Sans Tamil", "Nirmala UI", "Atkinson Hyperlegible Next", sans-serif;
   --ui-text-xs: 12px;
   --ui-text-sm: 14px;
   --ui-text-md: 16px;
@@ -110,7 +101,6 @@
   --ui-weight-bold: 700;
   --ui-leading: 1.5;
   --ui-leading-tight: 1.25;
-  --ui-leading-tamil: 1.6;
 
   /* Spacing (4px grid) */
   --ui-s1: 4px;

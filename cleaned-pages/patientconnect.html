@@ -34,10 +34,6 @@
       color: var(--ui-ink-secondary, #2B3D3A);
       white-space: pre-wrap;
     }
-    .pc-lang-ta {
-      font-family: var(--ui-font-tamil, "Noto Sans Tamil", "Nirmala UI", sans-serif) !important;
-      line-height: var(--ui-leading-tamil, 1.6) !important;
-    }
   </style>
 </head>
 <body class="skin-black">
@@ -159,11 +155,11 @@
             <form id="pcWalletForm" class="form-row align-items-end">
               <div class="col-sm-4 mb-2 mb-sm-0">
                 <div class="small text-muted">Available Balance</div>
-                <div id="pcWalletBalance" class="h5 m-0 tabular-nums" style="color:var(--ui-teal);font-weight:700;">&#8377;0</div>
+                <div id="pcWalletBalance" class="h5 m-0 tabular-nums" style="color:var(--ui-teal);font-weight:700;">0</div>
               </div>
               <div class="col-sm-4 mb-2 mb-sm-0">
-                <label for="pcWalletAmount" class="small text-muted mb-1">Top-up Amount (&#8377;)</label>
-                <input type="number" id="pcWalletAmount" min="50" step="50" class="form-control form-control-sm tabular-nums" placeholder="Amount (&#8377;)" value="500" disabled aria-disabled="true">
+                <label for="pcWalletAmount" class="small text-muted mb-1">Top-up Amount</label>
+                <input type="number" id="pcWalletAmount" min="50" step="50" class="form-control form-control-sm tabular-nums" placeholder="Amount" value="500" disabled aria-disabled="true">
               </div>
               <div class="col-sm-4">
                 <button type="submit" id="pcAddCreditBtn" class="btn btn-sm btn-outline-secondary btn-block" disabled aria-disabled="true" title="Wallet top-ups activate when SMS &amp; WhatsApp gateway launches">Add Credit (Coming Soon)</button>
@@ -180,10 +176,10 @@
                   <option value="SMS" selected>SMS (Coming Soon)</option>
                   <option value="WhatsApp SMS">WhatsApp SMS (Coming Soon)</option>
                 </select>
-                <label for="pcLanguageSelect" class="small text-muted mb-0">Language:</label>
-                <select id="pcLanguageSelect" class="form-control form-control-sm" style="width:auto;min-width:100px;">
-                  <option value="en" selected>English</option>
-                  <option value="ta">Tamil</option>
+                <label for="pcLanguageSelect" class="small text-muted mb-0">Encoding:</label>
+                <select id="pcLanguageSelect" class="form-control form-control-sm" style="width:auto;min-width:130px;">
+                  <option value="en" selected>English (ASCII)</option>
+                  <option value="unicode">Unicode (Non-ASCII)</option>
                 </select>
               </div>
             </div>
@@ -317,25 +313,22 @@
           text: 'Dear {Patient Name}, preventive oral screening slots are open at {Clinic Name} this week.'
         },
         {
-          id: 'recall-ta',
-          lang: 'ta',
-          title: 'பல் பரிசோதனை நினைவூட்டல்',
-          text: 'வணக்கம் {Patient Name}, உங்கள் 6 மாத பல் மருத்துவப் பரிசோதனைக்கான நேரம் வந்துவிட்டது. {Clinic Name}.'
-        },
-        {
-          id: 'appt-ta',
-          lang: 'ta',
-          title: 'நேர ஒதுக்கீடு உறுதிப்படுத்தல்',
-          text: 'அன்புள்ள {Patient Name}, {Clinic Name} மருத்துவமனையில் உங்கள் சந்திப்பு உறுதி செய்யப்பட்டுள்ளது.'
-        },
-        {
-          id: 'care-ta',
-          lang: 'ta',
-          title: 'சிகிச்சைக்குப் பிந்தைய கவனிப்பு',
-          text: 'வணக்கம் {Patient Name}, சிகிச்சைக்குப் பிறகு ஏதேனும் அசௌகரியம் இருந்தால் {Clinic Name} மருத்துவமனையைத் தொடர்பு கொள்ளவும்.'
+          id: 'care-en',
+          lang: 'en',
+          title: 'Post-Op Care Follow-Up',
+          text: 'Hello {Patient Name}, please contact {Clinic Name} if you experience any discomfort after your dental procedure.'
         }
       ];
       var activePresets = BUILTIN_PRESETS.slice();
+
+      function fmtMoney(v) {
+        if (window.dentagramCurrency && typeof window.dentagramCurrency.formatMoney === 'function') {
+          return window.dentagramCurrency.formatMoney(v);
+        }
+        if (window.uiFormatINR) return window.uiFormatINR(v);
+        var sym = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '\u20B9';
+        return sym + Number(v || 0).toLocaleString('en-IN');
+      }
 
       function getExamplePatientName() {
         if (matchingPatients.length && matchingPatients[0] && matchingPatients[0].fullName) {
@@ -344,7 +337,7 @@
         if (allPatients.length && allPatients[0] && allPatients[0].fullName) {
           return allPatients[0].fullName;
         }
-        return langSelect.value === 'ta' ? 'நோயாளி' : '{Patient Name}';
+        return '{Patient Name}';
       }
 
       function getClinicLabel() {
@@ -368,18 +361,15 @@
       populateClinicLocations();
 
       function applyLanguageStyling(lang) {
-        var isTamil = lang === 'ta';
-        msgInput.setAttribute('lang', isTamil ? 'ta' : 'en');
-        previewEl.setAttribute('lang', isTamil ? 'ta' : 'en');
-        msgInput.classList.toggle('pc-lang-ta', isTamil);
-        previewEl.classList.toggle('pc-lang-ta', isTamil);
+        msgInput.setAttribute('lang', 'en');
+        previewEl.setAttribute('lang', 'en');
       }
 
       function renderPresetChips(lang) {
-        var filtered = activePresets.filter(function (pr) { return pr.lang === lang; });
-        if (!filtered.length) filtered = BUILTIN_PRESETS.filter(function (pr) { return pr.lang === lang; });
+        var filtered = activePresets.filter(function (pr) { return !pr.lang || pr.lang === 'en'; });
+        if (!filtered.length) filtered = BUILTIN_PRESETS;
         presetChipsEl.innerHTML = filtered.map(function (pr) {
-          return '<button type="button" class="pc-chip-btn js-pc-preset' + (pr.lang === 'ta' ? ' pc-lang-ta' : '') + '" data-preset-id="' + esc(pr.id) + '" data-template-text="' + esc(pr.text) + '" lang="' + esc(pr.lang) + '">' + esc(pr.title) + '</button>';
+          return '<button type="button" class="pc-chip-btn js-pc-preset" data-preset-id="' + esc(pr.id) + '" data-template-text="' + esc(pr.text) + '">' + esc(pr.title) + '</button>';
         }).join('');
       }
 
@@ -397,7 +387,7 @@
           .replace(/\{Clinic Name\}/gi, getClinicLabel());
         previewEl.textContent = rendered || '(Preview appears here as you type)';
         var len = rendered.length;
-        var isUnicode = langSelect.value === 'ta' || /[^\u0000-\u007F]/.test(rendered);
+        var isUnicode = langSelect.value === 'unicode' || /[^\u0000-\u007F]/.test(rendered);
         var singleMax = isUnicode ? 70 : 160;
         var concatUnit = isUnicode ? 67 : 153;
         var segments = len === 0 ? 0 : (len <= singleMax ? 1 : Math.ceil(len / concatUnit));
@@ -405,7 +395,7 @@
         counterEl.textContent = len + ' / ' + maxChars + ' chars (' + segments + ' SMS' + (isUnicode ? ', Unicode' : '') + ')';
         var credits = currentCount * segments;
         credEstEl.textContent = String(credits);
-        costEstEl.textContent = '\u20B9' + Math.ceil(credits * 0.5);
+        costEstEl.textContent = fmtMoney(Math.ceil(credits * 0.5));
       }
 
       function insertToken(token) {
@@ -669,7 +659,7 @@
       }
 
       function renderWallet(balance, transactions) {
-        document.getElementById('pcWalletBalance').textContent = '\u20B9' + Number(balance || 0).toLocaleString('en-IN');
+        document.getElementById('pcWalletBalance').textContent = fmtMoney(balance || 0);
         var list = Array.isArray(transactions) ? transactions : [];
         document.getElementById('pcTxCount').textContent = list.length + (list.length === 1 ? ' entry' : ' entries');
         var emptyEl = document.getElementById('pcTxEmpty');
@@ -688,7 +678,7 @@
             '<td data-label="Date" class="tabular-nums">' + esc(tx.date) + '</td>' +
             '<td data-label="Product">' + esc(tx.product) + '</td>' +
             '<td data-label="Type">' + esc(tx.type || 'Credit') + '</td>' +
-            '<td data-label="Amount" class="tabular-nums"><strong>\u20B9' + Number(tx.amount || 0).toLocaleString('en-IN') + '</strong></td>' +
+            '<td data-label="Amount" class="tabular-nums"><strong>' + esc(fmtMoney(tx.amount || 0)) + '</strong></td>' +
             '<td data-label="Status"><span class="ui-status ui-status-confirmed">' + esc(tx.status || 'Completed') + '</span></td>' +
             '</tr>';
         }).join('');

@@ -238,7 +238,7 @@ function parseStrictMoney(raw, fieldLabel, { allowZero = false, allowEmptyZero =
     if (allowEmptyZero) return { ok: true, value: 0 };
     return { ok: false, error: `${fieldLabel} is required.` };
   }
-  const cleaned = s.replace(/[₹,\s]/g, '');
+  const cleaned = s.replace(/[₹$€£¥﷼,\s]|(?:A\$|C\$|S\$|NZ\$|CHF|RM|د\.إ|R)/gi, '');
   const n = cleaned ? Number(cleaned) : Number.NaN;
   if (!Number.isFinite(n)) {
     return { ok: false, error: `${fieldLabel} must be a valid number.` };
@@ -621,7 +621,7 @@ const PARTIAL_ROUTES = {
 
 const KNOWN_PROTECTED_PATHS = new Set([
   '/', '/home', '/home/index', '/onboarding/profile',
-  '/api/doctor/me', '/api/profile/update', '/api/profile/password',
+  '/api/doctor/me', '/api/profile/update', '/api/profile/password', '/api/currency', '/api/currency/convert',
   '/api/local-store', '/api/local-store/import', '/api/local-store/reset', '/api/local-store/clear-patients',
   '/api/patients', '/api/appointments', '/api/videos', '/api/dashboard/activity', '/api/dashboard/kpis', '/home/kpis', '/api/booked-times',
   '/home/search', '/search', '/patientconnect', '/patientconnect/index', '/profileview', '/home/profileview',
@@ -767,6 +767,10 @@ function renderOnboardingHtml(account, errorMsg = '', { openPasswordDetails = fa
     const optNeedle = `<option value="${esc(spec)}">`;
     if (html.includes(optNeedle)) html = html.replace(optNeedle, `<option value="${esc(spec)}" selected>`);
   }
+  const curCode = store.normalizeCurrencyCode(account.currencyCode || store.DEFAULT_CURRENCY_CODE);
+  const curOptNeedle = `<option value="${esc(curCode)}">`;
+  if (html.includes(curOptNeedle)) html = html.replace(curOptNeedle, `<option value="${esc(curCode)}" selected>`);
+  html = html.replace('<!-- ONBOARD_CURRENCY_CODE -->', esc(curCode));
   if (openPasswordDetails) {
     html = html.replace('<details class="mb-4', '<details open class="mb-4');
   }
@@ -827,11 +831,12 @@ function buildBranchesFromProfileBody(body, existingBranches = []) {
 
 function buildDashboardKpiStripHtml(kpis, doctorMeta) {
   const k = kpis || {};
-  const pendingVal = store.roundCurrency(k.totalPending || 0);
-  const collectedVal = store.roundCurrency(k.totalCollected || 0);
-  const todayCollectedVal = store.roundCurrency(k.todayCollected || 0);
+  const curCode = (doctorMeta && doctorMeta.currencyCode) || store.DEFAULT_CURRENCY_CODE;
+  const pendingVal = store.roundForCurrency(k.totalPending || 0, curCode);
+  const collectedVal = store.roundForCurrency(k.totalCollected || 0, curCode);
+  const todayCollectedVal = store.roundForCurrency(k.todayCollected || 0, curCode);
   const locAttr = esc(k.locationId || 'all');
-  return `<section class="ui-kpi-strip" id="dentagramDashboardKpis" data-location-id="${locAttr}" aria-label="Clinic summary metrics">
+  return `<section class="ui-kpi-strip" id="dentagramDashboardKpis" data-location-id="${locAttr}" data-currency="${esc(curCode)}" aria-label="Clinic summary metrics">
     <div class="ui-kpi-cell">
       <span class="ui-kpi-label">Active patients</span>
       <span class="ui-kpi-value" data-kpi="activePatients">${esc(k.activePatients || 0)}</span>
@@ -844,12 +849,12 @@ function buildDashboardKpiStripHtml(kpis, doctorMeta) {
     </div>
     <div class="ui-kpi-cell">
       <span class="ui-kpi-label">Total collected</span>
-      <span class="ui-kpi-value ui-kpi-value-ok" data-kpi="totalCollected">${esc(store.formatINR(collectedVal))}</span>
-      <span class="ui-kpi-sub" data-kpi="todayCollected">Today: ${esc(store.formatINR(todayCollectedVal))}</span>
+      <span class="ui-kpi-value ui-kpi-value-ok" data-kpi="totalCollected">${esc(store.formatMoney(collectedVal, curCode))}</span>
+      <span class="ui-kpi-sub" data-kpi="todayCollected">Today: ${esc(store.formatMoney(todayCollectedVal, curCode))}</span>
     </div>
     <div class="ui-kpi-cell">
       <span class="ui-kpi-label">Pending balance</span>
-      <span class="ui-kpi-value${pendingVal > 0 ? ' ui-kpi-value-warn' : ''}" data-kpi="totalPending">${esc(store.formatINR(pendingVal))}</span>
+      <span class="ui-kpi-value${pendingVal > 0 ? ' ui-kpi-value-warn' : ''}" data-kpi="totalPending">${esc(store.formatMoney(pendingVal, curCode))}</span>
       <span class="ui-kpi-sub"><a href="/report/reports">Billing reports</a></span>
     </div>
   </section>`;
@@ -1032,12 +1037,17 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     ? env.DB.withSession(incomingBookmark || 'first-primary')
     : env.DB;
 
+  let activeCurrencyCode = '';
   const finish = (resp, opts = {}) => {
     const ct = String(resp.headers.get('content-type') || '').toLowerCase();
     const isHtml = opts.isHtml !== undefined ? opts.isHtml : ct.includes('text/html');
     const noStore = opts.noStore !== undefined ? opts.noStore : true;
     const withBookmark = attachBookmarkCookie(resp, d1, incomingBookmark, isHttps);
-    return sec.applySecurityHeaders(withBookmark, isHttps, { isHtml, noStore });
+    const secured = sec.applySecurityHeaders(withBookmark, isHttps, { isHtml, noStore });
+    if (activeCurrencyCode) {
+      try { secured.headers.set('X-Dentagram-Currency', activeCurrencyCode); } catch { /* immutable */ }
+    }
+    return secured;
   };
 
   // 3. Public Auth Routes (Doctor Login / Logoff & Admin Login / Logout)
@@ -1267,6 +1277,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   // STRICT TENANT ISOLATION KEY — derived exclusively from verified HMAC session + DB check!
   const tenantId = doctorAccount.id;
   const doctorMeta = db.accountToDoctorMeta(doctorAccount);
+  activeCurrencyCode = doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE;
 
   // 7. Doctor Onboarding & Profile Setup Routes (separate page after first login!)
   if (pathname === '/onboarding/profile') {
@@ -1288,6 +1299,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         address: sec.clampString(body.address || '', 200),
         city: sec.clampString(body.city || '', 60),
         state: sec.clampString(body.state || '', 60),
+        currencyCode: body.currencyCode ? store.normalizeCurrencyCode(body.currencyCode) : (doctorAccount.currencyCode || store.DEFAULT_CURRENCY_CODE),
         branches: [
           { id: 'loc-1', name: sec.clampString(body.branch1Name || body.branch1 || '', 120) },
           ...(sec.clampString(body.branch2Name || body.branch2 || '', 120) ? [{ id: 'loc-2', name: sec.clampString(body.branch2Name || body.branch2 || '', 120) }] : [])
@@ -1318,8 +1330,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         address: sec.clampString(body.address || '', 200),
         city: sec.clampString(body.city || '', 60),
         state: sec.clampString(body.state || '', 60),
+        currencyCode: body.currencyCode ? store.normalizeCurrencyCode(body.currencyCode) : undefined,
         branches: buildBranchesFromProfileBody(body, doctorAccount.branches)
       });
+      if (body.currencyCode) activeCurrencyCode = store.normalizeCurrencyCode(body.currencyCode);
       let refreshedCookie = null;
       if (newPw) {
         const hash = await auth.hashPassword(newPw);
@@ -1373,9 +1387,64 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       address: sec.clampString(body.address || '', 200),
       city: sec.clampString(body.city || '', 60),
       state: sec.clampString(body.state || '', 60),
+      currencyCode: body.currencyCode ? store.normalizeCurrencyCode(body.currencyCode) : undefined,
       branches: buildBranchesFromProfileBody(body, doctorAccount.branches)
     });
-    return finish(sendJson({ ok: true, doctor: db.accountToDoctorMeta(updated) }));
+    const nextMeta = db.accountToDoctorMeta(updated);
+    activeCurrencyCode = nextMeta.currencyCode || activeCurrencyCode;
+    return finish(sendJson({ ok: true, doctor: nextMeta }));
+  }
+  if (pathname === '/api/currency') {
+    if (method === 'POST') {
+      const body = await parseBody(request);
+      const rawCode = String(body.currencyCode || body.code || '').trim().toUpperCase();
+      if (!store.isSupportedCurrency(rawCode)) {
+        return finish(sendJson({ ok: false, error: 'Unsupported currency code.' }, 400));
+      }
+      const prevCode = doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE;
+      const nextRates = (body.rates && typeof body.rates === 'object') ? body.rates : (doctorMeta.currencyRates || {});
+      const convertExisting = store.parseBool(body.convertExisting, false);
+      let convResult = { converted: false, rate: 1 };
+      if (convertExisting && prevCode !== rawCode) {
+        convResult = await mut.convertTenantCurrencyAmounts(d1, tenantId, prevCode, rawCode, nextRates);
+      }
+      const saved = await db.saveTenantCurrency(d1, tenantId, { currencyCode: rawCode, rates: nextRates });
+      activeCurrencyCode = saved.code;
+      const curMeta = store.getCurrencyMeta(saved.code);
+      const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), 'all');
+      return finish(attachKpiHeader(sendJson({
+        ok: true,
+        previousCurrencyCode: prevCode,
+        currencyCode: saved.code,
+        currency: curMeta,
+        rates: saved.rates,
+        convertedExisting: Boolean(convResult.converted),
+        rate: convResult.rate,
+        kpis
+      }), kpis));
+    }
+    const curMeta = store.getCurrencyMeta(doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE);
+    return finish(sendJson({
+      ok: true,
+      currencyCode: curMeta.code,
+      currency: curMeta,
+      currencies: store.SUPPORTED_CURRENCIES,
+      rates: doctorMeta.currencyRates || {}
+    }));
+  }
+  if (pathname === '/api/currency/convert') {
+    const rawAmt = String(query.amount ?? '').trim();
+    const amt = Number(rawAmt);
+    if (!rawAmt || !Number.isFinite(amt)) {
+      return finish(sendJson({ ok: false, error: 'A valid numeric amount is required.' }, 400));
+    }
+    const fromCode = String(query.from || doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE).trim().toUpperCase();
+    const toCode = String(query.to || 'USD').trim().toUpperCase();
+    if (!store.isSupportedCurrency(fromCode) || !store.isSupportedCurrency(toCode)) {
+      return finish(sendJson({ ok: false, error: 'Unsupported currency code.' }, 400));
+    }
+    const result = store.convertCurrency(amt, fromCode, toCode, doctorMeta.currencyRates || {});
+    return finish(sendJson({ ok: true, ...result }));
   }
   if (pathname === '/api/profile/password' && method === 'POST') {
     const body = await parseBody(request);
@@ -1555,6 +1624,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       today: anchorDate,
       todayDisplay: store.formatDisplayDate(anchorDate),
       locationId: kpis.locationId,
+      currencyCode: doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE,
+      currencySymbol: doctorMeta.currencySymbol || '₹',
       kpis,
       html: kpiHtml
     }));
@@ -1653,7 +1724,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       .replace('id="pcAudienceBadge">0 matching recipients<', `id="pcAudienceBadge">${activePts} matching recipient${activePts === 1 ? '' : 's'}<`)
       .replace('id="pcRecipientCount">&mdash;<', `id="pcRecipientCount">${activePts}<`)
       .replace('id="pcCreditEstimate">&mdash;<', `id="pcCreditEstimate">${activePts}<`)
-      .replace('id="pcCostEstimate">&mdash;<', `id="pcCostEstimate">₹${Math.ceil(activePts * 0.5)}<`);
+      .replace('id="pcCostEstimate">&mdash;<', `id="pcCostEstimate">${esc(store.formatMoney(Math.ceil(activePts * 0.5), doctorMeta.currencyCode))}<`);
     return finish(sendHtml(html, 200, activeKey, doctorMeta));
   }
   if (pathname === '/profileview' || pathname === '/home/profileview') {
@@ -1804,12 +1875,12 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       }
       if (key === 'fees' || key === 'procedures') {
         const moneyField = key === 'fees' ? 'amount' : 'cost';
-        const rawMoney = String(entry[moneyField] || '').replace(/[₹,\s]/g, '');
+        const rawMoney = String(entry[moneyField] || '').replace(/[₹$€£¥﷼,\s]|(?:A\$|C\$|S\$|NZ\$|CHF|RM|د\.إ|R)/gi, '');
         const num = Number(rawMoney);
         if (!rawMoney || !Number.isFinite(num) || num < 0) {
           return sendSettingsErr(`${fieldLabel(moneyField)} must be a valid non-negative amount.`);
         }
-        if (key === 'fees') entry[moneyField] = store.formatINR(store.roundCurrency(num));
+        if (key === 'fees') entry[moneyField] = store.formatMoney(store.roundForCurrency(num, doctorMeta.currencyCode), doctorMeta.currencyCode);
       }
       if (!entry.status && schema.cols.some(([, f]) => f === 'status')) entry.status = 'Active';
       list = await mut.saveSettingsEntry(d1, tenantId, catalog, entry, true);
@@ -1823,12 +1894,12 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       if (key === 'fees' || key === 'procedures') {
         const moneyField = key === 'fees' ? 'amount' : 'cost';
         if (body[moneyField] !== undefined) {
-          const rawMoney = String(body[moneyField] || '').replace(/[₹,\s]/g, '');
+          const rawMoney = String(body[moneyField] || '').replace(/[₹$€£¥﷼,\s]|(?:A\$|C\$|S\$|NZ\$|CHF|RM|د\.إ|R)/gi, '');
           const num = Number(rawMoney);
           if (!rawMoney || !Number.isFinite(num) || num < 0) {
             return sendSettingsErr(`${fieldLabel(moneyField)} must be a valid non-negative amount.`);
           }
-          if (key === 'fees') body[moneyField] = store.formatINR(store.roundCurrency(num));
+          if (key === 'fees') body[moneyField] = store.formatMoney(store.roundForCurrency(num, doctorMeta.currencyCode), doctorMeta.currencyCode);
         }
       }
       const res = await mut.updateSettingsEntry(d1, tenantId, catalog, targetId, schema.cols, body, true);
@@ -3035,7 +3106,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     await mut.saveBill(d1, tenantId, patient.id, bill, false, env);
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-      const msgHtml = `<div class="ui-alert ui-alert-success mt-2" role="status">Invoice <strong>${esc(billNo)}</strong> created — Total: <strong>${esc(store.formatINR(amt))}</strong> · Paid: <strong>${esc(store.formatINR(paid))}</strong> · Due: <strong>${esc(store.formatINR(bal))}</strong> (${esc(status)}). <a href="/patient/detail?patientid=${encodeURIComponent(patient.id)}" class="ml-2">Open Patient Billing &rarr;</a></div>`;
+      const curCode = doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE;
+      const msgHtml = `<div class="ui-alert ui-alert-success mt-2" role="status">Invoice <strong>${esc(billNo)}</strong> created — Total: <strong>${esc(store.formatMoney(amt, curCode))}</strong> · Paid: <strong>${esc(store.formatMoney(paid, curCode))}</strong> · Due: <strong>${esc(store.formatMoney(bal, curCode))}</strong> (${esc(status)}). <a href="/patient/detail?patientid=${encodeURIComponent(patient.id)}" class="ml-2">Open Patient Billing &rarr;</a></div>`;
       return finish(attachKpiHeader(sendPartialHtml(msgHtml), kpis));
     }
     return finish(attachKpiHeader(sendJson({ ok: true, bill, kpis }), kpis));
@@ -3144,7 +3216,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(renderClinicalTableHtml(
       ['Date', 'Estimate', 'Total', 'Status'],
-      items.map((e) => [esc(e.createdAt || '—'), `<strong>${esc(e.name)}</strong>`, esc(store.formatINR(e.total)), apptStatusChip(e.active === false ? 'Cancelled' : 'Confirmed')]),
+      items.map((e) => [esc(e.createdAt || '—'), `<strong>${esc(e.name)}</strong>`, esc(store.formatMoney(e.total, doctorMeta.currencyCode)), apptStatusChip(e.active === false ? 'Cancelled' : 'Confirmed')]),
       'No estimates recorded',
       'Create a treatment cost estimate from Dental Consultation or Patient Chart.'
     )));
@@ -3734,7 +3806,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(renderClinicalTableHtml(
       ['Date', 'Amount', 'Status', 'Notes'],
-      items.map((r) => [esc(r.date), esc(store.formatINR(r.amount)), apptStatusChip(r.status), esc(r.notes || '—')]),
+      items.map((r) => [esc(r.date), esc(store.formatMoney(r.amount, doctorMeta.currencyCode)), apptStatusChip(r.status), esc(r.notes || '—')]),
       'No payment requests',
       'Payment links or reminders will appear here when created.'
     )));
@@ -4200,20 +4272,19 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const views = createViews(state, TOKENS_CSS, env);
     const rawTemplate = sec.clampString(params.Message || params.message || '', 1000);
     const preset = params.templateId ? PATIENT_CONNECT_PRESETS.find((t) => t.id === params.templateId) : null;
-    const msgTemplate = (rawTemplate || (preset && preset.text) || (lang === 'ta'
-      ? `வணக்கம் {Patient Name}, ${doctorMeta.clinicName} நினைவூட்டல்.`
-      : `Clinic update from ${doctorMeta.clinicName}`)).replace(/\{Clinic Name\}/g, doctorMeta.clinicName);
+    const msgTemplate = (rawTemplate || (preset && preset.text) || `Clinic update from ${doctorMeta.clinicName}`).replace(/\{Clinic Name\}/g, doctorMeta.clinicName);
     const filtered = views.filterAudiencePatients(params);
     const recipients = filtered.patients;
     const deliveryStatus = messaging.getLocalDeliveryStatus(channel);
     if (recipients.length > 0) {
+      const hasUnicode = /[^\x00-\x7F]/.test(msgTemplate);
       await mut.saveCommunication(d1, tenantId, {
         id: db.newId(),
         patientId: '',
         date: store.getClinicDateTimeDisplay(),
         type: channel.toLowerCase().includes('whatsapp')
-          ? (lang === 'ta' ? 'WhatsApp SMS (Tamil)' : 'WhatsApp SMS')
-          : (lang === 'ta' ? 'Bulk SMS (Tamil)' : 'Bulk SMS'),
+          ? (hasUnicode ? 'WhatsApp SMS (Unicode)' : 'WhatsApp SMS')
+          : (hasUnicode ? 'Bulk SMS (Unicode)' : 'Bulk SMS'),
         lang,
         recipient: `${recipients.length} Filtered Patient${recipients.length === 1 ? '' : 's'}`,
         recipientIds: recipients.map((p) => p.id),

@@ -42,13 +42,6 @@ body.skin-black {
   text-rendering: optimizeLegibility;
 }
 
-:lang(ta),
-[lang="ta"] {
-  font-family: var(--ui-font-tamil);
-  line-height: var(--ui-leading-tamil);
-  font-size: var(--ui-text-sm);
-}
-
 /* Skip link & Screen-reader utilities */
 .ui-skip-link,
 .skip-link {
@@ -467,6 +460,105 @@ button.ui-avatar-btn:hover {
 .ui-alerts-menu .notificationContent {
   max-height: 300px;
   overflow-y: auto;
+}
+
+/* Topbar Currency Switcher & Live Money Converter */
+.ui-currency-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--ui-teal-border);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal-dark);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-currency-trigger:hover {
+  background: var(--ui-mint);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+}
+
+.ui-currency-trigger-sym {
+  font-weight: var(--ui-weight-bold);
+}
+
+.ui-currency-popover {
+  position: fixed;
+  top: calc(var(--ui-header-h) + 6px);
+  right: 12px;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--ui-header-h) - 20px);
+  overflow-y: auto;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-2);
+  padding: 14px;
+  z-index: calc(var(--ui-z-modal) + 20);
+  color: var(--ui-ink);
+}
+
+.ui-currency-popover.is-open {
+  display: block !important;
+}
+
+.ui-currency-popover .ui-select-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ui-conv-result {
+  padding: 10px 12px;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-mint-soft);
+  border: 1px solid var(--ui-teal-border);
+  color: var(--ui-teal-dark);
+  font-size: var(--ui-text-lg);
+  font-weight: var(--ui-weight-bold);
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ui-currency-status.is-error {
+  color: var(--ui-danger);
+}
+
+@media (max-width: 991px) {
+  .ui-currency-trigger {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  #uiApplyCurrencyBtn,
+  #uiConvSwapBtn,
+  #uiCurrencyPopoverClose {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .ui-currency-trigger {
+    padding: 0 6px;
+  }
+  .ui-currency-trigger-code {
+    display: none;
+  }
 }
 
 .TabStyleButtonSplitDropdownListItem {

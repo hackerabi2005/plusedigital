@@ -23,6 +23,7 @@ function copyDirRecursive(src, dest, { stripSourceMaps = false } = {}) {
   fs.mkdirSync(dest, { recursive: true });
   let count = 0;
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (/notosanstamil/i.test(entry.name)) continue;
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, entry.name);
     if (entry.isDirectory()) {

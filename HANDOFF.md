@@ -18,16 +18,16 @@
 | **Live Base URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` |
 | **Doctor Sign-In URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev/account/login` |
 | **Admin Portal URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev/admin/login` |
-| **Active Worker Version (`100%`)** | **`3b63ea8e-942f-4b14-a55d-ad541ee4d412`** (`UI_ASSET_VER = '29'`, `Total Upload: 1362.10 KiB / gzip: 270.39 KiB`, `23 ms` startup) |
+| **Active Worker Version (`100%`)** | **`9ab46094-216c-4f70-9337-d85a67dd29b1`** (`UI_ASSET_VER = '30'`, `Total Upload: 1395.63 KiB / gzip: 277.42 KiB`, `39 ms` startup) |
 | **Worker Name & Config** | `pulse-digital-clinic` (`wrangler.jsonc`, compatibility date `2026-12-09`, `nodejs_compat`, Smart Placement, `REQUIRE_AUTH = "true"`) |
-| **Cloudflare D1 Database** | `pulse-clinic-db` (`783bb76d-1773-4f28-b344-83ea7619a54d`) — **7 migrations applied** (`0001`–`0007`); no new migration required for `?v=29` |
-| **Static Assets (`ASSETS`)** | `./public` (`93` built source assets -> `109` files incl. `/ui/*?v=29`, `public/_headers` with immutable caching incl. `/Content/ui/fonts/*` & `nosniff`, `0` dangling `sourceMappingURL` directives) |
+| **Cloudflare D1 Database** | `pulse-clinic-db` (`783bb76d-1773-4f28-b344-83ea7619a54d`) — **7 migrations applied** (`0001`–`0007`); no new migration required for `?v=30` (currency persisted in `clinic_meta`) |
+| **Static Assets (`ASSETS`)** | `./public` (`91` built source assets -> `107` files incl. `/ui/*?v=30`, `public/_headers` with immutable caching incl. `/Content/ui/fonts/*` & `nosniff`, `0` dangling `sourceMappingURL` directives, NotoSansTamil fonts removed) |
 | **Worker Secrets Configured** | `AUTH_SECRET` (rotated `2026-12-15`, HMAC-SHA256 cookie signing), `ADMIN_PASSWORD` (rotated `2026-12-15`, Admin Portal), `CLINIC_PASSWORD` (legacy fallback) |
-| **Previous Deploys** | `7cc8fd5c-950e-4779-a7a9-8c58b478805b` (`?v=29`), `57b8d14d-a377-4527-afa8-4905758146bf` (`?v=29` initial), `486a2899-6a7b-434e-bf8e-7f3a4125c7b9` (`?v=28`), `7cc6b23b-5971-4a69-969c-d75b958988e2` (`?v=27`), `2ea220fc-d0ff-44b0-85a8-d172290c74a4` (`?v=26`), `d939cb7d-b2a5-44d3-88b0-fefda39a9fa2` (`?v=25`), `ba66bb43-c0a7-4739-96da-ffbab96fdd7b` (`?v=24`), `102eddc1-69a0-4987-9596-a7aa93d36693` (`?v=22`), `e0cea37b-5fcc-43f9-a1e9-d5061dcb1399`, `75c14601-3c98-4b17-9569-05883c18edbf`, `3c4ec8e3-3e1c-4576-bdb3-b3eec12a6774` |
+| **Previous Deploys** | `3b63ea8e-942f-4b14-a55d-ad541ee4d412` (`?v=29` legal), `7cc8fd5c-950e-4779-a7a9-8c58b478805b` (`?v=29`), `57b8d14d-a377-4527-afa8-4905758146bf` (`?v=29` initial), `486a2899-6a7b-434e-bf8e-7f3a4125c7b9` (`?v=28`), `7cc6b23b-5971-4a69-969c-d75b958988e2` (`?v=27`), `2ea220fc-d0ff-44b0-85a8-d172290c74a4` (`?v=26`), `d939cb7d-b2a5-44d3-88b0-fefda39a9fa2` (`?v=25`), `ba66bb43-c0a7-4739-96da-ffbab96fdd7b` (`?v=24`) |
 
 ---
 
-## 2. What Was Built & Fixed (Complete History Through `?v=29`)
+## 2. What Was Built & Fixed (Complete History Through `?v=30`)
 
 ### Phases A–D — Multi-Tenant Migration, Real-Time KPIs, IST Ledger & CSP Hardening
 - Migrated from single-tenant JSON state to normalized Cloudflare D1 SQLite (`migrations/0001_initial.sql` through `0006_appointment_checkin_and_ledger.sql`) with strict composite tenant partitioning (`tenant_id`), `bill_payments` ledger CRUD, invoice voiding with audit reasons, and `checkins.appointment_id` per-visit status transitions.
@@ -98,6 +98,11 @@
   - Swapped HTTP `400`/`422` inline error alerts on `/settings/*` forms instead of discarding to `#uiGlobalErrorBanner` (`BUG-03`); layered stacked `.ui-modal-backdrop.is-open` z-index + single-Escape top-modal-only close with focus return (`BUG-04`); enforced `>= 44px` mobile (`<= 480px`) tap targets with `0` overflow across login, admin login, dashboard, search pagination, appointment list, reports, and calendar (`BUG-05`).
   - Added 8th **Follow-ups** tab in Reports with a single visible dynamic `#reportExportCsvLink` across all 8 modules (`BUG-06`, `BUG-13`), prepended UTF-8 BOM (`\uFEFF`) to all `/report/export.csv` exports (`BUG-10`), added Inventory & Expenses sidebar links, refined Admin Doctors & Profile validation UX, added server-side HTTP `400` validation for blank `subject`/`message` on `POST /home/submitsupport`, published unauthenticated `/privacy` (Indian DPDP Act 2023) & `/terms` pages with `44px` mobile footer links on `/account/login` and `/admin/login`, rotated `AUTH_SECRET` & `ADMIN_PASSWORD`, pruned all demo/QA accounts (`0` live doctors), and bumped `UI_ASSET_VER = '29'` across `lib/shell.js` and all 4 standalone templates.
 
+### Phase L (`?v=30`, Deployed at `9ab46094-216c-4f70-9337-d85a67dd29b1`) — Remove Tamil + Full 14-Currency Engine & Live Money Converter
+- **Tamil Removal (`lib/shell.js`, `lib/views.js`, `ui/tokens.css`, `ui/ui.css`, `ui/ui-a11y.js`, `scripts/build-assets.js`, `src/worker.js`, `cleaned-pages/*`):** Stripped `NotoSansTamil` font bundling/`@font-face`, `wrapTamilRunsInHtml`, `annotateTamilTextNodes`, and Tamil-specific copy/presets (replaced with neutral `Unicode (Non-ASCII)` SMS detection).
+- **Multi-Currency Engine & Atomic Conversion (`lib/store.js`, `src/db.js`, `src/mutations.js`, `src/worker.js`):** Added 14 currencies (`USD`, `EUR`, `GBP`, `INR`, `AED`, `SAR`, `AUD`, `CAD`, `SGD`, `JPY`, `CHF`, `NZD`, `MYR`, `ZAR`) persisted per tenant in `clinic_meta` (zero SQL migration needed), `GET/POST /api/currency` (with atomic `convertExisting: true` across bills, payments, procedures, fees, expenses, lab orders, payment requests, and estimates), `GET /api/currency/convert`, and `X-Dentagram-Currency` header.
+- **Settings, Topbar & Onboarding Currency UI (`lib/shell.js`, `lib/views.js`, `ui/ui-flows.js`, `ui/ui.css`, `cleaned-pages/settings.html`, `profileview.html`, `doctor_onboarding.html`):** Added prominent `#settingsCurrencyCard` at top of `/home/settings`, Topbar `#uiCurrencyMenuBtn` / `#uiCurrencyPopover` switcher + zero-lag Quick Money Converter, Onboarding & Profile currency selectors, dynamic `window.dentagramCurrency.formatMoney(...)` across all billing/KPI/report/fee/expense views, and bumped `UI_ASSET_VER = '30'`.
+
 ---
 
 ## 3. Architecture & File Map
@@ -113,7 +118,7 @@
 
 ### Shared Views, Frontend & WASM (`lib/`, `ui/`, `cleaned-pages/`, `cleaned-partials/`, `wasm/`)
 - `lib/store.js` — IST timezone helpers (`CLINIC_TIMEZONE = 'Asia/Kolkata'`), `roundCurrency`, `formatINR`, `formatDisplayDate`, phone/date normalizers.
-- `lib/shell.js` — Chrome & asset versioning (`UI_ASSET_VER = '29'`), `normalizeHtml`, skip-link/`<main>`/noindex/Tamil `lang="ta"` helpers, dynamic topbar/sidebar (`computeDoctorMonogram`), `renderNotFoundHtml`.
+- `lib/shell.js` — Chrome & asset versioning (`UI_ASSET_VER = '30'`), `normalizeHtml`, skip-link/`<main>`/noindex helpers, dynamic topbar/sidebar + Currency Switcher & Converter (`#uiCurrencyMenuBtn`), `renderNotFoundHtml`.
 - `lib/views.js` — All SSR HTML fragments (`BASE_SLOTS`, Dashboard slots/schedule/check-ins, `customizePatientPage`, `getPatientAllergyAlertList`, `renderClinicalPanelHtml`, `buildBillPanelHtml`, Reports, Settings, Profile subpages).
 - `ui/ui-flows.js` — `window.dentagramSync`, `wireRxAllergyCheck` (capture phase), `openQuickBookModal` + `buildCustomScrollableTimePicker`, HTMX double-submit locking + detached-form `handleHtmxAfterRequest`, global search.
 - `ui/ui-a11y.js` — Sidebar active highlighting (`profilePaths`, `patientPaths`, `settingsPaths`), focus management, modal Escape/trap handling, tooltips.
@@ -137,14 +142,11 @@
 
 | Check / Suite | Scope | Latest Verified Result |
 | :--- | :--- | :--- |
-| `npm run build:assets` | `./public` (`93` source -> `109` files) + `src/generated/templates.js` (`19` pages, `9` partials) | **PASS** (`exit 0`, `?v=29`, `0` sourcemaps) |
+| `npm run build:assets` | `./public` (`91` source -> `107` files) + `src/generated/templates.js` (`19` pages, `9` partials) | **PASS** (`exit 0`, `?v=30`, `0` sourcemaps, `0` Tamil fonts) |
 | `npm run wasm:test` | `cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline` | **7 / 7 PASSED** |
 | `npm run test:security` | Local `wrangler dev` + local D1 + Chromium Playwright (`test_multi_tenant_security.js`) | **18 / 18 PASSED** |
-| `node qa/m12_source_check.js` | Source/link integrity across `33` screens & `21` assets (`?v=29`) | **PASS** (`33/33` HTTP `200`, `/robots.txt` `200`, `0` missing `noindex`, `0` sourcemaps) |
-| `node qa/phase13a_local.js` | Isolated local security: hostile XSS/SQLi/CSV-formula (`5/5`), IDOR (`0` leaks), CSRF `403`, 8-attempt lockout, pw revoke, backup/restore/reset | **PASS** (`0` dialogs, `0` 500s, `0` console/page errors) |
-| `node qa/phase10_suite.js` | M14 (`62` viewports `320–1920` + zoom/text/touch), M15 (`@axe-core/playwright` `17` screens + skip-links + Tamil `lang="ta"`), M9 faults, M10 (`28` TZ/clock cases) | **PASS** (`17/17` `0` Axe violations, `0` overflow, `outOfOrderKeptFresh: true`, `0` Tamil missing `lang="ta"`) |
-| **Targeted Phase K Playwright (`BUG-01..BUG-14`)** | Local `wrangler dev` + Chromium Playwright covering all 14 bugs (concurrency, blocked slots, fees inline 400, stacked modals, 390x844 tap targets, 8-tab Reports CSV, Rx edit/delete, Age/Gender header, single modal feedback, UTF-8 BOM, Pregnancy+Doxycycline, Quick Book 409 reset, Upper/Lower Arch Note delete) | **13 / 13 PASS** (all 14 bugs verified, `0` page errors) |
-| **Live Production Deploy & Smoke (`?v=29`)** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (`3b63ea8e-942f-4b14-a55d-ad541ee4d412`) via Playwright + Full Live QA Audit (Parts 1 & 2, `M6GDIC` & `CVMA66`, all test accounts cleaned up) | **PASS** (`0` Blocker/High/Medium bugs, `/home/submitsupport` Low finding fixed, `/privacy` & `/terms` live HTTP `200` with `0px` mobile overflow & `44px` login footer links, `AUTH_SECRET` & `ADMIN_PASSWORD` rotated, `0` live doctor accounts, `/account/login` & `/admin/login` `200` `?v=29` `0` console/page errs, `/robots.txt` `200`) |
+| **Targeted Phase L Playwright (`?v=30` Multi-Currency & No-Tamil)** | Local `wrangler dev` + Chromium Playwright verifying 0 Tamil remnants, `/home/settings` Currency card + atomic `INR -> USD` `convertExisting`, Topbar `#uiCurrencyMenuBtn` switch to `EUR (€)` across Fees/Expenses/Reports, live Quick Converters (`$100 -> €92 / £79 / ₹8,400`), `390x844` `0px` overflow | **PASS** (`0` console/page errors, `0px` mobile overflow) |
+| **Live Production Deploy & Smoke (`?v=30`)** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (`9ab46094-216c-4f70-9337-d85a67dd29b1`) via Playwright + HTTP | **PASS** (`v30Active: true`, `zeroTamilLive: true`, `/privacy` & `/terms` & `/account/login` & `/admin/login` all `200` with `0px` mobile overflow & `44px` legal links, `adminLoginOk: true`, `0` live doctor accounts, `0` console/page errors) |
 
 ### Scope Limits & Current State Notes
 - **Untested outside Chrome/Edge & midnight window:** Bundled Playwright Firefox/WebKit binaries are not installed on host, and the live server `00:00–05:30 IST` real-clock midnight window was outside the execution hours (`13:43–14:04 IST` / `09:06–11:54 IST`; client/emulated midnight & leap-day checks passed `28/28`).

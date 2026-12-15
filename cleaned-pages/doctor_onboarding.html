@@ -42,7 +42,7 @@
   <main id="main-content" role="main" class="onboard-wrap">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:8px;">
       <div class="d-flex align-items-center" style="gap:10px;">
-        <img src="/ui/dentagram-logo.png?v=29" alt="Dentagram" style="height:30px;width:auto;display:block;" width="106" height="30">
+        <img src="/ui/dentagram-logo.png?v=30" alt="Dentagram" style="height:30px;width:auto;display:block;" width="106" height="30">
       </div>
       <div class="d-flex align-items-center" style="gap:10px;">
         <span class="onboard-badge">Login ID: <span id="onboardLoginId"><!-- ONBOARD_LOGIN_ID --></span></span>
@@ -114,20 +114,39 @@
           </div>
           <div class="col-md-3 mb-3">
             <label for="city" class="small font-weight-bold mb-1">City</label>
-            <input id="city" name="city" type="text" class="form-control" maxlength="60" placeholder="e.g. Chennai" value="<!-- ONBOARD_CITY -->">
+            <input id="city" name="city" type="text" class="form-control" maxlength="60" placeholder="e.g. Austin / Mumbai" value="<!-- ONBOARD_CITY -->">
           </div>
           <div class="col-md-3 mb-3">
-            <label for="state" class="small font-weight-bold mb-1">State</label>
-            <input id="state" name="state" type="text" class="form-control" maxlength="60" placeholder="e.g. Tamil Nadu" value="<!-- ONBOARD_STATE -->">
+            <label for="state" class="small font-weight-bold mb-1">State / Region</label>
+            <input id="state" name="state" type="text" class="form-control" maxlength="60" placeholder="e.g. Texas / Maharashtra" value="<!-- ONBOARD_STATE -->">
           </div>
         </div>
 
         <div class="form-row">
-          <div class="col-md-6 mb-3">
+          <div class="col-md-4 mb-3">
             <label for="branch2Name" class="small font-weight-bold mb-1">Second Branch (Optional)</label>
             <input id="branch2Name" name="branch2Name" type="text" class="form-control" maxlength="120" placeholder="Leave blank if single clinic" value="<!-- ONBOARD_BRANCH2 -->">
           </div>
-          <div class="col-md-6 mb-3">
+          <div class="col-md-4 mb-3">
+            <label for="currencyCode" class="small font-weight-bold mb-1">Clinic Currency</label>
+            <select id="currencyCode" name="currencyCode" class="form-control">
+              <option value="USD">USD ($) — US Dollar</option>
+              <option value="EUR">EUR (€) — Euro</option>
+              <option value="GBP">GBP (£) — British Pound</option>
+              <option value="INR" selected>INR (₹) — Indian Rupee</option>
+              <option value="AED">AED (د.إ) — UAE Dirham</option>
+              <option value="SAR">SAR (﷼) — Saudi Riyal</option>
+              <option value="AUD">AUD (A$) — Australian Dollar</option>
+              <option value="CAD">CAD (C$) — Canadian Dollar</option>
+              <option value="SGD">SGD (S$) — Singapore Dollar</option>
+              <option value="JPY">JPY (¥) — Japanese Yen</option>
+              <option value="CHF">CHF (CHF) — Swiss Franc</option>
+              <option value="NZD">NZD (NZ$) — New Zealand Dollar</option>
+              <option value="MYR">MYR (RM) — Malaysian Ringgit</option>
+              <option value="ZAR">ZAR (R) — South African Rand</option>
+            </select>
+          </div>
+          <div class="col-md-4 mb-3">
             <label for="address" class="small font-weight-bold mb-1">Full Clinic Address (Optional)</label>
             <input id="address" name="address" type="text" class="form-control" maxlength="200" placeholder="Street address for prescriptions &amp; invoices" value="<!-- ONBOARD_ADDRESS -->">
           </div>

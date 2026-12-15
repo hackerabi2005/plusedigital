@@ -231,7 +231,10 @@
         var pill = document.createElement('span');
         pill.id = 'dcWasmBillingSummary';
         pill.className = 'badge badge-pill badge-info tabular-nums';
-        pill.textContent = sum.count + (sum.count === 1 ? ' item' : ' items') + ' · Net ₹' + Number(sum.net || 0).toLocaleString('en-IN');
+        var netFmt = (window.dentagramCurrency && typeof window.dentagramCurrency.formatMoney === 'function')
+          ? window.dentagramCurrency.formatMoney(sum.net || 0)
+          : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '₹') + Number(sum.net || 0).toLocaleString('en-IN'));
+        pill.textContent = sum.count + (sum.count === 1 ? ' item' : ' items') + ' · Net ' + netFmt;
         hdr.appendChild(pill);
       }
     }

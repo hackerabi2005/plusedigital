@@ -106,6 +106,11 @@ function rowToDoctorAccount(r) {
         phone: String(r.phone || ''),
         status: 'Primary Active'
       }];
+  const currencyObj = r.currency_json ? safeJsonParse(r.currency_json, null) : null;
+  const currencyCode = store.normalizeCurrencyCode(
+    (currencyObj && currencyObj.code) || r.currency_code || store.DEFAULT_CURRENCY_CODE
+  );
+  const currencyRates = (currencyObj && currencyObj.rates && typeof currencyObj.rates === 'object') ? currencyObj.rates : {};
   return {
     id: String(r.id),
     loginId: String(r.login_id),
@@ -123,6 +128,8 @@ function rowToDoctorAccount(r) {
     address: String(r.address || ''),
     city: String(r.city || ''),
     state: String(r.state || ''),
+    currencyCode,
+    currencyRates,
     branches: normalizedBranches,
     createdAt: String(r.created_at || ''),
     updatedAt: String(r.updated_at || ''),
@@ -134,6 +141,7 @@ function accountToDoctorMeta(acc) {
   if (!acc) return store.createMinimalState().doctor;
   const displayName = acc.doctorName || acc.loginId || 'Doctor';
   const displayClinic = acc.clinicName || (acc.doctorName ? `${acc.doctorName} Dental Clinic` : 'Dentagram Clinic');
+  const curMeta = store.getCurrencyMeta(acc.currencyCode || store.DEFAULT_CURRENCY_CODE);
   return {
     userId: acc.id,
     loginId: acc.loginId,
@@ -147,6 +155,9 @@ function accountToDoctorMeta(acc) {
     address: acc.address || '',
     city: acc.city || '',
     state: acc.state || '',
+    currencyCode: curMeta.code,
+    currencySymbol: curMeta.symbol,
+    currencyRates: (acc.currencyRates && typeof acc.currencyRates === 'object') ? acc.currencyRates : {},
     profileCompleted: Boolean(acc.profileCompleted),
     locations: (acc.branches || []).map((b) => ({
       id: String(b.id),
@@ -159,8 +170,35 @@ function accountToDoctorMeta(acc) {
 
 async function getDoctorAccountById(db, tenantId) {
   const tid = requireTenantId(tenantId);
-  const row = await db.prepare(`SELECT * FROM doctor_accounts WHERE id = ? LIMIT 1`).bind(tid).first();
+  const row = await db.prepare(
+    `SELECT da.*, cm.value_json AS currency_json
+     FROM doctor_accounts da
+     LEFT JOIN clinic_meta cm ON cm.tenant_id = da.id AND cm.key = 'currency'
+     WHERE da.id = ? LIMIT 1`
+  ).bind(tid).first();
   return rowToDoctorAccount(row);
+}
+
+async function saveTenantCurrency(db, tenantId, { currencyCode, rates = null } = {}) {
+  const tid = requireTenantId(tenantId);
+  const code = store.normalizeCurrencyCode(currencyCode);
+  const cleanRates = {};
+  if (rates && typeof rates === 'object') {
+    for (const [k, v] of Object.entries(rates)) {
+      const up = String(k || '').trim().toUpperCase();
+      const num = Number(v);
+      if (store.isSupportedCurrency(up) && Number.isFinite(num) && num > 0) cleanRates[up] = num;
+    }
+  }
+  const payload = JSON.stringify({ code, rates: cleanRates });
+  await db.batch([
+    db.prepare(
+      `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'currency', ?)
+       ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
+    ).bind(tid, payload),
+    touchSavedAtStmt(db, tid)
+  ]);
+  return { code, rates: cleanRates };
 }
 
 async function listDoctorAccountsWithStats(db) {
@@ -279,6 +317,9 @@ async function updateDoctorProfile(db, tenantId, profile) {
     branches = [{ id: 'loc-1', code: 'LOC-01', name: address || `${clinicName} — Main`, city, phone, status: 'Primary Active' }];
   }
 
+  const nextCurrencyCode = profile.currencyCode
+    ? store.normalizeCurrencyCode(profile.currencyCode, existing.currencyCode || store.DEFAULT_CURRENCY_CODE)
+    : (existing.currencyCode || store.DEFAULT_CURRENCY_CODE);
   const updatedAccount = {
     ...existing,
     profileCompleted: true,
@@ -292,6 +333,7 @@ async function updateDoctorProfile(db, tenantId, profile) {
     address,
     city,
     state: stateVal,
+    currencyCode: nextCurrencyCode,
     branches,
     updatedAt: now
   };
@@ -314,6 +356,12 @@ async function updateDoctorProfile(db, tenantId, profile) {
       `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'doctor', ?)
        ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
     ).bind(tid, JSON.stringify(docMeta)),
+    ...(profile.currencyCode ? [
+      db.prepare(
+        `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'currency', ?)
+         ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
+      ).bind(tid, JSON.stringify({ code: nextCurrencyCode, rates: existing.currencyRates || {} }))
+    ] : []),
     db.prepare(`DELETE FROM settings_items WHERE tenant_id = ? AND catalog = 'locationsList'`).bind(tid),
     ...branches.map((b, i) =>
       db.prepare(`INSERT INTO settings_items (tenant_id, catalog, id, sort_order, data_json) VALUES (?, 'locationsList', ?, ?, ?)`).bind(
@@ -2101,6 +2149,7 @@ module.exports = {
   rowToDoctorAccount,
   accountToDoctorMeta,
   getDoctorAccountById,
+  saveTenantCurrency,
   listDoctorAccountsWithStats,
   createDoctorAccount,
   updateDoctorProfile,

@@ -209,13 +209,24 @@
       return '';
     }
 
+    function getCurSymbol() {
+      return (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '₹';
+    }
+    function getCurCode() {
+      return (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currency) || 'INR';
+    }
     function formatINR(n) {
+      if (window.dentagramCurrency && typeof window.dentagramCurrency.formatMoney === 'function') {
+        return window.dentagramCurrency.formatMoney(n);
+      }
       if (window.uiFormatINR) return window.uiFormatINR(n);
       var num = Number(n);
-      if (!Number.isFinite(num)) return '₹0';
+      var sym = getCurSymbol();
+      if (!Number.isFinite(num)) return sym + '0';
       var r = Math.round((num + Number.EPSILON) * 100) / 100;
       var isWhole = Math.abs(r - Math.trunc(r)) < 1e-9;
-      return '₹' + r.toLocaleString('en-IN', isWhole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      var loc = getCurCode() === 'INR' ? 'en-IN' : 'en-US';
+      return sym + r.toLocaleString(loc, isWhole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function hydrateHeaderSummary(p) {
@@ -579,7 +590,7 @@
             '<div class="p-2 rounded border" style="background:var(--ui-surface-subtle);">' +
               '<div class="small font-weight-bold mb-2">Edit Payment</div>' +
               '<div class="form-row align-items-end">' +
-                '<div class="col-4"><label class="small mb-1">Amount (₹)</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-amt" value="' + esc(curAmt) + '"></div>' +
+                '<div class="col-4"><label class="small mb-1">Amount (' + esc(getCurSymbol()) + ')</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-amt" value="' + esc(curAmt) + '"></div>' +
                 '<div class="col-4"><label class="small mb-1">Mode</label><select class="form-control form-control-sm js-ep-mode">' + modeOpts + '</select></div>' +
                 '<div class="col-4"><label class="small mb-1">Date</label><input type="text" class="form-control form-control-sm tabular-nums js-ep-date" placeholder="DD/MM/YYYY" value="' + esc(curDate) + '"></div>' +
               '</div>' +
@@ -621,7 +632,7 @@
               '<div class="small font-weight-bold mb-2">Edit Invoice</div>' +
               '<div class="form-row align-items-end">' +
                 '<div class="col-6"><label class="small mb-1">Description</label><input type="text" class="form-control form-control-sm js-eb-title" value="' + esc(curTitle) + '"></div>' +
-                '<div class="col-3"><label class="small mb-1">Total (₹)</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-eb-amt" value="' + esc(curBillAmt) + '"></div>' +
+                '<div class="col-3"><label class="small mb-1">Total (' + esc(getCurSymbol()) + ')</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-eb-amt" value="' + esc(curBillAmt) + '"></div>' +
                 '<div class="col-3"><label class="small mb-1">Notes</label><input type="text" class="form-control form-control-sm js-eb-notes" value="' + esc(curNotes) + '"></div>' +
               '</div>' +
               '<div class="d-flex justify-content-end mt-2" style="gap:6px;">' +
@@ -1043,7 +1054,7 @@
             '<form id="pdSaveEstimateForm" class="border rounded p-3 mb-3">' +
               '<div class="form-row">' +
                 '<div class="col-md-7 mb-2"><label for="pdEstName" class="small mb-1">Estimate Description</label><input id="pdEstName" class="form-control form-control-sm" required placeholder="e.g., Zirconia Crown & RCT"></div>' +
-                '<div class="col-md-5 mb-2"><label for="pdEstTotal" class="small mb-1">Estimated Cost (INR)</label><input id="pdEstTotal" type="number" min="0" class="form-control form-control-sm tabular-nums" required value="5000"></div>' +
+                '<div class="col-md-5 mb-2"><label for="pdEstTotal" class="small mb-1">Estimated Cost (' + esc(getCurCode()) + ')</label><input id="pdEstTotal" type="number" min="0" class="form-control form-control-sm tabular-nums" required value="5000"></div>' +
               '</div>' +
               '<div class="d-flex justify-content-end"><button type="submit" class="btn btn-sm btn-primary">Save Estimate</button></div>' +
             '</form>' +

@@ -551,55 +551,6 @@
     });
   }
 
-  var TAMIL_TEST_RE = /[\u0B80-\u0BFF]/;
-  var TAMIL_SPLIT_RE = /([\u0B80-\u0BFF]+(?:\s+[\u0B80-\u0BFF]+)*)/g;
-
-  function annotateTamilTextNodes(root) {
-    var target = root || document.body;
-    if (!target || typeof document.createTreeWalker !== 'function') return;
-    var walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
-    var nodes = [];
-    var node;
-    while ((node = walker.nextNode())) {
-      var val = node.nodeValue;
-      if (!val || !TAMIL_TEST_RE.test(val)) continue;
-      var parent = node.parentElement;
-      if (!parent) continue;
-      var tag = parent.tagName;
-      if (tag === 'OPTION') {
-        var optLang = parent.closest ? parent.closest('[lang]') : null;
-        if (!optLang || String(optLang.getAttribute('lang') || '').toLowerCase().indexOf('ta') !== 0) {
-          parent.setAttribute('lang', 'ta');
-        }
-        continue;
-      }
-      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT' || tag === 'CODE' || tag === 'PRE') continue;
-      if (parent.closest && parent.closest('svg')) continue;
-      var langAnc = parent.closest ? parent.closest('[lang]') : null;
-      if (langAnc && String(langAnc.getAttribute('lang') || '').toLowerCase().indexOf('ta') === 0) continue;
-      nodes.push(node);
-    }
-    nodes.forEach(function (txtNode) {
-      var raw = txtNode.nodeValue || '';
-      var parts = raw.split(TAMIL_SPLIT_RE);
-      if (parts.length <= 1) return;
-      var frag = document.createDocumentFragment();
-      for (var i = 0; i < parts.length; i++) {
-        var part = parts[i];
-        if (!part) continue;
-        if (TAMIL_TEST_RE.test(part)) {
-          var span = document.createElement('span');
-          span.setAttribute('lang', 'ta');
-          span.textContent = part;
-          frag.appendChild(span);
-        } else {
-          frag.appendChild(document.createTextNode(part));
-        }
-      }
-      if (txtNode.parentNode) txtNode.parentNode.replaceChild(frag, txtNode);
-    });
-  }
-
   function enhanceA11y() {
     var main = document.querySelector('main, .content-wrapper, .right-side, #contentPadding');
     if (main && !main.getAttribute('role')) main.setAttribute('role', 'main');
@@ -675,7 +626,6 @@
     enhanceTablists();
     fixZingChartRegion();
     enhanceSidebarNav();
-    annotateTamilTextNodes(document.body);
     syncModalFocusState();
   }
 
@@ -814,7 +764,6 @@
           fixZingChartRegion();
           enhanceScrollableRegions();
           enhanceTablists();
-          annotateTamilTextNodes(document.body);
           syncModalFocusState();
         });
       });

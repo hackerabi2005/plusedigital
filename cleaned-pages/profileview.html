@@ -90,6 +90,40 @@
         </div>
       </div>
 
+      <!-- Clinic Currency Card -->
+      <section class="card p-3 mb-3" aria-labelledby="profileCurrencyHeading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:12px;">
+          <div>
+            <h2 id="profileCurrencyHeading" class="h6 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Currency</h2>
+            <p class="small text-muted m-0">Choose your clinic&rsquo;s default currency for bills, fees, expenses, and reports.</p>
+          </div>
+          <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+            <label for="pvCurrencySelect" class="sr-only">Clinic currency</label>
+            <select id="pvCurrencySelect" class="form-control form-control-sm" style="min-width:210px;">
+              <option value="USD">USD ($) — US Dollar</option>
+              <option value="EUR">EUR (€) — Euro</option>
+              <option value="GBP">GBP (£) — British Pound</option>
+              <option value="INR">INR (₹) — Indian Rupee</option>
+              <option value="AED">AED (د.إ) — UAE Dirham</option>
+              <option value="SAR">SAR (﷼) — Saudi Riyal</option>
+              <option value="AUD">AUD (A$) — Australian Dollar</option>
+              <option value="CAD">CAD (C$) — Canadian Dollar</option>
+              <option value="SGD">SGD (S$) — Singapore Dollar</option>
+              <option value="JPY">JPY (¥) — Japanese Yen</option>
+              <option value="CHF">CHF (CHF) — Swiss Franc</option>
+              <option value="NZD">NZD (NZ$) — New Zealand Dollar</option>
+              <option value="MYR">MYR (RM) — Malaysian Ringgit</option>
+              <option value="ZAR">ZAR (R) — South African Rand</option>
+            </select>
+            <label class="small d-inline-flex align-items-center mb-0" style="gap:5px;cursor:pointer;">
+              <input type="checkbox" id="pvConvertExistingChk"> Convert existing
+            </label>
+            <button type="button" id="pvSaveCurrencyBtn" class="btn btn-sm btn-primary">Save Currency</button>
+          </div>
+        </div>
+        <div id="pvCurrencyFeedback" class="small mt-2" style="display:none;" role="status"></div>
+      </section>
+
       <!-- Local Clinic Data Card -->
       <section class="card p-4" aria-labelledby="localDataHeading">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
@@ -302,6 +336,50 @@
         if (ev && ev.detail && ev.detail.source === 'poll') return;
         refreshMetrics(true);
       });
+
+      var pvCurSel = document.getElementById('pvCurrencySelect');
+      var pvCurBtn = document.getElementById('pvSaveCurrencyBtn');
+      var pvCurFb = document.getElementById('pvCurrencyFeedback');
+      if (pvCurSel) {
+        var initCur = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currency)
+          || (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.currencyCode)
+          || 'INR';
+        pvCurSel.value = initCur;
+      }
+      if (pvCurBtn && pvCurSel) {
+        pvCurBtn.addEventListener('click', function () {
+          pvCurBtn.disabled = true;
+          var nextCode = pvCurSel.value;
+          var conv = Boolean(document.getElementById('pvConvertExistingChk') && document.getElementById('pvConvertExistingChk').checked);
+          fetch('/api/currency', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({ currencyCode: nextCode, convertExisting: conv })
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+          }).then(function (wrap) {
+            if (!wrap.ok || !wrap.data || !wrap.data.ok) {
+              throw new Error((wrap.data && wrap.data.error) || 'Could not update currency.');
+            }
+            if (pvCurFb) {
+              pvCurFb.className = 'ui-alert ui-alert-success mt-2 mb-0';
+              pvCurFb.textContent = 'Clinic currency updated to ' + wrap.data.currencyCode + (wrap.data.convertedExisting ? ' (existing amounts converted).' : '.');
+              pvCurFb.style.display = 'block';
+            }
+            if (window.dentagramSync) window.dentagramSync.notify('currency');
+            setTimeout(function () { window.location.reload(); }, 400);
+          }).catch(function (err) {
+            if (pvCurFb) {
+              pvCurFb.className = 'ui-error-banner mt-2 mb-0';
+              pvCurFb.textContent = (err && err.message) || 'Could not update currency.';
+              pvCurFb.style.display = 'block';
+            }
+            pvCurBtn.disabled = false;
+          });
+        });
+      }
 
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { refreshMetrics(); });
       else refreshMetrics();

@@ -58,8 +58,100 @@
     <div class="container-fluid px-0">
       <div class="mb-3">
         <h1 class="ui-page-title h4 m-0" style="font-weight:700;color:var(--ui-ink);">Master Settings</h1>
-        <p class="small text-muted m-0">Configure clinic staff, branches, fees, clinical catalogs, and consent templates locally.</p>
+        <p class="small text-muted m-0">Configure clinic currency, staff, branches, fees, clinical catalogs, and consent templates.</p>
       </div>
+
+      <!-- Currency & Money Conversion Card -->
+      <section class="card p-3 mb-3" id="settingsCurrencyCard" aria-labelledby="settingsCurrencyHeading">
+        <div class="row align-items-start">
+          <div class="col-lg-6 mb-3 mb-lg-0 pr-lg-4">
+            <h2 id="settingsCurrencyHeading" class="h6 font-weight-bold mb-1" style="color:var(--ui-ink);">Currency &amp; Money Conversion</h2>
+            <p class="small text-muted mb-2">Set your clinic&rsquo;s default billing currency across Dashboard KPIs, invoices, fees, procedures, expenses, and reports.</p>
+            <div class="form-group mb-2">
+              <label for="settingsCurrencySelect" class="small font-weight-bold mb-1">Clinic Currency</label>
+              <select id="settingsCurrencySelect" class="form-control form-control-sm">
+                <option value="USD">USD ($) — US Dollar</option>
+                <option value="EUR">EUR (€) — Euro</option>
+                <option value="GBP">GBP (£) — British Pound</option>
+                <option value="INR">INR (₹) — Indian Rupee</option>
+                <option value="AED">AED (د.إ) — UAE Dirham</option>
+                <option value="SAR">SAR (﷼) — Saudi Riyal</option>
+                <option value="AUD">AUD (A$) — Australian Dollar</option>
+                <option value="CAD">CAD (C$) — Canadian Dollar</option>
+                <option value="SGD">SGD (S$) — Singapore Dollar</option>
+                <option value="JPY">JPY (¥) — Japanese Yen</option>
+                <option value="CHF">CHF (CHF) — Swiss Franc</option>
+                <option value="NZD">NZD (NZ$) — New Zealand Dollar</option>
+                <option value="MYR">MYR (RM) — Malaysian Ringgit</option>
+                <option value="ZAR">ZAR (R) — South African Rand</option>
+              </select>
+            </div>
+            <label class="d-flex align-items-start small mb-2" style="gap:6px;cursor:pointer;color:var(--ui-ink-secondary);">
+              <input type="checkbox" id="settingsConvertExistingChk" class="mt-1">
+              <span>Convert existing bills, payments, fees, procedures &amp; expenses to new currency</span>
+            </label>
+            <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+              <button type="button" id="settingsSaveCurrencyBtn" class="btn btn-sm btn-primary">Save Clinic Currency</button>
+              <span id="settingsCurrencyStatus" class="small" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="col-lg-6 pl-lg-4 border-top pt-3 pt-lg-0 border-lg-top-0" style="border-color:var(--ui-line,rgba(18,33,31,0.1))!important;">
+            <h3 class="h6 font-weight-bold mb-1" style="color:var(--ui-ink);">Quick Money Converter</h3>
+            <p class="small text-muted mb-2">Convert treatment quotes or patient invoices between international currencies instantly.</p>
+            <div class="form-row align-items-end">
+              <div class="col-sm-4 mb-2">
+                <label for="settingsConvAmount" class="small text-muted mb-1">Amount</label>
+                <input id="settingsConvAmount" type="number" min="0" step="any" value="100" class="form-control form-control-sm tabular-nums" placeholder="100">
+              </div>
+              <div class="col-sm-3 col-5 mb-2">
+                <label for="settingsConvFrom" class="small text-muted mb-1">From</label>
+                <select id="settingsConvFrom" class="form-control form-control-sm">
+                  <option value="USD" selected>USD ($)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="GBP">GBP (£)</option>
+                  <option value="INR">INR (₹)</option>
+                  <option value="AED">AED (د.إ)</option>
+                  <option value="SAR">SAR (﷼)</option>
+                  <option value="AUD">AUD (A$)</option>
+                  <option value="CAD">CAD (C$)</option>
+                  <option value="SGD">SGD (S$)</option>
+                  <option value="JPY">JPY (¥)</option>
+                  <option value="CHF">CHF</option>
+                  <option value="NZD">NZD (NZ$)</option>
+                  <option value="MYR">MYR (RM)</option>
+                  <option value="ZAR">ZAR (R)</option>
+                </select>
+              </div>
+              <div class="col-sm-2 col-2 mb-2 text-center">
+                <button type="button" id="settingsConvSwapBtn" class="btn btn-sm btn-outline-secondary btn-block px-1" aria-label="Swap currencies" title="Swap currencies">&#8644;</button>
+              </div>
+              <div class="col-sm-3 col-5 mb-2">
+                <label for="settingsConvTo" class="small text-muted mb-1">To</label>
+                <select id="settingsConvTo" class="form-control form-control-sm">
+                  <option value="USD">USD ($)</option>
+                  <option value="EUR" selected>EUR (€)</option>
+                  <option value="GBP">GBP (£)</option>
+                  <option value="INR">INR (₹)</option>
+                  <option value="AED">AED (د.إ)</option>
+                  <option value="SAR">SAR (﷼)</option>
+                  <option value="AUD">AUD (A$)</option>
+                  <option value="CAD">CAD (C$)</option>
+                  <option value="SGD">SGD (S$)</option>
+                  <option value="JPY">JPY (¥)</option>
+                  <option value="CHF">CHF</option>
+                  <option value="NZD">NZD (NZ$)</option>
+                  <option value="MYR">MYR (RM)</option>
+                  <option value="ZAR">ZAR (R)</option>
+                </select>
+              </div>
+            </div>
+            <div class="p-2 rounded border d-flex flex-wrap align-items-baseline justify-content-between" style="background:var(--ui-surface-subtle,#F2F6F5);gap:8px;">
+              <strong id="settingsConvResult" class="tabular-nums" style="font-size:16px;color:var(--ui-teal,#0B6466);" aria-live="polite">&mdash;</strong>
+              <span id="settingsConvRate" class="small text-muted tabular-nums"></span>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div class="row">
         <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
@@ -185,6 +277,110 @@
     </div>
     <!--new Design End-->
   </main>
+  <script>
+    (function () {
+      function initSettingsCurrency() {
+        var sel = document.getElementById('settingsCurrencySelect');
+        var chk = document.getElementById('settingsConvertExistingChk');
+        var saveBtn = document.getElementById('settingsSaveCurrencyBtn');
+        var statusEl = document.getElementById('settingsCurrencyStatus');
+        var amtEl = document.getElementById('settingsConvAmount');
+        var fromEl = document.getElementById('settingsConvFrom');
+        var toEl = document.getElementById('settingsConvTo');
+        var swapBtn = document.getElementById('settingsConvSwapBtn');
+        var resEl = document.getElementById('settingsConvResult');
+        var rateEl = document.getElementById('settingsConvRate');
+        if (!sel) return;
 
+        var activeCode = (window.dentagramCurrency && window.dentagramCurrency.getCode && window.dentagramCurrency.getCode())
+          || (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currency)
+          || 'INR';
+        sel.value = activeCode;
+        if (fromEl && toEl) {
+          fromEl.value = activeCode;
+          toEl.value = activeCode === 'USD' ? 'EUR' : 'USD';
+        }
+
+        function updateConversion() {
+          if (!amtEl || !fromEl || !toEl || !resEl) return;
+          var amt = Number(amtEl.value);
+          var f = fromEl.value;
+          var t = toEl.value;
+          if (!Number.isFinite(amt) || amt < 0) {
+            resEl.textContent = '\u2014';
+            if (rateEl) rateEl.textContent = '';
+            return;
+          }
+          if (window.dentagramCurrency && typeof window.dentagramCurrency.convertMoney === 'function') {
+            var r = window.dentagramCurrency.convertMoney(amt, f, t);
+            var fromFmt = window.dentagramCurrency.formatMoney(amt, f);
+            resEl.textContent = fromFmt + ' = ' + r.formatted;
+            if (rateEl) rateEl.textContent = '1 ' + f + ' \u2248 ' + Number(r.rate || 0).toFixed(4) + ' ' + t;
+          } else {
+            fetch('/api/currency/convert?amount=' + encodeURIComponent(amt) + '&from=' + encodeURIComponent(f) + '&to=' + encodeURIComponent(t), { credentials: 'same-origin' })
+              .then(function (resp) { return resp.ok ? resp.json() : null; })
+              .then(function (d) {
+                if (d && d.ok) {
+                  resEl.textContent = amt + ' ' + f + ' = ' + d.formatted;
+                  if (rateEl) rateEl.textContent = '1 ' + f + ' \u2248 ' + Number(d.rate || 0).toFixed(4) + ' ' + t;
+                }
+              }).catch(function () {});
+          }
+        }
+
+        if (amtEl) amtEl.addEventListener('input', updateConversion);
+        if (fromEl) fromEl.addEventListener('change', updateConversion);
+        if (toEl) toEl.addEventListener('change', updateConversion);
+        if (swapBtn && fromEl && toEl) {
+          swapBtn.addEventListener('click', function () {
+            var tmp = fromEl.value;
+            fromEl.value = toEl.value;
+            toEl.value = tmp;
+            updateConversion();
+          });
+        }
+        updateConversion();
+
+        if (saveBtn) {
+          saveBtn.addEventListener('click', function () {
+            saveBtn.disabled = true;
+            if (statusEl) { statusEl.className = 'small text-muted'; statusEl.textContent = 'Saving...'; }
+            var nextCode = sel.value;
+            var conv = Boolean(chk && chk.checked);
+            fetch('/api/currency', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              body: JSON.stringify({ currencyCode: nextCode, convertExisting: conv })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            }).then(function (wrap) {
+              if (!wrap.ok || !wrap.data || !wrap.data.ok) {
+                throw new Error((wrap.data && wrap.data.error) || 'Could not save clinic currency.');
+              }
+              if (window.dentagramCurrency && typeof window.dentagramCurrency.setCode === 'function') {
+                window.dentagramCurrency.setCode(wrap.data.currencyCode);
+              }
+              if (statusEl) {
+                statusEl.className = 'small text-success font-weight-bold';
+                statusEl.textContent = 'Saved ' + wrap.data.currencyCode + (wrap.data.convertedExisting ? ' (existing amounts converted).' : '.');
+              }
+              if (window.dentagramSync) window.dentagramSync.notify('currency');
+              setTimeout(function () { window.location.reload(); }, 450);
+            }).catch(function (err) {
+              if (statusEl) {
+                statusEl.className = 'small text-danger font-weight-bold';
+                statusEl.textContent = (err && err.message) || 'Could not save clinic currency.';
+              }
+              saveBtn.disabled = false;
+            });
+          });
+        }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSettingsCurrency);
+      else initSettingsCurrency();
+    })();
+  </script>
 </body>
 </html>
