@@ -5262,8 +5262,26 @@ body.ui-drawer-open .ui-scroll-top {
   object-fit: contain;
   transform-origin: center center;
   will-change: transform, filter;
+  image-rendering: high-quality;
   pointer-events: none;
   user-select: none;
+}
+
+.ui-xray-stage-img.is-native {
+  max-width: none;
+  max-height: none;
+  flex-shrink: 0;
+}
+
+.ui-xray-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #cbd5e1;
+  font-size: var(--ui-text-sm);
+  pointer-events: none;
 }
 
 .ui-xray-pdf-frame {

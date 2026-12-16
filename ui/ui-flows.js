@@ -4763,6 +4763,9 @@
     items: [],
     index: 0,
     zoom: 1,
+    fitZoom: 1,
+    naturalWidth: 0,
+    naturalHeight: 0,
     panX: 0,
     panY: 0,
     rotation: 0,
@@ -4822,6 +4825,7 @@
               '<button type="button" class="ui-xray-btn" data-lb-action="zoom-out" aria-label="Zoom out (-)">-</button>' +
               '<span class="ui-xray-zoom-readout tabular-nums" data-lb-zoom-val>100%</span>' +
               '<button type="button" class="ui-xray-btn" data-lb-action="zoom-fit" aria-label="Fit image to screen">Fit</button>' +
+              '<button type="button" class="ui-xray-btn" data-lb-action="zoom-native" aria-label="1:1 native pixel resolution (1)">1:1</button>' +
               '<button type="button" class="ui-xray-btn" data-lb-action="zoom-in" aria-label="Zoom in (+)">+</button>' +
             '</div>' +
             '<div class="ui-xray-ctrl-group">' +
@@ -4861,10 +4865,22 @@
         var act = actBtn.getAttribute('data-lb-action');
         if (act === 'prev') viewerStep(-1);
         else if (act === 'next') viewerStep(1);
-        else if (act === 'zoom-in') viewerSetZoom(xrayViewerState.zoom + 0.25);
-        else if (act === 'zoom-out') viewerSetZoom(xrayViewerState.zoom - 0.25);
-        else if (act === 'zoom-fit') { xrayViewerState.zoom = 1; xrayViewerState.panX = 0; xrayViewerState.panY = 0; applyViewerTransform(); }
-        else if (act === 'rotate') { xrayViewerState.rotation = (xrayViewerState.rotation + 90) % 360; applyViewerTransform(); announceViewerState('Rotated ' + xrayViewerState.rotation + ' degrees.'); }
+        else if (act === 'zoom-in') viewerSetZoom(xrayViewerState.zoom + (xrayViewerState.zoom < 1 ? 0.15 : 0.25));
+        else if (act === 'zoom-out') viewerSetZoom(xrayViewerState.zoom - (xrayViewerState.zoom <= 1 ? 0.15 : 0.25));
+        else if (act === 'zoom-fit') {
+          xrayViewerState.fitZoom = computeViewerFitZoom();
+          xrayViewerState.zoom = xrayViewerState.fitZoom;
+          xrayViewerState.panX = 0;
+          xrayViewerState.panY = 0;
+          applyViewerTransform();
+          announceViewerState('Fit to screen (' + Math.round(xrayViewerState.zoom * 100) + '%).');
+        } else if (act === 'zoom-native') {
+          xrayViewerState.zoom = 1;
+          xrayViewerState.panX = 0;
+          xrayViewerState.panY = 0;
+          applyViewerTransform();
+          announceViewerState('Native 1:1 pixel resolution (100%).');
+        } else if (act === 'rotate') { xrayViewerState.rotation = (xrayViewerState.rotation + 90) % 360; applyViewerTransform(); announceViewerState('Rotated ' + xrayViewerState.rotation + ' degrees.'); }
         else if (act === 'invert') { xrayViewerState.invert = !xrayViewerState.invert; applyViewerTransform(); announceViewerState('Grayscale invert ' + (xrayViewerState.invert ? 'on' : 'off') + '.'); }
         else if (act === 'reset') viewerResetTransforms();
         return;
@@ -4906,10 +4922,12 @@
       stage.addEventListener('dblclick', function () {
         var cur = xrayViewerState.items[xrayViewerState.index];
         if (!cur || isPdfItem(cur) || !cur.contentUrl) return;
-        if (Math.abs(xrayViewerState.zoom - 1) < 0.05) {
-          viewerSetZoom(2);
+        var fitZ = computeViewerFitZoom();
+        if (Math.abs(xrayViewerState.zoom - fitZ) < 0.08) {
+          viewerSetZoom(fitZ < 0.92 ? 1 : 2);
         } else {
-          xrayViewerState.zoom = 1;
+          xrayViewerState.fitZoom = fitZ;
+          xrayViewerState.zoom = fitZ;
           xrayViewerState.panX = 0;
           xrayViewerState.panY = 0;
           applyViewerTransform();
@@ -4979,6 +4997,13 @@
       } else if (imgMode && (e.key === '-' || e.key === '_')) {
         e.preventDefault();
         viewerSetZoom(xrayViewerState.zoom - 0.25);
+      } else if (imgMode && e.key === '1') {
+        e.preventDefault();
+        xrayViewerState.zoom = 1;
+        xrayViewerState.panX = 0;
+        xrayViewerState.panY = 0;
+        applyViewerTransform();
+        announceViewerState('Native 1:1 pixel resolution (100%).');
       } else if (imgMode && e.key === '0') {
         e.preventDefault();
         viewerResetTransforms();
@@ -5004,15 +5029,31 @@
     if (live) live.textContent = msg || '';
   }
 
+  function computeViewerFitZoom() {
+    if (!xrayLightboxEl || !xrayViewerState.naturalWidth || !xrayViewerState.naturalHeight) return 1;
+    var stage = xrayLightboxEl.querySelector('[data-lb-stage]');
+    if (!stage) return 1;
+    var stageW = stage.clientWidth || 0;
+    var stageH = stage.clientHeight || 0;
+    if (!stageW || !stageH) return 1;
+    var swapped = (xrayViewerState.rotation % 180) !== 0;
+    var effW = swapped ? xrayViewerState.naturalHeight : xrayViewerState.naturalWidth;
+    var effH = swapped ? xrayViewerState.naturalWidth : xrayViewerState.naturalHeight;
+    if (!effW || !effH) return 1;
+    var ratio = Math.min(1, (stageW * 0.94) / effW, (stageH * 0.94) / effH);
+    return Math.max(0.1, Math.round(ratio * 1000) / 1000);
+  }
+
   function viewerSetZoom(nextZoom) {
-    var clamped = Math.max(0.5, Math.min(4.0, Math.round(Number(nextZoom || 1) * 100) / 100));
+    var clamped = Math.max(0.1, Math.min(6.0, Math.round(Number(nextZoom || 1) * 100) / 100));
     xrayViewerState.zoom = clamped;
     applyViewerTransform();
     announceViewerState('Zoom ' + Math.round(clamped * 100) + '%.');
   }
 
   function viewerResetTransforms(silent) {
-    xrayViewerState.zoom = 1;
+    xrayViewerState.fitZoom = computeViewerFitZoom();
+    xrayViewerState.zoom = xrayViewerState.fitZoom;
     xrayViewerState.panX = 0;
     xrayViewerState.panY = 0;
     xrayViewerState.rotation = 0;
@@ -5046,6 +5087,12 @@
     }
     var zoomVal = xrayLightboxEl.querySelector('[data-lb-zoom-val]');
     if (zoomVal) zoomVal.textContent = Math.round(xrayViewerState.zoom * 100) + '%';
+    var nativeBtn = xrayLightboxEl.querySelector('[data-lb-action="zoom-native"]');
+    if (nativeBtn) {
+      var isNativeZoom = Math.abs(xrayViewerState.zoom - 1) < 0.02;
+      nativeBtn.classList.toggle('is-active', isNativeZoom);
+      nativeBtn.setAttribute('aria-pressed', isNativeZoom ? 'true' : 'false');
+    }
     var invBtn = xrayLightboxEl.querySelector('[data-lb-action="invert"]');
     if (invBtn) {
       invBtn.setAttribute('aria-pressed', xrayViewerState.invert ? 'true' : 'false');
@@ -5186,13 +5233,48 @@
     } else {
       if (imgControls) imgControls.style.display = 'flex';
       if (pdfBar) pdfBar.style.display = 'none';
+      xrayViewerState.naturalWidth = 0;
+      xrayViewerState.naturalHeight = 0;
+      xrayViewerState.fitZoom = 1;
       if (stage) {
-        stage.innerHTML = '<img class="ui-xray-stage-img" src="' + escHtml(contentUrl) + '" alt="' + escHtml(title) + '" draggable="false">';
+        stage.innerHTML =
+          '<div class="ui-xray-loading" data-lb-loading>Loading full-resolution radiograph...</div>' +
+          '<img class="ui-xray-stage-img" src="' + escHtml(contentUrl) + '" alt="' + escHtml(title) + '" draggable="false" decoding="sync">';
         var stageImg = stage.querySelector('.ui-xray-stage-img');
+        var loadingEl = stage.querySelector('[data-lb-loading]');
         if (stageImg) {
+          var handleLoaded = function () {
+            if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
+            var natW = stageImg.naturalWidth || 0;
+            var natH = stageImg.naturalHeight || 0;
+            if (natW > 0 && natH > 0) {
+              xrayViewerState.naturalWidth = natW;
+              xrayViewerState.naturalHeight = natH;
+              stageImg.style.width = natW + 'px';
+              stageImg.style.height = natH + 'px';
+              stageImg.classList.add('is-native');
+              var fitZ = computeViewerFitZoom();
+              xrayViewerState.fitZoom = fitZ;
+              xrayViewerState.zoom = fitZ;
+              if (metaEl) {
+                var baseParts = [];
+                if (item.date) baseParts.push(formatDisplayDateShort(item.date));
+                if (Number(item.sizeBytes || 0) > 0) baseParts.push(formatFileSize(item.sizeBytes));
+                baseParts.push(natW + ' \u00D7 ' + natH + ' px');
+                metaEl.textContent = baseParts.join(' \u00B7 ');
+                metaEl.style.display = 'inline-flex';
+              }
+            }
+            applyViewerTransform();
+          };
+          stageImg.addEventListener('load', handleLoaded);
           stageImg.addEventListener('error', function () {
+            if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
             stage.innerHTML = '<div class="ui-xray-empty-stage"><strong>Unable to load image</strong><p>Use Download or Open in New Tab to inspect the file.</p></div>';
           });
+          if (stageImg.complete && stageImg.naturalWidth > 0) {
+            handleLoaded();
+          }
         }
       }
       applyViewerTransform();
@@ -5219,7 +5301,6 @@
     xrayViewerState.items = list;
     xrayViewerState.index = startIdx;
     viewerResetTransforms(true);
-    renderViewerCurrentItem();
 
     if (window.uiA11y && typeof window.uiA11y.openModal === 'function') {
       window.uiA11y.openModal(lb, openerEl);
@@ -5230,6 +5311,17 @@
       lb.classList.add('is-open');
       lb.setAttribute('aria-hidden', 'false');
       lb.style.display = 'flex';
+    }
+    renderViewerCurrentItem();
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () {
+        if (xrayViewerState.naturalWidth > 0) {
+          var fitZ = computeViewerFitZoom();
+          xrayViewerState.fitZoom = fitZ;
+          xrayViewerState.zoom = fitZ;
+          applyViewerTransform();
+        }
+      });
     }
   }
 
