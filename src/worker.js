@@ -1,7 +1,7 @@
 import store from '../lib/store';
 import shell from '../lib/shell';
 import {
-  createViews,
+  createViews as rawCreateViews,
   getTokenColor,
   SETTINGS_SCHEMAS,
   SOCIAL_POSTERS,
@@ -25,6 +25,17 @@ const { escapeHtml: esc } = store;
 const D1_BOOKMARK_COOKIE = 'PulseD1Bookmark';
 const MAX_BODY_BYTES = 512 * 1024;
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_MULTIPART_BYTES = 21 * 1024 * 1024;
+const MAX_UPLOAD_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_THUMB_BYTES = 512 * 1024;
+const TENANT_FILE_QUOTA_BYTES = 250 * 1024 * 1024;
+
+function createViews(state, tokensCss, env) {
+  if (state && typeof state === 'object') {
+    state.r2Enabled = Boolean(env && env.CLINIC_FILES);
+  }
+  return rawCreateViews(state, tokensCss, env);
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
@@ -653,15 +664,16 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/patient/getclinicalexamination', '/patient/getaddprocedure', '/patient/getaddprescription', '/patient/editprescription', '/patient/deleteprescription', '/patient/getaddbill',
   '/patient/getaddindoorbill', '/dermatology/getaddbill', '/home/updatebill', '/patient/getpatientnotes',
   '/patient/addpatientlaborder', '/patient/savepatientlaborder', '/patient/addpatientvitals1', '/patient/addpatientfile',
-  '/patient/addpatientreport', '/patient/addpatienttoqueue', '/patient/sendmessage', '/patient/emailconsent',
+  '/patient/addpatientreport', '/patient/deletepatientfile', '/patient/addpatienttoqueue', '/patient/sendmessage', '/patient/emailconsent',
   '/patient/editconsentlist', '/patient/editotherinformation', '/patient/updatepatientactive', '/patient/getpaymentrequests',
   '/home/getappointmentdetail', '/home/quickconsultationpatientdetails', '/patient/getheaingcentreclinicalexamination',
   '/patient/gethomeopathyclinicalexamination', '/dental/completeconsultation', '/dental/patientdentalnotesupper',
   '/dental/patientdentalnoteslower', '/dental/deletearchnote', '/dental/conditions', '/dental/getdentalconditions',
   '/dental/patientdentaldetailconditions', '/dental/getteethimage', '/dental/addprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription',
   '/dental/procedures', '/dental/prescriptionremedies', '/dental/billing', '/dental/previewandprint',
-  '/lab/getlabs', '/lab/checkduplicatelab', '/lab/laborders', '/lab/labnameautocomplete', '/lab/addlab', '/lab/deletepartner',
-  '/lab/addlaborder', '/lab/updatelaborder', '/lab/updatelaborderstatus', '/lab/deletelaborder',
+  '/lab/getlabs', '/lab/checkduplicatelab', '/lab/laborders', '/lab/labnameautocomplete', '/lab/addlab', '/lab/updatepartner', '/lab/deletepartner',
+  '/lab/quickaddpatient', '/lab/addlaborder', '/lab/updatelaborder', '/lab/updatelaborderstatus', '/lab/deletelaborder',
+  '/lab/allotfiles', '/lab/unallotfile',
   '/api/patientconnect/audience', '/patientconnect/templates', '/patientconnect/getbulkpatientcount',
   '/patientconnect/addcredit', '/patientconnect/sendbulkpatientmessage', '/patientconnect/smshistorydetail',
   '/social/showimages', '/home/submitsupport', '/home/getvideos', '/home/videonameautocomplete',
@@ -721,6 +733,172 @@ const TINY_TRANSPARENT_PNG = Uint8Array.from(
 );
 
 const PLACEHOLDER_SVG_CACHE = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="${getTokenColor('--ui-teal', 'rgb(11, 100, 102)', TOKENS_CSS)}"/></svg>`;
+
+async function sha256Hex(bytes) {
+  const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function buildSafeContentDisposition(rawName, asAttachment = false) {
+  const safeName = sec.sanitizeFilename(rawName || 'file').replace(/["\\;\r\n]/g, '_') || 'file';
+  const asciiFallback = safeName.replace(/[^\x20-\x7E]/g, '_') || 'file';
+  const mode = asAttachment ? 'attachment' : 'inline';
+  return `${mode}; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(safeName)}`;
+}
+
+async function handleMultipartPatientFileUpload({ request, env, d1, tenantId, patient, defaultKind = 'file', fd = null }) {
+  if (!fd) {
+    const cl = parseInt(request.headers.get('content-length') || '0', 10);
+    if (Number.isFinite(cl) && cl > MAX_MULTIPART_BYTES) {
+      return { status: 413, body: { ok: false, error: 'Upload exceeds 21 MB multipart request limit.' } };
+    }
+    try {
+      fd = await request.formData();
+    } catch {
+      return { status: 400, body: { ok: false, error: 'Invalid multipart form-data upload.' } };
+    }
+  }
+
+  let totalBytes = 0;
+  for (const [, val] of fd.entries()) {
+    if (typeof val === 'string') totalBytes += val.length;
+    else if (val && typeof val.size === 'number') totalBytes += val.size;
+  }
+  if (totalBytes > MAX_MULTIPART_BYTES) {
+    return { status: 413, body: { ok: false, error: 'Upload exceeds 21 MB multipart request limit.' } };
+  }
+
+  if (!env || !env.CLINIC_FILES) {
+    return { status: 503, body: { ok: false, error: 'Cloudflare R2 file storage (CLINIC_FILES) is not configured.' } };
+  }
+
+  const fileEntry = fd.get('file');
+  if (!fileEntry || typeof fileEntry === 'string' || typeof fileEntry.arrayBuffer !== 'function' || fileEntry.size <= 0) {
+    return { status: 400, body: { ok: false, error: 'Please select a non-empty PNG, JPEG, WebP, or PDF file.' } };
+  }
+  if (fileEntry.size > MAX_UPLOAD_FILE_BYTES) {
+    return { status: 413, body: { ok: false, error: 'File exceeds the 20 MB maximum file size.' } };
+  }
+
+  const bytes = new Uint8Array(await fileEntry.arrayBuffer());
+  if (bytes.byteLength <= 0) {
+    return { status: 400, body: { ok: false, error: 'Uploaded file is empty.' } };
+  }
+  if (bytes.byteLength > MAX_UPLOAD_FILE_BYTES) {
+    return { status: 413, body: { ok: false, error: 'File exceeds the 20 MB maximum file size.' } };
+  }
+
+  const fmt = sec.detectSafeFileFormat(bytes, fileEntry.type, fileEntry.name);
+  if (!fmt.ok) {
+    return { status: 415, body: { ok: false, error: fmt.error } };
+  }
+
+  const usedBytes = await db.getTenantFileUsageBytes(d1, tenantId);
+  if (usedBytes + bytes.byteLength > TENANT_FILE_QUOTA_BYTES) {
+    return {
+      status: 413,
+      body: {
+        ok: false,
+        error: 'Clinic file storage quota (250 MB) exceeded. Delete unused files to free space.',
+        usedBytes,
+        quotaBytes: TENANT_FILE_QUOTA_BYTES
+      }
+    };
+  }
+
+  let thumbBytes = null;
+  let thumbFmt = null;
+  const thumbEntry = fd.get('thumb');
+  if (thumbEntry && typeof thumbEntry !== 'string' && typeof thumbEntry.arrayBuffer === 'function' && thumbEntry.size > 0) {
+    if (thumbEntry.size > MAX_THUMB_BYTES) {
+      return { status: 413, body: { ok: false, error: 'Thumbnail exceeds 512 KB limit.' } };
+    }
+    const tb = new Uint8Array(await thumbEntry.arrayBuffer());
+    if (tb.byteLength > MAX_THUMB_BYTES) {
+      return { status: 413, body: { ok: false, error: 'Thumbnail exceeds 512 KB limit.' } };
+    }
+    const tf = sec.detectSafeFileFormat(tb, thumbEntry.type, thumbEntry.name || 'thumb.webp');
+    if (!tf.ok || !tf.isImage) {
+      return { status: 415, body: { ok: false, error: 'Thumbnail must be a valid PNG, JPEG, or WebP image.' } };
+    }
+    thumbBytes = tb;
+    thumbFmt = tf;
+  }
+
+  const sha256 = await sha256Hex(bytes);
+  const fileId = db.newId();
+  const r2Key = `t/${tenantId}/p/${patient.id}/${fileId}`;
+  const thumbR2Key = thumbBytes ? `t/${tenantId}/p/${patient.id}/${fileId}-thumb` : '';
+
+  await env.CLINIC_FILES.put(r2Key, bytes, {
+    httpMetadata: { contentType: fmt.mime },
+    customMetadata: { tenantId, patientId: patient.id, fileId, sha256 }
+  });
+  if (thumbR2Key) {
+    try {
+      await env.CLINIC_FILES.put(thumbR2Key, thumbBytes, {
+        httpMetadata: { contentType: thumbFmt.mime },
+        customMetadata: { tenantId, patientId: patient.id, fileId }
+      });
+    } catch (thumbErr) {
+      await db.deleteR2KeysSafe(env.CLINIC_FILES, [r2Key]);
+      throw thumbErr;
+    }
+  }
+
+  const kind = sec.clampString(fd.get('kind') || defaultKind || 'file', 30).toLowerCase() === 'report' ? 'report' : 'file';
+  const safeFileName = sec.sanitizeFilename(fileEntry.name || `upload.${fmt.ext}`);
+  const title = sec.clampString(fd.get('title') || safeFileName || 'Clinical Record', 160);
+  const category = sec.clampString(fd.get('category') || (kind === 'report' ? 'Report' : (fmt.isImage ? 'Radiograph' : 'Lab PDF')), 60);
+  const tooth = sec.clampString(fd.get('tooth') || '', 60);
+  const notes = sec.clampString(fd.get('notes') || '', 500);
+  const entry = {
+    id: fileId,
+    kind,
+    date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
+    title,
+    fileName: safeFileName,
+    notes,
+    mimeType: fmt.mime,
+    uploadedAt: new Date().toISOString(),
+    r2Key,
+    thumbR2Key,
+    sizeBytes: bytes.byteLength,
+    sha256,
+    category,
+    tooth
+  };
+
+  let allFiles;
+  try {
+    allFiles = await mut.savePatientFile(d1, tenantId, patient.id, entry, true);
+  } catch (dbErr) {
+    await db.deleteR2KeysSafe(env.CLINIC_FILES, [r2Key, thumbR2Key]);
+    throw dbErr;
+  }
+
+  const savedFile = allFiles.find((f) => f.id === fileId) || db.rowToFile({
+    ...entry,
+    patient_id: patient.id,
+    file_name: safeFileName,
+    mime_type: fmt.mime,
+    uploaded_at: entry.uploadedAt,
+    r2_key: r2Key,
+    thumb_r2_key: thumbR2Key,
+    size_bytes: bytes.byteLength
+  });
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      message: 'File uploaded.',
+      file: savedFile,
+      items: allFiles,
+      usedBytes: usedBytes + bytes.byteLength,
+      quotaBytes: TENANT_FILE_QUOTA_BYTES
+    }
+  };
+}
 
 function formatDateAndTime(a) {
   return `${store.formatDisplayDate(a.date)} ${a.time}`;
@@ -1042,8 +1220,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const ct = String(resp.headers.get('content-type') || '').toLowerCase();
     const isHtml = opts.isHtml !== undefined ? opts.isHtml : ct.includes('text/html');
     const noStore = opts.noStore !== undefined ? opts.noStore : true;
+    const frameOptions = opts.frameOptions || 'DENY';
+    const csp = opts.csp || '';
     const withBookmark = attachBookmarkCookie(resp, d1, incomingBookmark, isHttps);
-    const secured = sec.applySecurityHeaders(withBookmark, isHttps, { isHtml, noStore });
+    const secured = sec.applySecurityHeaders(withBookmark, isHttps, { isHtml, noStore, frameOptions, csp });
     if (activeCurrencyCode) {
       try { secured.headers.set('X-Dentagram-Currency', activeCurrencyCode); } catch { /* immutable */ }
     }
@@ -1172,7 +1352,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       if (!id) return finish(sendJson({ ok: false, error: 'Doctor ID is required.' }, 400));
       const existing = await db.getDoctorAccountById(d1, id);
       if (!existing) return finish(sendJson({ ok: false, error: 'Doctor account not found.' }, 404));
-      await db.deleteDoctorAccount(d1, id);
+      await db.deleteDoctorAccount(d1, id, env && env.CLINIC_FILES);
       return finish(sendJson({ ok: true, deletedId: id }));
     }
     const adminDocDeleteMatch = pathname.match(/^\/api\/admin\/doctors\/([^/]+)$/);
@@ -1181,7 +1361,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       if (!id) return finish(sendJson({ ok: false, error: 'Doctor ID is required.' }, 400));
       const existing = await db.getDoctorAccountById(d1, id);
       if (!existing) return finish(sendJson({ ok: false, error: 'Doctor account not found.' }, 404));
-      await db.deleteDoctorAccount(d1, id);
+      await db.deleteDoctorAccount(d1, id, env && env.CLINIC_FILES);
       return finish(sendJson({ ok: true, deletedId: id }));
     }
     return finish(sendJson({ ok: false, error: 'Admin endpoint not found' }, 404));
@@ -1505,12 +1685,14 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   // 9. D1 Store Backup/Import/Reset & JSON Data APIs (strictly scoped to tenantId!)
   if (pathname === '/api/local-store') {
     const { state, lastSavedAt } = await db.loadFullState(d1, tenantId, doctorMeta);
+    state.r2Enabled = Boolean(env && env.CLINIC_FILES);
     return finish(sendJson({
       ok: true,
       version: 2,
       tenantId,
       savedAt: lastSavedAt,
       storePath: `dentagram-d1:${doctorMeta.loginId}`,
+      r2Enabled: state.r2Enabled,
       counts: store.getStateCounts(state),
       messaging: messaging.getMessagingCapabilities(env),
       state
@@ -1544,20 +1726,132 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     if (!hasValidSchema) {
       return finish(sendJson({ ok: false, error: 'Invalid Dentagram clinic backup file (missing patients/appointments). Existing clinic data was not modified.' }, 400));
     }
-    await db.replaceFullState(d1, tenantId, target, doctorMeta);
+    await db.replaceFullState(d1, tenantId, target, doctorMeta, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/reset' && method === 'POST') {
-    await db.replaceFullState(d1, tenantId, store.createEmptyState(doctorMeta), doctorMeta);
+    await db.replaceFullState(d1, tenantId, store.createEmptyState(doctorMeta), doctorMeta, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/clear-patients' && method === 'POST') {
-    await db.clearPatientsData(d1, tenantId);
+    await db.clearPatientsData(d1, tenantId, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
+  const patientFilesApiMatch = pathname.match(/^\/api\/patients\/([^/]+)\/files$/);
+  if (patientFilesApiMatch) {
+    const rawPid = decodeURIComponent(patientFilesApiMatch[1] || '');
+    const patient = await db.getPatientRowByRawId(d1, tenantId, rawPid);
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    if (method === 'GET') {
+      const [items, usedBytes] = await Promise.all([
+        db.listPatientFiles(d1, tenantId, patient.id),
+        db.getTenantFileUsageBytes(d1, tenantId)
+      ]);
+      const kindFilter = String(query.kind || '').trim().toLowerCase();
+      const filtered = kindFilter === 'report'
+        ? items.filter((f) => f.kind === 'report')
+        : (kindFilter === 'file' ? items.filter((f) => f.kind !== 'report') : items);
+      return finish(sendJson({
+        ok: true,
+        patientId: patient.id,
+        r2Enabled: Boolean(env && env.CLINIC_FILES),
+        quotaBytes: TENANT_FILE_QUOTA_BYTES,
+        usedBytes,
+        items: filtered
+      }));
+    }
+    if (method === 'POST') {
+      const ct = String(request.headers.get('content-type') || '').toLowerCase();
+      if (!ct.includes('multipart/form-data')) {
+        return finish(sendJson({ ok: false, error: 'Multipart form-data upload with a file is required.' }, 400));
+      }
+      const res = await handleMultipartPatientFileUpload({ request, env, d1, tenantId, patient, defaultKind: 'file' });
+      return finish(sendJson(res.body, res.status));
+    }
+    return finish(sendJson({ ok: false, error: 'Method not allowed.' }, 405));
+  }
+
+  const fileStreamMatch = pathname.match(/^\/api\/files\/([^/]+)\/(content|thumb)$/);
+  if (fileStreamMatch && (method === 'GET' || method === 'HEAD')) {
+    const fileId = sec.clampString(decodeURIComponent(fileStreamMatch[1] || ''), 100);
+    const mode = fileStreamMatch[2];
+    const file = fileId ? await db.getPatientFileById(d1, tenantId, fileId) : null;
+    if (!file) return finish(sendJson({ ok: false, error: 'File not found.' }, 404));
+
+    const isThumb = mode === 'thumb';
+    const isImage = String(file.mimeType || '').toLowerCase().startsWith('image/');
+    const r2Key = isThumb ? (file.thumbR2Key || (isImage ? file.r2Key : '')) : file.r2Key;
+    if (!r2Key) {
+      return finish(sendJson({ ok: false, error: isThumb ? 'Thumbnail not available.' : 'Binary content is not available for this legacy reference.' }, 404));
+    }
+    if (!env || !env.CLINIC_FILES) {
+      return finish(sendJson({ ok: false, error: 'Cloudflare R2 file storage (CLINIC_FILES) is not configured.' }, 503));
+    }
+    const obj = await env.CLINIC_FILES.get(r2Key);
+    if (!obj) return finish(sendJson({ ok: false, error: 'File object not found in storage.' }, 404));
+
+    const allowedContentTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'application/pdf']);
+    const candidateCt = isThumb
+      ? String((obj.httpMetadata && obj.httpMetadata.contentType) || (file.thumbR2Key ? 'image/webp' : file.mimeType) || '').toLowerCase()
+      : String(file.mimeType || (obj.httpMetadata && obj.httpMetadata.contentType) || '').toLowerCase();
+    const contentType = allowedContentTypes.has(candidateCt) ? candidateCt : 'application/octet-stream';
+    const isDownload = !isThumb && String(query.download || '') === '1';
+    const isPdfInline = !isThumb && !isDownload && contentType === 'application/pdf';
+    const dispName = buildSafeContentDisposition(file.fileName || file.title || 'file', isDownload);
+
+    const headers = new Headers();
+    headers.set('Content-Type', contentType);
+    headers.set('Content-Disposition', dispName);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    headers.set('Pragma', 'no-cache');
+    if (typeof obj.size === 'number') headers.set('Content-Length', String(obj.size));
+
+    const resp = new Response(method === 'HEAD' ? null : obj.body, { status: 200, headers });
+    return finish(resp, {
+      isHtml: false,
+      noStore: true,
+      frameOptions: isPdfInline ? 'SAMEORIGIN' : 'DENY',
+      csp: isPdfInline ? "default-src 'none'; frame-ancestors 'self'" : ''
+    });
+  }
+
+  const fileDeleteMatch = pathname.match(/^\/api\/files\/([^/]+)\/delete$/);
+  if (fileDeleteMatch && method === 'POST') {
+    const fileId = sec.clampString(decodeURIComponent(fileDeleteMatch[1] || ''), 100);
+    const delRes = await mut.deletePatientFile(d1, tenantId, fileId, env && env.CLINIC_FILES);
+    if (!delRes.ok) return finish(sendJson({ ok: false, error: delRes.error }, delRes.status || 404));
+    const usedBytes = await db.getTenantFileUsageBytes(d1, tenantId);
+    return finish(sendJson({
+      ok: true,
+      deletedId: delRes.id,
+      patientId: delRes.patientId,
+      usedBytes,
+      quotaBytes: TENANT_FILE_QUOTA_BYTES
+    }));
+  }
+
+  if (pathname === '/api/lab/orders' && method === 'GET') {
+    const [orders, supRows, patRows] = await Promise.all([
+      db.listLabOrdersWithFiles(d1, tenantId),
+      d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'suppliersList' ORDER BY sort_order ASC, rowid ASC`).bind(tenantId).all(),
+      d1.prepare(`SELECT id, full_name, mobile, file_number, age, gender FROM patients WHERE tenant_id = ? AND active = 1 ORDER BY rowid DESC`).bind(tenantId).all()
+    ]);
+    const partners = (supRows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    const patients = (patRows.results || []).map((r) => ({
+      id: String(r.id),
+      fullName: String(r.full_name || ''),
+      phone: String(r.mobile || ''),
+      fileNumber: String(r.file_number || ''),
+      age: r.age === null || r.age === undefined ? undefined : Number(r.age),
+      gender: String(r.gender || '1')
+    }));
+    return finish(sendJson({ ok: true, orders, partners, patients }));
+  }
+
   if (pathname === '/api/patients') {
     const q = String(query.q || query.term || '').trim().toLowerCase();
     const activeParam = query.active;
@@ -2040,7 +2334,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       meta: true,
       doctorMeta,
       catalogs: ['medicalConditionsMaster', 'consentsList'],
-      tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_conditions', 'communications']
+    tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_conditions', 'communications', 'patient_files']
     });
     if (requestedPid && (!pid || !(state.patients || []).some((pt) => pt.id === pid))) {
       return finish(sendHtml(shell.renderNotFoundHtml(parsedUrl.pathname, doctorMeta), 404, activeKey, doctorMeta));
@@ -2056,7 +2350,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       meta: true,
       doctorMeta,
-      tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'notes', 'patient_bills', 'bill_payments', 'communications']
+      tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'notes', 'patient_bills', 'bill_payments', 'communications', 'patient_files']
     });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientTimelineHtml(pid, 'all')));
   }
@@ -2067,7 +2361,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   if (pathname === '/patient/gettableview') {
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       doctorMeta,
-      tables: ['appointments', 'checkins', 'dental_procedures', 'prescriptions', 'patient_bills', 'notes']
+      tables: ['appointments', 'checkins', 'dental_procedures', 'prescriptions', 'patient_bills', 'notes', 'patient_files']
     });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientTableViewHtml(pid)));
   }
@@ -2101,7 +2395,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const requestedPid = getRawPatientId(query);
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, requestedPid, {
       doctorMeta,
-      tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'patient_conditions']
+      tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'patient_conditions', 'patient_files']
     });
     if (requestedPid && (!pid || !(state.patients || []).some((pt) => pt.id === pid))) {
       return finish(sendHtml(shell.renderNotFoundHtml(parsedUrl.pathname, doctorMeta), 404, activeKey, doctorMeta));
@@ -3206,7 +3500,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
-    await db.deletePatient(d1, tenantId, patient.id);
+    await db.deletePatient(d1, tenantId, patient.id, env && env.CLINIC_FILES);
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(sendJson({ ok: true, message: 'Patient deleted.', deletedId: patient.id, kpis }));
   }
@@ -3573,11 +3867,18 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const body = method === 'POST' ? await parseBody(request) : {};
     const params = { ...query, ...body };
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const rawPid = getRawPatientId(query, body);
+      const cleanedPid = db.cleanRawPid(rawPid);
+      const patient = cleanedPid ? await db.getPatientRowByRawId(d1, tenantId, cleanedPid) : null;
+      if (cleanedPid && !patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
       const patientName = patient ? patient.fullName : sec.clampString(params.patientName || params.PatientName || '', 120);
       if (!patient && !patientName) return finish(sendJson({ ok: false, error: 'Patient is required for lab order' }, 400));
       const costCheck = parseStrictMoney(params.cost, 'Lab order cost', { allowZero: true, allowEmptyZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+      const rawFileIds = params.fileIds !== undefined ? params.fileIds : (params.allottedFileIds !== undefined ? params.allottedFileIds : body['fileIds[]']);
+      const fileCheck = await mut.validatePatientFileIds(d1, tenantId, patient ? patient.id : '', rawFileIds);
+      if (!fileCheck.ok) return finish(sendJson({ ok: false, error: fileCheck.error }, fileCheck.status || 400));
+
       const wantsHtml = pathname === '/patient/savepatientlaborder' && !isJsonRequest(request, query);
       const saved = await mut.saveLabOrder(d1, tenantId, {
         id: db.newId(),
@@ -3592,18 +3893,23 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         status: sec.clampString(params.status || params.OrderStatus || 'Ordered', 40),
         message: sec.clampString(params.notes || params.message || params.Message || '', 500)
       }, wantsHtml ? null : (patient ? 'patient' : 'all'));
+      if (fileCheck.fileIds.length && patient) {
+        const allotRes = await mut.syncLabOrderFiles(d1, tenantId, saved.order.id, patient.id, fileCheck.fileIds, sec.clampString(params.fileNotes || '', 500));
+        if (allotRes.ok) saved.order.allottedFiles = allotRes.allottedFiles;
+      }
       if (wantsHtml) return finish(sendPartialHtml('<div class="alert alert-success">Lab order saved.</div>'));
-      return finish(sendJson({ ok: true, message: 'Lab order saved.', order: saved.order, items: saved.items }));
+      const hydratedItems = await db.listLabOrdersWithFiles(d1, tenantId, { patientId: patient ? patient.id : '' });
+      const hydratedOrder = hydratedItems.find((o) => o.id === saved.order.id) || saved.order;
+      return finish(sendJson({ ok: true, message: 'Lab order saved.', order: hydratedOrder, items: hydratedItems }));
     }
     const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), {
       doctorMeta,
       catalogs: ['suppliersList'],
-      tables: ['lab_orders']
+      tables: ['lab_orders', 'patient_files']
     });
     let items = state.labOrders;
     if (!patient) {
-      const rows = await d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
-      items = (rows.results || []).map(db.rowToLabOrder);
+      items = await db.listLabOrdersWithFiles(d1, tenantId);
       state.labOrders = items;
     }
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
@@ -3637,10 +3943,51 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildVitalsPanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/addpatientfile' || pathname === '/patient/addpatientreport') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     const kind = pathname.includes('report') ? 'report' : 'file';
     if (method === 'POST') {
+      const ct = String(request.headers.get('content-type') || '').toLowerCase();
+      if (ct.includes('multipart/form-data')) {
+        const cl = parseInt(request.headers.get('content-length') || '0', 10);
+        if (Number.isFinite(cl) && cl > MAX_MULTIPART_BYTES) {
+          return finish(sendJson({ ok: false, error: 'Upload exceeds 21 MB multipart request limit.' }, 413));
+        }
+        let fd;
+        try {
+          fd = await request.formData();
+        } catch {
+          return finish(sendJson({ ok: false, error: 'Invalid multipart form-data upload.' }, 400));
+        }
+        const rawPid = fd.get('patientId') || fd.get('patientID') || fd.get('patientid') || fd.get('PatientID') || fd.get('pk') || getRawPatientId(query, {});
+        const patient = await db.getPatientRowByRawId(d1, tenantId, rawPid);
+        if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 404));
+        const fileEntry = fd.get('file');
+        const hasBinaryFile = Boolean(fileEntry && typeof fileEntry !== 'string' && typeof fileEntry.arrayBuffer === 'function' && (fileEntry.size > 0 || fileEntry.name));
+        if (hasBinaryFile) {
+          const uploadRes = await handleMultipartPatientFileUpload({ request, env, d1, tenantId, patient, defaultKind: kind, fd });
+          if (uploadRes.status !== 200) return finish(sendJson(uploadRes.body, uploadRes.status));
+          const filteredItems = uploadRes.body.items.filter((f) => f.kind === kind || kind === 'file');
+          return finish(sendJson({ ...uploadRes.body, items: filteredItems }));
+        }
+        const entry = {
+          id: db.newId(),
+          kind,
+          date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
+          title: sec.clampString(fd.get('title') || fd.get('fileName') || 'Clinical Record', 160),
+          fileName: sec.sanitizeFilename(fd.get('fileName') || ''),
+          notes: sec.clampString(fd.get('notes') || '', 500),
+          mimeType: sec.clampString(fd.get('mimeType') || 'application/octet-stream', 80),
+          category: sec.clampString(fd.get('category') || '', 60),
+          tooth: sec.clampString(fd.get('tooth') || '', 60),
+          uploadedAt: new Date().toISOString()
+        };
+        const allFiles = await mut.savePatientFile(d1, tenantId, patient.id, entry, true);
+        const savedFile = allFiles.find((f) => f.id === entry.id) || entry;
+        const items = allFiles.filter((f) => f.kind === kind || kind === 'file');
+        return finish(sendJson({ ok: true, message: 'File metadata saved.', file: savedFile, items }));
+      }
+
+      const body = await parseBody(request);
+      const params = { ...query, ...body };
       const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
       const entry = {
@@ -3651,16 +3998,27 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         fileName: sec.sanitizeFilename(params.fileName || ''),
         notes: sec.clampString(params.notes || '', 500),
         mimeType: sec.clampString(params.mimeType || 'application/octet-stream', 80),
+        category: sec.clampString(params.category || '', 60),
+        tooth: sec.clampString(params.tooth || '', 60),
         uploadedAt: new Date().toISOString()
       };
       const allFiles = await mut.savePatientFile(d1, tenantId, patient.id, entry, true);
+      const savedFile = allFiles.find((f) => f.id === entry.id) || entry;
       const items = allFiles.filter((f) => f.kind === kind || kind === 'file');
-      return finish(sendJson({ ok: true, message: 'File metadata saved.', file: entry, items }));
+      return finish(sendJson({ ok: true, message: 'File metadata saved.', file: savedFile, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['patient_files'] });
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, {}), { doctorMeta, tables: ['patient_files'] });
     const items = patient ? (state.patientFiles[patient.id] || []).filter((f) => (kind === 'report' ? f.kind === 'report' : f.kind !== 'report')) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildFileReportPanelHtml(patient ? patient.id : '', kind)));
+  }
+  if (pathname === '/patient/deletepatientfile' && method === 'POST') {
+    const body = await parseBody(request);
+    const fileId = sec.clampString(body.fileId || body.id || query.fileId || query.id || '', 100);
+    const delRes = await mut.deletePatientFile(d1, tenantId, fileId, env && env.CLINIC_FILES);
+    if (!delRes.ok) return finish(sendJson({ ok: false, error: delRes.error }, delRes.status || 404));
+    const usedBytes = await db.getTenantFileUsageBytes(d1, tenantId);
+    return finish(sendJson({ ok: true, deletedId: delRes.id, patientId: delRes.patientId, usedBytes, quotaBytes: TENANT_FILE_QUOTA_BYTES }));
   }
   if (pathname === '/patient/addpatienttoqueue') {
     const body = method === 'POST' ? await parseBody(request) : {};
@@ -4062,8 +4420,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
   if (pathname === '/lab/laborders') {
     let html = readPartial('lab_divlaborder.html');
-    const rows = await d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
-    const orders = (rows.results || []).map(db.rowToLabOrder);
+    const orders = await db.listLabOrdersWithFiles(d1, tenantId);
     const labRows = orders.length
       ? orders.map((o) => `<tr><td style="display:none">${esc(o.labId)}</td><td style="display:none">${esc(o.id)}</td><td data-label="Date" class="tabular-nums">${esc(store.formatDisplayDate(o.date))}</td><td data-label="Patient"><strong>${esc(o.patientName)}</strong></td><td data-label="Lab Partner">${esc(o.labName)}</td><td data-label="Order Title">${esc(o.title)}</td><td data-label="Status">${apptStatusChip(o.status)}</td><td style="display:none">${esc(o.message)}</td></tr>`).join('')
       : `<tr><td colspan="5" data-label="Lab Orders" class="text-center text-muted py-3">No lab orders recorded yet.</td></tr>`;
@@ -4074,6 +4431,87 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'suppliersList' ORDER BY sort_order ASC, rowid ASC`).bind(tenantId).all();
     const list = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
     return finish(sendJson(list.map((l) => `${l.id}-${l.name}-${l.phone || ''}`)));
+  }
+  if (pathname === '/lab/quickaddpatient' && method === 'POST') {
+    const body = await parseBody(request);
+    let fn = sec.clampString(body.FirstName || body.firstName || '', 80);
+    let ln = sec.clampString(body.LastName || body.lastName || '', 80);
+    const rawFull = sec.clampString(body.fullName || body.FullName || body.name || '', 160);
+    if (!fn && rawFull) {
+      const parts = rawFull.split(/\s+/).filter(Boolean);
+      fn = sec.clampString(parts[0] || '', 80);
+      ln = sec.clampString(parts.slice(1).join(' '), 80);
+    }
+    const rawGender = String(body.gender || body.Gender || '1').trim().toLowerCase();
+    const gender = (rawGender === '2' || rawGender === 'female' || rawGender === 'f') ? '2' : '1';
+    const title = sec.clampString(body.title || body.Title || (gender === '2' ? 'Ms.' : 'Mr.'), 20);
+    const mobile = store.normalizePhone(body.phone || body.mobile || body.CellPhone || body.cellPhone || '');
+    if (!fn || mobile.length !== 10) {
+      return finish(sendJson({ ok: false, error: 'Enter patient name and a valid 10-digit mobile number.' }, 400));
+    }
+    const rawAge = body.age !== undefined ? body.age : body.Age;
+    let ageVal = undefined;
+    if (rawAge !== undefined && String(rawAge).trim() !== '') {
+      const parsedAge = Number(String(rawAge).trim());
+      if (!Number.isFinite(parsedAge) || parsedAge < 0 || parsedAge > 150) {
+        return finish(sendJson({ ok: false, error: 'Patient age must be a valid number between 0 and 150.' }, 400));
+      }
+      ageVal = Math.floor(parsedAge);
+    }
+    const rawDob = sec.clampString(body.dob || body.DOB || '', 30);
+    const normDob = rawDob ? store.normalizeDateDDMMYYYY(rawDob) : '';
+    const forceDuplicate = store.parseBool(body.forceDuplicate, false);
+    if (!forceDuplicate) {
+      const dup = await d1.prepare(`SELECT id, full_name FROM patients WHERE tenant_id = ? AND mobile = ? LIMIT 1`).bind(tenantId, mobile).first();
+      if (dup) {
+        return finish(sendJson({
+          ok: false,
+          duplicate: true,
+          error: `A patient (${dup.full_name}) with mobile ${mobile} already exists. Confirm to create anyway.`
+        }, 409));
+      }
+    }
+    const locRaw = sec.clampString(body.locationId || body.Location || '', 120);
+    const locId = store.resolveLocationId(locRaw, doctorMeta.locations);
+    const locName = store.resolveLocationName(locId, doctorMeta.locations);
+    const allergies = sec.clampString(body.allergies || body.Allergies || '', 500);
+    const fullName = rawFull || `${title} ${fn} ${ln}`.replace(/\s+/g, ' ').trim();
+    const created = await db.insertPatient(d1, tenantId, {
+      title,
+      firstName: fn,
+      lastName: ln,
+      fullName,
+      gender,
+      mobile,
+      email: sec.clampString(body.email || body.Email || '', 120),
+      locationId: locId,
+      locationName: locName,
+      addedDate: store.getClinicTodayDDMMYYYY(env),
+      avatar: fn[0].toUpperCase(),
+      color: 'var(--ui-teal)',
+      active: true,
+      dob: normDob,
+      age: ageVal,
+      maritalStatus: '',
+      children: 0,
+      phone: '',
+      fax: '',
+      address1: '',
+      address2: '',
+      country: 'India',
+      state: doctorMeta.state || '',
+      city: doctorMeta.city || '',
+      region: '',
+      zip: '',
+      group: 'Regular Patients',
+      patientGroup: 'Regular Patients',
+      allergies,
+      medicalHistory: '',
+      emergencyContact: '',
+      note: '',
+      referredBy: ''
+    });
+    return finish(sendJson({ ok: true, patient: { ...created, phone: created.mobile } }));
   }
   if (pathname === '/lab/addlab') {
     const body = await parseBody(request);
@@ -4089,16 +4527,54 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       return String(obj.name || '').trim().toLowerCase() === labName.toLowerCase();
     });
     if (dupLab) return finish(sendJson({ ok: false, error: `Lab partner "${labName}" already exists.` }, 409));
-    await mut.saveSettingsEntry(d1, tenantId, 'suppliersList', {
+    const partner = {
       id: db.newId(),
       name: labName,
       contactPerson: sec.clampString(body.ContactPerson || 'Lab Desk', 80),
-      phone: sec.clampString(body.LabContact || body.phone || '', 20),
+      phone: labPhone,
       email: sec.clampString(body.LabEmail || body.email || '', 120),
       city: sec.clampString(body.City || doctorMeta.city || '', 60),
       category: 'Dental Lab'
-    });
+    };
+    await mut.saveSettingsEntry(d1, tenantId, 'suppliersList', partner);
+    if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, partner }));
     return finish(sendPartialHtml(`<div class="alert alert-success">Dental lab ${esc(labName)} saved</div>`));
+  }
+  if (pathname === '/lab/updatepartner' && method === 'POST') {
+    const body = await parseBody(request);
+    const partnerId = sec.clampString(body.id || body.partnerId || body.labId || body.LabID || '', 80);
+    if (!partnerId) return finish(sendJson({ ok: false, error: 'Lab partner ID is required.' }, 400));
+    const labName = sec.clampString(body.LabName || body.name || '', 120);
+    if (!labName) return finish(sendJson({ ok: false, error: 'Lab partner name is required.' }, 400));
+    const labPhone = sec.clampString(body.LabContact || body.phone || '', 20);
+    if (labPhone && labPhone.replace(/\D/g, '').length < 10) {
+      return finish(sendJson({ ok: false, error: 'Please enter a valid lab phone number with at least 10 digits.' }, 400));
+    }
+    const supRows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'suppliersList'`).bind(tenantId).all();
+    const existingRow = (supRows.results || []).find((r) => String(r.id) === partnerId);
+    if (!existingRow) return finish(sendJson({ ok: false, error: 'Lab partner not found.' }, 404));
+    const dupLab = (supRows.results || []).some((r) => {
+      if (String(r.id) === partnerId) return false;
+      const obj = db.safeJsonParse(r.data_json, {});
+      return String(obj.name || '').trim().toLowerCase() === labName.toLowerCase();
+    });
+    if (dupLab) return finish(sendJson({ ok: false, error: `Lab partner "${labName}" already exists.` }, 409));
+    const existingObj = db.safeJsonParse(existingRow.data_json, { id: partnerId });
+    const nextEntry = {
+      ...existingObj,
+      id: partnerId,
+      name: labName,
+      contactPerson: sec.clampString(body.ContactPerson ?? body.contactPerson ?? existingObj.contactPerson ?? 'Lab Desk', 80),
+      phone: (body.LabContact !== undefined || body.phone !== undefined) ? labPhone : String(existingObj.phone || ''),
+      email: sec.clampString(body.LabEmail ?? body.email ?? existingObj.email ?? '', 120),
+      city: sec.clampString(body.City ?? body.city ?? existingObj.city ?? doctorMeta.city ?? '', 60),
+      category: existingObj.category || 'Dental Lab'
+    };
+    await d1.batch([
+      d1.prepare(`UPDATE settings_items SET data_json = ? WHERE tenant_id = ? AND catalog = 'suppliersList' AND id = ?`).bind(JSON.stringify(nextEntry), tenantId, partnerId),
+      db.touchSavedAtStmt(d1, tenantId)
+    ]);
+    return finish(sendJson({ ok: true, partner: nextEntry }));
   }
   if (pathname === '/lab/deletepartner' && method === 'POST') {
     const body = await parseBody(request);
@@ -4111,14 +4587,25 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   if (pathname === '/lab/addlaborder') {
     const body = await parseBody(request);
     const rawPatient = sec.clampString(body.PatientName || body.patientName || '', 160);
-    const rawPid = body.PatientID || body.patientId || (rawPatient.includes(' - ') ? rawPatient.split(' - ')[0].trim() : '');
-    const cleaned = db.cleanRawPid(rawPid);
-    const pRow = cleaned ? await d1.prepare(`SELECT id, full_name FROM patients WHERE tenant_id = ? AND id = ${db.RESOLVED_PID_SQL} LIMIT 1`).bind(tenantId, tenantId, cleaned, cleaned).first() : null;
-    const pName = pRow ? String(pRow.full_name) : (rawPatient.includes(' - ') ? rawPatient.split(' - ').slice(1).join(' - ').trim() : rawPatient);
-    if (!pName) return finish(sendJson({ error: 'Patient is required for lab order' }, 400));
+    const explicitPid = body.PatientID ?? body.patientId ?? body.patientid;
+    const cleanedExplicit = db.cleanRawPid(explicitPid);
+    let pRow = null;
+    if (cleanedExplicit) {
+      pRow = await db.getPatientRowByRawId(d1, tenantId, cleanedExplicit);
+      if (!pRow) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    } else if (rawPatient.includes(' - ')) {
+      const prefixPid = db.cleanRawPid(rawPatient.split(' - ')[0].trim());
+      if (prefixPid) pRow = await db.getPatientRowByRawId(d1, tenantId, prefixPid);
+    }
+    const pName = pRow ? String(pRow.fullName) : (rawPatient.includes(' - ') ? rawPatient.split(' - ').slice(1).join(' - ').trim() : rawPatient);
+    if (!pName) return finish(sendJson({ ok: false, error: 'Patient is required for lab order' }, 400));
     const costCheck = parseStrictMoney(body.cost, 'Lab order cost', { allowZero: true, allowEmptyZero: true });
     if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
-    const labName = sec.clampString(body.LabName || 'Dentcare Lab', 120);
+    const rawFileIds = body.fileIds !== undefined ? body.fileIds : (body.allottedFileIds !== undefined ? body.allottedFileIds : body['fileIds[]']);
+    const fileCheck = await mut.validatePatientFileIds(d1, tenantId, pRow ? String(pRow.id) : '', rawFileIds);
+    if (!fileCheck.ok) return finish(sendJson({ ok: false, error: fileCheck.error }, fileCheck.status || 400));
+
+    const labName = sec.clampString(body.LabName || body.labName || 'Dentcare Lab', 120);
     let labId = sec.clampString(body.LabID || body.labId || '', 40);
     if (!labId) {
       const supRows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'suppliersList'`).bind(tenantId).all();
@@ -4128,42 +4615,89 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       });
       labId = matchedLab ? String(matchedLab.id) : '1';
     }
-    await mut.saveLabOrder(d1, tenantId, {
+    const savedOrder = await mut.saveLabOrder(d1, tenantId, {
       labId,
       labName,
-      date: store.normalizeDateDDMMYYYY(body.OrderDate || store.getClinicTodayDDMMYYYY(env), env),
+      date: store.normalizeDateDDMMYYYY(body.OrderDate || body.orderDate || store.getClinicTodayDDMMYYYY(env), env),
       patientId: pRow ? String(pRow.id) : '',
       patientName: pName,
-      title: sec.clampString(body.Title || 'Dental Crown', 160),
-      tooth: sec.clampString(body.tooth || '', 40),
+      title: sec.clampString(body.Title || body.title || 'Dental Crown', 160),
+      tooth: sec.clampString(body.tooth || body.Tooth || '', 40),
       cost: costCheck.value,
-      status: sec.clampString(body.OrderStatus || 'New', 40),
-      message: sec.clampString(body.Message || '', 500)
+      status: sec.clampString(body.OrderStatus || body.status || 'New', 40),
+      message: sec.clampString(body.Message || body.message || body.notes || '', 500)
     });
+    if (fileCheck.fileIds.length && pRow) {
+      const allotRes = await mut.syncLabOrderFiles(d1, tenantId, savedOrder.id, pRow.id, fileCheck.fileIds, sec.clampString(body.fileNotes || '', 500));
+      if (allotRes.ok) savedOrder.allottedFiles = allotRes.allottedFiles;
+    }
+    if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, order: savedOrder }));
     return finish(sendPartialHtml('<div class="alert alert-success">Lab order saved successfully</div>'));
   }
   if (pathname === '/lab/updatelaborder' && method === 'POST') {
     const body = await parseBody(request);
     const orderId = sec.clampString(body.id || body.orderId || body.OrderID || '', 80);
     if (!orderId) return finish(sendJson({ ok: false, error: 'Order ID required' }, 400));
+    const existingOrder = await d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, orderId).first();
+    if (!existingOrder) return finish(sendJson({ ok: false, error: 'Lab order not found' }, 404));
+
     const rawPatient = sec.clampString(body.PatientName || body.patientName || '', 160);
-    const rawPid = body.PatientID || body.patientId || (rawPatient.includes(' - ') ? rawPatient.split(' - ')[0].trim() : '');
-    const cleaned = db.cleanRawPid(rawPid);
-    const pRow = cleaned ? await d1.prepare(`SELECT id, full_name FROM patients WHERE tenant_id = ? AND id = ${db.RESOLVED_PID_SQL} LIMIT 1`).bind(tenantId, tenantId, cleaned, cleaned).first() : null;
-    const pName = pRow ? String(pRow.full_name) : (rawPatient.includes(' - ') ? rawPatient.split(' - ').slice(1).join(' - ').trim() : rawPatient);
+    const explicitPid = body.PatientID ?? body.patientId ?? body.patientid;
+    const cleanedExplicit = db.cleanRawPid(explicitPid);
+    let pRow = null;
+    if (cleanedExplicit) {
+      pRow = await db.getPatientRowByRawId(d1, tenantId, cleanedExplicit);
+      if (!pRow) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    } else if (rawPatient.includes(' - ')) {
+      const prefixPid = db.cleanRawPid(rawPatient.split(' - ')[0].trim());
+      if (prefixPid) pRow = await db.getPatientRowByRawId(d1, tenantId, prefixPid);
+    }
+    const pName = pRow ? String(pRow.fullName) : (rawPatient.includes(' - ') ? rawPatient.split(' - ').slice(1).join(' - ').trim() : rawPatient);
+    const targetPatientId = pRow ? String(pRow.id) : String(existingOrder.patient_id || '');
+    const hasFileIds = body.fileIds !== undefined || body.allottedFileIds !== undefined || body['fileIds[]'] !== undefined;
+    const rawFileIds = body.fileIds !== undefined ? body.fileIds : (body.allottedFileIds !== undefined ? body.allottedFileIds : body['fileIds[]']);
+    let fileCheck = { ok: true, fileIds: [] };
+    if (hasFileIds) {
+      fileCheck = await mut.validatePatientFileIds(d1, tenantId, targetPatientId, rawFileIds);
+      if (!fileCheck.ok) return finish(sendJson({ ok: false, error: fileCheck.error }, fileCheck.status || 400));
+    }
+
     const order = await mut.updateLabOrder(d1, tenantId, orderId, {
       labId: body.LabID !== undefined || body.labId !== undefined ? sec.clampString(body.LabID || body.labId || '', 40) : undefined,
       labName: body.LabName !== undefined || body.labName !== undefined ? sec.clampString(body.LabName || body.labName || '', 120) : undefined,
-      patientId: pRow ? String(pRow.id) : (cleaned || undefined),
+      patientId: pRow ? String(pRow.id) : undefined,
       patientName: pName || undefined,
       title: body.Title !== undefined || body.title !== undefined ? sec.clampString(body.Title || body.title || '', 160) : undefined,
-      tooth: body.tooth !== undefined ? sec.clampString(body.tooth || '', 40) : undefined,
+      tooth: (body.tooth !== undefined || body.Tooth !== undefined) ? sec.clampString(body.tooth ?? body.Tooth ?? '', 40) : undefined,
       status: body.OrderStatus !== undefined || body.status !== undefined ? sec.clampString(body.OrderStatus || body.status || '', 40) : undefined,
-      message: body.Message !== undefined || body.message !== undefined ? sec.clampString(body.Message ?? body.message ?? '', 500) : undefined,
+      message: (body.Message !== undefined || body.message !== undefined || body.notes !== undefined) ? sec.clampString(body.Message ?? body.message ?? body.notes ?? '', 500) : undefined,
       cost: body.cost !== undefined ? sec.safeNumber(body.cost, { min: 0, max: 100000000, fallback: 0 }) : undefined
     });
     if (!order) return finish(sendJson({ ok: false, error: 'Lab order not found' }, 404));
+    if (hasFileIds) {
+      const allotRes = await mut.syncLabOrderFiles(d1, tenantId, orderId, targetPatientId, fileCheck.fileIds, sec.clampString(body.fileNotes || '', 500));
+      if (!allotRes.ok) return finish(sendJson({ ok: false, error: allotRes.error }, allotRes.status || 400));
+      order.allottedFiles = allotRes.allottedFiles;
+    }
     return finish(sendJson({ ok: true, order }));
+  }
+  if (pathname === '/lab/allotfiles' && method === 'POST') {
+    const body = await parseBody(request);
+    const orderId = sec.clampString(body.orderId || body.id || body.labOrderId || body.OrderID || '', 80);
+    if (!orderId) return finish(sendJson({ ok: false, error: 'Order ID is required.' }, 400));
+    const rawFileIds = body.fileIds !== undefined ? body.fileIds : (body.allottedFileIds !== undefined ? body.allottedFileIds : body['fileIds[]']);
+    const notes = sec.clampString(body.notes || '', 500);
+    const res = await mut.syncLabOrderFiles(d1, tenantId, orderId, '', rawFileIds, notes);
+    if (!res.ok) return finish(sendJson({ ok: false, error: res.error }, res.status || 400));
+    return finish(sendJson({ ok: true, orderId: res.orderId, allottedFiles: res.allottedFiles }));
+  }
+  if (pathname === '/lab/unallotfile' && method === 'POST') {
+    const body = await parseBody(request);
+    const orderId = sec.clampString(body.orderId || body.id || body.labOrderId || body.OrderID || '', 80);
+    const fileId = sec.clampString(body.fileId || '', 100);
+    const res = await mut.unallotLabOrderFile(d1, tenantId, orderId, fileId);
+    if (!res.ok) return finish(sendJson({ ok: false, error: res.error }, res.status || 404));
+    return finish(sendJson({ ok: true, orderId: res.orderId, allottedFiles: res.allottedFiles }));
   }
   if (pathname === '/lab/updatelaborderstatus' && method === 'POST') {
     const body = await parseBody(request);

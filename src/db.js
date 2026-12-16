@@ -9,7 +9,7 @@ const ALL_CATALOGS = Object.keys(CATALOG_BY_STATE_KEY);
 const PATIENT_TABLES = [
   'patients', 'legacy_patient_id_map', 'appointments', 'checkins', 'blocked_slots',
   'dental_conditions', 'dental_procedures', 'prescriptions', 'notes',
-  'clinical_exams', 'consultations', 'lab_orders', 'communications',
+  'clinical_exams', 'consultations', 'lab_order_files', 'lab_orders', 'communications',
   'payment_requests', 'wallet_transactions', 'support_tickets', 'expenses',
   'inventory', 'patient_bills', 'bill_payments', 'patient_conditions', 'patient_files',
   'patient_consents', 'patient_estimates', 'patient_vitals'
@@ -17,7 +17,7 @@ const PATIENT_TABLES = [
 
 const PATIENT_SCOPED_TABLES = [
   'appointments', 'checkins', 'dental_conditions', 'dental_procedures',
-  'prescriptions', 'notes', 'clinical_exams', 'consultations', 'lab_orders',
+  'prescriptions', 'notes', 'clinical_exams', 'consultations', 'lab_order_files', 'lab_orders',
   'communications', 'payment_requests', 'patient_bills', 'bill_payments',
   'patient_conditions', 'patient_files', 'patient_consents',
   'patient_estimates', 'patient_vitals'
@@ -407,13 +407,41 @@ async function setDoctorStatus(db, tenantId, status) {
   return rowToDoctorAccount(res);
 }
 
-async function deleteDoctorAccount(db, tenantId) {
+async function deleteR2KeysSafe(r2Bucket, keys) {
+  if (!r2Bucket || typeof r2Bucket.delete !== 'function') return;
+  const unique = Array.from(new Set((keys || []).map((k) => String(k || '').trim()).filter(Boolean)));
+  if (!unique.length) return;
+  for (let i = 0; i < unique.length; i += 100) {
+    const chunk = unique.slice(i, i + 100);
+    try {
+      await r2Bucket.delete(chunk);
+    } catch (err) {
+      console.error(JSON.stringify({ message: 'r2 delete warning', count: chunk.length, error: err && err.message ? err.message : String(err) }));
+    }
+  }
+}
+
+async function collectTenantR2Keys(db, tid, extraWhere = '', extraBinds = []) {
+  const res = await db.prepare(
+    `SELECT r2_key, thumb_r2_key FROM patient_files WHERE tenant_id = ?${extraWhere}`
+  ).bind(tid, ...extraBinds).all();
+  const keys = [];
+  for (const r of res.results || []) {
+    if (r.r2_key) keys.push(String(r.r2_key));
+    if (r.thumb_r2_key) keys.push(String(r.thumb_r2_key));
+  }
+  return keys;
+}
+
+async function deleteDoctorAccount(db, tenantId, r2Bucket = null) {
   const tid = requireTenantId(tenantId);
+  const r2Keys = r2Bucket ? await collectTenantR2Keys(db, tid) : [];
   const stmts = [
     ...ALL_TENANT_TABLES.map((tbl) => db.prepare(`DELETE FROM ${tbl} WHERE tenant_id = ?`).bind(tid)),
     db.prepare(`DELETE FROM doctor_accounts WHERE id = ?`).bind(tid)
   ];
   await runBatched(db, stmts);
+  await deleteR2KeysSafe(r2Bucket, r2Keys);
 }
 
 async function touchDoctorLastLogin(db, tenantId) {
@@ -608,7 +636,8 @@ function rowToLabOrder(r) {
     tooth: String(r.tooth || ''),
     cost: Number(r.cost || 0),
     status: String(r.status || 'New'),
-    message: String(r.message || '')
+    message: String(r.message || ''),
+    allottedFiles: []
   };
 }
 
@@ -747,16 +776,123 @@ function attachPaymentsToBills(bills, paymentRows) {
 }
 
 function rowToFile(r) {
+  const id = String(r.id);
+  const r2Key = String(r.r2_key || '');
+  const thumbR2Key = String(r.thumb_r2_key || '');
   return {
-    id: String(r.id),
+    id,
+    patientId: String(r.patient_id || ''),
     kind: String(r.kind || 'file'),
     date: String(r.date || ''),
     title: String(r.title || ''),
     fileName: String(r.file_name || ''),
     notes: String(r.notes || ''),
     mimeType: String(r.mime_type || 'application/octet-stream'),
-    uploadedAt: String(r.uploaded_at || '')
+    uploadedAt: String(r.uploaded_at || ''),
+    r2Key,
+    thumbR2Key,
+    sizeBytes: Number(r.size_bytes || 0),
+    sha256: String(r.sha256 || ''),
+    category: String(r.category || ''),
+    tooth: String(r.tooth || ''),
+    hasBinary: Boolean(r2Key),
+    hasThumb: Boolean(thumbR2Key),
+    contentUrl: `/api/files/${encodeURIComponent(id)}/content`,
+    thumbUrl: `/api/files/${encodeURIComponent(id)}/thumb`,
+    downloadUrl: `/api/files/${encodeURIComponent(id)}/content?download=1`,
+    isLegacyRef: !r2Key
   };
+}
+
+function rowToAllottedFile(r) {
+  const id = String(r.id);
+  const r2Key = String(r.r2_key || '');
+  const thumbR2Key = String(r.thumb_r2_key || '');
+  return {
+    id,
+    patientId: String(r.patient_id || ''),
+    title: String(r.title || ''),
+    fileName: String(r.file_name || ''),
+    category: String(r.category || ''),
+    tooth: String(r.tooth || ''),
+    mimeType: String(r.mime_type || 'application/octet-stream'),
+    sizeBytes: Number(r.size_bytes || 0),
+    hasBinary: Boolean(r2Key),
+    hasThumb: Boolean(thumbR2Key),
+    contentUrl: `/api/files/${encodeURIComponent(id)}/content`,
+    thumbUrl: `/api/files/${encodeURIComponent(id)}/thumb`,
+    downloadUrl: `/api/files/${encodeURIComponent(id)}/content?download=1`
+  };
+}
+
+function attachAllottedFilesToLabOrders(orders, joinRows) {
+  const byOrder = new Map();
+  for (const r of joinRows || []) {
+    const oid = String(r.lab_order_id || '');
+    if (!oid) continue;
+    if (!byOrder.has(oid)) byOrder.set(oid, []);
+    byOrder.get(oid).push(rowToAllottedFile(r));
+  }
+  return (orders || []).map((ord) => {
+    ord.allottedFiles = byOrder.get(String(ord.id)) || [];
+    return ord;
+  });
+}
+
+async function getTenantFileUsageBytes(db, tenantId) {
+  const tid = requireTenantId(tenantId);
+  const row = await db.prepare(
+    `SELECT COALESCE(SUM(size_bytes), 0) AS used_bytes FROM patient_files WHERE tenant_id = ?`
+  ).bind(tid).first();
+  return Number((row && row.used_bytes) || 0);
+}
+
+async function getPatientFileById(db, tenantId, fileId) {
+  const tid = requireTenantId(tenantId);
+  const fid = String(fileId || '').trim();
+  if (!fid) return null;
+  const row = await db.prepare(
+    `SELECT * FROM patient_files WHERE tenant_id = ? AND id = ? LIMIT 1`
+  ).bind(tid, fid).first();
+  return row ? rowToFile(row) : null;
+}
+
+async function listPatientFiles(db, tenantId, patientId) {
+  const tid = requireTenantId(tenantId);
+  const cleaned = cleanRawPid(patientId);
+  if (!cleaned) return [];
+  const res = await db.prepare(
+    `SELECT * FROM patient_files WHERE tenant_id = ? AND patient_id = ${RESOLVED_PID_SQL} ORDER BY rowid DESC`
+  ).bind(tid, tid, cleaned, cleaned).all();
+  return (res.results || []).map(rowToFile);
+}
+
+async function listLabOrdersWithFiles(db, tenantId, { patientId = '' } = {}) {
+  const tid = requireTenantId(tenantId);
+  const cleaned = cleanRawPid(patientId);
+  const [ordRes, joinRes] = cleaned
+    ? await db.batch([
+        db.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? AND patient_id = ${RESOLVED_PID_SQL} ORDER BY rowid DESC`).bind(tid, tid, cleaned, cleaned),
+        db.prepare(
+          `SELECT lof.lab_order_id, pf.*
+           FROM lab_order_files lof
+           JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
+           WHERE lof.tenant_id = ? AND lof.patient_id = ${RESOLVED_PID_SQL}
+           ORDER BY lof.rowid ASC`
+        ).bind(tid, tid, cleaned, cleaned)
+      ])
+    : await db.batch([
+        db.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+        db.prepare(
+          `SELECT lof.lab_order_id, pf.*
+           FROM lab_order_files lof
+           JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
+           WHERE lof.tenant_id = ?
+           ORDER BY lof.rowid ASC`
+        ).bind(tid)
+      ]);
+  const orders = (ordRes.results || []).map(rowToLabOrder);
+  return attachAllottedFilesToLabOrders(orders, joinRes.results || []);
 }
 
 function rowToConsent(r) {
@@ -1383,7 +1519,14 @@ async function loadFullState(db, tenantId, doctorMeta = null) {
     db.prepare(`SELECT * FROM patient_files WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
     db.prepare(`SELECT * FROM patient_consents WHERE tenant_id = ?`).bind(tid),
     db.prepare(`SELECT * FROM patient_estimates WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
-    db.prepare(`SELECT * FROM patient_vitals WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid)
+    db.prepare(`SELECT * FROM patient_vitals WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+    db.prepare(
+      `SELECT lof.lab_order_id, pf.*
+       FROM lab_order_files lof
+       JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
+       WHERE lof.tenant_id = ?
+       ORDER BY lof.rowid ASC`
+    ).bind(tid)
   ]);
 
   const base = createBlankStateSkeleton(doctorMeta);
@@ -1404,7 +1547,10 @@ async function loadFullState(db, tenantId, doctorMeta = null) {
   base.notes = (res[11].results || []).map(rowToNote);
   base.clinicalExams = (res[12].results || []).map(rowToExam);
   base.consultations = (res[13].results || []).map(rowToConsultation);
-  base.labOrders = (res[14].results || []).map(rowToLabOrder);
+  base.labOrders = attachAllottedFilesToLabOrders(
+    (res[14].results || []).map(rowToLabOrder),
+    res[27].results || []
+  );
   base.communicationsList = (res[15].results || []).map(rowToCommunication);
   base.paymentRequests = (res[16].results || []).map(rowToPaymentRequest);
   base.walletTransactions = (res[17].results || []).map(rowToWalletTx);
@@ -1515,6 +1661,7 @@ async function loadPatientWithTables(db, tenantId, rawPid, { meta = false, catal
   if (catalogs.length) { catIdx = stmts.length; stmts.push(buildSettingsCatalogStmt(db, tid, catalogs)); }
 
   const tableEntries = [];
+  let labFilesIdx = -1;
   for (const t of tables) {
     if (t === 'notes' && notesArch) {
       tableEntries.push({ key: t, idx: stmts.length, apply: PATIENT_TABLE_SPECS.notes.apply });
@@ -1522,6 +1669,16 @@ async function loadPatientWithTables(db, tenantId, rawPid, { meta = false, catal
     } else if (PATIENT_TABLE_SPECS[t]) {
       tableEntries.push({ key: t, idx: stmts.length, apply: PATIENT_TABLE_SPECS[t].apply });
       stmts.push(db.prepare(PATIENT_TABLE_SPECS[t].sql).bind(tid, tid, cleaned, cleaned));
+      if (t === 'lab_orders') {
+        labFilesIdx = stmts.length;
+        stmts.push(db.prepare(
+          `SELECT lof.lab_order_id, pf.*
+           FROM lab_order_files lof
+           JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
+           WHERE lof.tenant_id = ? AND lof.patient_id = ${RESOLVED_PID_SQL}
+           ORDER BY lof.rowid ASC`
+        ).bind(tid, tid, cleaned, cleaned));
+      }
     }
   }
 
@@ -1536,6 +1693,9 @@ async function loadPatientWithTables(db, tenantId, rawPid, { meta = false, catal
   if (patient) base.patients = [patient];
   for (const entry of tableEntries) {
     entry.apply(base, res[entry.idx].results || [], pid);
+  }
+  if (labFilesIdx >= 0) {
+    attachAllottedFilesToLabOrders(base.labOrders, res[labFilesIdx].results || []);
   }
   return { state: base, patient, pid };
 }
@@ -1701,10 +1861,11 @@ async function setPatientActive(db, tenantId, pid, active) {
   ]);
 }
 
-async function deletePatient(db, tenantId, pid) {
+async function deletePatient(db, tenantId, pid, r2Bucket = null) {
   const tid = requireTenantId(tenantId);
   const idStr = String(pid || '').trim();
   if (!idStr) return false;
+  const r2Keys = r2Bucket ? await collectTenantR2Keys(db, tid, ' AND patient_id = ?', [idStr]) : [];
   const stmts = [
     ...PATIENT_SCOPED_TABLES.map((tbl) =>
       db.prepare(`DELETE FROM ${tbl} WHERE tenant_id = ? AND patient_id = ?`).bind(tid, idStr)
@@ -1714,6 +1875,7 @@ async function deletePatient(db, tenantId, pid) {
     touchSavedAtStmt(db, tid)
   ];
   await runBatched(db, stmts);
+  await deleteR2KeysSafe(r2Bucket, r2Keys);
   return true;
 }
 
@@ -1984,8 +2146,9 @@ async function loadBlockedSlotsWithMeta(db, tenantId) {
   });
 }
 
-async function clearPatientsData(db, tenantId) {
+async function clearPatientsData(db, tenantId, r2Bucket = null) {
   const tid = requireTenantId(tenantId);
+  const r2Keys = r2Bucket ? await collectTenantR2Keys(db, tid) : [];
   const stmts = PATIENT_TABLES.map((tbl) => db.prepare(`DELETE FROM ${tbl} WHERE tenant_id = ?`).bind(tid));
   stmts.push(
     db.prepare(`INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'walletBalance', '0') ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = '0'`).bind(tid),
@@ -2004,10 +2167,12 @@ async function clearPatientsData(db, tenantId) {
     }
   }
   await runBatched(db, stmts);
+  await deleteR2KeysSafe(r2Bucket, r2Keys);
 }
 
-async function replaceFullState(db, tenantId, incoming, doctorMeta = null) {
+async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Bucket = null) {
   const tid = requireTenantId(tenantId);
+  const r2Keys = r2Bucket ? await collectTenantR2Keys(db, tid) : [];
   const baseEmpty = store.createEmptyState(doctorMeta);
   const merged = store.migrateState(store.mergeState(baseEmpty, incoming), doctorMeta);
   // Preserve authenticated doctor identity so JSON import cannot spoof another clinic's account ID
@@ -2108,7 +2273,7 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null) {
   }
   for (const [pid, list] of Object.entries(merged.patientFiles || {})) {
     for (const f of [...(list || [])].reverse()) {
-      stmts.push(db.prepare(`INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(f.id), String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''), String(f.fileName || ''), String(f.notes || ''), String(f.mimeType || 'application/octet-stream'), String(f.uploadedAt || '')));
+      stmts.push(db.prepare(`INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at, category, tooth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(f.id), String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''), String(f.fileName || ''), String(f.notes || ''), String(f.mimeType || 'application/octet-stream'), String(f.uploadedAt || ''), String(f.category || ''), String(f.tooth || '')));
     }
   }
   for (const [pid, co] of Object.entries(merged.patientConsents || {})) {
@@ -2135,6 +2300,7 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null) {
   );
 
   await runBatched(db, stmts);
+  await deleteR2KeysSafe(r2Bucket, r2Keys);
 }
 
 module.exports = {
@@ -2197,6 +2363,13 @@ module.exports = {
   rowToBillPayment,
   attachPaymentsToBills,
   rowToFile,
+  rowToAllottedFile,
+  attachAllottedFilesToLabOrders,
+  getTenantFileUsageBytes,
+  getPatientFileById,
+  listPatientFiles,
+  listLabOrdersWithFiles,
+  deleteR2KeysSafe,
   rowToConsent,
   rowToEstimate,
   rowToVital,

@@ -26,17 +26,19 @@ const ALLOWED_EMBED_HOSTS = new Set([
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-function applySecurityHeaders(response, isHttps, { isHtml = false, noStore = false } = {}) {
+function applySecurityHeaders(response, isHttps, { isHtml = false, noStore = false, frameOptions = 'DENY', csp = '' } = {}) {
   if (!response) return response;
+  const resolvedCsp = csp || (isHtml ? CSP_POLICY : '');
+  const resolvedFrame = frameOptions || 'DENY';
   try {
     const h = response.headers;
     h.set('X-Content-Type-Options', 'nosniff');
-    h.set('X-Frame-Options', 'DENY');
+    h.set('X-Frame-Options', resolvedFrame);
     h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     h.set('X-Robots-Tag', 'noindex, nofollow');
-    if (isHtml) {
-      h.set('Content-Security-Policy', CSP_POLICY);
+    if (resolvedCsp) {
+      h.set('Content-Security-Policy', resolvedCsp);
     }
     if (noStore) {
       h.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -49,11 +51,11 @@ function applySecurityHeaders(response, isHttps, { isHtml = false, noStore = fal
   } catch {
     const headers = new Headers(response.headers);
     headers.set('X-Content-Type-Options', 'nosniff');
-    headers.set('X-Frame-Options', 'DENY');
+    headers.set('X-Frame-Options', resolvedFrame);
     headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     headers.set('X-Robots-Tag', 'noindex, nofollow');
-    if (isHtml) headers.set('Content-Security-Policy', CSP_POLICY);
+    if (resolvedCsp) headers.set('Content-Security-Policy', resolvedCsp);
     if (noStore) {
       headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
       headers.set('Pragma', 'no-cache');
@@ -161,6 +163,100 @@ function sanitizeLoginId(raw) {
     .slice(0, 64);
 }
 
+const UNSAFE_UPLOAD_EXTS = new Set([
+  'svg', 'svgz', 'html', 'htm', 'xhtml', 'xml', 'js', 'mjs', 'cjs', 'ts',
+  'php', 'asp', 'aspx', 'jsp', 'py', 'rb', 'sh', 'bat', 'cmd', 'ps1',
+  'exe', 'dll', 'msi', 'scr', 'com', 'vbs', 'hta', 'jar', 'swf'
+]);
+
+const UNSAFE_UPLOAD_MIMES = new Set([
+  'image/svg+xml', 'text/html', 'application/xhtml+xml', 'text/javascript',
+  'application/javascript', 'application/x-javascript', 'text/xml', 'application/xml',
+  'application/x-msdownload', 'application/x-executable', 'application/x-sh',
+  'text/x-script', 'application/x-httpd-php'
+]);
+
+const MIME_ALIAS_MAP = {
+  'image/jpg': 'image/jpeg',
+  'image/pjpeg': 'image/jpeg',
+  'image/x-png': 'image/png'
+};
+
+function detectSafeFileFormat(bytes, declaredMime = '', fileName = '') {
+  let buf = null;
+  if (bytes instanceof Uint8Array) {
+    buf = bytes;
+  } else if (bytes instanceof ArrayBuffer) {
+    buf = new Uint8Array(bytes);
+  } else if (ArrayBuffer.isView(bytes)) {
+    buf = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  }
+  if (!buf || buf.byteLength < 5) {
+    return { ok: false, error: 'File is empty or too small to be a valid image or PDF.' };
+  }
+
+  const rawMime = String(declaredMime || '').split(';')[0].trim().toLowerCase();
+  const normMime = MIME_ALIAS_MAP[rawMime] || rawMime;
+  const cleanName = String(fileName || '').trim();
+  const extMatch = cleanName.toLowerCase().match(/\.([a-z0-9]+)$/);
+  const ext = extMatch ? extMatch[1] : '';
+
+  if (UNSAFE_UPLOAD_EXTS.has(ext) || UNSAFE_UPLOAD_MIMES.has(normMime)) {
+    return { ok: false, error: 'SVG, HTML, script, XML, and executable files are blocked for security.' };
+  }
+
+  let detected = null;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf.byteLength >= 8 &&
+    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+    buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+  ) {
+    detected = { mime: 'image/png', exts: ['png'], isImage: true };
+  } else if (buf.byteLength >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    // JPEG: FF D8 FF
+    detected = { mime: 'image/jpeg', exts: ['jpg', 'jpeg'], isImage: true };
+  } else if (
+    buf.byteLength >= 12 &&
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) {
+    // WebP: RIFF....WEBP
+    detected = { mime: 'image/webp', exts: ['webp'], isImage: true };
+  } else if (
+    buf.byteLength >= 5 &&
+    buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46 && buf[4] === 0x2d
+  ) {
+    // PDF: %PDF-
+    detected = { mime: 'application/pdf', exts: ['pdf'], isImage: false };
+  }
+
+  if (!detected) {
+    const headLen = Math.min(buf.byteLength, 256);
+    let headStr = '';
+    for (let i = 0; i < headLen; i++) headStr += String.fromCharCode(buf[i]);
+    const headLower = headStr.trimStart().toLowerCase();
+    if (
+      headLower.startsWith('<svg') || headLower.startsWith('<!doctype') ||
+      headLower.startsWith('<html') || headLower.startsWith('<script') ||
+      headLower.startsWith('<?xml') || headStr.startsWith('MZ') ||
+      headStr.startsWith('\x7fELF') || headStr.startsWith('#!')
+    ) {
+      return { ok: false, error: 'SVG, HTML, script, or executable content is not permitted.' };
+    }
+    return { ok: false, error: 'Unsupported file format. Only valid PNG, JPEG, WebP, and PDF files are allowed.' };
+  }
+
+  if (ext && !detected.exts.includes(ext)) {
+    return { ok: false, error: `File extension (.${ext}) does not match actual ${detected.mime} content.` };
+  }
+  if (normMime && normMime !== 'application/octet-stream' && normMime !== detected.mime) {
+    return { ok: false, error: `Declared MIME type (${normMime}) does not match actual ${detected.mime} content.` };
+  }
+
+  return { ok: true, mime: detected.mime, ext: detected.exts[0], isImage: detected.isImage };
+}
+
 module.exports = {
   CSP_POLICY,
   applySecurityHeaders,
@@ -172,5 +268,6 @@ module.exports = {
   sanitizeEmbedUrl,
   safeCsvCell,
   getClientIp,
-  sanitizeLoginId
+  sanitizeLoginId,
+  detectSafeFileFormat
 };

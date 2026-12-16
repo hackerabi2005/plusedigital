@@ -23,6 +23,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "CLINIC_FILES",
+      "bucket_name": "pulse-clinic-files"
+    }
+  ],
   "vars": {
     "REQUIRE_AUTH": "true"
   },

@@ -755,10 +755,65 @@ async function deleteArchNote(d1, tenantId, noteId, patientId = '') {
   return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
 }
 
+async function getLabOrderAllottedFiles(d1, tenantId, orderId) {
+  const tid = requireTenantId(tenantId);
+  const res = await d1.prepare(
+    `SELECT pf.*
+     FROM lab_order_files lof
+     JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
+     WHERE lof.tenant_id = ? AND lof.lab_order_id = ?
+     ORDER BY lof.rowid ASC`
+  ).bind(tid, String(orderId)).all();
+  return (res.results || []).map(db.rowToAllottedFile);
+}
+
+function normalizeFileIdsInput(raw) {
+  if (raw === undefined || raw === null) return [];
+  const arr = Array.isArray(raw) ? raw : [raw];
+  const out = [];
+  const seen = new Set();
+  for (const item of arr) {
+    for (const part of String(item || '').split(',')) {
+      const id = part.trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
+
+async function validatePatientFileIds(d1, tenantId, patientId, rawFileIds) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(patientId || '').trim();
+  const fileIds = normalizeFileIdsInput(rawFileIds);
+  if (!fileIds.length) return { ok: true, fileIds: [] };
+  if (!pid) {
+    return { ok: false, status: 400, error: 'A valid patient must be selected before allotting files.' };
+  }
+  if (fileIds.length > 50) {
+    return { ok: false, status: 400, error: 'Cannot allot more than 50 files to a single lab order.' };
+  }
+  const placeholders = fileIds.map(() => '?').join(', ');
+  const res = await d1.prepare(
+    `SELECT id, patient_id FROM patient_files WHERE tenant_id = ? AND id IN (${placeholders})`
+  ).bind(tid, ...fileIds).all();
+  const byId = new Map((res.results || []).map((r) => [String(r.id), String(r.patient_id || '')]));
+  for (const fid of fileIds) {
+    if (!byId.has(fid)) {
+      return { ok: false, status: 404, error: `Selected file (${fid}) was not found.` };
+    }
+    if (byId.get(fid) !== pid) {
+      return { ok: false, status: 400, error: 'One or more selected files do not belong to the chosen patient.' };
+    }
+  }
+  return { ok: true, fileIds };
+}
+
 async function saveLabOrder(d1, tenantId, order, returnMode = null) {
   const tid = requireTenantId(tenantId);
   const id = order.id ? String(order.id) : await db.nextSeq(d1, tid, 'lab_order_id', 100);
-  const rec = { ...order, id };
+  const rec = { ...order, id, allottedFiles: Array.isArray(order.allottedFiles) ? order.allottedFiles : [] };
   const stmts = [
     d1.prepare(
       `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message)
@@ -777,7 +832,8 @@ async function saveLabOrder(d1, tenantId, order, returnMode = null) {
   }
   const res = await d1.batch(stmts);
   if (returnMode) {
-    return { order: rec, items: (res[2].results || []).map(db.rowToLabOrder) };
+    const items = (res[2].results || []).map(db.rowToLabOrder);
+    return { order: rec, items };
   }
   return rec;
 }
@@ -803,7 +859,10 @@ async function updateLabOrder(d1, tenantId, orderId, fields) {
     db.touchSavedAtStmt(d1, tid)
   ]);
   const row = res[0].results && res[0].results[0];
-  return row ? db.rowToLabOrder(row) : null;
+  if (!row) return null;
+  const mapped = db.rowToLabOrder(row);
+  mapped.allottedFiles = await getLabOrderAllottedFiles(d1, tid, orderId);
+  return mapped;
 }
 
 async function updateLabOrderStatus(d1, tenantId, orderId, newStatus) {
@@ -813,16 +872,69 @@ async function updateLabOrderStatus(d1, tenantId, orderId, newStatus) {
     db.touchSavedAtStmt(d1, tid)
   ]);
   const row = res[0].results && res[0].results[0];
-  return row ? db.rowToLabOrder(row) : null;
+  if (!row) return null;
+  const mapped = db.rowToLabOrder(row);
+  mapped.allottedFiles = await getLabOrderAllottedFiles(d1, tid, orderId);
+  return mapped;
 }
 
 async function deleteLabOrder(d1, tenantId, orderId) {
   const tid = requireTenantId(tenantId);
+  const oid = String(orderId);
   await d1.batch([
-    d1.prepare(`DELETE FROM lab_orders WHERE tenant_id = ? AND id = ?`).bind(tid, String(orderId)),
+    d1.prepare(`DELETE FROM lab_order_files WHERE tenant_id = ? AND lab_order_id = ?`).bind(tid, oid),
+    d1.prepare(`DELETE FROM lab_orders WHERE tenant_id = ? AND id = ?`).bind(tid, oid),
     db.touchSavedAtStmt(d1, tid)
   ]);
   return true;
+}
+
+async function syncLabOrderFiles(d1, tenantId, labOrderId, patientId, fileIds, notes = '') {
+  const tid = requireTenantId(tenantId);
+  const oid = String(labOrderId || '').trim();
+  if (!oid) return { ok: false, status: 400, error: 'Order ID is required.' };
+  const orderRow = await d1.prepare(`SELECT id, patient_id FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, oid).first();
+  if (!orderRow) return { ok: false, status: 404, error: 'Lab order not found.' };
+
+  const effectivePid = String(patientId || orderRow.patient_id || '').trim();
+  const check = await validatePatientFileIds(d1, tid, effectivePid, fileIds);
+  if (!check.ok) return check;
+
+  const now = new Date().toISOString();
+  const cleanNotes = String(notes || '').slice(0, 500);
+  const stmts = [
+    d1.prepare(`DELETE FROM lab_order_files WHERE tenant_id = ? AND lab_order_id = ?`).bind(tid, oid)
+  ];
+  for (const fid of check.fileIds) {
+    stmts.push(
+      d1.prepare(
+        `INSERT INTO lab_order_files (tenant_id, lab_order_id, file_id, patient_id, allotted_at, notes)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).bind(tid, oid, fid, effectivePid, now, cleanNotes)
+    );
+  }
+  stmts.push(db.touchSavedAtStmt(d1, tid));
+  await d1.batch(stmts);
+  const allottedFiles = await getLabOrderAllottedFiles(d1, tid, oid);
+  return { ok: true, orderId: oid, allottedFiles };
+}
+
+async function unallotLabOrderFile(d1, tenantId, labOrderId, fileId) {
+  const tid = requireTenantId(tenantId);
+  const oid = String(labOrderId || '').trim();
+  const fid = String(fileId || '').trim();
+  if (!oid || !fid) return { ok: false, status: 400, error: 'Order ID and File ID are required.' };
+  const orderRow = await d1.prepare(`SELECT id FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, oid).first();
+  if (!orderRow) return { ok: false, status: 404, error: 'Lab order not found.' };
+
+  const res = await d1.batch([
+    d1.prepare(`DELETE FROM lab_order_files WHERE tenant_id = ? AND lab_order_id = ? AND file_id = ?`).bind(tid, oid, fid),
+    db.touchSavedAtStmt(d1, tid)
+  ]);
+  const changes = Number((res[0] && res[0].meta && res[0].meta.changes) || 0);
+  if (changes === 0) return { ok: false, status: 404, error: 'Allotted file not found on this lab order.' };
+  const allottedFiles = await getLabOrderAllottedFiles(d1, tid, oid);
+  return { ok: true, orderId: oid, allottedFiles };
 }
 
 async function saveVital(d1, tenantId, pid, v, returnList = false) {
@@ -841,14 +953,40 @@ async function saveVital(d1, tenantId, pid, v, returnList = false) {
 async function savePatientFile(d1, tenantId, pid, f, returnList = false) {
   const tid = requireTenantId(tenantId);
   const stmts = [
-    d1.prepare(`INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
-      tid, String(f.id), String(pid), String(f.kind), String(f.date), String(f.title), String(f.fileName), String(f.notes), String(f.mimeType), String(f.uploadedAt)
+    d1.prepare(
+      `INSERT INTO patient_files (
+         tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at,
+         r2_key, thumb_r2_key, size_bytes, sha256, category, tooth
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      tid, String(f.id), String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''),
+      String(f.fileName || ''), String(f.notes || ''), String(f.mimeType || 'application/octet-stream'),
+      String(f.uploadedAt || ''), String(f.r2Key || ''), String(f.thumbR2Key || ''),
+      Number(f.sizeBytes || 0), String(f.sha256 || ''), String(f.category || ''), String(f.tooth || '')
     ),
     db.touchSavedAtStmt(d1, tid)
   ];
   if (returnList) stmts.push(d1.prepare(`SELECT * FROM patient_files WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(pid)));
   const res = await d1.batch(stmts);
   return returnList ? (res[2].results || []).map(db.rowToFile) : null;
+}
+
+async function deletePatientFile(d1, tenantId, fileId, r2Bucket = null) {
+  const tid = requireTenantId(tenantId);
+  const fid = String(fileId || '').trim();
+  if (!fid) return { ok: false, status: 400, error: 'File ID is required.' };
+  const row = await d1.prepare(
+    `SELECT id, patient_id, r2_key, thumb_r2_key FROM patient_files WHERE tenant_id = ? AND id = ? LIMIT 1`
+  ).bind(tid, fid).first();
+  if (!row) return { ok: false, status: 404, error: 'File not found.' };
+
+  await d1.batch([
+    d1.prepare(`DELETE FROM lab_order_files WHERE tenant_id = ? AND file_id = ?`).bind(tid, fid),
+    d1.prepare(`DELETE FROM patient_files WHERE tenant_id = ? AND id = ?`).bind(tid, fid),
+    db.touchSavedAtStmt(d1, tid)
+  ]);
+  await db.deleteR2KeysSafe(r2Bucket, [row.r2_key, row.thumb_r2_key]);
+  return { ok: true, id: String(row.id), patientId: String(row.patient_id || '') };
 }
 
 function buildCommunicationStmt(d1, tenantId, c) {
@@ -1216,8 +1354,13 @@ module.exports = {
   updateLabOrder,
   updateLabOrderStatus,
   deleteLabOrder,
+  getLabOrderAllottedFiles,
+  validatePatientFileIds,
+  syncLabOrderFiles,
+  unallotLabOrderFile,
   saveVital,
   savePatientFile,
+  deletePatientFile,
   saveCommunication,
   upsertConsent,
   upsertConsentAndLog,
