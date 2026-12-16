@@ -208,6 +208,7 @@
       return entry && entry.el && document.contains(entry.el) && isVisible(entry.el);
     });
     var visibleBackdrops = document.querySelectorAll(CUSTOM_MODAL_SELECTOR);
+    var newlyTracked = [];
     for (var i = 0; i < visibleBackdrops.length; i++) {
       var bd = visibleBackdrops[i];
       if (!isVisible(bd)) continue;
@@ -218,15 +219,29 @@
           : null;
         modalStack.push({ el: bd, opener: opener });
         bindModalBackdropOnce(bd);
-        ensureModalDialogA11y(bd);
+        var dlg = ensureModalDialogA11y(bd);
         lockBodyScroll();
+        newlyTracked.push({ bd: bd, dlg: dlg });
       }
     }
     var topIdx = modalStack.length - 1;
     for (var s = 0; s < modalStack.length; s++) {
       var el = modalStack[s].el;
+      var isUnderlay = s < topIdx;
       el.style.zIndex = String(2060 + (s + 1) * 20);
-      el.classList.toggle('ui-modal-underlay', s < topIdx);
+      el.classList.toggle('ui-modal-underlay', isUnderlay);
+      if ('inert' in el) el.inert = isUnderlay;
+    }
+    if (newlyTracked.length) {
+      var topNew = newlyTracked[newlyTracked.length - 1];
+      setTimeout(function () {
+        if (topNew && isVisible(topNew.bd) && modalStack.length && modalStack[modalStack.length - 1].el === topNew.bd) {
+          var targetDlg = topNew.dlg || topNew.bd;
+          if (!targetDlg.contains(document.activeElement)) {
+            focusInto(targetDlg);
+          }
+        }
+      }, 25);
     }
   }
 
@@ -251,6 +266,8 @@
       backdrop.setAttribute('data-ui-modal', 'open');
     }
     backdrop.classList.add('is-open');
+    backdrop.classList.remove('ui-modal-underlay');
+    if ('inert' in backdrop) backdrop.inert = false;
     backdrop.setAttribute('aria-hidden', 'false');
     if (window.getComputedStyle(backdrop).display === 'none' || backdrop.style.display === 'none') {
       backdrop.style.display = 'flex';
@@ -263,7 +280,9 @@
     hideTooltip();
 
     setTimeout(function () {
-      if (isVisible(backdrop)) focusInto(dialog || backdrop);
+      if (isVisible(backdrop) && modalStack.length && modalStack[modalStack.length - 1].el === backdrop) {
+        focusInto(dialog || backdrop);
+      }
     }, 20);
     return backdrop;
   }
@@ -294,6 +313,7 @@
     }
     backdrop.classList.remove('is-open');
     backdrop.classList.remove('ui-modal-underlay');
+    if ('inert' in backdrop) backdrop.inert = false;
     backdrop.setAttribute('aria-hidden', 'true');
     backdrop.style.display = 'none';
     backdrop.style.zIndex = '';
@@ -311,12 +331,25 @@
       if (parentEntry && parentEntry.el && document.contains(parentEntry.el) && isVisible(parentEntry.el)) {
         var parentDialog = getModalDialogContainer(parentEntry.el);
         setTimeout(function () {
-          if (restoreTarget && parentEntry.el.contains(restoreTarget) && typeof restoreTarget.focus === 'function') {
+          if (
+            restoreTarget &&
+            document.contains(restoreTarget) &&
+            parentEntry.el.contains(restoreTarget) &&
+            isVisible(restoreTarget) &&
+            !restoreTarget.hasAttribute('disabled') &&
+            typeof restoreTarget.focus === 'function'
+          ) {
             try { restoreTarget.focus(); return; } catch (e) {}
           }
           focusInto(parentDialog || parentEntry.el);
         }, 25);
-      } else if (restoreTarget && document.contains(restoreTarget) && typeof restoreTarget.focus === 'function') {
+      } else if (
+        restoreTarget &&
+        document.contains(restoreTarget) &&
+        isVisible(restoreTarget) &&
+        !restoreTarget.hasAttribute('disabled') &&
+        typeof restoreTarget.focus === 'function'
+      ) {
         setTimeout(function () { try { restoreTarget.focus(); } catch (e) {} }, 25);
       }
     }
@@ -640,15 +673,23 @@
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        var closeBtn = backdrop.querySelector('[data-ui-modal-close]');
+        var ev = new CustomEvent('ui:escape-modal', { bubbles: true, cancelable: true });
+        backdrop.dispatchEvent(ev);
+        if (ev.defaultPrevented) return;
+        var closeBtns = backdrop.querySelectorAll('[data-ui-modal-close]');
+        var closeBtn = null;
+        for (var cb = 0; cb < closeBtns.length; cb++) {
+          if (!closeBtns[cb].hasAttribute('disabled') && isVisible(closeBtns[cb])) {
+            closeBtn = closeBtns[cb];
+            break;
+          }
+        }
         if (closeBtn) {
           closeBtn.click();
           if (document.contains(backdrop) && isVisible(backdrop)) closeModal(backdrop);
           return;
         }
-        var ev = new CustomEvent('ui:escape-modal', { bubbles: true, cancelable: true });
-        backdrop.dispatchEvent(ev);
-        if (!ev.defaultPrevented && document.contains(backdrop) && isVisible(backdrop)) {
+        if (document.contains(backdrop) && isVisible(backdrop)) {
           closeModal(backdrop);
         }
         return;
@@ -681,6 +722,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Tab') {
+      syncModalStackLayers();
       var customModal = getActiveCustomModal();
       if (customModal) { trapFocus(customModal, e); return; }
       var bsModal = getActiveBootstrapModal();

@@ -4744,6 +4744,853 @@ body.ui-drawer-open .ui-scroll-top {
   text-decoration: line-through;
 }
 
+/* ==========================================================================
+   15. R2 RADIOGRAPH UPLOADER, DARKROOM LIGHTBOX VIEWER & LAB ALLOTMENT
+   ========================================================================== */
+.ui-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-s2);
+  padding: var(--ui-s4);
+  border: 2px dashed var(--ui-teal-border);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-mint-soft);
+  color: var(--ui-ink);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+.ui-dropzone:hover {
+  border-color: var(--ui-teal);
+  background: var(--ui-mint);
+}
+
+.ui-dropzone.is-dragover {
+  border-color: var(--ui-teal);
+  background: var(--ui-mint);
+  box-shadow: 0 0 0 4px var(--ui-teal-ring);
+}
+
+.ui-dropzone.is-disabled {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.ui-dropzone:focus-visible {
+  outline: 2px solid var(--ui-teal) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--ui-teal-ring) !important;
+}
+
+.ui-dropzone-icon {
+  font-size: 22px;
+  color: var(--ui-teal);
+}
+
+.ui-dropzone-title {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+}
+
+.ui-dropzone-hint,
+.ui-dropzone-meta {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-dropzone-browse,
+.ui-dropzone button,
+.ui-dropzone label.btn {
+  min-height: var(--ui-tap);
+  min-width: var(--ui-tap);
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ui-dropzone-selected {
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+  margin-top: var(--ui-s2);
+  padding: 6px 10px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-teal-border);
+  border-radius: var(--ui-r-control);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink);
+  max-width: 100%;
+}
+
+.ui-dropzone-file-name {
+  font-weight: var(--ui-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.ui-dropzone-file-size {
+  color: var(--ui-muted);
+}
+
+.ui-upload-progress {
+  width: 100%;
+  height: 10px;
+  margin-top: var(--ui-s2);
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-pill);
+  overflow: hidden;
+}
+
+.ui-upload-progress-bar {
+  width: 0%;
+  height: 100%;
+  background: var(--ui-teal);
+  border-radius: var(--ui-r-pill);
+  transition: width 150ms linear;
+}
+
+.ui-upload-status {
+  margin-top: var(--ui-s1);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+  min-height: 18px;
+}
+
+/* Radiograph & File Gallery Grid */
+.ui-xray-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--ui-s3);
+  width: 100%;
+  min-width: 0;
+}
+
+.ui-xray-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-1);
+  overflow: hidden;
+}
+
+.ui-xray-thumb-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: none;
+  background: #0b1017;
+  color: #ffffff;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.ui-xray-thumb-box:hover img {
+  transform: scale(1.03);
+}
+
+.ui-xray-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--ui-fast) var(--ui-ease);
+}
+
+.ui-xray-thumb-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--ui-s2);
+  color: #e2e8f0;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+}
+
+.ui-xray-thumb-placeholder i {
+  font-size: 24px;
+  color: #5eead4;
+}
+
+.ui-xray-thumb-pdf i {
+  color: #fca5a5;
+}
+
+.ui-xray-modality {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--ui-r-pill);
+  background: rgba(11, 16, 23, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: var(--ui-weight-semibold);
+  letter-spacing: 0.02em;
+}
+
+.ui-xray-tooth-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  font-size: 11px;
+  font-weight: var(--ui-weight-bold);
+}
+
+.ui-xray-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 4px;
+  padding: var(--ui-s3);
+  min-width: 0;
+}
+
+.ui-xray-card-title {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-xray-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+
+.ui-xray-card-notes {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ui-xray-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--ui-s2);
+}
+
+/* Dental Darkroom X-Ray / OPG / PDF Lightbox */
+.ui-xray-lightbox.ui-modal-backdrop {
+  padding: 0;
+  background: #0b1017;
+  overflow: hidden;
+}
+
+.ui-xray-lightbox-dialog {
+  width: 100%;
+  height: 100%;
+  max-width: 100vw;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0b1017;
+  color: #ffffff;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.ui-xray-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  background: #111822;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-xray-toolbar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.ui-xray-lb-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--ui-weight-semibold);
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-xray-lb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.ui-xray-lb-cat,
+.ui-xray-lb-tooth,
+.ui-xray-lb-counter {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--ui-r-pill);
+  font-size: 11px;
+  font-weight: var(--ui-weight-semibold);
+}
+
+.ui-xray-lb-cat {
+  background: #1c2633;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.ui-xray-lb-tooth {
+  background: #0b6466;
+  color: #ffffff;
+  border: 1px solid #2dd4bf;
+}
+
+.ui-xray-lb-counter {
+  background: #18222e;
+  color: #f8fafc;
+}
+
+.ui-xray-lb-meta {
+  color: #cbd5e1;
+}
+
+.ui-xray-toolbar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-xray-controls {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 0;
+}
+
+.ui-xray-ctrl-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-xray-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: #1c2633;
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: var(--ui-weight-semibold);
+  text-decoration: none !important;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-xray-btn:hover:not(:disabled) {
+  background: #273445;
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff !important;
+}
+
+.ui-xray-btn:focus-visible {
+  outline: 2px solid #5eead4 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.28) !important;
+}
+
+.ui-xray-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ui-xray-btn.is-active,
+.ui-xray-btn-accent {
+  background: #0b6466;
+  border-color: #2dd4bf;
+  color: #ffffff !important;
+}
+
+.ui-xray-btn-close {
+  background: #3a1919;
+  border-color: #f87171;
+}
+
+.ui-xray-btn-close:hover:not(:disabled) {
+  background: #7f1d1d;
+}
+
+.ui-xray-zoom-readout {
+  min-width: 48px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: var(--ui-weight-semibold);
+  color: #ffffff;
+}
+
+.ui-xray-sliders {
+  flex: 1 1 280px;
+  gap: 12px;
+}
+
+.ui-xray-slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: var(--ui-weight-semibold);
+  color: #f1f5f9;
+  min-width: 0;
+}
+
+.ui-xray-slider-label input[type="range"] {
+  width: 100px;
+  min-width: 72px;
+  accent-color: #2dd4bf;
+  cursor: pointer;
+}
+
+.ui-xray-pdf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #16202e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.ui-xray-pdf-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ui-xray-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #0b1017;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.ui-xray-stage.is-panning {
+  cursor: grabbing;
+}
+
+.ui-xray-stage-img {
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+  transform-origin: center center;
+  will-change: transform, filter;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ui-xray-pdf-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #ffffff;
+}
+
+.ui-xray-empty-stage {
+  max-width: 420px;
+  margin: 16px;
+  padding: 20px;
+  border-radius: var(--ui-r-card);
+  background: #111822;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f1f5f9;
+  text-align: center;
+}
+
+.ui-xray-notes-bar {
+  padding: 6px 14px;
+  background: #111822;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.ui-xray-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 14px;
+  background: #111822;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+
+.ui-xray-strip-item {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 185px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: #18222e;
+  color: #f1f5f9;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-xray-strip-item:hover {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: #212e3d;
+}
+
+.ui-xray-strip-item.is-active {
+  border-color: #2dd4bf;
+  background: #0b6466;
+  color: #ffffff;
+}
+
+.ui-xray-strip-img {
+  width: 38px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #0b1017;
+  flex-shrink: 0;
+}
+
+.ui-xray-strip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 28px;
+  border-radius: 4px;
+  background: #0b1017;
+  color: #5eead4;
+  font-size: 10px;
+  font-weight: var(--ui-weight-bold);
+  flex-shrink: 0;
+}
+
+.ui-xray-strip-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ui-xray-strip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--ui-weight-semibold);
+}
+
+.ui-xray-strip-tooth {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+/* Lab Patient Picker & Radiograph Allotment Chips */
+.ui-lab-patient-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-lab-patient-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ui-lab-patient-picker-row > select,
+.ui-lab-patient-picker-row > input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ui-lab-file-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+.ui-lab-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-line-strong);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-lab-file-chip:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+}
+
+.ui-lab-file-chip.is-selected,
+.ui-lab-file-chip[aria-pressed="true"],
+.ui-lab-file-chip:has(input:checked) {
+  background: var(--ui-mint);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+  font-weight: var(--ui-weight-semibold);
+  box-shadow: inset 0 0 0 1px var(--ui-teal);
+}
+
+.ui-lab-file-chip-thumb {
+  width: 28px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #0b1017;
+  flex-shrink: 0;
+}
+
+.ui-lab-file-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ui-lab-allotted-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+#divLab .js-partner-delete {
+  background: var(--ui-danger-soft) !important;
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger) !important;
+  box-shadow: none;
+}
+
+#divLab .js-partner-delete:hover {
+  background: var(--ui-danger) !important;
+  border-color: var(--ui-danger-dark);
+  color: var(--ui-on-accent) !important;
+}
+
+#divLab .js-partner-edit {
+  background: var(--ui-surface) !important;
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink) !important;
+  box-shadow: none;
+}
+
+#divLab .js-partner-edit:hover {
+  background: var(--ui-mint-soft) !important;
+  border-color: var(--ui-teal);
+  color: var(--ui-teal) !important;
+}
+
+@media (max-width: 640px) {
+  .ui-xray-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-xray-card-actions .btn,
+  .ui-xray-card-actions button,
+  .ui-xray-card-actions a {
+    min-height: var(--ui-tap) !important;
+    min-width: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ui-xray-toolbar {
+    padding: 8px 10px;
+    gap: 6px;
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+
+  .ui-xray-toolbar-info {
+    flex: 1 1 100%;
+  }
+
+  .ui-xray-toolbar-nav,
+  .ui-xray-controls,
+  .ui-xray-ctrl-group {
+    width: 100%;
+  }
+
+  .ui-xray-btn {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .ui-xray-sliders {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .ui-xray-slider-label {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ui-xray-slider-label input[type="range"] {
+    flex: 1 1 auto;
+    width: auto;
+    min-height: 36px;
+  }
+
+  .ui-xray-strip {
+    padding: 6px 10px;
+  }
+
+  .ui-lab-file-picker-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-lab-file-chip,
+  .ui-lab-patient-picker button,
+  .ui-lab-patient-picker select,
+  .ui-lab-patient-picker input,
+  #openAddLabBtn,
+  #openAddOrderBtn,
+  #labPartnerFilter,
+  #labStatusFilter,
+  #labSearchInput,
+  #labResetFiltersBtn,
+  #labEmptyAddOrderBtn,
+  #divLabOrder .js-order-status,
+  #divLabOrder .js-order-edit,
+  #divLabOrder .js-order-delete,
+  #divLab .js-partner-edit,
+  #divLab .js-partner-delete {
+    min-height: var(--ui-tap) !important;
+  }
+
+  #divLabOrder .js-order-edit,
+  #divLabOrder .js-order-delete,
+  #divLab .js-partner-edit,
+  #divLab .js-partner-delete {
+    min-width: var(--ui-tap);
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #divLabOrder td[data-label="Action"],
+  #divLab td[data-label="Action"] {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
 @media print {
   .main-sidebar,
   .main-header,
