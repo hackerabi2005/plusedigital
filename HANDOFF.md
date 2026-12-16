@@ -2,9 +2,10 @@
 
 > **Repository:** `c:\Users\Abish\Desktop\REA`  
 > **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System on **Cloudflare Workers + Normalized Cloudflare D1 SQLite**, with per-doctor `tenant_id` partitioning, PBKDF2-SHA256 (`100,000` iterations) per-doctor authentication, first-login clinic onboarding, Admin Doctor Provisioning Portal (`/admin/login`, `/admin/doctors`), real-time `Asia/Kolkata` (IST) clinical & financial KPIs, `bill_payments` ledger CRUD, branch filtering, drug-allergy/anticoagulant safety cross-checks, HTMX, and Rust WebAssembly helpers (`wasm/pulse-compute`).  
-> **Last Updated:** `2026-12-15` (IST)  
+> **Last Updated:** `2026-12-16` (IST)  
 > **Companion Files:**  
 > - Git-ignored local passwords & IDs (**never commit**): `HANDOFF_CREDENTIALS.local.md`  
+> - Marketing / Doctor walkthrough video (untracked binary, Remotion 4.0.550): `Dentagram-Doctor-Launch-Demo.mp4`  
 > - Earlier real-time & clinical safety ledger add-on: `HANDOFF_ADDON_QA_REALTIME.md`  
 > - Security & Playwright E2E regression suite: `test_multi_tenant_security.js`  
 > - Full 14-Phase QA Report & 17-Bug Fix Verification: `C:\Users\Abish\Desktop\Dentagram-QA-Full\Dentagram-QA-Full-Report.md` & `Fix-Verification-Report.md`
@@ -150,7 +151,7 @@
 
 ### Scope Limits & Current State Notes
 - **Untested outside Chrome/Edge & midnight window:** Bundled Playwright Firefox/WebKit binaries are not installed on host, and the live server `00:00–05:30 IST` real-clock midnight window was outside the execution hours (`13:43–14:04 IST` / `09:06–11:54 IST`; client/emulated midnight & leap-day checks passed `28/28`).
-- **Git working tree:** All `?v=29` fixes + `/privacy` & `/terms` are deployed live at `3b63ea8e-942f-4b14-a55d-ad541ee4d412` and committed cleanly to `main`.
+- **Git working tree:** All `?v=30` fixes (14-currency engine, Settings/Topbar converter, zero Tamil, `/privacy` & `/terms`, all 14+1 QA bugs) are deployed live at `9ab46094-216c-4f70-9337-d85a67dd29b1` and pushed cleanly to `origin/main` (only `Dentagram-Doctor-Launch-Demo.mp4` sits untracked in the repo root).
 - **Live `/admin/doctors` & Secrets (Production Ready):**
   - All `17` legacy demo/QA accounts (`DG-1001`–`DG-1004`, `DG-QA*`, `DG-RT*`, `DG-FT*`, `DG-FTA*`) have been **pruned** (`0` accounts remain on `/admin/doctors`).
   - Both `ADMIN_PASSWORD` and `AUTH_SECRET` have been **rotated** on `2026-12-15` via `npx wrangler secret put` (new admin password stored in git-ignored `HANDOFF_CREDENTIALS.local.md`).
