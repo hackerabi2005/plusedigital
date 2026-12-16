@@ -103,6 +103,7 @@
             <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm" role="group" aria-label="Patient quick actions">
               <button type="button" id="medicalConditions" class="btn btn-sm btn-outline-secondary"><i class="fas fa-medkit mr-1" aria-hidden="true"></i>Medical Conditions</button>
               <button type="button" id="dcBtnVitals" class="btn btn-sm btn-outline-secondary"><i class="fas fa-heartbeat mr-1" aria-hidden="true"></i>Vitals</button>
+              <button type="button" id="dcBtnXrays" class="btn btn-sm btn-outline-secondary"><i class="fas fa-x-ray mr-1" aria-hidden="true"></i>X-Rays &amp; Files</button>
               <button type="button" id="scheduleAppointmentTop" class="btn btn-sm btn-outline-secondary"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Schedule Appointment</button>
             </div>
             <a id="dcBackToChart" href="/patient/detail" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Back to Patient Chart</a>
@@ -117,6 +118,7 @@
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section4" id="tab4" href="#section4" data-dc-url="/dental/billing">Billing</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section5" id="tab5" href="#section5" data-dc-url="/dental/previewandprint">Preview</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section6" id="tab6" href="#section6" data-dc-url="/dental/consultationhistory">Consultation History</a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section7" id="tab7" href="#section7" data-dc-url="/patient/addpatientfile">X-Rays &amp; Files</a>
           </nav>
 
           <div class="tab-content">
@@ -126,6 +128,7 @@
             <div id="section4" role="tabpanel" aria-labelledby="tab4" class="tab-pane d-none p-3"></div>
             <div id="section5" role="tabpanel" aria-labelledby="tab5" class="tab-pane d-none p-3"></div>
             <div id="section6" role="tabpanel" aria-labelledby="tab6" class="tab-pane d-none p-3"></div>
+            <div id="section7" role="tabpanel" aria-labelledby="tab7" class="tab-pane d-none p-3"></div>
           </div>
         </div>
       </div>
@@ -416,6 +419,9 @@
           .then(function (html) {
             if (!bodyEl) return;
             bodyEl.innerHTML = html;
+            if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
+              window.dentagramFileUploader.initAll(bodyEl);
+            }
             if (prefillTeeth) {
               var tInput = bodyEl.querySelector('input[name="teeth"]');
               if (tInput && !tInput.value.trim()) tInput.value = prefillTeeth;
@@ -488,8 +494,20 @@
               }
               target.innerHTML = html;
               if (window.htmx) window.htmx.process(target);
+              if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
+                window.dentagramFileUploader.initAll(target);
+              }
               if (target.id === 'section2') hydrateProcedureCatalog();
               if (target.id === 'section4') enhanceBillingWithWasm();
+              if (target.id === 'section7') {
+                var xrayForm = target.querySelector('form');
+                if (xrayForm) {
+                  xrayForm.addEventListener('ui:clinical-saved', function () {
+                    var t7 = document.getElementById('tab7');
+                    if (t7) activateTab(t7);
+                  });
+                }
+              }
             }
           }).catch(function () {});
       } else if (targetSel === '#section2') {
@@ -561,6 +579,22 @@
           openClinicalDialog('Patient Vitals', '/patient/addpatientvitals1?patientID=' + encodeURIComponent(pid), e.currentTarget);
         });
       }
+
+      var xraysBtn = document.getElementById('dcBtnXrays');
+      if (xraysBtn) {
+        xraysBtn.addEventListener('click', function () {
+          var t7 = document.getElementById('tab7');
+          if (t7) {
+            activateTab(t7);
+            try { t7.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_e) {}
+          }
+        });
+      }
+
+      document.addEventListener('dentagram:files-updated', function () {
+        var t7 = document.getElementById('tab7');
+        if (t7 && t7.classList.contains('active')) activateTab(t7);
+      });
 
       var schedBtn = document.getElementById('scheduleAppointmentTop');
       if (schedBtn) {

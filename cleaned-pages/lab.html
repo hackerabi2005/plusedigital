@@ -10,7 +10,7 @@
   <style>
     .lab-modal {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--ui-surface, #FFFFFF);
@@ -18,6 +18,85 @@
       border-radius: 12px;
       box-shadow: var(--ui-shadow-2, 0 12px 32px rgba(18, 33, 31, 0.18));
       padding: 20px;
+    }
+    .lab-modal.lab-modal-wide {
+      max-width: 680px;
+    }
+    .ui-lab-patient-picker {
+      background: var(--ui-surface-subtle, #F6FAF9);
+      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .ui-lab-file-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .ui-lab-file-pick-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
+      border-radius: 8px;
+      background: var(--ui-surface, #FFFFFF);
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .ui-lab-file-pick-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: #0b1017;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .ui-lab-file-pick-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .ui-lab-file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--ui-teal-border, rgba(11, 100, 102, 0.28));
+      background: var(--ui-mint-soft, #F0F7F6);
+      color: var(--ui-teal, #0B6466);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.3;
+    }
+    .ui-lab-file-chip:hover {
+      background: var(--ui-mint, #E0F0EE);
+    }
+    @media (max-width: 640px) {
+      #labOrdersBody .js-order-status,
+      #labOrdersBody .js-order-edit,
+      #labOrdersBody .js-order-delete,
+      #labOrdersBody .js-order-allot,
+      #labPartnersBody .js-partner-edit,
+      #labPartnersBody .js-partner-delete,
+      .ui-lab-file-chip,
+      #labQuickAddPatientBtn,
+      #orderQuickAddLabBtn,
+      #labInlineUploadBtn {
+        min-height: 44px;
+      }
+      .lab-modal {
+        padding: 14px;
+      }
     }
   </style>
 </head>
@@ -81,9 +160,10 @@
                 <th>Patient</th>
                 <th>Lab Partner</th>
                 <th>Work / Prosthesis</th>
+                <th>X-Rays</th>
                 <th>Notes</th>
                 <th style="min-width:140px;">Status</th>
-                <th style="width:128px;">Action</th>
+                <th style="min-width:190px;">Action</th>
               </tr>
             </thead>
             <tbody id="labOrdersBody"></tbody>
@@ -106,7 +186,7 @@
                 <th>Phone</th>
                 <th>City</th>
                 <th>Category</th>
-                <th style="width:96px;">Action</th>
+                <th style="min-width:136px;">Action</th>
               </tr>
             </thead>
             <tbody id="labPartnersBody"></tbody>
@@ -116,7 +196,7 @@
     </div>
   </main>
 
-  <!-- Add Lab Partner Modal -->
+  <!-- Add / Edit Lab Partner Modal -->
   <div id="addLabModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
     <div class="lab-modal" role="dialog" aria-modal="true" aria-labelledby="addLabTitle">
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
@@ -125,8 +205,9 @@
       </div>
       <div id="addLabError" class="ui-error-banner mb-2" style="display:none;" role="alert"></div>
       <form id="addLabForm">
+        <input type="hidden" id="editPartnerId" value="">
         <div class="form-group mb-2">
-          <label for="newLabName" class="small font-weight-bold mb-1">Lab Name</label>
+          <label for="newLabName" class="small font-weight-bold mb-1">Lab Name *</label>
           <input id="newLabName" name="LabName" type="text" class="form-control form-control-sm" placeholder="e.g. Precision Dental Lab" required>
         </div>
         <div class="form-row">
@@ -151,15 +232,15 @@
         </div>
         <div class="d-flex justify-content-end" style="gap:8px;">
           <button type="button" id="cancelAddLabBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>
-          <button type="submit" class="btn btn-sm btn-primary">Save Lab Partner</button>
+          <button type="submit" id="saveLabPartnerBtn" class="btn btn-sm btn-primary">Save Lab Partner</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Add Lab Order Modal -->
+  <!-- Add / Edit Lab Order Modal -->
   <div id="addOrderModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
-    <div class="lab-modal" role="dialog" aria-modal="true" aria-labelledby="addOrderTitle">
+    <div class="lab-modal lab-modal-wide" role="dialog" aria-modal="true" aria-labelledby="addOrderTitle">
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <h2 id="addOrderTitle" class="h5 m-0" style="font-weight:700;">Add Lab Order</h2>
         <button type="button" id="closeAddOrderBtn" class="ui-modal-close" data-ui-modal-close aria-label="Close modal">&times;</button>
@@ -168,12 +249,22 @@
       <form id="addOrderForm">
         <input type="hidden" id="editOrderId" value="">
         <div class="form-group mb-2">
-          <label for="orderPatientSelect" class="small font-weight-bold mb-1">Patient</label>
-          <select id="orderPatientSelect" name="PatientName" class="form-control form-control-sm" required></select>
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-1" style="gap:6px;">
+            <label for="orderPatientSearch" class="small font-weight-bold mb-0">Patient *</label>
+            <button type="button" id="labQuickAddPatientBtn" class="btn btn-xs btn-outline-primary">+ New Patient</button>
+          </div>
+          <div class="ui-lab-patient-picker">
+            <input id="orderPatientSearch" type="search" class="form-control form-control-sm mb-2" placeholder="Search patient by name, mobile, or file #..." aria-label="Search patients" autocomplete="off">
+            <select id="orderPatientSelect" name="PatientName" class="form-control form-control-sm" aria-label="Select patient" required></select>
+            <div id="orderPatientPill" class="small text-muted mt-1 tabular-nums" aria-live="polite"></div>
+          </div>
         </div>
         <div class="form-row">
           <div class="form-group col-sm-5 mb-2">
-            <label for="orderLabSelect" class="small font-weight-bold mb-1">Dental Lab</label>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="orderLabSelect" class="small font-weight-bold mb-0">Dental Lab *</label>
+              <button type="button" id="orderQuickAddLabBtn" class="btn btn-xs btn-outline-secondary">+ New Lab</button>
+            </div>
             <select id="orderLabSelect" name="LabName" class="form-control form-control-sm" required></select>
           </div>
           <div class="form-group col-sm-4 mb-2">
@@ -191,17 +282,105 @@
             <input id="orderCostInput" name="cost" type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums" value="0" placeholder="0">
           </div>
         </div>
-        <div class="form-group mb-2">
-          <label for="orderTitleInput" class="small font-weight-bold mb-1">Work / Prosthesis Title</label>
-          <input id="orderTitleInput" name="Title" type="text" class="form-control form-control-sm" placeholder="e.g. Zirconia Crown (#16)" required>
+        <div class="form-row">
+          <div class="form-group col-sm-8 mb-2">
+            <label for="orderTitleInput" class="small font-weight-bold mb-1">Work / Prosthesis Title *</label>
+            <input id="orderTitleInput" name="Title" type="text" class="form-control form-control-sm" placeholder="e.g. Zirconia Crown (#16)" required>
+          </div>
+          <div class="form-group col-sm-4 mb-2">
+            <label for="orderToothInput" class="small font-weight-bold mb-1">Tooth (FDI)</label>
+            <input id="orderToothInput" name="tooth" type="text" class="form-control form-control-sm tabular-nums" placeholder="e.g. 16, 36" maxlength="40">
+          </div>
         </div>
-        <div class="form-group mb-3">
+        <div class="form-group mb-2">
           <label for="orderNotesInput" class="small font-weight-bold mb-1">Shade &amp; Lab Instructions</label>
           <textarea id="orderNotesInput" name="Message" rows="2" class="form-control form-control-sm" placeholder="Shade A2, check occlusal clearance"></textarea>
         </div>
+
+        <!-- X-Ray / OPG Allotment & Inline Upload -->
+        <div id="orderFilesSection" class="border rounded p-2 mb-3" style="background:var(--ui-surface-subtle,#F6FAF9);">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:6px;">
+            <strong class="small" style="color:var(--ui-ink);">Allot Patient X-Rays / OPGs / Files</strong>
+            <span id="orderFilesCountBadge" class="small text-muted tabular-nums">Select a patient</span>
+          </div>
+          <div id="orderFilesPickerList" class="ui-lab-file-picker-grid mb-2" data-xray-gallery="1"></div>
+          <div class="border-top pt-2 mt-2">
+            <div class="small font-weight-bold mb-1" style="color:var(--ui-ink-secondary);">Upload &amp; Allot New X-Ray / PDF</div>
+            <div class="form-row align-items-center">
+              <div class="col-sm-4 mb-1">
+                <input id="labInlineUploadFileInput" type="file" class="form-control-file form-control-sm small" accept="image/png,image/jpeg,image/webp,application/pdf" aria-label="Choose X-ray or PDF to upload and allot">
+              </div>
+              <div class="col-sm-3 mb-1">
+                <select id="labInlineUploadCategory" class="form-control form-control-sm" aria-label="X-ray modality">
+                  <option value="OPG">OPG</option>
+                  <option value="IOPA / RVG">IOPA / RVG</option>
+                  <option value="Bitewing">Bitewing</option>
+                  <option value="CBCT">CBCT</option>
+                  <option value="Intraoral Photo">Intraoral Photo</option>
+                  <option value="Lab PDF">Lab PDF</option>
+                </select>
+              </div>
+              <div class="col-sm-2 mb-1">
+                <input id="labInlineUploadTooth" type="text" class="form-control form-control-sm tabular-nums" placeholder="Tooth #" aria-label="Tooth number for upload" maxlength="40">
+              </div>
+              <div class="col-sm-3 mb-1">
+                <button type="button" id="labInlineUploadBtn" class="btn btn-xs btn-outline-primary btn-block">Upload &amp; Allot</button>
+              </div>
+            </div>
+            <div id="labInlineUploadStatus" class="small text-muted" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+
         <div class="d-flex justify-content-end" style="gap:8px;">
           <button type="button" id="cancelAddOrderBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>
           <button type="submit" id="saveOrderSubmitBtn" class="btn btn-sm btn-primary">Create Lab Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stacked Quick Add Patient Modal inside Lab -->
+  <div id="labQuickAddPatientModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
+    <div class="lab-modal" role="dialog" aria-modal="true" aria-labelledby="lqTitle">
+      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h2 id="lqTitle" class="h5 m-0" style="font-weight:700;">Quick Add Patient</h2>
+        <button type="button" id="closeLqModalBtn" class="ui-modal-close" data-ui-modal-close aria-label="Close quick add patient modal">&times;</button>
+      </div>
+      <div id="lqError" class="ui-error-banner mb-2" style="display:none;" role="alert"></div>
+      <div id="lqDupWarn" class="alert alert-warning py-2 px-3 mb-2 small" style="display:none;" role="status">
+        <div id="lqDupText" class="mb-1"></div>
+        <button type="button" id="lqConfirmDupBtn" class="btn btn-xs btn-warning font-weight-bold">Confirm &amp; Add Patient Anyway</button>
+      </div>
+      <form id="labQuickAddPatientForm" novalidate>
+        <div class="form-group mb-2">
+          <label for="lqName" class="small font-weight-bold mb-1">Full Name *</label>
+          <input id="lqName" name="fullName" type="text" class="form-control form-control-sm" placeholder="e.g. Aarav Sharma" required maxlength="80">
+        </div>
+        <div class="form-row">
+          <div class="form-group col-sm-6 mb-2">
+            <label for="lqPhone" class="small font-weight-bold mb-1">Mobile Number *</label>
+            <input id="lqPhone" name="phone" type="tel" class="form-control form-control-sm tabular-nums" placeholder="10-digit mobile" required maxlength="20">
+          </div>
+          <div class="form-group col-sm-3 mb-2">
+            <label for="lqAge" class="small font-weight-bold mb-1">Age (yrs)</label>
+            <input id="lqAge" name="age" type="number" min="0" max="120" class="form-control form-control-sm tabular-nums" placeholder="32">
+          </div>
+          <div class="form-group col-sm-3 mb-2">
+            <label for="lqGender" class="small font-weight-bold mb-1">Gender</label>
+            <select id="lqGender" name="gender" class="form-control form-control-sm">
+              <option value="1">Male</option>
+              <option value="2">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group mb-3">
+          <label for="lqAllergies" class="small font-weight-bold mb-1">Allergies / Medical Alerts</label>
+          <input id="lqAllergies" name="allergies" type="text" class="form-control form-control-sm" placeholder="None known (or Penicillin, Diabetes)" maxlength="160">
+        </div>
+        <div class="d-flex justify-content-end" style="gap:8px;">
+          <button type="button" id="cancelLqBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>
+          <button type="submit" id="saveLqBtn" class="btn btn-sm btn-primary">Save &amp; Select Patient</button>
         </div>
       </form>
     </div>
@@ -212,17 +391,167 @@
       var labOrders = [];
       var labPartners = [];
       var patients = [];
+      var currentOrderFileSelection = new Set();
+      var currentPatientFiles = [];
+      var deepLinkHandled = false;
+      var autoSelectNewLabInOrder = false;
+      var lqPendingDuplicate = false;
 
       var partnerFilter = document.getElementById('labPartnerFilter');
       var statusFilter = document.getElementById('labStatusFilter');
       var searchInput = document.getElementById('labSearchInput');
       var addLabModal = document.getElementById('addLabModal');
       var addOrderModal = document.getElementById('addOrderModal');
+      var lqModal = document.getElementById('labQuickAddPatientModal');
 
       function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
           return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
         });
+      }
+
+      function getSelectedOrderPatient() {
+        var pSel = document.getElementById('orderPatientSelect');
+        if (!pSel || !pSel.options.length || pSel.selectedIndex < 0) return null;
+        var opt = pSel.options[pSel.selectedIndex];
+        var pid = (opt && opt.getAttribute('data-patient-id')) || '';
+        if (!pid && opt && opt.value) {
+          var m = String(opt.value).match(/^([^\s]+)\s*-\s*/);
+          if (m) pid = m[1];
+        }
+        if (!pid) return null;
+        return patients.find(function (pt) { return String(pt.id) === String(pid); }) || { id: pid, fullName: opt.textContent || '' };
+      }
+
+      function updateSelectedPatientPill() {
+        var pill = document.getElementById('orderPatientPill');
+        if (!pill) return;
+        var pt = getSelectedOrderPatient();
+        if (!pt || !pt.id) {
+          pill.textContent = 'No patient selected — search above or click + New Patient';
+          return;
+        }
+        var parts = [pt.fullName || 'Patient'];
+        if (pt.fileNumber) parts.push('#' + pt.fileNumber);
+        var ph = pt.phone || pt.mobile || '';
+        if (ph) parts.push(ph);
+        pill.textContent = 'Selected: ' + parts.join(' · ');
+      }
+
+      function renderPatientPicker(selectedPid, fallbackPatient) {
+        var pSel = document.getElementById('orderPatientSelect');
+        var qEl = document.getElementById('orderPatientSearch');
+        if (!pSel) return;
+        var q = ((qEl && qEl.value) || '').trim().toLowerCase();
+        var prevPid = selectedPid !== undefined ? String(selectedPid || '') : ((getSelectedOrderPatient() && String(getSelectedOrderPatient().id)) || '');
+
+        var list = patients.filter(function (pt) {
+          if (!q) return true;
+          var hay = [pt.fullName, pt.fileNumber, pt.phone, pt.mobile].filter(Boolean).join(' ').toLowerCase();
+          return hay.indexOf(q) >= 0;
+        });
+
+        if (prevPid) {
+          var already = list.some(function (pt) { return String(pt.id) === prevPid; });
+          if (!already) {
+            var fromAll = patients.find(function (pt) { return String(pt.id) === prevPid; }) || fallbackPatient;
+            if (fromAll && fromAll.id) list = [fromAll].concat(list);
+          }
+        }
+
+        if (!list.length) {
+          pSel.innerHTML = patients.length
+            ? '<option value="">No patients matched "' + esc(qEl ? qEl.value : '') + '"</option>'
+            : '<option value="">No patients registered yet — click + New Patient</option>';
+          updateSelectedPatientPill();
+          return;
+        }
+
+        pSel.innerHTML = list.map(function (pt) {
+          var val = String(pt.id) + ' - ' + String(pt.fullName || '');
+          var ph = pt.phone || pt.mobile || '';
+          var lbl = String(pt.fullName || 'Patient') + (pt.fileNumber ? (' (#' + pt.fileNumber + ')') : '') + (ph ? (' · ' + ph) : '');
+          var isSel = prevPid && String(pt.id) === prevPid;
+          return '<option value="' + esc(val) + '" data-patient-id="' + esc(pt.id) + '"' + (isSel ? ' selected' : '') + '>' + esc(lbl) + '</option>';
+        }).join('');
+
+        if (!prevPid && pSel.options.length > 0) pSel.selectedIndex = 0;
+        updateSelectedPatientPill();
+      }
+
+      function renderOrderFilesPicker(files, errMsg) {
+        var listEl = document.getElementById('orderFilesPickerList');
+        var badgeEl = document.getElementById('orderFilesCountBadge');
+        if (!listEl) return;
+        if (errMsg) {
+          if (badgeEl) badgeEl.textContent = 'Unavailable';
+          listEl.innerHTML = '<div class="small text-danger">' + esc(errMsg) + '</div>';
+          return;
+        }
+        var items = Array.isArray(files) ? files : [];
+        if (badgeEl) badgeEl.textContent = items.length + (items.length === 1 ? ' file' : ' files');
+        if (!items.length) {
+          listEl.innerHTML = '<div class="small text-muted py-1">No radiographs or files for this patient yet. Upload one below.</div>';
+          return;
+        }
+        listEl.innerHTML = items.map(function (f) {
+          var idStr = String(f.id);
+          var checked = currentOrderFileSelection.has(idStr) ? ' checked' : '';
+          var isLegacy = f.isLegacyRef !== undefined ? Boolean(f.isLegacyRef) : !f.r2Key;
+          var mime = String(f.mimeType || '').toLowerCase();
+          var isPdf = mime === 'application/pdf' || /\.pdf$/i.test(String(f.fileName || ''));
+          var contentUrl = f.contentUrl || ('/api/files/' + encodeURIComponent(idStr) + '/content');
+          var thumbUrl = f.thumbUrl || (f.hasThumb ? ('/api/files/' + encodeURIComponent(idStr) + '/thumb') : contentUrl);
+          var downloadUrl = f.downloadUrl || ('/api/files/' + encodeURIComponent(idStr) + '/content?download=1');
+          var cat = f.category || (f.kind === 'report' ? 'Report' : (isPdf ? 'Lab PDF' : 'Radiograph'));
+          var toothTxt = f.tooth ? ('#' + f.tooth) : '';
+          var thumbHtml = (!isLegacy && !isPdf && (mime.indexOf('image/') === 0 || /\.(png|jpe?g|webp)$/i.test(String(f.fileName || ''))))
+            ? '<img src="' + esc(thumbUrl) + '" alt="' + esc(f.title || f.fileName || 'X-ray') + '" loading="lazy">'
+            : '<i class="fas ' + (isPdf ? 'fa-file-pdf' : 'fa-file-medical') + '" aria-hidden="true"></i>';
+          var previewBtn = !isLegacy
+            ? '<button type="button" class="btn btn-xs btn-outline-secondary js-xray-open" data-file-id="' + esc(idStr) + '" data-content-url="' + esc(contentUrl) + '" data-thumb-url="' + esc(thumbUrl) + '" data-download-url="' + esc(downloadUrl) + '" data-title="' + esc(f.title || f.fileName || '') + '" data-category="' + esc(cat) + '" data-tooth="' + esc(f.tooth || '') + '" data-mime-type="' + esc(mime || (isPdf ? 'application/pdf' : 'image/png')) + '" data-file-name="' + esc(f.fileName || '') + '" aria-label="Preview ' + esc(f.title || f.fileName || 'file') + '">View</button>'
+            : '';
+          return '<label class="ui-lab-file-pick-item">' +
+            '<input type="checkbox" name="allottedFileIds" value="' + esc(idStr) + '"' + checked + '>' +
+            '<span class="ui-lab-file-pick-thumb">' + thumbHtml + '</span>' +
+            '<span class="small" style="min-width:0;flex:1 1 auto;">' +
+              '<strong class="d-block text-truncate">' + esc(f.title || f.fileName || 'Untitled') + '</strong>' +
+              '<span class="text-muted">' + esc(cat) + (toothTxt ? ' · <span class="tabular-nums">' + esc(toothTxt) + '</span>' : '') + '</span>' +
+            '</span>' +
+            previewBtn +
+          '</label>';
+        }).join('');
+      }
+
+      function loadPatientFilesForOrder(pid, preselectIds) {
+        if (Array.isArray(preselectIds)) {
+          currentOrderFileSelection = new Set(preselectIds.map(String));
+        }
+        if (!pid) {
+          currentPatientFiles = [];
+          renderOrderFilesPicker([]);
+          return Promise.resolve([]);
+        }
+        var badgeEl = document.getElementById('orderFilesCountBadge');
+        if (badgeEl) badgeEl.textContent = 'Loading...';
+        return fetch('/api/patients/' + encodeURIComponent(pid) + '/files?_ts=' + Date.now(), {
+          credentials: 'same-origin',
+          cache: 'no-store'
+        })
+          .then(function (r) {
+            if (!r.ok) throw new Error('Could not load patient files (HTTP ' + r.status + ').');
+            return r.json();
+          })
+          .then(function (d) {
+            currentPatientFiles = (d && Array.isArray(d.items)) ? d.items : [];
+            renderOrderFilesPicker(currentPatientFiles);
+            return currentPatientFiles;
+          })
+          .catch(function (err) {
+            currentPatientFiles = [];
+            renderOrderFilesPicker([], (err && err.message) || 'Could not load patient files.');
+            return [];
+          });
       }
 
       function renderPartners() {
@@ -233,23 +562,28 @@
             '<td data-label="Lab Name"><strong>' + esc(l.name) + '</strong></td>' +
             '<td data-label="Contact Person">' + esc(l.contactPerson || '\u2014') + '</td>' +
             '<td data-label="Phone" class="tabular-nums">' + esc(l.phone || '\u2014') + '</td>' +
-            '<td data-label="City">' + esc(l.city || '—') + '</td>' +
+            '<td data-label="City">' + esc(l.city || '\u2014') + '</td>' +
             '<td data-label="Category">' + esc(l.category || 'Dental Lab') + '</td>' +
             '<td data-label="Action" style="white-space:nowrap;">' +
+              '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-partner-edit" data-partner-id="' + esc(l.id) + '">Edit</button>' +
               '<button type="button" class="btn btn-xs btn-outline-danger js-partner-delete" data-ui-self-confirm="1" data-partner-id="' + esc(l.id) + '" data-partner-name="' + esc(l.name) + '">Delete</button>' +
             '</td>' +
             '</tr>';
         }).join('') || '<tr><td colspan="6" data-label="Dental Labs" class="text-center text-muted">No dental labs added yet.</td></tr>';
 
-        var prevVal = partnerFilter.value;
+        var prevFilterVal = partnerFilter.value;
         partnerFilter.innerHTML = '<option value="all">All Lab Partners</option>' +
           labPartners.map(function (l) { return '<option value="' + esc(l.name) + '">' + esc(l.name) + '</option>'; }).join('');
-        if (prevVal) partnerFilter.value = prevVal;
+        if (prevFilterVal) partnerFilter.value = prevFilterVal;
 
         var orderLabSel = document.getElementById('orderLabSelect');
+        var prevOrderLabVal = orderLabSel.value;
         orderLabSel.innerHTML = labPartners.length
           ? labPartners.map(function (l) { return '<option value="' + esc(l.name) + '">' + esc(l.name) + '</option>'; }).join('')
           : '<option value="">Add a dental lab partner first</option>';
+        if (prevOrderLabVal && Array.from(orderLabSel.options).some(function (o) { return o.value === prevOrderLabVal; })) {
+          orderLabSel.value = prevOrderLabVal;
+        }
       }
 
       function renderOrders() {
@@ -269,13 +603,13 @@
             filtered = window.pulseWasm.filterRecords(baseFiltered, {
               query: q,
               getText: function (o) {
-                return [o.patientName, o.labName, o.title, o.message, o.date, o.status].filter(Boolean).join(' ');
+                return [o.patientName, o.labName, o.title, o.tooth, o.message, o.date, o.status].filter(Boolean).join(' ');
               }
             }).items;
           } else {
             var ql = q.toLowerCase();
             filtered = baseFiltered.filter(function (o) {
-              return (o.patientName + ' ' + o.labName + ' ' + o.title + ' ' + (o.message || '')).toLowerCase().indexOf(ql) >= 0;
+              return (o.patientName + ' ' + o.labName + ' ' + o.title + ' ' + (o.tooth || '') + ' ' + (o.message || '')).toLowerCase().indexOf(ql) >= 0;
             });
           }
         }
@@ -309,14 +643,33 @@
           var costTxt = Number(o.cost || 0) > 0 ? ('Cost: ' + (window.dentagramCurrency ? window.dentagramCurrency.formatMoney(o.cost) : (window.uiFormatINR ? window.uiFormatINR(o.cost) : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '₹') + o.cost)))) : '';
           var notesDisplay = [costTxt, o.message || ''].filter(Boolean).join(' · ') || '\u2014';
           var dispDate = window.uiFormatDisplayDate ? window.uiFormatDisplayDate(o.date) : o.date;
+          var patientCell = o.patientId
+            ? '<a href="/patient/detail?patientid=' + encodeURIComponent(o.patientId) + '" class="font-weight-bold">' + esc(o.patientName) + '</a>'
+            : '<strong>' + esc(o.patientName) + '</strong>';
+          var workCell = esc(o.title) + (o.tooth ? ' <span class="badge ui-badge ui-badge-teal ml-1 tabular-nums">#' + esc(o.tooth) + '</span>' : '');
+          var afList = Array.isArray(o.allottedFiles) ? o.allottedFiles : [];
+          var xraysCell = afList.length
+            ? '<div class="d-flex flex-wrap" style="gap:4px;" data-xray-gallery="1">' + afList.map(function (af) {
+                var cat = af.category || 'X-Ray';
+                var label = cat + (af.tooth ? (' #' + af.tooth) : '');
+                var contentUrl = af.contentUrl || ('/api/files/' + encodeURIComponent(af.id) + '/content');
+                var thumbUrl = af.thumbUrl || (af.hasThumb ? ('/api/files/' + encodeURIComponent(af.id) + '/thumb') : contentUrl);
+                var downloadUrl = af.downloadUrl || ('/api/files/' + encodeURIComponent(af.id) + '/content?download=1');
+                var mime = af.mimeType || '';
+                return '<button type="button" class="ui-lab-file-chip js-xray-open" data-file-id="' + esc(af.id) + '" data-content-url="' + esc(contentUrl) + '" data-thumb-url="' + esc(thumbUrl) + '" data-download-url="' + esc(downloadUrl) + '" data-title="' + esc(af.title || af.fileName || label) + '" data-category="' + esc(cat) + '" data-tooth="' + esc(af.tooth || '') + '" data-mime-type="' + esc(mime) + '" data-file-name="' + esc(af.fileName || '') + '" title="' + esc(af.title || af.fileName || label) + '"><i class="fas ' + (mime === 'application/pdf' ? 'fa-file-pdf' : 'fa-x-ray') + '" aria-hidden="true"></i><span>' + esc(label) + '</span></button>';
+              }).join('') + '</div>'
+            : '<span class="text-muted small">\u2014</span>';
+
           return '<tr>' +
             '<td data-label="Date" class="tabular-nums">' + esc(dispDate) + '</td>' +
-            '<td data-label="Patient"><strong>' + esc(o.patientName) + '</strong></td>' +
+            '<td data-label="Patient">' + patientCell + '</td>' +
             '<td data-label="Lab Partner">' + esc(o.labName) + '</td>' +
-            '<td data-label="Work / Prosthesis">' + esc(o.title) + '</td>' +
+            '<td data-label="Work / Prosthesis">' + workCell + '</td>' +
+            '<td data-label="X-Rays">' + xraysCell + '</td>' +
             '<td data-label="Notes" class="small text-muted">' + esc(notesDisplay) + '</td>' +
-            '<td data-label="Status"><select class="form-control form-control-sm js-order-status" data-order-id="' + esc(o.id) + '" aria-label="Status for ' + esc(o.title) + '">' + opts + '</select></td>' +
+            '<td data-label="Status"><select class="form-control form-control-sm js-order-status" data-order-id="' + esc(o.id) + '" data-prev-status="' + esc(o.status) + '" aria-label="Status for ' + esc(o.title) + '">' + opts + '</select></td>' +
             '<td data-label="Action" style="white-space:nowrap;">' +
+              '<button type="button" class="btn btn-xs btn-outline-primary mr-1 js-order-allot" data-order-id="' + esc(o.id) + '">Allot X-Rays</button>' +
               '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-order-edit" data-order-id="' + esc(o.id) + '">Edit</button>' +
               '<button type="button" class="btn btn-xs btn-outline-danger js-order-delete" data-order-id="' + esc(o.id) + '" data-order-title="' + esc(o.title) + '">Delete</button>' +
             '</td>' +
@@ -324,34 +677,61 @@
         }).join('');
       }
 
+      function applyDeepLinkIfPresent() {
+        if (deepLinkHandled) return;
+        deepLinkHandled = true;
+        var params = new URLSearchParams(window.location.search);
+        var pid = (params.get('patientId') || params.get('patientid') || params.get('PatientID') || '').trim();
+        var fid = (params.get('fileId') || params.get('fileid') || '').trim();
+        if (!pid) return;
+        openOrderDialog(null, document.getElementById('openAddOrderBtn'), {
+          patientId: pid,
+          preselectFileIds: fid ? [fid] : []
+        });
+      }
+
       function hydrateData(force) {
-        var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
-          ? window.pulseLocalStore.sync(Boolean(force))
-          : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
-        return req
-          .then(function (p) {
-            if (!p || !p.state) return;
-            labOrders = p.state.labOrders || [];
-            labPartners = p.state.suppliersList || [];
-            patients = (p.state.patients || []).filter(function (x) { return x.active !== false; });
-
-            var pSel = document.getElementById('orderPatientSelect');
-            pSel.innerHTML = patients.length
-              ? patients.map(function (pt) {
-                  return '<option value="' + esc(pt.id + ' - ' + pt.fullName) + '">' + esc(pt.fullName) + ' (#' + esc(pt.fileNumber) + ')</option>';
-                }).join('')
-              : '<option value="">No patients registered yet — register a patient first</option>';
-
+        return fetch('/api/lab/orders?_ts=' + Date.now(), {
+          credentials: 'same-origin',
+          cache: 'no-store'
+        })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (d) {
+            if (!d || d.ok === false) throw new Error('Invalid /api/lab/orders payload');
+            labOrders = Array.isArray(d.orders) ? d.orders : [];
+            labPartners = Array.isArray(d.partners) ? d.partners : [];
+            patients = (Array.isArray(d.patients) ? d.patients : []).filter(function (x) { return x && x.active !== false; });
+          })
+          .catch(function () {
+            var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
+              ? window.pulseLocalStore.sync(Boolean(force))
+              : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
+            return req.then(function (p) {
+              if (!p || !p.state) return;
+              labOrders = p.state.labOrders || [];
+              labPartners = p.state.suppliersList || [];
+              patients = (p.state.patients || []).filter(function (x) { return x.active !== false; });
+            });
+          })
+          .then(function () {
+            renderPatientPicker();
             renderPartners();
             renderOrders();
+            applyDeepLinkIfPresent();
           });
       }
 
       document.getElementById('labOrdersBody').addEventListener('change', function (e) {
         var sel = e.target.closest('.js-order-status');
-        if (!sel) return;
+        if (!sel || sel.disabled) return;
         var id = sel.getAttribute('data-order-id');
+        var found = labOrders.find(function (x) { return String(x.id) === String(id); });
+        var prevStatus = sel.getAttribute('data-prev-status') || (found && found.status) || 'New';
         var status = sel.value;
+        sel.disabled = true;
         fetch('/lab/updatelaborderstatus', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -367,16 +747,20 @@
               sErr.status = wrap.status || 400;
               throw sErr;
             }
-            var found = labOrders.find(function (x) { return String(x.id) === String(id); });
             if (found) found.status = status;
+            sel.setAttribute('data-prev-status', status);
             if (window.uiNotify) window.uiNotify('Lab order status updated to ' + status);
             if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
           })
           .catch(function (err) {
+            sel.value = prevStatus;
             var msg = window.uiFormatFriendlyError
               ? window.uiFormatFriendlyError(err, 'Could not update lab order status.')
               : ((err && err.message) || 'Could not update lab order status.');
             if (window.uiNotify) window.uiNotify(msg, 'error');
+          })
+          .finally(function () {
+            sel.disabled = false;
           });
       });
 
@@ -403,58 +787,345 @@
         }
       }
 
-      document.getElementById('openAddLabBtn').addEventListener('click', function () {
+      function openPartnerDialog(partnerToEdit, openerEl, fromOrderModal) {
+        autoSelectNewLabInOrder = Boolean(fromOrderModal);
         document.getElementById('addLabError').style.display = 'none';
-        openModal(addLabModal, 'newLabName', this);
+        document.getElementById('addLabForm').reset();
+        var editPidEl = document.getElementById('editPartnerId');
+        var hdrEl = document.getElementById('addLabTitle');
+        var btnEl = document.getElementById('saveLabPartnerBtn');
+        if (partnerToEdit) {
+          editPidEl.value = partnerToEdit.id || '';
+          hdrEl.textContent = 'Edit Dental Lab Partner';
+          btnEl.textContent = 'Save Changes';
+          document.getElementById('newLabName').value = partnerToEdit.name || '';
+          document.getElementById('newLabContactPerson').value = partnerToEdit.contactPerson || '';
+          document.getElementById('newLabPhone').value = partnerToEdit.phone || '';
+          document.getElementById('newLabEmail').value = partnerToEdit.email || '';
+          document.getElementById('newLabCity').value = partnerToEdit.city || '';
+        } else {
+          editPidEl.value = '';
+          hdrEl.textContent = 'Add Dental Lab Partner';
+          btnEl.textContent = 'Save Lab Partner';
+        }
+        openModal(addLabModal, 'newLabName', openerEl);
+      }
+
+      document.getElementById('openAddLabBtn').addEventListener('click', function () {
+        openPartnerDialog(null, this, false);
+      });
+      document.getElementById('orderQuickAddLabBtn').addEventListener('click', function () {
+        openPartnerDialog(null, this, true);
       });
       document.getElementById('closeAddLabBtn').addEventListener('click', function () { closeModal(addLabModal); });
       document.getElementById('cancelAddLabBtn').addEventListener('click', function () { closeModal(addLabModal); });
 
-      function openOrderDialog(orderToEdit, openerEl) {
+      function openOrderDialog(orderToEdit, openerEl, opts) {
+        opts = opts || {};
         document.getElementById('addOrderError').style.display = 'none';
+        document.getElementById('labInlineUploadStatus').textContent = '';
         var form = document.getElementById('addOrderForm');
         form.reset();
+        var qEl = document.getElementById('orderPatientSearch');
+        if (qEl) qEl.value = '';
+
         var editIdEl = document.getElementById('editOrderId');
         var titleHdr = document.getElementById('addOrderTitle');
         var submitBtn = document.getElementById('saveOrderSubmitBtn');
-        var pSel = document.getElementById('orderPatientSelect');
         var lSel = document.getElementById('orderLabSelect');
         var stSel = document.getElementById('orderStatusSelect');
         var costEl = document.getElementById('orderCostInput');
         var titleEl = document.getElementById('orderTitleInput');
+        var toothEl = document.getElementById('orderToothInput');
         var notesEl = document.getElementById('orderNotesInput');
+
+        var targetPid = '';
+        var preselectIds = [];
 
         if (orderToEdit) {
           editIdEl.value = orderToEdit.id || '';
           titleHdr.textContent = 'Edit Lab Order';
           submitBtn.textContent = 'Save Changes';
-          if (pSel) {
-            var pVal = (orderToEdit.patientId || '') + ' - ' + (orderToEdit.patientName || '');
-            if (!Array.from(pSel.options).some(function (o) { return o.value === pVal; })) {
-              var extraOpt = document.createElement('option');
-              extraOpt.value = pVal;
-              extraOpt.textContent = orderToEdit.patientName || 'Patient';
-              pSel.appendChild(extraOpt);
-            }
-            pSel.value = pVal;
-          }
+          targetPid = String(orderToEdit.patientId || '');
+          renderPatientPicker(targetPid, targetPid ? { id: targetPid, fullName: orderToEdit.patientName || 'Patient' } : null);
           if (lSel && orderToEdit.labName) lSel.value = orderToEdit.labName;
           if (stSel && orderToEdit.status) stSel.value = orderToEdit.status;
           if (costEl) costEl.value = String(Number(orderToEdit.cost || 0));
           if (titleEl) titleEl.value = orderToEdit.title || '';
+          if (toothEl) toothEl.value = orderToEdit.tooth || '';
           if (notesEl) notesEl.value = orderToEdit.message || '';
+          preselectIds = Array.isArray(orderToEdit.allottedFiles) ? orderToEdit.allottedFiles.map(function (af) { return af.id; }) : [];
         } else {
           editIdEl.value = '';
           titleHdr.textContent = 'Add Lab Order';
           submitBtn.textContent = 'Create Lab Order';
           if (costEl) costEl.value = '0';
           if (stSel) stSel.value = 'New';
+          targetPid = opts.patientId ? String(opts.patientId) : '';
+          preselectIds = Array.isArray(opts.preselectFileIds) ? opts.preselectFileIds : [];
+          renderPatientPicker(targetPid || undefined);
+          var resolvedPt = getSelectedOrderPatient();
+          if (resolvedPt && resolvedPt.id) targetPid = String(resolvedPt.id);
         }
-        openModal(addOrderModal, 'orderTitleInput', openerEl);
-        if (!patients.length || !labPartners.length) hydrateData(true);
+
+        openModal(addOrderModal, opts.focusFiles ? 'labInlineUploadFileInput' : 'orderTitleInput', openerEl);
+        loadPatientFilesForOrder(targetPid, preselectIds).then(function () {
+          if (opts.focusFiles) {
+            var sec = document.getElementById('orderFilesSection');
+            if (sec && sec.scrollIntoView) try { sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_e) {}
+          }
+        });
       }
 
+      var orderPatientSearchEl = document.getElementById('orderPatientSearch');
+      if (orderPatientSearchEl) {
+        orderPatientSearchEl.addEventListener('input', function () {
+          var prevPt = getSelectedOrderPatient();
+          renderPatientPicker(prevPt ? prevPt.id : undefined);
+        });
+      }
+
+      var orderPatientSelectEl = document.getElementById('orderPatientSelect');
+      if (orderPatientSelectEl) {
+        orderPatientSelectEl.addEventListener('change', function () {
+          updateSelectedPatientPill();
+          var pt = getSelectedOrderPatient();
+          currentOrderFileSelection = new Set();
+          loadPatientFilesForOrder(pt ? pt.id : '', []);
+        });
+      }
+
+      document.getElementById('orderFilesPickerList').addEventListener('change', function (e) {
+        var cb = e.target.closest('input[name="allottedFileIds"]');
+        if (!cb) return;
+        if (cb.checked) currentOrderFileSelection.add(String(cb.value));
+        else currentOrderFileSelection.delete(String(cb.value));
+      });
+
+      function generateCanvasThumb(file) {
+        return new Promise(function (resolve) {
+          if (!file || !/^image\/(png|jpeg|webp)$/i.test(file.type || '')) return resolve(null);
+          try {
+            var img = new Image();
+            var url = URL.createObjectURL(file);
+            img.onload = function () {
+              try {
+                var maxW = 320;
+                var scale = img.width > maxW ? (maxW / img.width) : 1;
+                var w = Math.max(1, Math.round(img.width * scale));
+                var h = Math.max(1, Math.round(img.height * scale));
+                var canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                if (!ctx) { URL.revokeObjectURL(url); return resolve(null); }
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function (blob) {
+                  URL.revokeObjectURL(url);
+                  resolve(blob || null);
+                }, 'image/webp', 0.8);
+              } catch (_e) {
+                URL.revokeObjectURL(url);
+                resolve(null);
+              }
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+            img.src = url;
+          } catch (_err) {
+            resolve(null);
+          }
+        });
+      }
+
+      document.getElementById('labInlineUploadBtn').addEventListener('click', function () {
+        var btn = this;
+        var pt = getSelectedOrderPatient();
+        var statusEl = document.getElementById('labInlineUploadStatus');
+        var fileInp = document.getElementById('labInlineUploadFileInput');
+        var file = fileInp && fileInp.files && fileInp.files[0];
+        if (!pt || !pt.id) {
+          statusEl.textContent = 'Select or create a patient first.';
+          statusEl.className = 'small text-danger';
+          return;
+        }
+        if (!file) {
+          statusEl.textContent = 'Choose a PNG, JPEG, WebP, or PDF file first.';
+          statusEl.className = 'small text-danger';
+          return;
+        }
+        var allowed = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+        if (allowed.indexOf(String(file.type || '').toLowerCase()) === -1) {
+          statusEl.textContent = 'Unsupported file type. Only PNG, JPEG, WebP, or PDF allowed.';
+          statusEl.className = 'small text-danger';
+          return;
+        }
+        if (file.size > 20 * 1024 * 1024) {
+          statusEl.textContent = 'File exceeds 20 MB limit.';
+          statusEl.className = 'small text-danger';
+          return;
+        }
+
+        var cat = document.getElementById('labInlineUploadCategory').value || 'OPG';
+        var tooth = (document.getElementById('labInlineUploadTooth').value || document.getElementById('orderToothInput').value || '').trim();
+        var title = (cat + (tooth ? (' #' + tooth) : '') + ' — ' + (file.name || 'Radiograph')).slice(0, 120);
+
+        btn.disabled = true;
+        statusEl.textContent = 'Uploading...';
+        statusEl.className = 'small text-muted';
+
+        generateCanvasThumb(file).then(function (thumbBlob) {
+          var fd = new FormData();
+          fd.append('file', file);
+          if (thumbBlob) fd.append('thumb', thumbBlob, 'thumb.webp');
+          fd.append('category', cat);
+          fd.append('tooth', tooth);
+          fd.append('title', title);
+          fd.append('kind', 'file');
+          return fetch('/api/patients/' + encodeURIComponent(pt.id) + '/files', {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: fd
+          });
+        })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              if (!r.ok || (d && d.ok === false)) throw new Error((d && d.error) || 'Upload failed.');
+              return d;
+            });
+          })
+          .then(function (d) {
+            if (fileInp) fileInp.value = '';
+            if (d && d.file && d.file.id) currentOrderFileSelection.add(String(d.file.id));
+            statusEl.textContent = 'Uploaded & allotted to this lab order.';
+            statusEl.className = 'small text-success';
+            if (Array.isArray(d && d.items)) {
+              currentPatientFiles = d.items;
+              renderOrderFilesPicker(currentPatientFiles);
+            } else {
+              loadPatientFilesForOrder(pt.id);
+            }
+          })
+          .catch(function (err) {
+            statusEl.textContent = (err && err.message) || 'Upload failed.';
+            statusEl.className = 'small text-danger';
+          })
+          .finally(function () {
+            btn.disabled = false;
+          });
+      });
+
+      /* Quick Add Patient inside Lab */
+      function resetLqErrors() {
+        document.getElementById('lqError').style.display = 'none';
+        document.getElementById('lqDupWarn').style.display = 'none';
+        lqPendingDuplicate = false;
+      }
+
+      document.getElementById('labQuickAddPatientBtn').addEventListener('click', function () {
+        document.getElementById('labQuickAddPatientForm').reset();
+        resetLqErrors();
+        openModal(lqModal, 'lqName', this);
+      });
+      document.getElementById('closeLqModalBtn').addEventListener('click', function () { closeModal(lqModal); });
+      document.getElementById('cancelLqBtn').addEventListener('click', function () { closeModal(lqModal); });
+
+      function submitLabQuickAddPatient(forceDup) {
+        var form = document.getElementById('labQuickAddPatientForm');
+        var sb = document.getElementById('saveLqBtn');
+        var errBox = document.getElementById('lqError');
+        var dupWarn = document.getElementById('lqDupWarn');
+        var dupTxt = document.getElementById('lqDupText');
+        errBox.style.display = 'none';
+
+        var fullName = document.getElementById('lqName').value.trim();
+        var phone = document.getElementById('lqPhone').value.trim();
+        var ageRaw = document.getElementById('lqAge').value.trim();
+        var gender = document.getElementById('lqGender').value;
+        var allergies = document.getElementById('lqAllergies').value.trim();
+
+        if (!fullName) {
+          errBox.textContent = 'Please enter patient full name.';
+          errBox.style.display = 'block';
+          return;
+        }
+        if (!phone || phone.replace(/\D/g, '').length < 10) {
+          errBox.textContent = 'Please enter a valid 10-digit mobile number.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        if (sb) sb.disabled = true;
+        fetch('/lab/quickaddpatient', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          body: JSON.stringify({
+            fullName: fullName,
+            name: fullName,
+            phone: phone,
+            mobile: phone,
+            age: ageRaw ? Number(ageRaw) : undefined,
+            gender: gender,
+            allergies: allergies,
+            forceDuplicate: Boolean(forceDup)
+          })
+        })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              return { ok: r.ok, status: r.status, data: d };
+            });
+          })
+          .then(function (wrap) {
+            if (wrap.status === 409 || (wrap.data && wrap.data.duplicate)) {
+              lqPendingDuplicate = true;
+              dupTxt.textContent = (wrap.data && wrap.data.error) || 'A patient with this phone number already exists. Confirm to add anyway.';
+              dupWarn.style.display = 'block';
+              return;
+            }
+            if (!wrap.ok || (wrap.data && wrap.data.ok === false) || !wrap.data.patient) {
+              throw new Error((wrap.data && wrap.data.error) || 'Could not create patient.');
+            }
+            var newPt = wrap.data.patient;
+            if (!patients.some(function (x) { return String(x.id) === String(newPt.id); })) {
+              patients.unshift(newPt);
+            }
+            var qEl = document.getElementById('orderPatientSearch');
+            if (qEl) qEl.value = '';
+            renderPatientPicker(newPt.id, newPt);
+            currentOrderFileSelection = new Set();
+            loadPatientFilesForOrder(newPt.id, []);
+            form.reset();
+            resetLqErrors();
+            closeModal(lqModal);
+            if (window.uiNotify) window.uiNotify('Patient "' + (newPt.fullName || fullName) + '" added and selected.', 'success');
+            if (window.dentagramSync) window.dentagramSync.notify('patient');
+          })
+          .catch(function (err) {
+            errBox.textContent = (err && err.message) || 'Could not create patient.';
+            errBox.style.display = 'block';
+          })
+          .finally(function () {
+            if (sb) sb.disabled = false;
+          });
+      }
+
+      document.getElementById('labQuickAddPatientForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitLabQuickAddPatient(lqPendingDuplicate);
+      });
+      document.getElementById('lqConfirmDupBtn').addEventListener('click', function () {
+        submitLabQuickAddPatient(true);
+      });
+
       document.getElementById('labOrdersBody').addEventListener('click', function (e) {
+        var allotBtn = e.target.closest('.js-order-allot');
+        if (allotBtn) {
+          var allotId = allotBtn.getAttribute('data-order-id');
+          var allotOrder = labOrders.find(function (x) { return String(x.id) === String(allotId); });
+          if (allotOrder) openOrderDialog(allotOrder, allotBtn, { focusFiles: true });
+          return;
+        }
         var editBtn = e.target.closest('.js-order-edit');
         if (editBtn) {
           var editId = editBtn.getAttribute('data-order-id');
@@ -499,6 +1170,13 @@
       });
 
       document.getElementById('labPartnersBody').addEventListener('click', function (e) {
+        var editBtn = e.target.closest('.js-partner-edit');
+        if (editBtn) {
+          var epId = editBtn.getAttribute('data-partner-id');
+          var targetPartner = labPartners.find(function (x) { return String(x.id) === String(epId); });
+          if (targetPartner) openPartnerDialog(targetPartner, editBtn, false);
+          return;
+        }
         var delBtn = e.target.closest('.js-partner-delete');
         if (!delBtn || delBtn.disabled) return;
         var pid = delBtn.getAttribute('data-partner-id');
@@ -552,6 +1230,7 @@
         e.preventDefault();
         var sb = e.currentTarget.querySelector('button[type="submit"]');
         if (sb && sb.disabled) return;
+        var editPid = (document.getElementById('editPartnerId') || {}).value || '';
         var name = document.getElementById('newLabName').value.trim();
         var phoneEl = document.getElementById('newLabPhone');
         var phoneRaw = (phoneEl ? phoneEl.value : '').trim();
@@ -572,6 +1251,58 @@
           return;
         }
         if (sb) sb.disabled = true;
+
+        var savePartner = function () {
+          var endpoint = editPid ? '/lab/updatepartner' : '/lab/addlab';
+          return fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({
+              id: editPid || undefined,
+              LabName: name,
+              ContactPerson: document.getElementById('newLabContactPerson').value.trim(),
+              LabContact: document.getElementById('newLabPhone').value.trim(),
+              LabEmail: document.getElementById('newLabEmail').value.trim(),
+              City: document.getElementById('newLabCity').value.trim()
+            })
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              if (!r.ok || (d && d.ok === false)) {
+                var lErr = new Error((d && d.error) || (r.status >= 500 ? ('Server error (HTTP ' + r.status + '). Please try again.') : 'Could not save dental lab partner.'));
+                lErr.status = r.status || 400;
+                throw lErr;
+              }
+              return d;
+            });
+          }).then(function () {
+            document.getElementById('addLabForm').reset();
+            if (document.getElementById('editPartnerId')) document.getElementById('editPartnerId').value = '';
+            closeModal(addLabModal);
+            if (window.dentagramSync) window.dentagramSync.notify('lab');
+            return hydrateData(true).then(function () {
+              if (autoSelectNewLabInOrder) {
+                var orderLabSel = document.getElementById('orderLabSelect');
+                if (orderLabSel) orderLabSel.value = name;
+                autoSelectNewLabInOrder = false;
+              }
+              if (window.uiNotify) window.uiNotify(editPid ? 'Dental lab partner updated.' : 'Dental lab partner saved.', 'success');
+            });
+          });
+        };
+
+        if (editPid) {
+          savePartner()
+            .catch(function (err) {
+              var msg = window.uiFormatFriendlyError ? window.uiFormatFriendlyError(err, 'Could not update dental lab partner.') : ((err && err.message) || 'Could not update dental lab partner.');
+              errBox.textContent = msg;
+              errBox.style.display = 'block';
+            })
+            .finally(function () { if (sb) sb.disabled = false; });
+          return;
+        }
+
         fetch('/lab/checkduplicatelab?LabName=' + encodeURIComponent(name), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) {
             if (!r.ok) {
@@ -587,34 +1318,7 @@
               errBox.style.display = 'block';
               return;
             }
-            return fetch('/lab/addlab', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'same-origin',
-              cache: 'no-store',
-              body: JSON.stringify({
-                LabName: name,
-                ContactPerson: document.getElementById('newLabContactPerson').value.trim(),
-                LabContact: document.getElementById('newLabPhone').value.trim(),
-                LabEmail: document.getElementById('newLabEmail').value.trim(),
-                City: document.getElementById('newLabCity').value.trim()
-              })
-            }).then(function (r) {
-              return r.json().catch(function () { return {}; }).then(function (d) {
-                if (!r.ok || (d && d.ok === false)) {
-                  var lErr = new Error((d && d.error) || (r.status >= 500 ? ('Server error (HTTP ' + r.status + '). Please try again.') : 'Could not save dental lab partner.'));
-                  lErr.status = r.status || 400;
-                  throw lErr;
-                }
-                return d;
-              });
-            }).then(function () {
-              document.getElementById('addLabForm').reset();
-              closeModal(addLabModal);
-              if (window.dentagramSync) window.dentagramSync.notify('lab');
-              hydrateData(true);
-              if (window.uiNotify) window.uiNotify('Dental lab partner saved.', 'success');
-            });
+            return savePartner();
           }).catch(function (err) {
             var msg = window.uiFormatFriendlyError
               ? window.uiFormatFriendlyError(err, 'Could not save dental lab partner.')
@@ -630,12 +1334,15 @@
         if (sb && sb.disabled) return;
         var editId = (document.getElementById('editOrderId') || {}).value || '';
         var patientVal = document.getElementById('orderPatientSelect').value;
+        var selectedPt = getSelectedOrderPatient();
         var labVal = document.getElementById('orderLabSelect').value;
         var title = document.getElementById('orderTitleInput').value.trim();
+        var tooth = (document.getElementById('orderToothInput') || {}).value.trim();
         var costVal = Number((document.getElementById('orderCostInput') || {}).value || 0);
         var errBox = document.getElementById('addOrderError');
-        if (!patientVal) {
-          errBox.textContent = 'Please register an active patient first before creating a lab order.';
+        errBox.style.display = 'none';
+        if (!patientVal || !(selectedPt && selectedPt.id)) {
+          errBox.textContent = 'Please select or add an active patient first before creating a lab order.';
           errBox.style.display = 'block';
           return;
         }
@@ -649,23 +1356,29 @@
           errBox.style.display = 'block';
           return;
         }
+        var checkedFileIds = Array.from(document.querySelectorAll('#orderFilesPickerList input[name="allottedFileIds"]:checked')).map(function (cb) {
+          return cb.value;
+        });
         if (sb) sb.disabled = true;
         var matchedPartner = labPartners.find(function (l) { return String(l.name || '') === String(labVal); });
         var endpoint = editId ? '/lab/updatelaborder' : '/lab/addlaborder';
         fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           credentials: 'same-origin',
           cache: 'no-store',
           body: JSON.stringify({
             id: editId || undefined,
+            patientId: String(selectedPt.id),
             PatientName: patientVal,
             LabID: matchedPartner ? String(matchedPartner.id || '') : undefined,
             LabName: labVal,
             OrderStatus: document.getElementById('orderStatusSelect').value,
             cost: Number.isFinite(costVal) && costVal >= 0 ? costVal : 0,
+            tooth: tooth,
             Title: title,
-            Message: document.getElementById('orderNotesInput').value.trim()
+            Message: document.getElementById('orderNotesInput').value.trim(),
+            fileIds: checkedFileIds
           })
         }).then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (d) {
@@ -679,6 +1392,7 @@
         }).then(function () {
           document.getElementById('addOrderForm').reset();
           if (document.getElementById('editOrderId')) document.getElementById('editOrderId').value = '';
+          currentOrderFileSelection = new Set();
           closeModal(addOrderModal);
           if (window.dentagramSync) window.dentagramSync.notify('lab');
           hydrateData(true);

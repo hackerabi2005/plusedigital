@@ -77,7 +77,11 @@
                   <i class="fas fa-heartbeat" aria-hidden="true"></i><span class="listItemtxt">Vitals</span>
                 </button>
                 <button type="button" class="list-group-item list-group-item-action" data-pd-action="files">
-                  <i class="fas fa-folder-open" aria-hidden="true"></i><span class="listItemtxt">Files &amp; Reports</span>
+                  <i class="fas fa-x-ray" aria-hidden="true"></i><span class="listItemtxt">Files &amp; Radiographs</span>
+                  <span id="pdRailFilesCount" class="badge ui-badge ui-badge-teal ml-auto tabular-nums d-none">0</span>
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" data-pd-action="reports">
+                  <i class="fas fa-file-medical-alt" aria-hidden="true"></i><span class="listItemtxt">Diagnostic Reports</span>
                 </button>
                 <button type="button" class="list-group-item list-group-item-action" data-pd-action="estimate">
                   <i class="fas fa-calculator" aria-hidden="true"></i><span class="listItemtxt">Estimate</span>
@@ -134,6 +138,7 @@
                 <button type="button" role="tab" class="btn btn-sm btn-outline-secondary" data-pd-filter="consultation" aria-selected="false">Consultations</button>
                 <button type="button" role="tab" class="btn btn-sm btn-outline-secondary" data-pd-filter="billing" aria-selected="false">Billing</button>
                 <button type="button" role="tab" class="btn btn-sm btn-outline-secondary" data-pd-filter="sms" aria-selected="false">SMS &amp; Messages</button>
+                <button type="button" role="tab" class="btn btn-sm btn-outline-secondary" data-pd-filter="files" data-tl-tab="files" aria-selected="false">Radiographs &amp; Files <span id="pdFilesTabCount" class="badge ui-badge ui-badge-teal ml-1 tabular-nums d-none">0</span></button>
               </div>
             </div>
           </div>
@@ -376,6 +381,7 @@
     function applyTimelineFilter() {
       var host = document.getElementById('divid');
       if (!host) return;
+      if (loadedTimelineSource === 'files' || activeFilter === 'files') return;
       var oldEmpty = document.getElementById('pdFilterEmptyState');
       if (oldEmpty) oldEmpty.remove();
       if (viewMode === 'table') {
@@ -446,11 +452,58 @@
       }
     }
 
+    function updateFilesBadges(count) {
+      var n = Math.max(0, Number(count) || 0);
+      ['pdFilesTabCount', 'pdRailFilesCount'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = String(n);
+        el.classList.toggle('d-none', n === 0);
+      });
+    }
+
+    function refreshPatientFileCount(pid) {
+      var targetPid = pid || resolvePatientId();
+      if (!targetPid) return;
+      fetch('/api/patients/' + encodeURIComponent(targetPid) + '/files?_ts=' + Date.now(), {
+        credentials: 'same-origin',
+        cache: 'no-store'
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && Array.isArray(d.items)) updateFilesBadges(d.items.length);
+        })
+        .catch(function () {});
+    }
+
     function loadTimelineView(mode) {
       var pid = resolvePatientId();
       if (!pid) return;
       var host = document.getElementById('divid');
       if (!host) return;
+      if (mode === 'files') {
+        fetch('/patient/addpatientfile?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), {
+          credentials: 'same-origin',
+          cache: 'no-store'
+        })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            host.innerHTML = '<div class="card p-3" id="pdTimelineFilesCard"><h2 class="h6 mb-3" style="font-weight:600;color:var(--ui-ink);">Radiographs, X-Rays &amp; Files</h2>' + html + '</div>';
+            loadedTimelineSource = 'files';
+            if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
+              window.dentagramFileUploader.initAll(host);
+            }
+            var form = host.querySelector('form');
+            if (form) {
+              form.addEventListener('ui:clinical-saved', function () {
+                refreshPatientFileCount(pid);
+                loadTimelineView('files');
+              });
+            }
+            refreshPatientFileCount(pid);
+          }).catch(function () {});
+        return;
+      }
       var nextSource = viewMode === 'table' ? 'table' : (mode === 'sms' ? 'sms' : 'all');
       var url = viewMode === 'table'
         ? '/patient/gettableview?patientID=' + encodeURIComponent(pid)
@@ -829,6 +882,9 @@
           .then(function (html) {
             if (!bodyEl) return false;
             bodyEl.innerHTML = html;
+            if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
+              window.dentagramFileUploader.initAll(bodyEl);
+            }
             if (savedMessage) {
               var fb = bodyEl.querySelector('.ui-clinical-feedback');
               if (fb) {
@@ -1224,6 +1280,7 @@
         }).catch(function () {});
 
       if (!qs('#divid').children.length) loadTimelineView('all');
+      refreshPatientFileCount(pid);
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -1265,7 +1322,9 @@
             if (on) b.classList.add('active');
             b.setAttribute('aria-selected', on ? 'true' : 'false');
           });
-          if (viewMode === 'table') {
+          if (activeFilter === 'files') {
+            loadTimelineView('files');
+          } else if (viewMode === 'table') {
             loadTimelineView(activeFilter);
           } else if (activeFilter === 'sms' || loadedTimelineSource !== 'all') {
             loadTimelineView(activeFilter);
@@ -1329,6 +1388,7 @@
           else if (act === 'lab-order') openPanelAction('Add Lab Order', '/patient/addpatientlaborder', item);
           else if (act === 'vitals') openPanelAction('Patient Vitals', '/patient/addpatientvitals1', item);
           else if (act === 'files') openPanelAction('Files & Radiographs', '/patient/addpatientfile', item);
+          else if (act === 'reports') openPanelAction('Diagnostic Reports', '/patient/addpatientreport', item);
           else if (act === 'estimate') openEstimateManager(item);
           else if (act === 'schedule') {
             if (window.uiOpenQuickBook) window.uiOpenQuickBook({ patientId: pid, patientName: currentPatient ? currentPatient.fullName : '' });
@@ -1391,6 +1451,19 @@
         if (ev && ev.detail && ev.detail.source === 'poll') return;
         refreshAccordionsAndBilling();
         loadTimelineView(activeFilter);
+        refreshPatientFileCount();
+      });
+
+      document.addEventListener('dentagram:files-updated', function (ev) {
+        refreshPatientFileCount();
+        if (activeFilter === 'files') loadTimelineView('files');
+        var pdModal = document.getElementById('pdActionModal');
+        if (pdModal && (pdModal.classList.contains('is-open') || pdModal.getAttribute('data-ui-modal') === 'open')) {
+          var uploaderInModal = pdModal.querySelector('[data-r2-uploader]');
+          if (uploaderInModal && typeof pdActivePanelReload === 'function') {
+            pdActivePanelReload((ev && ev.detail && ev.detail.message) || '');
+          }
+        }
       });
 
       document.body.addEventListener('htmx:afterSwap', function (ev) {
