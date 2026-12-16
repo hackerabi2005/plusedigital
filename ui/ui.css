@@ -5463,6 +5463,13 @@ body.ui-drawer-open .ui-scroll-top {
   margin-top: 4px;
 }
 
+.ui-lab-work-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 #divLab .js-partner-delete {
   background: var(--ui-danger-soft) !important;
   border-color: var(--ui-danger-border);
@@ -5588,6 +5595,28 @@ body.ui-drawer-open .ui-scroll-top {
     display: flex !important;
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  table.ui-responsive-cards td .ui-lab-work-wrap {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  table.ui-responsive-cards td .badge,
+  table.ui-responsive-cards td .ui-badge,
+  table.ui-responsive-cards td .ui-pill-quiet,
+  table.ui-responsive-cards td .ui-pill-ok,
+  table.ui-responsive-cards td .ui-pill-warn,
+  table.ui-responsive-cards td .ui-pill-danger,
+  table.ui-responsive-cards td .ui-xray-tooth-badge,
+  table.ui-responsive-cards td .ui-status {
+    width: auto;
+    flex: 0 0 auto;
+    justify-self: start;
   }
 }
 
