@@ -451,7 +451,7 @@
           return hay.indexOf(q) >= 0;
         });
 
-        if (prevPid) {
+        if (!q && prevPid) {
           var already = list.some(function (pt) { return String(pt.id) === prevPid; });
           if (!already) {
             var fromAll = patients.find(function (pt) { return String(pt.id) === prevPid; }) || fallbackPatient;
@@ -461,21 +461,25 @@
 
         if (!list.length) {
           pSel.innerHTML = patients.length
-            ? '<option value="">No patients matched "' + esc(qEl ? qEl.value : '') + '"</option>'
-            : '<option value="">No patients registered yet — click + New Patient</option>';
+            ? '<option value="" selected>No patients matched "' + esc(qEl ? qEl.value : '') + '" \u2014 click + New Patient</option>'
+            : '<option value="" selected>No patients registered yet \u2014 click + New Patient</option>';
           updateSelectedPatientPill();
           return;
         }
+
+        var activePid = (prevPid && list.some(function (pt) { return String(pt.id) === prevPid; }))
+          ? prevPid
+          : String(list[0].id);
 
         pSel.innerHTML = list.map(function (pt) {
           var val = String(pt.id) + ' - ' + String(pt.fullName || '');
           var ph = pt.phone || pt.mobile || '';
           var lbl = String(pt.fullName || 'Patient') + (pt.fileNumber ? (' (#' + pt.fileNumber + ')') : '') + (ph ? (' · ' + ph) : '');
-          var isSel = prevPid && String(pt.id) === prevPid;
+          var isSel = activePid && String(pt.id) === activePid;
           return '<option value="' + esc(val) + '" data-patient-id="' + esc(pt.id) + '"' + (isSel ? ' selected' : '') + '>' + esc(lbl) + '</option>';
         }).join('');
 
-        if (!prevPid && pSel.options.length > 0) pSel.selectedIndex = 0;
+        if (pSel.selectedIndex < 0 && pSel.options.length > 0) pSel.selectedIndex = 0;
         updateSelectedPatientPill();
       }
 
@@ -646,7 +650,7 @@
           var patientCell = o.patientId
             ? '<a href="/patient/detail?patientid=' + encodeURIComponent(o.patientId) + '" class="font-weight-bold">' + esc(o.patientName) + '</a>'
             : '<strong>' + esc(o.patientName) + '</strong>';
-          var workCell = esc(o.title) + (o.tooth ? ' <span class="badge ui-badge ui-badge-teal ml-1 tabular-nums">#' + esc(o.tooth) + '</span>' : '');
+          var workCell = '<span class="ui-lab-work-wrap">' + esc(o.title) + (o.tooth ? ' <span class="badge ui-badge ui-badge-teal tabular-nums">#' + esc(o.tooth) + '</span>' : '') + '</span>';
           var afList = Array.isArray(o.allottedFiles) ? o.allottedFiles : [];
           var xraysCell = afList.length
             ? '<div class="d-flex flex-wrap" style="gap:4px;" data-xray-gallery="1">' + afList.map(function (af) {
@@ -881,7 +885,14 @@
       if (orderPatientSearchEl) {
         orderPatientSearchEl.addEventListener('input', function () {
           var prevPt = getSelectedOrderPatient();
-          renderPatientPicker(prevPt ? prevPt.id : undefined);
+          var prevId = prevPt ? String(prevPt.id) : '';
+          renderPatientPicker(prevId || undefined);
+          var nextPt = getSelectedOrderPatient();
+          var nextId = nextPt ? String(nextPt.id) : '';
+          if (nextId !== prevId) {
+            currentOrderFileSelection = new Set();
+            loadPatientFilesForOrder(nextId, []);
+          }
         });
       }
 
