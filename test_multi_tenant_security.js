@@ -60,9 +60,15 @@ class CookieClient {
     const headers = new Headers(opts.headers || {});
     const c = this.cookieHeader();
     if (c) headers.set('Cookie', c);
+    const method = String(opts.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !headers.has('Origin') && !headers.has('Referer') && !headers.has('Sec-Fetch-Site') && !opts.omitOrigin) {
+      headers.set('Origin', this.baseUrl);
+    }
+    const cleanOpts = { ...opts };
+    delete cleanOpts.omitOrigin;
     const res = await fetch(`${this.baseUrl}${pathStr}`, {
       redirect: 'manual',
-      ...opts,
+      ...cleanOpts,
       headers
     });
     this.captureCookies(res);
@@ -132,8 +138,7 @@ async function runTests() {
   const wranglerArgs = [
     'dev', '--port', String(PORT), '--local', '--persist-to', '.wrangler/state-test-mt',
     '--var', `AUTH_SECRET:${AUTH_SECRET}`,
-    '--var', `ADMIN_PASSWORD:${ADMIN_PASS}`,
-    '--var', 'REQUIRE_AUTH:true'
+    '--var', `ADMIN_PASSWORD:${ADMIN_PASS}`
   ];
   if (nowIstMins >= 1215) {
     wranglerArgs.push('--var', `CLINIC_DEMO_DATE:${store.getClinicTodayDDMMYYYY()}`);
@@ -396,18 +401,33 @@ async function runTests() {
     assert.strictEqual(badVid.status, 400);
     ok('Malicious javascript: video embed URL rejected with HTTP 400');
 
-    // CSRF cross-origin POST block
+    // CSRF cross-origin POST block + missing-origin fail-closed + mutating GET 405 checks + strict CSP check
     const csrfAttempt = await docA.postJson(
       '/home/quickaddpatient',
       { FirstName: 'Csrf', CellPhone: '9000000001' },
       { Origin: 'https://evil-attacker.example' }
     );
     assert.strictEqual(csrfAttempt.status, 403);
-    ok('Cross-origin CSRF POST request blocked with HTTP 403');
+    const csrfNoOrigin = await docA.req('/home/quickaddpatient', {
+      method: 'POST',
+      omitOrigin: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ FirstName: 'NoOrigin', CellPhone: '9000000002' })
+    });
+    assert.strictEqual(csrfNoOrigin.status, 403, 'Cookie-bearing POST without Origin/Referer/Sec-Fetch-Site must fail closed with 403');
+    for (const mutGet of ['/home/patientcheckin', '/home/patientcheckout', '/calendar/deleteevent', '/account/logoff', '/admin/logout', '/patient/savebill', '/lab/addlab']) {
+      const rGet = await docA.req(mutGet, { method: 'GET' });
+      assert.strictEqual(rGet.status, 405, `GET ${mutGet} must return 405 Method Not Allowed (got ${rGet.status})`);
+    }
+    const dashRes = await docA.req('/home/index');
+    const cspHdr = String(dashRes.headers.get('content-security-policy') || '');
+    const scriptSrc = (cspHdr.match(/script-src\s+([^;]+)/i) || [])[1] || '';
+    assert(scriptSrc && !scriptSrc.includes("'unsafe-inline'"), `CSP script-src must drop 'unsafe-inline' (got: ${scriptSrc})`);
+    ok('Cross-origin & missing-origin CSRF blocked (403), mutating GETs rejected (405), strict script-src CSP enforced');
 
-    // SMS & WhatsApp Coming Soon check
+    // SMS & WhatsApp Coming Soon / Optional Future Add-ons check
     const pcHtml = await (await docA.req('/patientconnect/index')).text();
-    assert(pcHtml.includes('SMS Gateway') && pcHtml.includes('WhatsApp SMS') && /Coming soon/i.test(pcHtml));
+    assert(pcHtml.includes('SMS Gateway') && pcHtml.includes('WhatsApp SMS') && /Coming soon|Optional Future Add-ons/i.test(pcHtml));
     const bulkRes = await (await docA.postJson('/patientconnect/sendbulkpatientmessage', {
       Message: 'Hello {Patient Name}', channel: 'WhatsApp SMS', lang: 'en'
     })).json();
@@ -816,19 +836,23 @@ async function runTests() {
         const el = document.querySelector('#dentagramDashboardKpis [data-kpi="todayAppointments"]');
         return el && el.textContent.trim() === '1';
       }, { timeout: 4000 });
-      await page.waitForSelector('#todayAppointment button:has-text("Check In")');
-      await page.click('#todayAppointment button:has-text("Check In")');
+      await page.waitForSelector('#todayAppointment button:text-is("Check In")');
+      await page.click('#todayAppointment button:text-is("Check In")');
       await page.waitForFunction(() => {
         const apptPane = document.getElementById('todayAppointment');
         const chkPane = document.getElementById('todayCheckin');
         const badge = document.querySelector('.todayCheckInCount');
         return apptPane && apptPane.textContent.includes('Checked In') &&
-          apptPane.textContent.includes('Check Out') &&
+          apptPane.textContent.includes('In Chair') &&
           chkPane && chkPane.textContent.includes('QA_Live') &&
           badge && badge.textContent.trim() === '1';
-      }, { timeout: 4000 });
-      await page.click('#todayAppointment button:has-text("Check Out")');
-      await confirmModal(page);
+      }, { timeout: 6000 });
+      await page.click('#todayAppointment button:text-is("In Chair")');
+      await page.waitForFunction(() => {
+        const apptPane = document.getElementById('todayAppointment');
+        return apptPane && apptPane.textContent.includes('In Chair') && apptPane.textContent.includes('Complete');
+      }, { timeout: 6000 });
+      await page.click('#todayAppointment button:text-is("Complete")');
       await page.waitForFunction(() => {
         const apptPane = document.getElementById('todayAppointment');
         const badge = document.querySelector('.todayCheckInCount');
@@ -911,11 +935,9 @@ async function runTests() {
         return c && p && c.textContent.trim() === '₹500.50' && p.textContent.trim() === '₹2,000';
       }, { timeout: 5000 });
       await page.waitForFunction(() => {
-        if (typeof zingchart === 'undefined' || typeof zingchart.exec !== 'function') return false;
-        try {
-          const series = zingchart.exec('chartDiv3', 'getseriesvalues', { plotindex: 0 });
-          return Array.isArray(series) && series.some((v) => Number(v) >= 1);
-        } catch { return false; }
+        const svg = document.querySelector('#chartDiv3 svg.ui-svg-chart');
+        if (!svg) return false;
+        return Array.from(svg.querySelectorAll('rect')).some((r) => parseFloat(r.getAttribute('height') || '0') > 0);
       }, { timeout: 5000 });
       await page.selectOption('#dashboardBranchFilter', 'loc-2');
       await page.waitForFunction(() => document.querySelector('#dentagramDashboardKpis [data-kpi="activePatients"]')?.textContent.trim() === '0', { timeout: 4000 });
@@ -957,7 +979,7 @@ async function runTests() {
           if (!box || !svg) return true;
           return svg.getBoundingClientRect().width <= box.getBoundingClientRect().width + 2;
         });
-        assert(fitOk, 'B-05/B-09: ZingChart SVG must fit inside #chartDiv3 after sidebar re-expand');
+        assert(fitOk, 'B-05/B-09: Inline SVG chart must fit inside #chartDiv3 after sidebar re-expand');
       }
 
       // BUG-005 (Quick Book conflict banner + 409 dialog) & OBS-NEW-03 (same time across 2 branches under All Branches)
@@ -1081,21 +1103,21 @@ async function runTests() {
       page.off('request', onReq);
       assert(idleCount <= 3, `RT-001: Expected <= 3 idle requests in 16s (~<= 11 req/min), got ${idleCount}`);
 
-      // A-10 & OBS-NEW-01 & BUG-024: Calendar Month view and Week view return
+      // A-10 & OBS-NEW-01 & BUG-024: Calendar Month view and Week view return (vanilla CSS-Grid Calendar)
       await page.goto(`${BASE_URL}/calendar/index`, { waitUntil: 'networkidle' });
-      const calWeekHeaders = await page.textContent('#calendar .fc-day-header');
+      const calWeekHeaders = await page.textContent('#calendar .ui-cal-head');
       assert(!/\d{1,2}\/\d{1,2}/.test(calWeekHeaders || ''), 'A-10: Calendar Week header must not use numeric DD/MM');
-      await page.waitForFunction(() => document.getElementById('calendar')?.querySelectorAll('.fc-event').length >= 1, null, { timeout: 6000 });
+      await page.waitForFunction(() => document.getElementById('calendar')?.querySelectorAll('.ui-cal-ev').length >= 1, null, { timeout: 6000 });
       assert.strictEqual(pageErrors.length, 0, 'Calendar initial load must throw 0 page errors');
-      await page.click('#calendar .fc-month-button');
+      await page.click('.js-cal-view[data-view="month"]');
       await page.waitForFunction(() => {
         const cal = document.getElementById('calendar');
-        return cal && cal.querySelectorAll('.fc-event').length >= 1;
+        return cal && cal.querySelectorAll('.ui-cal-ev').length >= 1;
       }, { timeout: 4000 });
-      const monthTitle = (await page.textContent('#calendar .fc-center h2') || '').trim();
-      await page.click('#calendar .fc-agendaWeek-button');
+      const monthTitle = (await page.textContent('#calPeriodTitle') || '').trim();
+      await page.click('.js-cal-view[data-view="week"]');
       await page.waitForTimeout(250);
-      const returnedWeekTitle = (await page.textContent('#calendar .fc-center h2') || '').trim();
+      const returnedWeekTitle = (await page.textContent('#calPeriodTitle') || '').trim();
       assert(returnedWeekTitle && returnedWeekTitle !== monthTitle, `BUG-024: Month -> Week toggle must update center header away from "${monthTitle}", got "${returnedWeekTitle}"`);
       assert.strictEqual(pageErrors.length, 0, 'OBS-NEW-01: Month -> Week toggle must throw 0 page errors');
 
@@ -1238,16 +1260,22 @@ async function runTests() {
       await page.click('#uiQuickBookBackdrop [data-ui-modal-close="cancel"]');
 
       await page.goto(`${BASE_URL}/home/support`, { waitUntil: 'networkidle' });
-      assert(await page.evaluate(() => Boolean(document.querySelector('#menuProfile.active') && document.querySelector('#menuProfile a[aria-current="page"]'))), 'Support page (/home/support) must highlight #menuProfile');
+      const supDebug = await page.evaluate(() => ({
+        url: location.href,
+        active: Array.from(document.querySelectorAll('#dekstopmenu li.active')).map((el) => el.id),
+        cur: Array.from(document.querySelectorAll('#dekstopmenu a[aria-current="page"]')).map((el) => el.getAttribute('href')),
+        items: Array.from(document.querySelectorAll('#dekstopmenu li[id]')).map((el) => el.id)
+      }));
+      assert(supDebug.active.includes('menuSettings') && supDebug.cur.includes('/home/settings'), `Support page (/home/support) must highlight #menuSettings, got ${JSON.stringify(supDebug)}`);
 
-      // Check Profile editor page & verify Account & Backup (#menuProfile) stays highlighted on /home/profile and /home/profileview
+      // Check Profile editor page & verify Settings (#menuSettings) stays highlighted on /home/profile and /home/profileview
       await page.goto(`${BASE_URL}/home/profile`, { waitUntil: 'networkidle' });
-      assert(await page.evaluate(() => Boolean(document.querySelector('#menuProfile.active') && document.querySelector('#menuProfile a[aria-current="page"]'))), 'Profile page (/home/profile) must highlight #menuProfile');
+      assert(await page.evaluate(() => Boolean(document.querySelector('#menuSettings.active') && document.querySelector('#menuSettings a[aria-current="page"]'))), 'Profile page (/home/profile) must highlight #menuSettings');
       assert.strictEqual(await page.inputValue('#profDoctorName'), 'Dr. Meera Iyer');
       assert.strictEqual(await page.inputValue('#profClinicName'), 'Lumina Studio — Indiranagar');
 
       await page.goto(`${BASE_URL}/home/profileview`, { waitUntil: 'networkidle' });
-      assert(await page.evaluate(() => Boolean(document.querySelector('#menuProfile.active'))), 'Account & Backup page (/home/profileview) must highlight #menuProfile');
+      assert(await page.evaluate(() => Boolean(document.querySelector('#menuSettings.active'))), 'Account & Backup page (/home/profileview) must highlight #menuSettings');
 
       assert.strictEqual(pageErrors.length, 0, `Browser page errors found: ${pageErrors.join('; ')}`);
       ok('Chromium Playwright E2E flow passed with 0 page errors');

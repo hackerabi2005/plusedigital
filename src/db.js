@@ -204,12 +204,33 @@ async function saveTenantCurrency(db, tenantId, { currencyCode, rates = null } =
 async function listDoctorAccountsWithStats(db) {
   const rows = await db.prepare(
     `SELECT d.*,
-      (SELECT COUNT(*) FROM patients p WHERE p.tenant_id = d.id AND p.active = 1) AS active_patient_count,
-      (SELECT COUNT(*) FROM patients p WHERE p.tenant_id = d.id) AS patient_count,
-      (SELECT COUNT(*) FROM appointments a WHERE a.tenant_id = d.id) AS appointment_count,
-      COALESCE((SELECT SUM(b.paid) FROM patient_bills b WHERE b.tenant_id = d.id AND lower(b.status) != 'voided' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1)), 0) AS total_collected,
-      COALESCE((SELECT SUM(MAX(0, b.balance)) FROM patient_bills b WHERE b.tenant_id = d.id AND lower(b.status) != 'voided' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1)), 0) AS total_pending
+      COALESCE(ps.active_patient_count, 0) AS active_patient_count,
+      COALESCE(ps.patient_count, 0) AS patient_count,
+      COALESCE(ap.appointment_count, 0) AS appointment_count,
+      COALESCE(bs.total_collected, 0) AS total_collected,
+      COALESCE(bs.total_pending, 0) AS total_pending
      FROM doctor_accounts d
+     LEFT JOIN (
+       SELECT tenant_id,
+         SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) AS active_patient_count,
+         COUNT(*) AS patient_count
+       FROM patients
+       GROUP BY tenant_id
+     ) ps ON ps.tenant_id = d.id
+     LEFT JOIN (
+       SELECT tenant_id, COUNT(*) AS appointment_count
+       FROM appointments
+       GROUP BY tenant_id
+     ) ap ON ap.tenant_id = d.id
+     LEFT JOIN (
+       SELECT b.tenant_id,
+         SUM(b.paid) AS total_collected,
+         SUM(MAX(0, b.balance)) AS total_pending
+       FROM patient_bills b
+       LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
+       WHERE lower(b.status) != 'voided' AND (p.id IS NULL OR p.active = 1)
+       GROUP BY b.tenant_id
+     ) bs ON bs.tenant_id = d.id
      ORDER BY d.created_at DESC`
   ).all();
   return (rows.results || []).map((r) => ({
@@ -1106,92 +1127,62 @@ function normalizeBranchFilter(locationId) {
 }
 
 function buildFinancialSummaryStmt(db, tid, todayStr, todayDisplay, locFilter) {
+  const tStr = String(todayStr || '');
+  const tDisp = String(todayDisplay || '');
   if (locFilter) {
     return db.prepare(
-      `SELECT
-        COALESCE((
-          SELECT SUM(b.paid) FROM patient_bills b
-          JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
-          WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND lower(b.status) != 'voided'
-        ), 0) AS total_collected,
-        COALESCE((
-          SELECT SUM(MAX(0, b.balance)) FROM patient_bills b
-          JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
-          WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND lower(b.status) != 'voided'
-        ), 0) AS total_pending,
-        (
-          COALESCE((
-            SELECT SUM(bill_today) FROM (
-              SELECT MIN(MAX(0, b.paid), COALESCE(SUM(bp.amount), 0)) AS bill_today
-              FROM bill_payments bp
-              JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided'
-              JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id
-              WHERE bp.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND (bp.date = ? OR bp.date = ?)
-              GROUP BY bp.bill_id, b.paid
-            )
-          ), 0) +
-          COALESCE((
-            SELECT SUM(b.paid) FROM patient_bills b
-            JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
-            WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND lower(b.status) != 'voided' AND (b.date = ? OR b.date = ?)
-              AND NOT EXISTS (SELECT 1 FROM bill_payments bp WHERE bp.tenant_id = b.tenant_id AND bp.bill_id = b.id)
-          ), 0)
-        ) AS today_collected,
-        (
-          SELECT COUNT(*) FROM patient_bills b
-          JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
-          WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND lower(b.status) != 'voided'
-        ) AS bill_count`
-    ).bind(
-      tid, locFilter,
-      tid, locFilter,
-      tid, locFilter, String(todayStr || ''), String(todayDisplay || ''),
-      tid, locFilter, String(todayStr || ''), String(todayDisplay || ''),
-      tid, locFilter
-    );
+      `WITH bill_totals AS (
+         SELECT
+           COALESCE(SUM(b.paid), 0) AS total_collected,
+           COALESCE(SUM(MAX(0, b.balance)), 0) AS total_pending,
+           COUNT(*) AS bill_count,
+           COALESCE(SUM(CASE WHEN (b.date = ? OR b.date = ?) AND NOT EXISTS (
+             SELECT 1 FROM bill_payments bp WHERE bp.tenant_id = b.tenant_id AND bp.bill_id = b.id
+           ) THEN b.paid ELSE 0 END), 0) AS legacy_today
+         FROM patient_bills b
+         JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
+         WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND lower(b.status) != 'voided'
+       ),
+       pay_today AS (
+         SELECT COALESCE(SUM(bill_today), 0) AS val FROM (
+           SELECT MIN(MAX(0, b.paid), COALESCE(SUM(bp.amount), 0)) AS bill_today
+           FROM bill_payments bp
+           JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided'
+           JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id
+           WHERE bp.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND (bp.date = ? OR bp.date = ?)
+           GROUP BY bp.bill_id, b.paid
+         )
+       )
+       SELECT bt.total_collected, bt.total_pending, (pt.val + bt.legacy_today) AS today_collected, bt.bill_count
+       FROM bill_totals bt, pay_today pt`
+    ).bind(tStr, tDisp, tid, locFilter, tid, locFilter, tStr, tDisp);
   }
   return db.prepare(
-    `SELECT
-      COALESCE((
-        SELECT SUM(b.paid) FROM patient_bills b
-        WHERE b.tenant_id = ? AND lower(b.status) != 'voided'
-          AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1)
-      ), 0) AS total_collected,
-      COALESCE((
-        SELECT SUM(MAX(0, b.balance)) FROM patient_bills b
-        WHERE b.tenant_id = ? AND lower(b.status) != 'voided'
-          AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1)
-      ), 0) AS total_pending,
-      (
-        COALESCE((
-          SELECT SUM(bill_today) FROM (
-            SELECT MIN(MAX(0, b.paid), COALESCE(SUM(bp.amount), 0)) AS bill_today
-            FROM bill_payments bp
-            JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided'
-            WHERE bp.tenant_id = ? AND (bp.date = ? OR bp.date = ?)
-              AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = bp.tenant_id AND p.id = bp.patient_id AND p.active != 1)
-            GROUP BY bp.bill_id, b.paid
-          )
-        ), 0) +
-        COALESCE((
-          SELECT SUM(b.paid) FROM patient_bills b
-          WHERE b.tenant_id = ? AND lower(b.status) != 'voided' AND (b.date = ? OR b.date = ?)
-            AND NOT EXISTS (SELECT 1 FROM bill_payments bp WHERE bp.tenant_id = b.tenant_id AND bp.bill_id = b.id)
-            AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1)
-        ), 0)
-      ) AS today_collected,
-      (
-        SELECT COUNT(*) FROM patient_bills b
-        WHERE b.tenant_id = ? AND lower(b.status) != 'voided'
-          AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1)
-      ) AS bill_count`
-  ).bind(
-    tid,
-    tid,
-    tid, String(todayStr || ''), String(todayDisplay || ''),
-    tid, String(todayStr || ''), String(todayDisplay || ''),
-    tid
-  );
+    `WITH bill_totals AS (
+       SELECT
+         COALESCE(SUM(b.paid), 0) AS total_collected,
+         COALESCE(SUM(MAX(0, b.balance)), 0) AS total_pending,
+         COUNT(*) AS bill_count,
+         COALESCE(SUM(CASE WHEN (b.date = ? OR b.date = ?) AND NOT EXISTS (
+           SELECT 1 FROM bill_payments bp WHERE bp.tenant_id = b.tenant_id AND bp.bill_id = b.id
+         ) THEN b.paid ELSE 0 END), 0) AS legacy_today
+       FROM patient_bills b
+       LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
+       WHERE b.tenant_id = ? AND lower(b.status) != 'voided' AND (p.id IS NULL OR p.active = 1)
+     ),
+     pay_today AS (
+       SELECT COALESCE(SUM(bill_today), 0) AS val FROM (
+         SELECT MIN(MAX(0, b.paid), COALESCE(SUM(bp.amount), 0)) AS bill_today
+         FROM bill_payments bp
+         JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided'
+         LEFT JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id
+         WHERE bp.tenant_id = ? AND (bp.date = ? OR bp.date = ?) AND (p.id IS NULL OR p.active = 1)
+         GROUP BY bp.bill_id, b.paid
+       )
+     )
+     SELECT bt.total_collected, bt.total_pending, (pt.val + bt.legacy_today) AS today_collected, bt.bill_count
+     FROM bill_totals bt, pay_today pt`
+  ).bind(tStr, tDisp, tid, tid, tStr, tDisp);
 }
 
 async function loadDashboardActivityOnly(db, tenantId, locationId = '', env = null) {

@@ -59,6 +59,7 @@ function fetchUrl(pathname, method = 'GET', body = null, headers = {}, skipCooki
     const reqHeaders = {
       'User-Agent': 'PulseClinic-Cycle2-Verifier/2.0',
       ...(cookieVal ? { Cookie: cookieVal } : {}),
+      ...(method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' ? { Origin: activeBaseUrl } : {}),
       ...headers
     };
     const opts = {
@@ -135,8 +136,7 @@ async function startIsolatedServer() {
     [
       'dev', '--port', String(VERIFY_PORT), '--local', '--persist-to', VERIFY_PERSIST_REL,
       '--var', `AUTH_SECRET:${LOCAL_AUTH_SECRET}`,
-      '--var', `ADMIN_PASSWORD:${LOCAL_ADMIN_PASS}`,
-      '--var', 'REQUIRE_AUTH:true'
+      '--var', `ADMIN_PASSWORD:${LOCAL_ADMIN_PASS}`
     ],
     { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' }
   );
@@ -351,7 +351,7 @@ async function runVerification() {
           const is200 = res.statusCode === 200;
           const hasContent = Boolean(res.body && res.body.length > 500);
           const noLegacySample = !/Yalini|2223997|7548801024/i.test(res.body);
-          const hasChrome = r.url === '/account/login' || (res.body.includes('id="dekstopmenu"') && res.body.includes('id="mobSearch"') && res.body.includes('id="menuProfile"'));
+          const hasChrome = r.url === '/account/login' || (res.body.includes('id="dekstopmenu"') && res.body.includes('id="mobSearch"') && res.body.includes('id="menuSettings"'));
           const emptyOk = !r.expectEmptyState || res.body.includes('ui-empty-state') || res.body.includes('calendarEmptyBanner') || res.body.includes('No appointments scheduled') || res.body.includes('No patients');
           record('Stage 1: Routes & Chrome', `Route ${r.url} (200, lean chrome, 0 sample refs)`, is200 && hasContent && noLegacySample && hasChrome && emptyOk,
             `status=${res.statusCode} len=${res.body.length} noSample=${noLegacySample} chrome=${hasChrome} empty=${emptyOk}`);
@@ -415,10 +415,10 @@ async function runVerification() {
 
         // Check-In workflow + Today's Schedule Checked-In badge (match booked appointmentID)
         const ap1Id = (calEvents.find((e) => String(e.start || '').includes('T11:30:00')) || {}).id || '';
-        const checkinRes = await fetchUrl(`/home/patientcheckin?patientID=${encodeURIComponent(pid1)}${ap1Id ? `&appointmentID=${encodeURIComponent(ap1Id)}` : ''}`);
+        const checkinRes = await fetchUrl(`/home/patientcheckin?patientID=${encodeURIComponent(pid1)}${ap1Id ? `&appointmentID=${encodeURIComponent(ap1Id)}` : ''}`, 'POST', null);
         const todayRes = await fetchUrl(`/home/todayappointments?date=${encodeURIComponent(apptDate)}`);
         const slotsRes = await fetchUrl(`/home/getappointmenttimings?date=${encodeURIComponent(apptDate)}`);
-        record('Stage 2: CRUD E2E', 'Check-In toggles Checked In / Check Out in schedule', checkinRes.body === 'True' && todayRes.body.includes('Checked In'),
+        record('Stage 2: CRUD E2E', 'Check-In toggles Checked In / Check Out in schedule', (checkinRes.body === 'True' || checkinRes.body.includes('"ok":true')) && todayRes.body.includes('Checked In'),
           `checkin=${checkinRes.body} hasCheckedIn=${todayRes.body.includes('Checked In')} ap1Id=${ap1Id}`);
         record('Stage 2: CRUD E2E', 'Booked vs Open slot distinction & Morning/Afternoon/Evening bands', slotsRes.body.includes('HasAppointment') && slotsRes.body.includes('NoAppointment') && slotsRes.body.includes('Morning') && slotsRes.body.includes('Evening'));
 

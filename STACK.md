@@ -6,7 +6,7 @@ Pulse PMS (`mydigitalclinic.net`) is an enterprise Dental Practice Management Sy
 ## 2. Server & Backend Architecture
 - **Original Platform**: Microsoft ASP.NET MVC 5 running on Microsoft-IIS.
 - **Rendering Model**: Hybrid server-rendered HTML views and AJAX-injected partial HTML templates (Razor `.cshtml` rendered as HTML snippets).
-- **Session & Auth**: Form authentication via `PulseAuth` cookie; Doctor profile `drnaveenaramnath@gmail.com` (Doctor ID: `17472`, `Dr. Naveena Ramnath`).
+- **Session & Auth**: Form authentication via `PulseAuth` cookie; sample demo doctor profile `demo.doctor@example.com` (see `HANDOFF.md` for live multi-tenant D1 auth).
 - **Clone Architecture**: High-performance local Node.js engine (`server.js`) reproducing ASP.NET MVC route handling, query parameter normalization, JSON serialization, and dynamic HTML partial composition.
 
 ## 3. Frontend Technology Stack

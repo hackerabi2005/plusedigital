@@ -29,24 +29,16 @@ async function saveSettingsEntry(d1, tenantId, catalog, entry, returnList = fals
 async function updateSettingsEntry(d1, tenantId, catalog, targetId, cols, body, returnList = false) {
   const tid = requireTenantId(tenantId);
   const idStr = String(targetId);
-  let row = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`).bind(tid, catalog, idStr).first();
-  let allRows = null;
-  if (!row && /^\d+$/.test(idStr)) {
-    const res = await selectCatalogStmt(d1, tid, catalog).all();
-    allRows = res.results || [];
-    const n = parseInt(idStr, 10);
-    if (n >= 0 && n < allRows.length) row = allRows[n];
-  }
+  const row = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`).bind(tid, catalog, idStr).first();
   if (!row) {
     if (!returnList) return false;
-    if (!allRows) allRows = (await selectCatalogStmt(d1, tid, catalog).all()).results || [];
+    const allRows = (await selectCatalogStmt(d1, tid, catalog).all()).results || [];
     return { updated: false, list: parseSettingsRows(allRows) };
   }
   const parsed = db.safeJsonParse(row.data_json, {});
   for (const [, field] of cols) {
     if (body[field] !== undefined) {
-      const nextVal = String(body[field]).trim();
-      if (nextVal !== '' || !parsed[field]) parsed[field] = nextVal;
+      parsed[field] = String(body[field]).trim();
     }
   }
   const stmts = [
@@ -113,7 +105,7 @@ async function updateExpense(d1, tenantId, id, fields, returnAll = false) {
   const existing = await d1.prepare(`SELECT * FROM expenses WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(id)).first();
   if (!existing) return null;
   const date = fields.date !== undefined ? String(fields.date).trim() || String(existing.date) : String(existing.date);
-  const category = fields.category !== undefined ? String(fields.category).trim() || String(existing.category) : String(existing.category);
+  const category = fields.category !== undefined ? String(fields.category).trim() : String(existing.category);
   const vendor = fields.vendor !== undefined ? String(fields.vendor).trim() || String(existing.vendor) : String(existing.vendor);
   const amount = fields.amount !== undefined ? store.roundCurrency(Math.max(0, Number(fields.amount) || 0)) : Number(existing.amount || 0);
   const mode = fields.mode !== undefined ? String(fields.mode).trim() || String(existing.mode) : String(existing.mode);
@@ -142,13 +134,12 @@ async function deleteExpense(d1, tenantId, id, returnAll = false) {
 
 async function saveInventory(d1, tenantId, it, returnAll = false) {
   const tid = requireTenantId(tenantId);
-  const insertStmt = it.sku
-    ? d1.prepare(`INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
-        tid, String(it.id), String(it.sku), String(it.name), String(it.category), Number(it.stock || 0), String(it.unit || 'Units'), Number(it.reorderLevel || 5), String(it.status)
-      )
-    : d1.prepare(`INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status) VALUES (?, ?, 'INV-' || printf('%03d', (SELECT COUNT(*) FROM inventory WHERE tenant_id = ?) + 1), ?, ?, ?, ?, ?, ?)`).bind(
-        tid, String(it.id), tid, String(it.name), String(it.category), Number(it.stock || 0), String(it.unit || 'Units'), Number(it.reorderLevel || 5), String(it.status)
-      );
+  const sku = it.sku
+    ? String(it.sku)
+    : `INV-${String(await db.nextSeq(d1, tid, 'inventory_sku', 0)).padStart(3, '0')}`;
+  const insertStmt = d1.prepare(`INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+    tid, String(it.id), sku, String(it.name), String(it.category), Number(it.stock || 0), String(it.unit || 'Units'), Number(it.reorderLevel || 5), String(it.status)
+  );
   const stmts = [insertStmt, db.touchSavedAtStmt(d1, tid)];
   if (returnAll) stmts.push(d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
   const res = await d1.batch(stmts);
@@ -160,25 +151,43 @@ async function updateInventory(d1, tenantId, id, fields, returnAll = false) {
   const existing = await d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(id)).first();
   if (!existing) return null;
   const name = fields.name !== undefined ? String(fields.name).trim() || String(existing.name) : String(existing.name);
-  const category = fields.category !== undefined ? String(fields.category).trim() || String(existing.category) : String(existing.category);
-  const unit = fields.unit !== undefined ? String(fields.unit).trim() || String(existing.unit || 'Units') : String(existing.unit || 'Units');
+  const category = fields.category !== undefined ? String(fields.category).trim() : String(existing.category);
+  const unit = fields.unit !== undefined ? String(fields.unit).trim() : String(existing.unit || 'Units');
   const reorderLevel = fields.reorderLevel !== undefined ? Math.max(0, Number(fields.reorderLevel) || 0) : Number(existing.reorder_level || 5);
-  let stock = Number(existing.stock || 0);
-  if (fields.delta !== undefined && fields.delta !== '') {
-    stock = Math.max(0, stock + (Number(fields.delta) || 0));
-  } else if (fields.stock !== undefined && fields.stock !== '') {
-    stock = Math.max(0, Number(fields.stock) || 0);
+  const hasDelta = fields.delta !== undefined && fields.delta !== '';
+  const hasAbsStock = !hasDelta && fields.stock !== undefined && fields.stock !== '';
+  let updateStmt;
+  if (hasDelta) {
+    const delta = Number(fields.delta) || 0;
+    updateStmt = d1.prepare(
+      `UPDATE inventory
+       SET name = ?, category = ?, unit = ?, reorder_level = ?,
+           stock = MAX(0, stock + ?),
+           status = CASE WHEN MAX(0, stock + ?) <= 0 THEN 'Out of Stock' WHEN MAX(0, stock + ?) <= ? THEN 'Low Stock' ELSE 'In Stock' END
+       WHERE tenant_id = ? AND id = ?
+       RETURNING *`
+    ).bind(name, category, unit, reorderLevel, delta, delta, delta, reorderLevel, tid, String(id));
+  } else if (hasAbsStock) {
+    const stock = Math.max(0, Number(fields.stock) || 0);
+    const status = stock <= 0 ? 'Out of Stock' : (stock <= reorderLevel ? 'Low Stock' : 'In Stock');
+    updateStmt = d1.prepare(
+      `UPDATE inventory SET name = ?, category = ?, stock = ?, unit = ?, reorder_level = ?, status = ? WHERE tenant_id = ? AND id = ? RETURNING *`
+    ).bind(name, category, stock, unit, reorderLevel, status, tid, String(id));
+  } else {
+    updateStmt = d1.prepare(
+      `UPDATE inventory
+       SET name = ?, category = ?, unit = ?, reorder_level = ?,
+           status = CASE WHEN stock <= 0 THEN 'Out of Stock' WHEN stock <= ? THEN 'Low Stock' ELSE 'In Stock' END
+       WHERE tenant_id = ? AND id = ?
+       RETURNING *`
+    ).bind(name, category, unit, reorderLevel, reorderLevel, tid, String(id));
   }
-  const status = stock <= 0 ? 'Out of Stock' : (stock <= reorderLevel ? 'Low Stock' : 'In Stock');
-  const stmts = [
-    d1.prepare(`UPDATE inventory SET name = ?, category = ?, stock = ?, unit = ?, reorder_level = ?, status = ? WHERE tenant_id = ? AND id = ?`).bind(
-      name, category, stock, unit, reorderLevel, status, tid, String(id)
-    ),
-    db.touchSavedAtStmt(d1, tid)
-  ];
+  const stmts = [updateStmt, db.touchSavedAtStmt(d1, tid)];
   if (returnAll) stmts.push(d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
   const res = await d1.batch(stmts);
-  return returnAll ? (res[2].results || []).map(db.rowToInventory) : db.rowToInventory({ ...existing, name, category, stock, unit, reorder_level: reorderLevel, status });
+  if (returnAll) return (res[2].results || []).map(db.rowToInventory);
+  const updatedRow = res[0] && res[0].results && res[0].results[0];
+  return updatedRow ? db.rowToInventory(updatedRow) : null;
 }
 
 async function deleteInventory(d1, tenantId, id, returnAll = false) {

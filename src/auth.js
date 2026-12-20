@@ -95,10 +95,6 @@ async function verifyPassword(plain, storedHash) {
   }
 }
 
-function isAuthRequired(env) {
-  return String((env && env.REQUIRE_AUTH) ?? 'true').trim().toLowerCase() !== 'false';
-}
-
 function getCookieValue(cookieHeader, name) {
   if (!cookieHeader) return '';
   const raw = String(cookieHeader);
@@ -170,21 +166,64 @@ async function getAuthenticatedSession(request, env) {
   return verifySessionToken(token, secret);
 }
 
-async function createAdminSessionToken(secret) {
+async function sha256HexShort(val) {
+  const buf = await crypto.subtle.digest('SHA-256', encoder.encode(String(val || '')));
+  const bytes = new Uint8Array(buf);
+  let hex = '';
+  for (let i = 0; i < 8; i++) hex += bytes[i].toString(16).padStart(2, '0');
+  return hex;
+}
+
+async function getAdminTokenVersion(d1) {
+  if (!d1) return 1;
+  try {
+    const row = await d1.prepare(
+      `SELECT value_json FROM clinic_meta WHERE tenant_id = '__admin__' AND key = 'admin_token_version' LIMIT 1`
+    ).first();
+    const v = row ? parseInt(JSON.parse(row.value_json), 10) : 1;
+    return Number.isFinite(v) && v >= 1 ? v : 1;
+  } catch {
+    return 1;
+  }
+}
+
+async function bumpAdminTokenVersion(d1) {
+  if (!d1) return 1;
+  const res = await d1.prepare(
+    `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES ('__admin__', 'admin_token_version', '2')
+     ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = CAST(CAST(clinic_meta.value_json AS INTEGER) + 1 AS TEXT)
+     RETURNING value_json`
+  ).first();
+  return res ? (parseInt(res.value_json, 10) || 2) : 2;
+}
+
+async function createAdminSessionToken(env, tokenVersion = 1) {
+  const secret = env && env.AUTH_SECRET;
+  const adminPw = (env && (env.ADMIN_PASSWORD || env.CLINIC_PASSWORD)) || '';
   const payload = {
     admin: true,
+    atv: Number(tokenVersion) || 1,
+    pwfp: await sha256HexShort(adminPw),
     exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_TTL
   };
   return signPayload(payload, secret, 'admin');
 }
 
-async function getAuthenticatedAdmin(request, env) {
+async function getAuthenticatedAdmin(request, env, d1 = null) {
   const secret = env && env.AUTH_SECRET;
-  if (!secret) return null;
+  const adminPw = (env && (env.ADMIN_PASSWORD || env.CLINIC_PASSWORD)) || '';
+  if (!secret || !adminPw) return null;
   const token = getCookieValue(request.headers.get('Cookie'), ADMIN_COOKIE_NAME);
   if (!token) return null;
   const p = await verifySignedPayload(token, secret, 'admin');
-  return p && p.admin === true ? p : null;
+  if (!p || p.admin !== true) return null;
+  const expectedFp = await sha256HexShort(adminPw);
+  if (!p.pwfp || !(await timingSafeStringEqual(String(p.pwfp), expectedFp))) return null;
+  if (d1) {
+    const curTv = await getAdminTokenVersion(d1);
+    if (Number(p.atv || 1) !== curTv) return null;
+  }
+  return p;
 }
 
 async function verifyAdminPassword(password, env) {
@@ -293,9 +332,15 @@ function buildAdminClearCookie(isHttps) {
 
 const LOGIN_FLASH_COOKIE = 'DentagramLoginFlash';
 
-function buildLoginFlashCookie(payload, isHttps) {
-  const bytes = encoder.encode(JSON.stringify(payload || {}));
-  const encoded = toBase64Url(bytes);
+async function buildLoginFlashCookie(payload, isHttps, secret) {
+  const data = {
+    error: String((payload && payload.error) || ''),
+    u: String((payload && payload.u) || ''),
+    exp: Math.floor(Date.now() / 1000) + 60
+  };
+  const encoded = secret
+    ? await signPayload(data, secret, 'flash')
+    : toBase64Url(encoder.encode(JSON.stringify(data)));
   return `${LOGIN_FLASH_COOKIE}=${encoded}; Path=/account/login; HttpOnly; SameSite=Lax; Max-Age=60${isHttps ? '; Secure' : ''}`;
 }
 
@@ -303,20 +348,15 @@ function buildClearLoginFlashCookie(isHttps) {
   return `${LOGIN_FLASH_COOKIE}=; Path=/account/login; HttpOnly; SameSite=Lax; Max-Age=0${isHttps ? '; Secure' : ''}`;
 }
 
-function parseLoginFlashCookie(request) {
+async function parseLoginFlashCookie(request, secret) {
   const raw = getCookieValue(request.headers.get('Cookie'), LOGIN_FLASH_COOKIE);
-  if (!raw) return null;
-  try {
-    const json = decoder.decode(fromBase64Url(raw));
-    const parsed = JSON.parse(json);
-    if (!parsed || typeof parsed !== 'object') return null;
-    return {
-      error: String(parsed.error || ''),
-      u: String(parsed.u || '')
-    };
-  } catch {
-    return null;
-  }
+  if (!raw || !secret) return null;
+  const parsed = await verifySignedPayload(raw, secret, 'flash');
+  if (!parsed || typeof parsed !== 'object') return null;
+  return {
+    error: String(parsed.error || ''),
+    u: String(parsed.u || '')
+  };
 }
 
 function generateStrongPassword(length = 12) {
@@ -332,13 +372,14 @@ module.exports = {
   COOKIE_NAME: DOCTOR_COOKIE_NAME,
   ADMIN_COOKIE_NAME,
   getCookieValue,
-  isAuthRequired,
   hashPassword,
   verifyPassword,
   timingSafeStringEqual,
   createSessionToken,
   verifySessionToken,
   getAuthenticatedSession,
+  getAdminTokenVersion,
+  bumpAdminTokenVersion,
   createAdminSessionToken,
   getAuthenticatedAdmin,
   verifyAdminPassword,

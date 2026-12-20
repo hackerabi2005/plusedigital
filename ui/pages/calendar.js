@@ -1,0 +1,378 @@
+(function () {
+    'use strict';
+
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+    var calView = window.innerWidth < 768 ? 'day' : 'week';
+    var anchorDate = getIstTodayDate();
+    var allEvents = [];
+    var closedDows = {};
+    var draggedEventId = null;
+
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function isoOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+    function dmyOf(d) { return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear(); }
+    function displayOf(d) { return pad2(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+    function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
+    function fmt12h(hr, min) {
+      var h = ((hr + 11) % 12) + 1;
+      return pad2(h) + ':' + pad2(min || 0) + ' ' + (hr >= 12 ? 'PM' : 'AM');
+    }
+
+    function getIstTodayDate() {
+      try {
+        var iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        var p = iso.split('-');
+        if (p.length === 3) return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+      } catch (_e) {}
+      var now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function makeStrictDate(y, mZero, d) {
+      if (!Number.isInteger(y) || !Number.isInteger(mZero) || !Number.isInteger(d)) return null;
+      if (y < 1900 || y > 2100 || mZero < 0 || mZero > 11 || d < 1 || d > 31) return null;
+      var dt = new Date(y, mZero, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mZero || dt.getDate() !== d) return null;
+      return dt;
+    }
+
+    function parseClinicDate(raw) {
+      var s = String(raw || '').trim();
+      if (!s) return null;
+      var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return makeStrictDate(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
+      var monMap = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+      var monM = s.match(/^(\d{1,2})[\s\-]+([A-Za-z]{3,9})[\s,\-]+(\d{4})$/);
+      if (monM && monMap[monM[2].slice(0, 3).toLowerCase()] !== undefined) {
+        return makeStrictDate(parseInt(monM[3], 10), monMap[monM[2].slice(0, 3).toLowerCase()], parseInt(monM[1], 10));
+      }
+      var dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) return makeStrictDate(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10));
+      return null;
+    }
+
+    function parseEvDateTime(ev) {
+      var s = String((ev && ev.start) || '');
+      var m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
+      if (!m) return null;
+      return {
+        iso: m[1] + '-' + m[2] + '-' + m[3],
+        hour: m[4] ? parseInt(m[4], 10) : 9,
+        min: m[5] ? parseInt(m[5], 10) : 0
+      };
+    }
+
+    function loadClosedDays() {
+      return fetch('/api/local-store', { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (st) {
+          closedDows = {};
+          var list = (st && Array.isArray(st.appointmentTimingsList)) ? st.appointmentTimingsList : [];
+          var dayNames = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+          list.forEach(function (t) {
+            if (!t || !/closed|holiday|off/i.test(String(t.status || ''))) return;
+            var raw = String(t.day || '').toLowerCase();
+            dayNames.forEach(function (dn, idx) {
+              if (raw.indexOf(dn) !== -1) closedDows[idx] = true;
+            });
+          });
+        }).catch(function () {});
+    }
+
+    function hydrateDoctorFilter(evs) {
+      var docSel = document.getElementById('calDoctorFilter');
+      if (!docSel) return;
+      var cur = docSel.value || 'all';
+      var names = {};
+      evs.forEach(function (ev) { if (ev.doctorName) names[ev.doctorName] = true; });
+      var list = Object.keys(names).sort();
+      docSel.innerHTML = '<option value="all">All Doctors</option>' + list.map(function (n) {
+        return '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>';
+      }).join('');
+    }
+
+    function saveMovedEvent(ev, newDateObj, newHour) {
+      var prevStart = parseEvDateTime(ev);
+      var post = function (dateDmy, time12h) {
+        return fetch('/calendar/saveevent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            EventID: ev.id,
+            PatientID: ev.patientId,
+            PatientName: ev.title,
+            NewEventDate: dateDmy,
+            NewAppointmentTime: time12h,
+            Duration: ev.duration || 30,
+            Treatment: ev.treatment || 'Consultation',
+            DashboardLocationId: ev.locationId || ''
+          })
+        }).then(function (r) {
+          if (!r.ok) return r.text().then(function (txt) { throw new Error(txt || 'Could not move appointment'); });
+          return true;
+        });
+      };
+      var newTime = fmt12h(newHour, 0);
+      post(dmyOf(newDateObj), newTime).then(function () {
+        if (window.dentagramSync) window.dentagramSync.notify('appointments');
+        if (window.showToast) {
+          window.showToast('Rescheduled to ' + displayOf(newDateObj) + ' ' + newTime, {
+            type: 'success',
+            actionLabel: 'Undo',
+            durationMs: 7000,
+            onAction: function () {
+              if (!prevStart) return;
+              var origDt = parseClinicDate(prevStart.iso);
+              if (!origDt) return;
+              post(dmyOf(origDt), fmt12h(prevStart.hour, prevStart.min)).then(function () {
+                fetchAndRender();
+                if (window.dentagramSync) window.dentagramSync.notify('appointments');
+              }).catch(function () {});
+            }
+          });
+        }
+        fetchAndRender();
+      }).catch(function (err) {
+        if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not move appointment.', 'error');
+      });
+    }
+
+    function filteredEvents() {
+      var docVal = (document.getElementById('calDoctorFilter') || {}).value || 'all';
+      return allEvents.filter(function (ev) {
+        if (ev.blocked) return true;
+        return docVal === 'all' || !ev.doctorName || String(ev.doctorName).toLowerCase() === docVal.toLowerCase();
+      });
+    }
+
+    function eventPillHtml(ev, dtInfo) {
+      var cls = ev.blocked ? 'ui-cal-ev is-blocked' : 'ui-cal-ev';
+      var tLabel = fmt12h(dtInfo.hour, dtInfo.min);
+      var dragAttr = ev.blocked ? '' : ' draggable="true"';
+      return '<button type="button" class="' + cls + '" data-ev-id="' + esc(ev.id) + '"' + dragAttr + ' title="' + esc((ev.title || '') + ' · ' + tLabel) + '">' +
+        '<span class="ui-cal-ev-time tabular-nums">' + esc(tLabel) + '</span> ' +
+        '<span class="ui-cal-ev-title">' + esc(ev.title || 'Appointment') + '</span></button>';
+    }
+
+    function renderCalendar() {
+      var host = document.getElementById('calendar');
+      var titleEl = document.getElementById('calPeriodTitle');
+      if (!host) return;
+      document.querySelectorAll('.js-cal-view').forEach(function (b) {
+        var on = b.getAttribute('data-view') === calView;
+        b.classList.toggle('btn-primary', on);
+        b.classList.toggle('active', on);
+        b.classList.toggle('btn-outline-secondary', !on);
+      });
+      var evs = filteredEvents();
+      var todayIso = isoOf(getIstTodayDate());
+      var byDate = {};
+      evs.forEach(function (ev) {
+        var info = parseEvDateTime(ev);
+        if (!info) return;
+        (byDate[info.iso] = byDate[info.iso] || []).push({ ev: ev, info: info });
+      });
+
+      if (calView === 'month') {
+        if (titleEl) titleEl.textContent = MONTHS[anchorDate.getMonth()] + ' ' + anchorDate.getFullYear();
+        var first = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+        var start = addDays(first, -first.getDay());
+        var html = '<div class="ui-cal-month">';
+        DAYS.forEach(function (dn) { html += '<div class="ui-cal-head">' + dn + '</div>'; });
+        for (var i = 0; i < 42; i++) {
+          var d = addDays(start, i);
+          var iso = isoOf(d);
+          var isMuted = d.getMonth() !== anchorDate.getMonth();
+          var isClosed = Boolean(closedDows[d.getDay()]);
+          var dayCls = 'ui-cal-day' + (iso === todayIso ? ' is-today' : '') + (isMuted ? ' is-other' : '') + (isClosed ? ' ui-cal-closed' : '');
+          var items = (byDate[iso] || []).map(function (x) { return eventPillHtml(x.ev, x.info); }).join('');
+          html += '<div class="' + dayCls + '" data-date="' + iso + '" data-hour="10">' +
+            '<div class="ui-cal-day-num tabular-nums">' + d.getDate() + (isClosed ? ' <span class="ui-cal-closed-tag">CLOSED</span>' : '') + '</div>' +
+            '<div class="ui-cal-day-evs">' + items + '</div></div>';
+        }
+        html += '</div>';
+        host.innerHTML = html;
+      } else {
+        var cols = [];
+        if (calView === 'day') {
+          cols = [anchorDate];
+          if (titleEl) titleEl.textContent = DAYS[anchorDate.getDay()] + ', ' + displayOf(anchorDate);
+        } else {
+          var wkStart = addDays(anchorDate, -anchorDate.getDay());
+          for (var w = 0; w < 7; w++) cols.push(addDays(wkStart, w));
+          if (titleEl) titleEl.textContent = displayOf(cols[0]) + ' — ' + displayOf(cols[6]);
+        }
+        var gridCls = calView === 'day' ? 'ui-cal-timegrid is-day' : 'ui-cal-timegrid';
+        var out = '<div class="' + gridCls + '"><div class="ui-cal-corner"></div>';
+        cols.forEach(function (d) {
+          var iso = isoOf(d);
+          var isClosed = Boolean(closedDows[d.getDay()]);
+          out += '<div class="ui-cal-head' + (iso === todayIso ? ' is-today' : '') + (isClosed ? ' ui-cal-closed' : '') + '">' +
+            DAYS[d.getDay()] + ' <span class="tabular-nums">' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '</span>' +
+            (isClosed ? '<div class="ui-cal-closed-tag">CLOSED</div>' : '') + '</div>';
+        });
+        HOURS.forEach(function (hr) {
+          out += '<div class="ui-cal-hour tabular-nums">' + fmt12h(hr, 0).replace(':00 ', ' ') + '</div>';
+          cols.forEach(function (d) {
+            var iso = isoOf(d);
+            var isClosed = Boolean(closedDows[d.getDay()]);
+            var cellEvs = (byDate[iso] || []).filter(function (x) { return x.info.hour === hr; })
+              .map(function (x) { return eventPillHtml(x.ev, x.info); }).join('');
+            out += '<div class="ui-cal-slot' + (iso === todayIso ? ' is-today' : '') + (isClosed ? ' ui-cal-closed' : '') + '" data-date="' + iso + '" data-hour="' + hr + '">' + cellEvs + '</div>';
+          });
+        });
+        out += '</div>';
+        host.innerHTML = out;
+      }
+      bindGridEvents(host);
+    }
+
+    function bindGridEvents(host) {
+      host.querySelectorAll('[data-ev-id]').forEach(function (btn) {
+        var evId = btn.getAttribute('data-ev-id');
+        var ev = allEvents.find(function (x) { return String(x.id) === String(evId); });
+        if (!ev) return;
+        btn.addEventListener('dragstart', function (e) {
+          if (ev.blocked) { e.preventDefault(); return; }
+          draggedEventId = ev.id;
+          if (e.dataTransfer) e.dataTransfer.setData('text/plain', String(ev.id));
+        });
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (ev.blocked) {
+            var removeBlk = function () {
+              fetch('/calendar/deleteblockevent', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                credentials: 'same-origin', body: JSON.stringify({ id: ev.id })
+              }).then(function (r) {
+                if (!r.ok) throw new Error('Could not remove blocked slot.');
+                if (window.uiNotify) window.uiNotify('Blocked slot removed.', 'success');
+                if (window.dentagramSync) window.dentagramSync.notify('appointments');
+                fetchAndRender();
+              }).catch(function (err) { if (window.uiNotify) window.uiNotify((err && err.message) || 'Error', 'error'); });
+            };
+            if (typeof window.uiConfirm === 'function') {
+              window.uiConfirm({ title: 'Remove Blocked Slot', message: 'Remove "' + (ev.title || 'Blocked Time') + '"?', confirmLabel: 'Remove', onConfirm: removeBlk });
+            } else removeBlk();
+            return;
+          }
+          var dt = parseEvDateTime(ev);
+          if (window.uiOpenQuickBook) {
+            window.uiOpenQuickBook({
+              eventId: ev.id,
+              patientId: ev.patientId,
+              date: dt ? dmyOf(parseClinicDate(dt.iso)) : '',
+              time: dt ? fmt12h(dt.hour, dt.min) : ''
+            });
+          }
+        });
+      });
+      host.querySelectorAll('.ui-cal-slot, .ui-cal-day').forEach(function (cell) {
+        cell.addEventListener('dragover', function (e) {
+          if (!draggedEventId) return;
+          e.preventDefault();
+          cell.classList.add('is-drop-target');
+        });
+        cell.addEventListener('dragleave', function () { cell.classList.remove('is-drop-target'); });
+        cell.addEventListener('drop', function (e) {
+          e.preventDefault();
+          cell.classList.remove('is-drop-target');
+          var ev = allEvents.find(function (x) { return String(x.id) === String(draggedEventId); });
+          draggedEventId = null;
+          if (!ev) return;
+          var dt = parseClinicDate(cell.getAttribute('data-date'));
+          var hr = parseInt(cell.getAttribute('data-hour') || '10', 10);
+          if (dt) saveMovedEvent(ev, dt, hr);
+        });
+        cell.addEventListener('click', function () {
+          var dt = parseClinicDate(cell.getAttribute('data-date'));
+          if (!dt || !window.uiOpenQuickBook) return;
+          var hr = parseInt(cell.getAttribute('data-hour') || '10', 10);
+          var locVal = (document.getElementById('LnameC') || {}).value;
+          var cfg = { date: dmyOf(dt), time: calView === 'month' ? '' : fmt12h(hr, 0) };
+          if (locVal && locVal !== 'all') cfg.locationId = locVal;
+          window.uiOpenQuickBook(cfg);
+        });
+      });
+    }
+
+    function fetchAndRender() {
+      var loc = (document.getElementById('LnameC') || {}).value || 'all';
+      return fetch('/calendar/getdiaryevents?locationId=' + encodeURIComponent(loc), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (list) {
+          allEvents = Array.isArray(list) ? list : [];
+          hydrateDoctorFilter(allEvents);
+          renderCalendar();
+        }).catch(function () { allEvents = []; renderCalendar(); });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var locEl = document.getElementById('LnameC');
+      var docEl = document.getElementById('calDoctorFilter');
+      var prevBtn = document.getElementById('calPrevBtn');
+      var nextBtn = document.getElementById('calNextBtn');
+      var todayBtn = document.getElementById('btnTodayCal');
+      var bookBtn = document.getElementById('btnBookApptCal');
+      var blkBtn = document.getElementById('btnBlockTimeCal');
+      var blkForm = document.getElementById('blockSlotForm');
+      var gotoForm = document.getElementById('gotoDateInlineForm');
+
+      document.querySelectorAll('.js-cal-view').forEach(function (b) {
+        b.addEventListener('click', function () { calView = b.getAttribute('data-view') || 'week'; renderCalendar(); });
+      });
+      if (prevBtn) prevBtn.addEventListener('click', function () {
+        anchorDate = calView === 'month' ? new Date(anchorDate.getFullYear(), anchorDate.getMonth() - 1, 1) : addDays(anchorDate, calView === 'day' ? -1 : -7);
+        renderCalendar();
+      });
+      if (nextBtn) nextBtn.addEventListener('click', function () {
+        anchorDate = calView === 'month' ? new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 1) : addDays(anchorDate, calView === 'day' ? 1 : 7);
+        renderCalendar();
+      });
+      if (todayBtn) todayBtn.addEventListener('click', function () { anchorDate = getIstTodayDate(); renderCalendar(); });
+      if (locEl) locEl.addEventListener('change', fetchAndRender);
+      if (docEl) docEl.addEventListener('change', renderCalendar);
+      if (bookBtn) bookBtn.addEventListener('click', function () { if (window.uiOpenQuickBook) window.uiOpenQuickBook({ date: dmyOf(anchorDate) }); });
+      if (blkBtn) blkBtn.addEventListener('click', function () {
+        var sd = document.getElementById('startDate'); var ed = document.getElementById('endDate');
+        if (sd && !sd.value) sd.value = displayOf(anchorDate);
+        if (ed && !ed.value) ed.value = displayOf(anchorDate);
+        if (window.uiOpenModal) window.uiOpenModal('#blockSlotModal', blkBtn);
+      });
+      if (gotoForm) gotoForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var dt = parseClinicDate((document.getElementById('txtGotodate') || {}).value);
+        if (dt) { anchorDate = dt; renderCalendar(); }
+        else if (window.uiNotify) window.uiNotify('Enter a valid date (e.g. 10 Dec 2026 or DD/MM/YYYY).', 'error');
+      });
+      if (blkForm) blkForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var errEl = document.getElementById('blockSlotErr');
+        var fd = new FormData(blkForm);
+        var payload = {};
+        fd.forEach(function (v, k) { payload[k] = v; });
+        fetch('/calendar/blockevent', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin', body: JSON.stringify(payload)
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+        }).then(function (w) {
+          if (!w.ok || (w.data && w.data.ok === false)) throw new Error((w.data && w.data.error) || 'Could not block slot.');
+          if (errEl) errEl.classList.add('d-none');
+          if (window.uiCloseModal) window.uiCloseModal('#blockSlotModal');
+          if (window.uiNotify) window.uiNotify('Slot blocked.', 'success');
+          if (window.dentagramSync) window.dentagramSync.notify('appointments');
+          fetchAndRender();
+        }).catch(function (err) {
+          if (errEl) { errEl.textContent = (err && err.message) || 'Error'; errEl.classList.remove('d-none'); }
+        });
+      });
+
+      document.addEventListener('dentagram:data-changed', function () { fetchAndRender(); });
+      loadClosedDays().then(fetchAndRender);
+    });
+  })();

@@ -8,67 +8,16 @@
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
   <style>
-    .settings-cat-heading {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--ui-muted, #475B58);
-      margin: 0 0 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .settings-dot {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--ui-line-strong, rgba(18, 33, 31, 0.22));
-    }
+    .ui-settings-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+    .ui-settings-tab { white-space: nowrap; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 500; border: 1px solid var(--ui-line, rgba(18,33,31,.14)); background: var(--ui-surface, #fff); color: var(--ui-ink-secondary, #3E504D); text-decoration: none !important; cursor: pointer; min-height: 36px; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+    .ui-settings-tab:hover { background: var(--ui-mint-soft, #F0F7F6); border-color: var(--ui-teal-border, rgba(11,100,102,.32)); color: var(--ui-ink, #12211F); }
+    .ui-settings-tab.is-active { background: var(--ui-teal, #0B6466); border-color: var(--ui-teal, #0B6466); color: var(--ui-on-accent, #fff); font-weight: 600; }
+    .settings-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--ui-line-strong, rgba(18,33,31,.22)); display: inline-block; flex-shrink: 0; }
     .settings-dot.is-ready { background: #12805C; }
-    .settings-tile {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 22px 16px;
-      height: 100%;
-      text-decoration: none !important;
-      color: var(--ui-ink, #12211F) !important;
-      transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
-    }
-    .settings-tile:hover {
-      transform: translateY(-2px);
-      border-color: var(--ui-teal-border, #B7D8D5) !important;
-      box-shadow: var(--ui-shadow-2, 0 6px 18px rgba(18, 33, 31, 0.08));
-    }
-    .settings-icon-circle {
-      width: 56px;
-      height: 56px;
-      border-radius: 999px;
-      background: var(--ui-mint, #E0F0EE);
-      color: var(--ui-teal, #0B6466);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-    }
-    .settings-tile-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ui-ink, #12211F);
-      margin-bottom: 4px;
-    }
-    .settings-tile-desc {
-      font-size: 12px;
-      color: var(--ui-muted, #475B58);
-      margin: 0;
-    }
+    .ui-settings-tab.is-active .settings-dot.is-ready { background: #9EF0CE; }
+    .ui-tools-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ui-tools-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid var(--ui-line, rgba(18,33,31,.12)); background: var(--ui-surface, #fff); color: var(--ui-ink, #12211F); text-decoration: none !important; min-height: 36px; }
+    .ui-tools-link:hover { background: var(--ui-mint-soft, #F0F7F6); border-color: var(--ui-teal-border, rgba(11,100,102,.3)); }
   </style>
 </head>
 <body class="skin-black">
@@ -77,194 +26,50 @@
 
   <main id="main-content" role="main" class="content-wrapper">
     <!--new design start-->
-    <div class="container-fluid px-0">
-      <div class="mb-3">
-        <h1 class="ui-page-title h4 m-0" style="font-weight:700;color:var(--ui-ink);">Master Settings</h1>
-        <p class="small text-muted m-0">Configure clinic staff, branches, fees, appointment timings, clinical catalogs, and consent templates.</p>
-      </div>
-
-      <h2 class="settings-cat-heading">Clinic &amp; Team</h2>
-      <div class="row mb-3">
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/users" class="card settings-tile" data-settings-key="users">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </span>
-            <span class="settings-tile-title">Users</span>
-            <p class="settings-tile-desc">Doctors &amp; staff roles</p>
-          </a>
-        </div>
-
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/locations" class="card settings-tile" data-settings-key="locations">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-            </span>
-            <span class="settings-tile-title">Locations</span>
-            <p class="settings-tile-desc">Clinic branches</p>
-          </a>
-        </div>
-
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/appointmenttiming" class="card settings-tile" data-settings-key="timings">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M12 14v3l2 1"/></svg>
-            </span>
-            <span class="settings-tile-title">Appointment Timings</span>
-            <p class="settings-tile-desc">Slot hours &amp; breaks</p>
-          </a>
+    <div class="container-fluid py-3 px-0 px-md-2">
+      <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap:8px;">
+        <div>
+          <h1 class="ui-page-title h4 m-0" style="font-weight:700;color:var(--ui-ink);">Settings &amp; Clinic Tools</h1>
+          <p class="small text-muted m-0">Manage staff, branches, tariffs, timings, clinical catalogs, and workspace utilities in one place.</p>
         </div>
       </div>
 
-      <h2 class="settings-cat-heading">Billing &amp; Tariffs</h2>
-      <div class="row mb-3">
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/fees" class="card settings-tile" data-settings-key="fees">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
-            </span>
-            <span class="settings-tile-title">Fees</span>
-            <p class="settings-tile-desc">Consultation charges</p>
-          </a>
-        </div>
-
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/procedure" class="card settings-tile" data-settings-key="procedures">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5C9.5 3.5 5.5 4.5 5.5 9c0 3.8 1.3 8.5 2.8 10.5.7.9 1.7.7 2-.3l.8-2.6c.3-.9 1.5-.9 1.8 0l.8 2.6c.3 1 1.3 1.2 2 .3 1.5-2 2.8-6.7 2.8-10.5 0-4.5-4-5.5-6.5-3.5Z"/></svg>
-            </span>
-            <span class="settings-tile-title">Procedures</span>
-            <p class="settings-tile-desc">Dental tariff catalog</p>
-          </a>
-        </div>
-
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/groups" class="card settings-tile" data-settings-key="groups">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-            </span>
-            <span class="settings-tile-title">Patient Groups</span>
-            <p class="settings-tile-desc">Categories &amp; tiers</p>
-          </a>
+      <div class="card p-3 mb-3">
+        <div class="small font-weight-bold text-uppercase text-muted mb-2" style="font-size:11px;letter-spacing:.04em;">Clinic Tools &amp; Engagement</div>
+        <div class="ui-tools-strip" role="navigation" aria-label="Clinic tools and engagement">
+          <a href="/home/profileview" class="ui-tools-link"><i class="fas fa-database text-muted" aria-hidden="true"></i>Account &amp; Backup</a>
+          <a href="/report/reports" class="ui-tools-link"><i class="fas fa-chart-bar text-muted" aria-hidden="true"></i>All Reports</a>
+          <a href="/patientconnect/index" class="ui-tools-link"><i class="fas fa-comments text-muted" aria-hidden="true"></i>Patient Connect</a>
+          <a href="/home/videos" class="ui-tools-link"><i class="fas fa-video text-muted" aria-hidden="true"></i>Patient Guides</a>
+          <a href="/social/index" class="ui-tools-link"><i class="fas fa-share-alt text-muted" aria-hidden="true"></i>Clinic Posters</a>
+          <a href="/home/faq" class="ui-tools-link"><i class="fas fa-question-circle text-muted" aria-hidden="true"></i>Clinic FAQ</a>
+          <a href="/home/support" class="ui-tools-link"><i class="fas fa-clipboard-list text-muted" aria-hidden="true"></i>Notes &amp; Issues</a>
         </div>
       </div>
 
-      <h2 class="settings-cat-heading">Clinical Catalogs</h2>
-      <div class="row mb-3">
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/medicalconditions" class="card settings-tile" data-settings-key="conditions">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
-            </span>
-            <span class="settings-tile-title">Medical Conditions</span>
-            <p class="settings-tile-desc">Allergies &amp; alerts</p>
-          </a>
-        </div>
-
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/remedies" class="card settings-tile" data-settings-key="remedies">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
-            </span>
-            <span class="settings-tile-title">Remedies</span>
-            <p class="settings-tile-desc">Prescription formulary</p>
-          </a>
-        </div>
-
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/packageremedies" class="card settings-tile" data-settings-key="packages">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-            </span>
-            <span class="settings-tile-title">Package Remedies</span>
-            <p class="settings-tile-desc">Post-op medicine kits</p>
-          </a>
-        </div>
-
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/consents" class="card settings-tile" data-settings-key="consents">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            </span>
-            <span class="settings-tile-title">Consents</span>
-            <p class="settings-tile-desc">Clinical consent forms</p>
-          </a>
-        </div>
-      </div>
-
-      <h2 class="settings-cat-heading">Partners &amp; Referrals</h2>
-      <div class="row">
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/referral" class="card settings-tile" data-settings-key="referrals">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
-            </span>
-            <span class="settings-tile-title">Referrals</span>
-            <p class="settings-tile-desc">Specialist directory</p>
-          </a>
-        </div>
-
-        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/inventory/supplier" class="card settings-tile" data-settings-key="suppliers">
-            <span class="settings-dot" aria-hidden="true"></span>
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-            </span>
-            <span class="settings-tile-title">Suppliers &amp; Labs</span>
-            <p class="settings-tile-desc">Lab &amp; supply vendors</p>
-          </a>
+      <div class="card p-3">
+        <nav id="settingsTabsNav" class="ui-settings-tabs border-bottom mb-3" role="tablist" aria-label="Master settings catalogs">
+          <button type="button" role="tab" class="ui-settings-tab is-active" data-settings-key="users" data-store-key="users" aria-selected="true" hx-get="/settings/users/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Users</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="locations" data-store-key="locationsList" aria-selected="false" hx-get="/settings/locations/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Locations</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="timings" data-store-key="appointmentTimingsList" aria-selected="false" hx-get="/settings/timings/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Timings</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="fees" data-store-key="feesList" aria-selected="false" hx-get="/settings/fees/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Fees</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="procedures" data-store-key="proceduresMasterList" aria-selected="false" hx-get="/settings/procedures/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Procedures</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="groups" data-store-key="groupsList" aria-selected="false" hx-get="/settings/groups/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Groups</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="medical" data-store-key="medicalConditionsMaster" aria-selected="false" hx-get="/settings/medical/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Conditions</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="remedies" data-store-key="remediesMasterList" aria-selected="false" hx-get="/settings/remedies/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Remedies</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="packageremedies" data-store-key="packageRemediesList" aria-selected="false" hx-get="/settings/packageremedies/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Rx Kits</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="consents" data-store-key="consentsList" aria-selected="false" hx-get="/settings/consents/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Consents</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="suppliers" data-store-key="suppliersList" aria-selected="false" hx-get="/settings/suppliers/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Suppliers</button>
+          <button type="button" role="tab" class="ui-settings-tab" data-settings-key="referral" data-store-key="referralsList" aria-selected="false" hx-get="/settings/referral/table" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Referrals</button>
+        </nav>
+        <div id="settingsWorkspacePanel" role="tabpanel" hx-get="/settings/users/table" hx-trigger="load" hx-swap="innerHTML">
+          <div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:40px;"></div><div class="ui-loading-skeleton" style="height:120px;"></div></div>
         </div>
       </div>
     </div>
     <!--new Design End-->
   </main>
-  <script>
-    (function () {
-      var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
-        ? window.pulseLocalStore.sync()
-        : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; });
-      req.then(function (p) {
-        var st = (p && p.state) || {};
-        var doc = window.__DENTAGRAM_DOCTOR__ || {};
-        var ready = {
-          users: Boolean((st.users && st.users.length) || doc.name),
-          locations: Boolean((st.locationsList && st.locationsList.length) || (doc.locations && doc.locations.length)),
-          timings: Boolean(st.appointmentTimingsList && st.appointmentTimingsList.length),
-          fees: Boolean(st.feesList && st.feesList.length),
-          procedures: Boolean(st.proceduresMasterList && st.proceduresMasterList.length),
-          groups: Boolean(st.groupsList && st.groupsList.length),
-          conditions: Boolean(st.medicalConditionsMaster && st.medicalConditionsMaster.length),
-          remedies: Boolean(st.remediesMasterList && st.remediesMasterList.length),
-          packages: Boolean(st.packageRemediesList && st.packageRemediesList.length),
-          consents: Boolean(st.consentsList && st.consentsList.length),
-          referrals: Boolean(st.referralsList && st.referralsList.length),
-          suppliers: Boolean(st.suppliersList && st.suppliersList.length)
-        };
-        document.querySelectorAll('[data-settings-key]').forEach(function (tile) {
-          var key = tile.getAttribute('data-settings-key');
-          var dot = tile.querySelector('.settings-dot');
-          if (!dot) return;
-          if (ready[key]) {
-            dot.classList.add('is-ready');
-            dot.setAttribute('title', 'Configured');
-            tile.setAttribute('data-configured', '1');
-          } else {
-            dot.setAttribute('title', 'Not configured yet');
-          }
-        });
-      }).catch(function () {});
-    })();
-  </script>
+
+  <script src="/ui/pages/settings.js?v=44" defer></script>
 </body>
 </html>

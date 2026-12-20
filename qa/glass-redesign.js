@@ -33,7 +33,7 @@ const EXTERNAL_BASE_URL = process.env.BASE_URL ? process.env.BASE_URL.replace(/\
 const ISOLATED_PORT = Number(process.env.QA_GLASS_PORT || 8797);
 const ISOLATED_PERSIST_REL = path.join('.wrangler', 'state-qa-glass');
 const ISOLATED_PERSIST_ABS = path.join(ROOT_DIR, ISOLATED_PERSIST_REL);
-const EXPECTED_ASSET_VER = '43';
+const EXPECTED_ASSET_VER = '44';
 
 // Local-only ephemeral credentials for isolated test D1 (never used on remote/prod)
 const LOCAL_ADMIN_PASS = 'LocalGlassQaAdmin#2026!';

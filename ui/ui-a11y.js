@@ -619,19 +619,19 @@
     var keyToId = {
       dashboard: 'menuDashboard',
       calendar: 'menuCalendar',
-      appointments: 'menuAppointmentList',
+      appointments: 'menuCalendar',
       patients: 'menuSearch',
       lab: 'menuLab',
-      inventory: 'menuInventory',
-      expenses: 'menuExpenses',
+      inventory: 'menuLab',
+      expenses: 'menuBilling',
       billing: 'menuBilling',
-      patientconnect: 'menuPatientConnect',
-      reports: 'menuReports',
-      videos: 'menuVideos',
-      social: 'menuSocial',
+      patientconnect: 'menuSettings',
+      reports: 'menuBilling',
+      videos: 'menuSettings',
+      social: 'menuSettings',
       settings: 'menuSettings',
-      profile: 'menuProfile',
-      signout: 'menuSignOut'
+      profile: 'menuSettings',
+      signout: ''
     };
     var targetLiId = activeKey ? keyToId[activeKey] : '';
     var path = (window.location.pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';

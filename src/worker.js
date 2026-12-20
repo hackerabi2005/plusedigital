@@ -468,7 +468,7 @@ async function loadTenantTimings(d1, tenantId) {
 
 function hydrateClinicTimingsScript(timingsList) {
   const safeJson = JSON.stringify(Array.isArray(timingsList) ? timingsList : []).replace(/</g, '\\u003c');
-  return `<script>window.__CLINIC_TIMINGS__=${safeJson};</script>`;
+  return `<script id="dentagram-clinic-timings" type="application/json">${safeJson}</script>`;
 }
 
 async function hydrateLabDueDates(d1, tenantId, orders) {
@@ -1359,11 +1359,20 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   };
 
   // 3. Public Auth Routes (Doctor Login / Logoff & Admin Login / Logout)
+  const methodNotAllowed = (allow = 'POST') => new Response(JSON.stringify({ ok: false, error: `Method Not Allowed. Use ${allow}.` }), {
+    status: 405,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', Allow: allow, 'Cache-Control': 'no-store' }
+  });
   if (pathname === '/account/logoff') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const curSess = await auth.getAuthenticatedSession(request, env);
+    if (curSess && curSess.tid) {
+      await d1.prepare(`UPDATE doctor_accounts SET token_version = token_version + 1 WHERE id = ?`).bind(String(curSess.tid)).run();
+    }
     return finish(redirectResponse('/account/login', auth.buildClearCookie(isHttps)));
   }
   if (pathname === '/account/login' && method !== 'POST') {
-    const flash = auth.parseLoginFlashCookie(request);
+    const flash = await auth.parseLoginFlashCookie(request, env.AUTH_SECRET);
     let html = readPage('account_login.html');
     if (flash && flash.u) {
       html = html.replace(
@@ -1387,6 +1396,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(resp);
   }
   if (pathname === '/admin/logout') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const curAdmin = await auth.getAuthenticatedAdmin(request, env, d1);
+    if (curAdmin) await auth.bumpAdminTokenVersion(d1);
     return finish(redirectResponse('/admin/login', auth.buildAdminClearCookie(isHttps)));
   }
   if (pathname === '/admin/login' && method !== 'POST') {
@@ -1411,13 +1423,14 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       return finish(redirectResponse('/admin/login?error=1'));
     }
     await auth.clearRateLimit(d1, rateKeys);
-    const token = await auth.createAdminSessionToken(env.AUTH_SECRET);
+    const adminTv = await auth.getAdminTokenVersion(d1);
+    const token = await auth.createAdminSessionToken(env, adminTv);
     return finish(redirectResponse('/admin/doctors', auth.buildAdminSessionCookie(token, isHttps)));
   }
 
   // 4. Super Admin Portal Routes (/admin/doctors & /api/admin/*)
   if (pathname === '/admin/doctors' || pathname.startsWith('/api/admin/')) {
-    const adminSession = await auth.getAuthenticatedAdmin(request, env);
+    const adminSession = await auth.getAuthenticatedAdmin(request, env, d1);
     if (!adminSession) {
       if (pathname.startsWith('/api/')) return finish(sendJson({ ok: false, error: 'Admin authentication required' }, 401));
       return finish(redirectResponse('/admin/login'));
@@ -1515,7 +1528,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       if (isJsonRequest(request, query)) {
         return finish(sendJson({ ok: false, error: 'Too many failed attempts. Try again later.', retryAfter: rl.retryAfter }, 429));
       }
-      return finish(redirectResponse(failRedirect, auth.buildLoginFlashCookie({ error: 'locked', u: loginIdent }, isHttps)));
+      return finish(redirectResponse(failRedirect, await auth.buildLoginFlashCookie({ error: 'locked', u: loginIdent }, isHttps, env.AUTH_SECRET)));
     }
 
     const res = await auth.verifyDoctorCredentials(d1, loginIdent, password, env);
@@ -1527,13 +1540,13 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const suspMsg = 'Your account has been suspended. Please contact the clinic administrator.';
       return finish(isJsonRequest(request, query)
         ? sendJson({ ok: false, suspended: true, error: suspMsg }, 403)
-        : redirectResponse(failRedirect, auth.buildLoginFlashCookie({ error: 'suspended', u: loginIdent }, isHttps)));
+        : redirectResponse(failRedirect, await auth.buildLoginFlashCookie({ error: 'suspended', u: loginIdent }, isHttps, env.AUTH_SECRET)));
     }
     if (!res.ok) {
       await auth.recordFailedLogin(d1, rateKeys);
       return finish(isJsonRequest(request, query)
         ? sendJson({ ok: false, error: 'Invalid credentials' }, 401)
-        : redirectResponse(failRedirect, auth.buildLoginFlashCookie({ error: 'invalid', u: loginIdent }, isHttps)));
+        : redirectResponse(failRedirect, await auth.buildLoginFlashCookie({ error: 'invalid', u: loginIdent }, isHttps, env.AUTH_SECRET)));
     }
 
     await auth.clearRateLimit(d1, rateKeys);
@@ -1999,10 +2012,16 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       binds.push(like, like, like, like, tenantId, q, cleanedQ);
     }
     const sql = `SELECT * FROM patients WHERE ${where.join(' AND ')} ORDER BY rowid DESC`;
-    const [rows, condRows] = await d1.batch([
+    const [rows, condRows, dueRows] = await d1.batch([
       d1.prepare(sql).bind(...binds),
-      d1.prepare(`SELECT patient_id, condition_id, id, name, alert_level, flag FROM patient_conditions WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId)
+      d1.prepare(`SELECT patient_id, condition_id, id, name, alert_level, flag FROM patient_conditions WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId),
+      d1.prepare(`SELECT patient_id, COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND lower(status) != 'voided' GROUP BY patient_id`).bind(tenantId)
     ]);
+    const dueByPatient = {};
+    for (const r of (dueRows && dueRows.results) || []) {
+      const pidKey = String(r.patient_id || '');
+      if (pidKey) dueByPatient[pidKey] = store.roundCurrency(Number(r.pending || 0));
+    }
     const condsByPatient = {};
     for (const r of condRows.results || []) {
       const pidKey = String(r.patient_id || '');
@@ -2019,6 +2038,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const conds = condsByPatient[p.id] || [];
       p.medicalConditions = conds;
       p.medicalAlerts = db.buildPatientMedicalAlerts(p, conds);
+      p.pending = dueByPatient[p.id] || 0;
       return p;
     });
     return finish(sendJson({ ok: true, count: list.length, patients: list }));
@@ -2266,6 +2286,19 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   if (pathname === '/home/getstates') return finish(sendRawJson(STATES_JSON));
   if (pathname === '/home/getcities') return finish(sendRawJson(CITIES_JSON));
   if (pathname === '/patient/getcountryid') return finish(sendRawJson('1'));
+
+  // Settings table partial endpoint for unified tabbed /home/settings workspace
+  const settingsTableMatch = pathname.match(/^\/settings\/([a-z]+)\/table$/);
+  if (settingsTableMatch && method === 'GET') {
+    const key = settingsTableMatch[1];
+    const schema = SETTINGS_SCHEMAS[key];
+    if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
+    const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    const views = createViews(state, TOKENS_CSS, env);
+    return finish(sendPartialHtml(views.buildSettingsTabPanelHtml ? views.buildSettingsTabPanelHtml(key) : views.buildSettingsTableFragment(key)));
+  }
 
   // Settings CRUD endpoints (strictly tenant-scoped)
   const settingsMatch = pathname.match(/^\/settings\/([a-z]+)\/(add|update|delete)$/);
@@ -2611,7 +2644,11 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
 
   // Dashboard, Search & Check-in APIs
-  if (pathname === '/report/homeweekly2') return finish(sendJson(readPartial('homeweekly2.json')));
+  if (pathname === '/report/homeweekly2') {
+    const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
+    const activity = await db.loadDashboardActivityOnly(d1, tenantId, locFilter, env);
+    return finish(sendJson(activity));
+  }
   if (pathname === '/home/getappointmentdays') {
     const startOff = parseInt(query.start || '0', 10) || 0;
     const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
@@ -2816,7 +2853,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
 
   if (pathname === '/home/patientcheckin') {
-    const body = method === 'POST' ? await parseBody(request) : {};
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const body = await parseBody(request);
     const cleanedPid = db.cleanRawPid(getRawPatientId(query, body));
     const apptId = sec.clampString(body.appointmentID || body.appointmentId || body.appointmentid || query.appointmentID || query.appointmentId || query.appointmentid || '', 80);
     const locFilter = db.normalizeBranchFilter(body.locationId || query.locationId || '');
@@ -2879,7 +2917,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(attachKpiHeader(resp, kpis));
   }
   if (pathname === '/home/patientcheckout' || pathname === '/home/patientremovecheckin' || pathname === '/home/deletepatientqueue') {
-    const body = method === 'POST' ? await parseBody(request) : {};
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const body = await parseBody(request);
     const cid = sec.clampString(body.patientCheckInID || body.patientCheckinID || query.patientCheckInID || query.patientCheckinID || '', 80);
     const rawPid = body.patientID || body.patientId || query.patientID || query.patientid || '';
     const apptId = sec.clampString(body.appointmentID || body.appointmentId || query.appointmentID || query.appointmentId || '', 80);
@@ -2925,8 +2964,18 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       appt = db.rowToAppointment({ ...apptRow, status: 'Checked In' });
     } else {
       appt = await db.updateAppointmentStatus(d1, tenantId, id, status);
+      if (appt && (status === 'Completed' || status === 'Cancelled' || status === 'No-Show')) {
+        await db.deleteCheckin(d1, tenantId, { appointmentId: id, todayIST: store.getClinicTodayDDMMYYYY(env) }, false);
+      }
     }
     if (!appt) return finish(sendJson({ ok: false, error: 'Appointment not found.' }, 404));
+    const isHtmx = request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query);
+    if (isHtmx) {
+      const locFilter = db.normalizeBranchFilter(body.locationId || query.locationId || '');
+      const scopeAll = String(body.scope || query.scope || '').toLowerCase() === 'all';
+      const { oob, kpis } = await buildDashboardCheckinOobHtml(locFilter, scopeAll);
+      return finish(attachKpiHeader(sendPartialHtml(oob), kpis));
+    }
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, appointment: appt, kpis }), kpis));
   }
@@ -3097,6 +3146,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
 
   if (pathname === '/calendar/saveevent') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const eventId = sec.clampString(body.EventID || '', 64);
     const normDate = store.normalizeDateDDMMYYYY(body.NewEventDate || body.NewAppointmentDate || store.getClinicAnchorDateDDMMYYYY(env), env);
@@ -3285,6 +3335,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
 
   if (pathname === '/calendar/deleteevent') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const id = body.EventID || query.EventID || body.eventID || query.eventID || body.id || query.id;
     const headerLoc = db.normalizeBranchFilter(body.DashboardLocationId || query.locationId || '');
@@ -3442,8 +3493,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       .map((a) => ({ id: String(a.id), time: normalizeTime12h(a.time), locationId: String(a.locationId || 'loc-1'), title: String(a.title || 'Patient') }));
 
     const modeToggleHtml = !p ? `<div class="ui-qb-mode-toggle btn-group btn-group-sm w-100 mb-2" role="tablist" aria-label="Patient type">
-        <button type="button" role="tab" aria-selected="true" class="btn btn-outline-primary active flex-fill" id="uiQbModeExisting" data-qb-inline-mode="existing" onclick="var h=document.getElementById('bookIsNewPatient');if(h)h.value='0';var l=document.querySelector('label[for=eventTitle]');if(l)l.textContent='Patient *';var t=document.getElementById('eventTitle');if(t)t.placeholder='Search existing patient by name or mobile';this.classList.add('active');this.setAttribute('aria-selected','true');var n=document.getElementById('uiQbModeNew');if(n){n.classList.remove('active');n.setAttribute('aria-selected','false');}">Existing Patient</button>
-        <button type="button" role="tab" aria-selected="false" class="btn btn-outline-primary flex-fill" id="uiQbModeNew" data-qb-inline-mode="new" onclick="var h=document.getElementById('bookIsNewPatient');if(h)h.value='1';var pid=document.getElementById('bookPatientId');if(pid)pid.value='';var l=document.querySelector('label[for=eventTitle]');if(l)l.textContent='Walk-in Full Name *';var t=document.getElementById('eventTitle');if(t){t.placeholder='Full name (creates patient chart)';t.focus();}var sg=document.getElementById('uiQbPatientSuggestions');if(sg)sg.style.display='none';this.classList.add('active');this.setAttribute('aria-selected','true');var ex=document.getElementById('uiQbModeExisting');if(ex){ex.classList.remove('active');ex.setAttribute('aria-selected','false');}">Walk-in / New</button>
+        <button type="button" role="tab" aria-selected="true" class="btn btn-outline-primary active flex-fill" id="uiQbModeExisting" data-qb-inline-mode="existing" data-ui-action="qb-mode-existing">Existing Patient</button>
+        <button type="button" role="tab" aria-selected="false" class="btn btn-outline-primary flex-fill" id="uiQbModeNew" data-qb-inline-mode="new" data-ui-action="qb-mode-new">Walk-in / New</button>
       </div>` : '';
 
     const demoNowMins = (env && env.CLINIC_DEMO_DATE) ? -1 : getClinicNowMinutesIST(env);
@@ -3533,6 +3584,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({ success: true, comingSoon: true, status: messaging.getLocalDeliveryStatus(channel) }));
   }
   if (pathname === '/patient/savepatientnote') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
@@ -3542,17 +3594,55 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson(true));
   }
   if (pathname === '/patient/savebill') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-    const amtCheck = parseStrictMoney(body.amount ?? body.total, 'Invoice total', { allowZero: false });
-    if (!amtCheck.ok) {
-      if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-        return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(amtCheck.error)}</div>`, 400));
+    const rawProcIds = body.sourceProcIds ?? body.procIds ?? [];
+    const reqProcIds = (Array.isArray(rawProcIds) ? rawProcIds : String(rawProcIds || '').split(','))
+      .map((s) => sec.clampString(String(s || '').trim(), 80))
+      .filter(Boolean)
+      .slice(0, 50);
+    let amt;
+    if (reqProcIds.length) {
+      const ph = reqProcIds.map(() => '?').join(', ');
+      const procRows = (await d1.prepare(
+        `SELECT id, total FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? AND id IN (${ph})`
+      ).bind(tenantId, patient.id, ...reqProcIds).all()).results || [];
+      if (procRows.length !== new Set(reqProcIds).size) {
+        const errMsg = 'One or more selected procedures could not be found for this patient.';
+        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(errMsg)}</div>`, 400));
+        }
+        return finish(sendJson({ ok: false, error: errMsg }, 400));
       }
-      return finish(sendJson({ ok: false, error: amtCheck.error }, 400));
+      const serverSubtotal = store.roundCurrency(procRows.reduce((s, r) => s + Math.max(0, Number(r.total || 0)), 0));
+      const discCheck = parseStrictMoney(body.discount, 'Discount', { allowZero: true, allowEmptyZero: true });
+      if (!discCheck.ok) {
+        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(discCheck.error)}</div>`, 400));
+        }
+        return finish(sendJson({ ok: false, error: discCheck.error }, 400));
+      }
+      const disc = Math.min(serverSubtotal, discCheck.value);
+      amt = store.roundCurrency(Math.max(0, serverSubtotal - disc));
+      if (amt <= 0) {
+        const zeroErr = 'Invoice total must be greater than zero.';
+        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(zeroErr)}</div>`, 400));
+        }
+        return finish(sendJson({ ok: false, error: zeroErr }, 400));
+      }
+    } else {
+      const amtCheck = parseStrictMoney(body.amount ?? body.total, 'Invoice total', { allowZero: false });
+      if (!amtCheck.ok) {
+        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(amtCheck.error)}</div>`, 400));
+        }
+        return finish(sendJson({ ok: false, error: amtCheck.error }, 400));
+      }
+      amt = amtCheck.value;
     }
-    const amt = amtCheck.value;
     const paidCheck = parseStrictMoney(body.paid, 'Paid amount', { allowZero: true, allowEmptyZero: true });
     if (!paidCheck.ok) {
       if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
@@ -3572,11 +3662,6 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const status = bal <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
     const rawMode = sec.clampString(body.mode || '', 60);
     const mode = paid > 0 ? (rawMode && !/pending|unpaid/i.test(rawMode) ? rawMode : 'UPI / GPay') : 'Pending';
-    const rawProcIds = body.sourceProcIds ?? body.procIds ?? [];
-    const reqProcIds = (Array.isArray(rawProcIds) ? rawProcIds : String(rawProcIds || '').split(','))
-      .map((s) => sec.clampString(String(s || '').trim(), 80))
-      .filter(Boolean)
-      .slice(0, 50);
     if (reqProcIds.length) {
       const alreadyBilled = await mut.getBilledProcIdsForPatient(d1, tenantId, patient.id);
       const dupes = reqProcIds.filter((id) => alreadyBilled.has(id));
@@ -3593,7 +3678,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       ? `${baseNotes}${baseNotes ? ' ' : ''}[procs:${reqProcIds.join(',')}]`
       : baseNotes;
     const title = sec.clampString(body.title || 'Dental Procedure', 200);
-    const billNo = `INV-${String(Date.now()).slice(-6)}`;
+    const invSeq = await db.nextSeq(d1, tenantId, 'invoice_no', 1000);
+    const billNo = `INV-${invSeq}`;
     const bill = {
       id: db.newId(),
       billNo,
@@ -3959,7 +4045,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPrescriptionPanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/deleteprescription' || pathname === '/dental/deleteprescription') {
-    const body = method === 'POST' ? await parseBody(request) : {};
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const body = await parseBody(request);
     const params = { ...query, ...body };
     const id = sec.clampString(params.id || params.prescriptionId || params.rxId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Prescription ID is required.' }, 400));
@@ -4087,6 +4174,23 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         .map((s) => sec.clampString(String(s || '').trim(), 80))
         .filter(Boolean)
         .slice(0, 50);
+      let serverAmount = amount;
+      if (reqProcIds.length) {
+        const ph = reqProcIds.map(() => '?').join(', ');
+        const procRows = (await d1.prepare(
+          `SELECT id, total FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? AND id IN (${ph})`
+        ).bind(tenantId, patient.id, ...reqProcIds).all()).results || [];
+        if (procRows.length !== new Set(reqProcIds).size) {
+          return finish(sendJson({ ok: false, error: 'One or more selected procedures could not be found for this patient.' }, 400));
+        }
+        const serverSubtotal = store.roundCurrency(procRows.reduce((s, r) => s + Math.max(0, Number(r.total || 0)), 0));
+        const discCheck = parseStrictMoney(params.discount, 'Discount', { allowZero: true, allowEmptyZero: true });
+        if (!discCheck.ok) return finish(sendJson({ ok: false, error: discCheck.error }, 400));
+        serverAmount = store.roundCurrency(Math.max(0, serverSubtotal - Math.min(serverSubtotal, discCheck.value)));
+        if (serverAmount <= 0) return finish(sendJson({ ok: false, error: 'Invoice total must be greater than zero.' }, 400));
+        if (paid > serverAmount) return finish(sendJson({ ok: false, error: 'Paid amount cannot exceed invoice total.' }, 400));
+      }
+      const serverBalance = store.roundCurrency(Math.max(0, serverAmount - paid));
       if (reqProcIds.length) {
         const alreadyBilled = await mut.getBilledProcIdsForPatient(d1, tenantId, patient.id);
         const dupes = reqProcIds.filter((id) => alreadyBilled.has(id));
@@ -4098,19 +4202,20 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const taggedNotes = reqProcIds.length
         ? `${baseNotes}${baseNotes ? ' ' : ''}[procs:${reqProcIds.join(',')}]`
         : baseNotes;
+      const invSeq = await db.nextSeq(d1, tenantId, 'invoice_no', 1000);
       const bill = {
         id: db.newId(),
-        billNo: `INV-${String(Date.now()).slice(-6)}`,
+        billNo: `INV-${invSeq}`,
         date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
         title,
         description: title,
-        amount,
+        amount: serverAmount,
         paid,
-        balance,
+        balance: serverBalance,
         mode,
         notes: taggedNotes,
         invoiceType: invType,
-        status: balance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending')
+        status: serverBalance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending')
       };
       const bills = await mut.saveBill(d1, tenantId, patient.id, bill, true, env);
       const pending = store.roundCurrency(bills.reduce((sum, b) => sum + (String(b.status || '').toLowerCase() === 'voided' ? 0 : Math.max(0, Number(b.balance || 0))), 0));
@@ -4167,6 +4272,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientNotesPanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/addpatientlaborder' || pathname === '/patient/savepatientlaborder') {
+    if (pathname === '/patient/savepatientlaborder' && method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = method === 'POST' ? await parseBody(request) : {};
     const params = { ...query, ...body };
     if (method === 'POST') {
@@ -4649,6 +4755,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendPartialHtml(`<img src="/Content/images/dental/${sub}/${esc(t)}.svg" class="${cls}" style="${hasCond ? 'filter:drop-shadow(0 0 4px var(--ui-danger)) sepia(0.6);' : ''}" alt="Tooth ${esc(t)}">`));
   }
   if (pathname === '/dental/addprocedure') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
@@ -4661,6 +4768,11 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
       cost = costCheck.value;
+    } else {
+      const catRows = (await d1.prepare(`SELECT data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'proceduresMasterList' ORDER BY sort_order ASC`).bind(tenantId).all()).results || [];
+      const match = catRows.map((r) => db.safeJsonParse(r.data_json, {})).find((p) => String(p.name || '').trim().toLowerCase() === procName.toLowerCase());
+      const catCost = match ? Number(String(match.cost || '').replace(/[^\d.]/g, '')) : Number.NaN;
+      if (Number.isFinite(catCost) && catCost >= 0) cost = store.roundCurrency(catCost);
     }
     let discount = 0;
     if (body.discount !== undefined && String(body.discount).trim() !== '') {
@@ -4744,6 +4856,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({ ok: true, deletedId: id, message: 'Procedure deleted.' }));
   }
   if (pathname === '/dental/addprescription') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
@@ -4909,6 +5022,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({ ok: true, patient: { ...created, phone: created.mobile } }));
   }
   if (pathname === '/lab/addlab') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const labName = sec.clampString(body.LabName || body.name || '', 120);
     if (!labName) return finish(sendJson({ ok: false, error: 'Lab partner name is required.' }, 400));
@@ -4981,6 +5095,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({ ok: true, deletedId: partnerId }));
   }
   if (pathname === '/lab/addlaborder') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const rawPatient = sec.clampString(body.PatientName || body.patientName || '', 160);
     const explicitPid = body.PatientID ?? body.patientId ?? body.patientid;
@@ -5198,9 +5313,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson(filtered.patients.length));
   }
   if (pathname === '/patientconnect/addcredit') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const amt = sec.safeNumber(query.amount || body.amount, { min: 0, max: 1000000, fallback: 0 });
-    const product = sec.clampString(query.product || body.product || 'SMS / WhatsApp Credit (Coming Soon)', 120);
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const body = await parseBody(request);
+    const amt = sec.safeNumber(body.amount, { min: 0, max: 1000000, fallback: 0 });
+    const product = sec.clampString(body.product || 'SMS / WhatsApp Credit (Coming Soon)', 120);
     if (amt > 0) {
       const result = await mut.addWalletCredit(d1, tenantId, {
         id: db.newId(),
@@ -5220,7 +5336,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({ ok: true, comingSoon: true, walletBalance, transactions: (txRes.results || []).map(db.rowToWalletTx) }));
   }
   if (pathname === '/patientconnect/sendbulkpatientmessage') {
-    const body = method === 'POST' ? await parseBody(request) : {};
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const body = await parseBody(request);
     const params = { ...query, ...body };
     const lang = String(params.lang || 'en').trim().toLowerCase() === 'ta' ? 'ta' : 'en';
     const channel = sec.clampString(params.channel || 'SMS', 30);

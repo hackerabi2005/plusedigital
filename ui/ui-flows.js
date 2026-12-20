@@ -3575,13 +3575,23 @@
             var optId = listboxId + '-opt-' + (optSeq++);
             var detailUrl = '/patient/detail?patientid=' + encodeURIComponent(p.id);
             var consultUrl = '/dental/consultation?patientid=' + encodeURIComponent(p.id);
+            var dueNum = Number(p.pending || 0);
+            var dueHtml = dueNum > 0
+              ? (' <span class="badge badge-danger ml-1 tabular-nums" style="font-size:10px;">Due ' + escHtml(getCurrencyMeta().symbol + Math.round(dueNum).toLocaleString()) + '</span>')
+              : '';
+            var collectBtn = dueNum > 0
+              ? ('<a href="' + escHtml(detailUrl + '#billing') + '" class="ui-btn ui-btn-secondary ui-btn-sm" tabindex="-1">Pay</a>')
+              : '';
             parts.push(
-              '<div class="ui-search-item" role="option" id="' + optId + '" aria-selected="false" data-detail-url="' + escHtml(detailUrl) + '" data-consult-url="' + escHtml(consultUrl) + '">' +
+              '<div class="ui-search-item" role="option" id="' + optId + '" aria-selected="false" data-detail-url="' + escHtml(detailUrl) + '" data-consult-url="' + escHtml(consultUrl) + '" data-patient-id="' + escHtml(p.id) + '">' +
                 '<div style="min-width:0;flex:1;">' +
-                  '<div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(p.fullName || 'Patient') + '</div>' +
+                  '<div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(p.fullName || 'Patient') + dueHtml + '</div>' +
                   '<div style="font-size:12px;color:var(--ui-muted);" class="tabular-nums">' + escHtml(p.mobile || '') + (p.fileNumber ? ' &middot; #' + escHtml(p.fileNumber) : '') + '</div>' +
                 '</div>' +
-                '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+                '<div style="display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">' +
+                  '<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" data-ui-cmd-checkin="' + escHtml(p.id) + '" tabindex="-1" title="Check in patient now">Check In</button>' +
+                  '<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" data-ui-cmd-book="' + escHtml(p.id) + '" tabindex="-1" title="Quick book appointment">Book</button>' +
+                  collectBtn +
                   '<a href="' + escHtml(detailUrl) + '" class="ui-btn ui-btn-secondary ui-btn-sm" tabindex="-1">EMR</a>' +
                   '<a href="' + escHtml(consultUrl) + '" class="ui-btn ui-btn-primary ui-btn-sm" tabindex="-1">Consult</a>' +
                 '</div>' +
@@ -3606,11 +3616,40 @@
         }
 
         dropdown.querySelectorAll('.ui-search-item[role="option"]').forEach(function (row, i) {
-          row.querySelectorAll('a').forEach(function (lnk) {
+          row.querySelectorAll('a, button').forEach(function (lnk) {
             lnk.addEventListener('mousedown', function (e) { e.preventDefault(); });
           });
+          row.querySelectorAll('[data-ui-cmd-checkin]').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+              e.preventDefault(); e.stopPropagation();
+              var pid = btn.getAttribute('data-ui-cmd-checkin');
+              btn.disabled = true;
+              window.fetch('/home/patientcheckin', {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ patientID: pid })
+              }).then(function (r) {
+                if (!r.ok) throw new Error('Check-in failed');
+                closeDropdown();
+                showToast('Patient checked in', 'success');
+                if (window.dentagramSync) window.dentagramSync.notify('checkin');
+              }).catch(function () {
+                btn.disabled = false;
+                showToast('Could not check in patient', 'error');
+              });
+            });
+          });
+          row.querySelectorAll('[data-ui-cmd-book]').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+              e.preventDefault(); e.stopPropagation();
+              var pid = btn.getAttribute('data-ui-cmd-book');
+              closeDropdown();
+              if (window.uiOpenQuickBook) window.uiOpenQuickBook({ patientId: pid });
+              else window.location.href = '/calendar/index';
+            });
+          });
           row.addEventListener('mousedown', function (e) {
-            if (e.target && e.target.closest('a')) return;
+            if (e.target && e.target.closest('a, button')) return;
             e.preventDefault();
             executeCommandRow(row, false);
           });
@@ -3689,7 +3728,7 @@
           var chosen = items[activeIndex >= 0 ? activeIndex : 0];
           if (chosen) {
             e.preventDefault();
-            executeCommandRow(chosen, e.shiftKey);
+            executeCommandRow(chosen, !e.shiftKey);
           }
         } else if (e.key === 'Escape') {
           e.preventDefault();
@@ -7128,9 +7167,10 @@
         'th{background:#f0f7f6;}.tot{font-weight:700;font-size:15px;}.foot{margin-top:28px;font-size:12px;color:#556663;display:flex;justify-content:space-between;}</style>' +
         '</head><body><h1>' + escHtml(docName) + '</h1>' + bodyHtml +
         '<div class="foot"><span>Generated via Dentagram</span><span>Authorized Signature</span></div>' +
-        '<script>window.onload=function(){setTimeout(function(){window.print();},120);};<\/script></body></html>'
+        '</body></html>'
       );
       w.document.close();
+      setTimeout(function () { try { w.focus(); w.print(); } catch (_e) {} }, 180);
     }
 
     function reloadBillingWorkspace(originEl, msg) {
@@ -7652,10 +7692,264 @@
     });
   }
 
+  function wireDelegatedActions() {
+    if (document.documentElement.dataset.uiDelegatedBound) return;
+    document.documentElement.dataset.uiDelegatedBound = '1';
+    document.addEventListener('click', function (e) {
+      var fabSheet = document.getElementById('uiFabSpeedDial');
+      var fabBtn = document.getElementById('uiMobileFabBtn');
+      var editSettingsBtn = e.target && e.target.closest ? e.target.closest('.js-settings-edit') : null;
+      if (editSettingsBtn) {
+        try {
+          var row = JSON.parse(editSettingsBtn.getAttribute('data-row') || '{}');
+          var idEl = document.getElementById('edit_id');
+          if (idEl) idEl.value = row.id || '';
+          Object.keys(row).forEach(function (k) {
+            if (k === 'id') return;
+            var inp = document.getElementById('edit_' + k);
+            if (inp) inp.value = row[k] == null ? '' : String(row[k]);
+          });
+          if (window.uiOpenModal) window.uiOpenModal('#settingsEditModal', editSettingsBtn);
+        } catch (_err) {}
+        return;
+      }
+      var el = e.target && e.target.closest ? e.target.closest('[data-ui-action]') : null;
+      if (!el) {
+        if (fabSheet && !fabSheet.hidden && (!e.target || !fabSheet.contains(e.target))) {
+          fabSheet.hidden = true;
+          if (fabBtn) fabBtn.setAttribute('aria-expanded', 'false');
+        }
+        return;
+      }
+      var act = el.getAttribute('data-ui-action');
+      if (act === 'mobile-fab-toggle') {
+        e.preventDefault();
+        if (fabSheet) {
+          var show = fabSheet.hidden;
+          fabSheet.hidden = !show;
+          el.setAttribute('aria-expanded', show ? 'true' : 'false');
+        }
+      } else if (act === 'new-patient') {
+        if (fabSheet) { fabSheet.hidden = true; if (fabBtn) fabBtn.setAttribute('aria-expanded', 'false'); }
+        if (window.openUnifiedAddPatientModal) { e.preventDefault(); window.openUnifiedAddPatientModal(); }
+        else if (window.uiOpenNewPatientModal) { e.preventDefault(); window.uiOpenNewPatientModal(); }
+        else { window.location.href = '/home/index#quickAdd'; }
+      } else if (act === 'quick-book') {
+        if (fabSheet) { fabSheet.hidden = true; if (fabBtn) fabBtn.setAttribute('aria-expanded', 'false'); }
+        if (window.uiOpenQuickBook) {
+          e.preventDefault();
+          var opts = {};
+          if (el.getAttribute('data-qb-event-id')) opts.eventId = el.getAttribute('data-qb-event-id');
+          if (el.getAttribute('data-qb-patient-id')) opts.patientId = el.getAttribute('data-qb-patient-id');
+          if (el.getAttribute('data-qb-date')) opts.date = el.getAttribute('data-qb-date');
+          if (el.getAttribute('data-qb-time')) opts.time = el.getAttribute('data-qb-time');
+          window.uiOpenQuickBook(opts);
+        }
+      } else if (act === 'toggle-mobile-avatar') {
+        var c = document.getElementById('UserdropdownMenuCardMobile');
+        if (c && !window.jQuery) {
+          var s = c.style.display !== 'block';
+          c.style.display = s ? 'block' : 'none';
+          el.setAttribute('aria-expanded', s ? 'true' : 'false');
+        }
+      } else if (act === 'toggle-sidebar-density') {
+        var r = document.documentElement;
+        var compact = r.classList.toggle('ui-sidebar-compact');
+        el.setAttribute('aria-pressed', compact ? 'true' : 'false');
+        var lbl = el.querySelector('.ui-sidebar-density-label');
+        if (lbl) lbl.textContent = compact ? 'Compact' : 'Comfortable';
+        try {
+          window.localStorage.setItem('pulse.nav.density.' + (el.getAttribute('data-doctor-id') || 'default'), compact ? 'compact' : 'expanded');
+        } catch (_e) {}
+      } else if (act === 'open-drawer') {
+        var b = document.getElementById('dekstopMenuIcon');
+        if (b) b.click();
+      } else if (act === 'qb-mode-existing') {
+        var h = document.getElementById('bookIsNewPatient'); if (h) h.value = '0';
+        var l = document.querySelector('label[for=eventTitle]'); if (l) l.textContent = 'Patient *';
+        var t = document.getElementById('eventTitle'); if (t) t.placeholder = 'Search existing patient by name or mobile';
+        el.classList.add('active'); el.setAttribute('aria-selected', 'true');
+        var n = document.getElementById('uiQbModeNew'); if (n) { n.classList.remove('active'); n.setAttribute('aria-selected', 'false'); }
+      } else if (act === 'qb-mode-new') {
+        var hn = document.getElementById('bookIsNewPatient'); if (hn) hn.value = '1';
+        var pidEl = document.getElementById('bookPatientId'); if (pidEl) pidEl.value = '';
+        var ln = document.querySelector('label[for=eventTitle]'); if (ln) ln.textContent = 'Walk-in Full Name *';
+        var tn = document.getElementById('eventTitle'); if (tn) { tn.placeholder = 'Full name (creates patient chart)'; tn.focus(); }
+        var sg = document.getElementById('uiQbPatientSuggestions'); if (sg) sg.style.display = 'none';
+        el.classList.add('active'); el.setAttribute('aria-selected', 'true');
+        var ex = document.getElementById('uiQbModeExisting'); if (ex) { ex.classList.remove('active'); ex.setAttribute('aria-selected', 'false'); }
+      } else if (act === 'cancel-appt') {
+        var cid = el.getAttribute('data-appt-cancel-id') || '';
+        var prev = el.getAttribute('data-prev-status') || 'Confirmed';
+        if (!cid) return;
+        window.fetch('/home/appointmentstatus', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+          body: JSON.stringify({ id: cid, status: 'Cancelled' })
+        }).then(function (resp) {
+          if (!resp.ok) throw new Error('Cancel failed');
+          if (window.dentagramSync) window.dentagramSync.notify('appointment');
+          if (window.showToast) {
+            window.showToast('Appointment cancelled', {
+              type: 'info', actionLabel: 'Undo', durationMs: 7000,
+              onAction: function () {
+                window.fetch('/home/appointmentstatus', {
+                  method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+                  body: JSON.stringify({ id: cid, status: prev })
+                }).then(function () { if (window.dentagramSync) window.dentagramSync.notify('appointment'); });
+              }
+            });
+          }
+        }).catch(function () { if (window.showToast) window.showToast('Could not cancel appointment', 'error'); });
+      } else if (act === 'checkin-consult') {
+        var patId = el.getAttribute('data-patient-id') || '';
+        var apptId = el.getAttribute('data-appt-id') || '';
+        var uid = el.getAttribute('data-user-id') || '';
+        if (!patId) return;
+        el.disabled = true;
+        window.fetch('/home/patientcheckin', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, credentials: 'same-origin',
+          body: JSON.stringify({ patientID: patId, appointmentID: apptId, userID: uid })
+        }).then(function () {
+          window.location.href = '/dental/consultation?patientid=' + encodeURIComponent(patId);
+        }).catch(function () {
+          window.location.href = '/dental/consultation?patientid=' + encodeURIComponent(patId);
+        });
+      } else if (act === 'select-day-card') {
+        if (window.uiSelectDayCard) window.uiSelectDayCard(el);
+      } else if (act === 'book-open-slot') {
+        e.preventDefault();
+        if (window.uiOpenQuickBook) {
+          var bf = document.getElementById('dashboardBranchFilter');
+          var loc = (bf && bf.value && bf.value !== 'all') ? bf.value : '';
+          window.uiOpenQuickBook({ date: el.getAttribute('data-qb-date') || '', time: el.getAttribute('data-qb-time') || '', locationId: loc });
+        }
+      } else if (act === 'jump-next-open-day') {
+        if (window.uiJumpToNextOpenDay) window.uiJumpToNextOpenDay();
+        else {
+          var openDays = document.querySelectorAll('.DayScrollItem:not(.is-closed):not(.selectedDayScrollItem)');
+          if (openDays[0]) openDays[0].click();
+        }
+      } else if (act === 'filter-slot-period') {
+        var per = el.getAttribute('data-period') || 'all';
+        if (window.uiFilterSlotPeriod) window.uiFilterSlotPeriod(el, per);
+        var panel = document.getElementById('slotBandsPanel');
+        if (panel && el.id) panel.setAttribute('aria-labelledby', el.id);
+      } else if (act === 'fill-rx-chip') {
+        var ws = el.closest('.ui-rx-workspace');
+        if (!ws) return;
+        var m = ws.querySelector('#' + (el.getAttribute('data-rx-med-id') || ''));
+        var d = ws.querySelector('#' + (el.getAttribute('data-rx-dose-id') || ''));
+        var du = ws.querySelector('#' + (el.getAttribute('data-rx-dur-id') || ''));
+        var ins = ws.querySelector('#' + (el.getAttribute('data-rx-inst-id') || ''));
+        if (m) { m.value = el.getAttribute('data-rx-med') || ''; m.dispatchEvent(new Event('input', { bubbles: true })); }
+        if (d) d.value = el.getAttribute('data-rx-dose') || '';
+        if (du) du.value = el.getAttribute('data-rx-dur') || '';
+        if (ins) ins.value = el.getAttribute('data-rx-inst') || '';
+      } else if (act === 'set-pay-amt') {
+        var inp = document.getElementById(el.getAttribute('data-target-id') || '');
+        if (inp) { inp.value = el.getAttribute('data-amount') || ''; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+      } else if (act === 'print-case-paper') {
+        if (window.uiPrintCasePaper) window.uiPrintCasePaper(el);
+        else window.print();
+      } else if (act === 'print-page') {
+        window.print();
+      }
+    });
+
+    document.addEventListener('change', function (e) {
+      var target = e.target;
+      if (target && target.classList && target.classList.contains('js-bill-pay-mode')) {
+        try { window.localStorage.setItem('pulse.lastPayMode', target.value); } catch (_e) {}
+      }
+    });
+
+    document.addEventListener('error', function (e) {
+      var img = e.target;
+      if (!img || img.tagName !== 'IMG') return;
+      if (img.getAttribute('data-ui-hide-on-error') === '1') {
+        img.style.display = 'none';
+        if (img.nextElementSibling) img.nextElementSibling.style.display = 'block';
+      } else if (img.getAttribute('data-ui-tooth-fallback') === '1' && !img.dataset.uiFallbackUsed) {
+        img.dataset.uiFallbackUsed = '1';
+        img.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 82'%3E%3Cpath d='M19 6c-7 0-12 5-12 13 0 6 2 11 4 19 2 8 2 22 4 32 1 5 4 5 5 0 1-5 1-14 3-14s2 9 3 14c1 5 4 5 5 0 2-10 2-24 4-32 2-8 4-13 4-19 0-8-5-13-12-13z' fill='%23eef4f3' stroke='%2399b1ae' stroke-width='2'/%3E%3C/svg%3E";
+      }
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+      var f = e.target;
+      if (!f || !f.getAttribute || f.getAttribute('data-ui-clinical-submit') !== '1') return;
+      e.preventDefault();
+      var fb = f.querySelector('.ui-clinical-feedback');
+      if (fb) { fb.className = 'ui-clinical-feedback'; fb.textContent = ''; }
+      var isBillForm = Boolean(f.id && f.id.indexOf('uiAddBillForm_') === 0);
+      if (isBillForm) {
+        var descEl = f.querySelector('#billDesc'), totEl = f.querySelector('#billTotal'), paidEl = f.querySelector('#billPaid');
+        var descVal = String(descEl ? descEl.value : '').trim();
+        var totRaw = String(totEl ? totEl.value : '').trim(), tot = Number(totRaw);
+        var paidRaw = (paidEl && String(paidEl.value || '').trim() !== '') ? Number(paidEl.value) : 0;
+        var errTxt = '';
+        if (!descVal) errTxt = 'Please enter an invoice description.';
+        else if (!totRaw || !Number.isFinite(tot) || tot <= 0) errTxt = 'Invoice total must be greater than zero.';
+        else if (!Number.isFinite(paidRaw) || paidRaw < 0) errTxt = 'Initial paid amount cannot be negative.';
+        else if (paidRaw > tot) errTxt = 'Paid amount cannot exceed invoice total.';
+        if (errTxt) {
+          if (fb) { fb.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3'; fb.textContent = errTxt; }
+          else if (window.uiNotify) window.uiNotify(errTxt, 'error');
+          return;
+        }
+      }
+      var sb = f.querySelector('button[type="submit"]');
+      if (sb && sb.disabled) return;
+      if (sb) { sb.disabled = true; sb.setAttribute('aria-busy', 'true'); }
+      var fd = new FormData(f), b = {}, multiNames = {};
+      f.querySelectorAll('input[type=checkbox][data-multi-checkbox]').forEach(function (cb) {
+        multiNames[cb.name] = true;
+        if (!Array.isArray(b[cb.name])) b[cb.name] = [];
+        if (cb.checked) b[cb.name].push(cb.value);
+      });
+      fd.forEach(function (v, k) {
+        if (multiNames[k]) return;
+        if (f.elements[k] && f.elements[k].type === 'checkbox') b[k] = f.elements[k].checked;
+        else b[k] = v;
+      });
+      f.querySelectorAll('input[type=checkbox]').forEach(function (cb) { if (!multiNames[cb.name]) b[cb.name] = cb.checked; });
+      window.fetch(f.action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(b)
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+      }).then(function (res) {
+        if (!res.ok || (res.data && res.data.ok === false)) throw new Error((res.data && res.data.error) || 'Could not save.');
+        var d = res.data, msg = (d && d.message) || 'Saved.';
+        if (isBillForm || !fb) { if (window.uiNotify) window.uiNotify(msg, 'success'); }
+        else { fb.className = 'ui-clinical-feedback alert alert-success mt-2 py-2 px-3'; fb.textContent = msg; }
+        if (window.dentagramSync) window.dentagramSync.notify('clinical');
+        var patIdAttr = f.getAttribute('data-patient-id') || '';
+        if (typeof window.GetTimelineView === 'function' && typeof window.flagA !== 'undefined') { try { window.GetTimelineView(window.flagA); } catch (_ex) {} }
+        if (patIdAttr && typeof window.GetBillingDetail === 'function') { try { window.GetBillingDetail(patIdAttr); } catch (_ex) {} }
+        try { f.dispatchEvent(new CustomEvent('ui:clinical-saved', { bubbles: true, detail: { actionUrl: f.action, message: msg, data: d } })); } catch (_ex) {}
+      }).catch(function (err) {
+        var emsg = window.uiFormatFriendlyError ? window.uiFormatFriendlyError(err, 'Could not save.') : ((err && err.message) || 'Could not save.');
+        if (fb) { fb.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3'; fb.textContent = emsg; }
+        else if (window.uiNotify) window.uiNotify(emsg, 'error');
+        if (sb) { sb.disabled = false; sb.removeAttribute('aria-busy'); }
+      });
+    });
+  }
+
   function boot() {
+    try {
+      var tel = document.getElementById('dentagram-clinic-timings');
+      if (tel && !window.__CLINIC_TIMINGS__) window.__CLINIC_TIMINGS__ = JSON.parse(tel.textContent || '[]');
+    } catch (_e) {}
+    wireDelegatedActions();
     hydrateDoctorContext(document);
     document.body.addEventListener('htmx:afterSwap', function (ev) {
       if (ev && ev.target) hydrateDoctorContext(ev.target);
+      if (ev && ev.target && ev.target.id === 'todayAppointment') {
+        var cnt = String(ev.target.querySelectorAll('tbody tr.PatientAppointmentRow').length);
+        document.querySelectorAll('.todaysSchedule').forEach(function (el) { el.textContent = cnt; });
+      }
     });
     wireMobileDrawer();
     wireSidebarExpandToggle();

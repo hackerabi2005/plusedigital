@@ -7,27 +7,6 @@
     "sha256": "d3700e383c979883b8cbacfecc6197ee0252302227b8e96c2a52a3f9b7c783f9"
   },
   {
-    "url": "/Content/assets/fullcalendar.css",
-    "filename": "fullcalendar.css",
-    "type": ".css",
-    "size": 34936,
-    "sha256": "8aa75ba5327f93f65472307b9cb79f6f286eb33ad1514b374bfb85e8f96d9209"
-  },
-  {
-    "url": "/Content/assets/fullcalendar.js",
-    "filename": "fullcalendar.js",
-    "type": ".js",
-    "size": 323546,
-    "sha256": "a6336612cb82905d2f65d05478ab13db03144be2e81222423cc4c3e8cd80b06b"
-  },
-  {
-    "url": "/Content/assets/moment.min.js",
-    "filename": "moment.min.js",
-    "type": ".js",
-    "size": 34743,
-    "sha256": "c2b803aabb3560cf7550b102eab0b81feacadc4c493edfd433a0d8ec26d55f7f"
-  },
-  {
     "url": "/Content/bootstrap/css/bootstrap.min.css",
     "filename": "bootstrap.min.css",
     "type": ".css",
@@ -425,20 +404,6 @@
     "type": ".css",
     "size": 7622,
     "sha256": "63e9e9c615e888c834ae8999f0e0c4fb1b62caa8b848175e6ae181135ec9d8e3"
-  },
-  {
-    "url": "/Content/vendors/jquery-1.9.1.min.js",
-    "filename": "jquery-1.9.1.min.js",
-    "type": ".js",
-    "size": 92633,
-    "sha256": "20638e363fcc5152155f24b281303e17da62da62d24ef5dcf863b184d9a25734"
-  },
-  {
-    "url": "/Content/vendors/zingchart.min.js",
-    "filename": "zingchart.min.js",
-    "type": ".js",
-    "size": 888165,
-    "sha256": "e66052b88bce72c79a12be7878aab4067b43d084b46a76614a16a9be8b1a1fad"
   },
   {
     "url": "/Content/webfonts/fa-brands-400.eot",

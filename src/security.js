@@ -2,7 +2,7 @@
 
 const CSP_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
@@ -91,7 +91,11 @@ function isSameOriginMutation(request, parsedUrl) {
     }
   }
 
-  // Non-browser clients (curl, server-to-server) send neither Origin nor Referer; cookie auth still applies.
+  if (fetchSite === 'same-origin') return true;
+
+  // Fail closed when a session cookie is sent without Origin, Referer, or Sec-Fetch-Site: same-origin.
+  const cookie = String(request.headers.get('Cookie') || '');
+  if (/(?:^|;\s*)(?:PulseAuth|DentagramAdmin)=/.test(cookie)) return false;
   return true;
 }
 

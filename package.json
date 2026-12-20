@@ -14,7 +14,7 @@
     "verify": "node verify.js",
     "test:security": "node test_multi_tenant_security.js",
     "wasm:test": "cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline",
-    "wasm:build": "powershell -NoProfile -ExecutionPolicy Bypass -File wasm/pulse-compute/build.ps1"
+    "wasm:build": "node scripts/build-wasm.js"
   },
   "author": "Reverse Engineer Anything (REA)",
   "license": "UNLICENSED",
