@@ -8928,6 +8928,7 @@ a.text-danger {
     border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
     border-radius: 10px;
     overflow: hidden;
+    flex: 0 0 auto;
   }
   .ui-rail-card-summary {
     display: flex;
@@ -8961,6 +8962,30 @@ a.text-danger {
 @media (min-width: 1200px) {
   #dcSplitLayout.ui-dc-split:not(.is-full-mode) {
     grid-template-columns: minmax(0, 1.38fr) minmax(380px, 1fr);
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .row > .col-lg-9,
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .row > .col-lg-3 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .row > .col-lg-9 {
+    margin-bottom: 12px !important;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .ui-dc-cond-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .ui-dc-cond-grid .action {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 36px;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart #removeConditions {
+    white-space: normal;
+    width: 100%;
   }
   #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-rail {
     display: flex;
