@@ -713,16 +713,14 @@
             }
             var form = bodyEl.querySelector('form');
             if (form) {
-              if (form.id === 'uiAddPrescriptionForm' || form.querySelector('input[name="medicine"]')) {
-                var origOnsubmit = form.onsubmit;
-                if (typeof origOnsubmit === 'function') {
-                  form.onsubmit = function (ev) {
-                    if (typeof window.uiCheckRxFormSubmit === 'function' && window.uiCheckRxFormSubmit(form, ev)) {
-                      return false;
-                    }
-                    return origOnsubmit.call(form, ev);
-                  };
-                }
+              if ((form.id === 'uiAddPrescriptionForm' || form.querySelector('input[name="medicine"]')) && !form.dataset.pdRxCheckBound) {
+                form.dataset.pdRxCheckBound = '1';
+                form.addEventListener('submit', function (ev) {
+                  if (typeof window.uiCheckRxFormSubmit === 'function' && window.uiCheckRxFormSubmit(form, ev)) {
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                  }
+                }, true);
               }
               form.addEventListener('ui:clinical-saved', function (ev) {
                 if (form.getAttribute('data-r2-uploader-form') === '1' || (form.closest && form.closest('[data-r2-uploader-bound="1"]'))) {
@@ -952,16 +950,14 @@
         }
         qsa('form', root).forEach(function (form) {
           if (form.id === 'pdSaveEstimateForm') return;
-          if (form.id === 'uiAddPrescriptionForm' || form.querySelector('input[name="medicine"]')) {
-            var origOnsubmit = form.onsubmit;
-            if (typeof origOnsubmit === 'function') {
-              form.onsubmit = function (ev) {
-                if (typeof window.uiCheckRxFormSubmit === 'function' && window.uiCheckRxFormSubmit(form, ev)) {
-                  return false;
-                }
-                return origOnsubmit.call(form, ev);
-              };
-            }
+          if ((form.id === 'uiAddPrescriptionForm' || form.querySelector('input[name="medicine"]')) && !form.dataset.pdRxCheckBound) {
+            form.dataset.pdRxCheckBound = '1';
+            form.addEventListener('submit', function (ev) {
+              if (typeof window.uiCheckRxFormSubmit === 'function' && window.uiCheckRxFormSubmit(form, ev)) {
+                ev.preventDefault();
+                ev.stopImmediatePropagation();
+              }
+            }, true);
           }
           form.addEventListener('ui:clinical-saved', function (ev) {
             if (form.getAttribute('data-r2-uploader-form') === '1' || (form.closest && form.closest('[data-r2-uploader-bound="1"]'))) {

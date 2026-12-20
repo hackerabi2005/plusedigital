@@ -51,7 +51,7 @@
       .ui-dc-quadrant-mode .ui-dc-tooth-num { font-size: 11px; }
     }
   </style>
-  <script src="/ui/pages/dental_consultation.js?v=44"></script>
+  <script src="/ui/pages/dental_consultation.js?v=45"></script>
 </head>
 <body>
   <!-- UI_CLINIC_CHROME:active=patients -->
@@ -60,8 +60,8 @@
       <div id="dcEmptyState" class="d-none"></div>
 
       <div id="dcWorkspace">
-        <div class="card p-3 mb-3" style="position:sticky;top:56px;z-index:18;">
-          <div class="d-flex flex-wrap align-items-center justify-content-between pb-3 border-bottom ui-dc-gap-sm">
+        <div id="dcHeaderCard" class="card p-3 mb-3 ui-dc-header-card">
+          <div class="d-flex flex-wrap align-items-center justify-content-between pb-3 border-bottom ui-dc-gap-sm ui-dc-header-top">
             <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm">
               <span id="dcPatientAvatar" class="ui-dc-avatar" aria-hidden="true">P</span>
               <div>
@@ -96,7 +96,7 @@
             </div>
           </div>
 
-          <div class="d-flex flex-wrap align-items-center justify-content-between pt-2 ui-dc-gap-sm">
+          <div class="d-flex flex-wrap align-items-center justify-content-between pt-2 ui-dc-gap-sm ui-dc-header-actions">
             <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm" role="group" aria-label="Patient quick actions">
               <button type="button" id="medicalConditions" class="btn btn-sm btn-outline-secondary"><i class="fas fa-medkit mr-1" aria-hidden="true"></i>Medical Conditions</button>
               <button type="button" id="dcBtnVitals" class="btn btn-sm btn-outline-secondary"><i class="fas fa-heartbeat mr-1" aria-hidden="true"></i>Vitals</button>
@@ -106,7 +106,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card ui-dc-workspace-card">
           <nav class="ui-dc-tabs nav" id="tabs1" role="tablist" aria-label="Dental Consultation Sections">
             <a class="nav-link tsTabs active" role="tab" aria-selected="true" aria-controls="section1" id="tab1" href="#section1" title="Alt+1">1. Odontogram</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section2" id="tab2" href="#section2" data-dc-url="/dental/procedures" title="Alt+2">2. Procedures</a>
@@ -123,23 +123,60 @@
               <button type="button" id="dcPeakReceipt" class="btn btn-xs btn-outline-primary"><i class="fas fa-receipt mr-1" aria-hidden="true"></i>Receipt</button>
               <button type="button" id="dcPeakBookRecall" class="btn btn-xs btn-outline-secondary"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Book 1w Recall</button>
               <a id="dcPeakWhatsApp" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>
+              <a id="dcPeakNextPatient" href="/dental/consultation" class="btn btn-xs btn-outline-primary d-none"><i class="fas fa-arrow-right mr-1" aria-hidden="true"></i>Next Patient</a>
               <button type="button" id="dcPeakUndo" class="btn btn-xs btn-outline-secondary d-none">Undo</button>
             </div>
           </div>
 
           <div class="tab-content ui-dc-split" id="dcSplitLayout">
             <div id="section1" role="tabpanel" aria-labelledby="tab1" class="tab-pane active p-3 ui-dc-split-chart"></div>
-            <div id="dcVisitRail" class="ui-dc-split-rail">
-              <div id="section2" role="tabpanel" aria-labelledby="tab2" class="tab-pane d-none p-3"></div>
-              <div id="section3" role="tabpanel" aria-labelledby="tab3" class="tab-pane d-none p-3"></div>
-              <div id="section4" role="tabpanel" aria-labelledby="tab4" class="tab-pane d-none p-3"></div>
-            </div>
+            <aside id="dcVisitRail" class="ui-dc-split-rail" aria-label="Live Visit Cart">
+              <div class="ui-rail-head">
+                <span class="ui-rail-title"><i class="fas fa-clipboard-list mr-1" aria-hidden="true"></i>Visit Cart</span>
+                <button type="button" id="dcRailCloseBtn" class="ui-modal-close" aria-label="Close Visit Cart">&times;</button>
+              </div>
+              <div class="ui-rail-body">
+                <details id="dcRailCard2" class="ui-rail-card" open>
+                  <summary class="ui-rail-card-summary">
+                    <span><i class="fas fa-tooth mr-1" aria-hidden="true"></i>Procedures</span>
+                    <span id="dcRailProcCount" class="badge badge-light border tabular-nums">0</span>
+                  </summary>
+                  <div id="section2" role="tabpanel" aria-labelledby="tab2" class="tab-pane active p-3"></div>
+                </details>
+                <details id="dcRailCard3" class="ui-rail-card">
+                  <summary class="ui-rail-card-summary">
+                    <span><i class="fas fa-prescription mr-1" aria-hidden="true"></i>Rx (Prescriptions)</span>
+                    <span id="dcRailRxCount" class="badge badge-light border tabular-nums">0</span>
+                  </summary>
+                  <div id="section3" role="tabpanel" aria-labelledby="tab3" class="tab-pane active p-3"></div>
+                </details>
+                <details id="dcRailCard4" class="ui-rail-card" open>
+                  <summary class="ui-rail-card-summary">
+                    <span><i class="fas fa-file-invoice-dollar mr-1" aria-hidden="true"></i>Billing</span>
+                    <span id="dcRailBillSummary" class="badge badge-light border tabular-nums">Pending</span>
+                  </summary>
+                  <div id="section4" role="tabpanel" aria-labelledby="tab4" class="tab-pane active p-3"></div>
+                </details>
+              </div>
+              <div id="dcRailFooter" class="ui-rail-footer">
+                <div id="dcRailSummaryText" class="ui-rail-summary tabular-nums">Ready to bill</div>
+                <div class="ui-rail-footer-actions">
+                  <button type="button" id="dcRailJumpBillingBtn" class="btn btn-xs btn-outline-primary">Collect</button>
+                  <button type="button" id="dcRailCompleteBtn" class="btn btn-xs btn-primary">Complete Visit</button>
+                </div>
+              </div>
+            </aside>
             <div id="section5" role="tabpanel" aria-labelledby="tab5" class="tab-pane d-none p-3 ui-dc-split-full"></div>
             <div id="section6" role="tabpanel" aria-labelledby="tab6" class="tab-pane d-none p-3 ui-dc-split-full"></div>
             <div id="section7" role="tabpanel" aria-labelledby="tab7" class="tab-pane d-none p-3 ui-dc-split-full"></div>
           </div>
         </div>
       </div>
+      <div id="dcVisitRailBackdrop" class="ui-rail-backdrop" aria-hidden="true"></div>
+      <button type="button" id="dcRailToggleBtn" class="ui-rail-toggle-btn" aria-expanded="false" aria-controls="dcVisitRail">
+        <i class="fas fa-clipboard-list mr-1" aria-hidden="true"></i>Visit Cart
+        <span id="dcRailToggleBadge" class="badge badge-light ml-1 tabular-nums d-none">0</span>
+      </button>
     </div>
   </main>
 
@@ -153,6 +190,5 @@
     </div>
   </div>
 
-  <script src="/ui/pages/dental_consultation_2.js?v=44" defer></script>
 </body>
 </html>
