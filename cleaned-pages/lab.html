@@ -649,6 +649,9 @@
             return r.json();
           })
           .then(function (d) {
+            var r2Flag = Boolean(d && d.r2Enabled === true);
+            if (d && typeof d.r2Enabled === 'boolean') window.__R2_ENABLED__ = r2Flag;
+            syncR2UploadAvailability(r2Flag);
             currentPatientFiles = (d && Array.isArray(d.items)) ? d.items : [];
             renderOrderFilesPicker(currentPatientFiles);
             return currentPatientFiles;
@@ -814,7 +817,10 @@
           })
           .then(function (d) {
             if (!d || d.ok === false) throw new Error('Invalid /api/lab/orders payload');
-            if (typeof d.r2Enabled === 'boolean') syncR2UploadAvailability(d.r2Enabled);
+            if (typeof d.r2Enabled === 'boolean') {
+              window.__R2_ENABLED__ = d.r2Enabled;
+              syncR2UploadAvailability(d.r2Enabled);
+            }
             labOrders = Array.isArray(d.orders) ? d.orders : [];
             labPartners = Array.isArray(d.partners) ? d.partners : [];
             patients = (Array.isArray(d.patients) ? d.patients : []).filter(function (x) { return x && x.active !== false; });
@@ -949,7 +955,7 @@
       }
 
       function syncR2UploadAvailability(flag) {
-        var r2On = flag !== false && window.__R2_ENABLED__ !== false;
+        var r2On = flag === true;
         var note = document.getElementById('labR2DisabledNote');
         var fileInp = document.getElementById('labInlineUploadFileInput');
         var catSel = document.getElementById('labInlineUploadCategory');
@@ -964,12 +970,12 @@
           uploadBtn.setAttribute('aria-disabled', r2On ? 'false' : 'true');
         }
       }
-      syncR2UploadAvailability(window.__R2_ENABLED__);
+      syncR2UploadAvailability(window.__R2_ENABLED__ === true);
 
       function openOrderDialog(orderToEdit, openerEl, opts) {
         opts = opts || {};
         updateOrderCostCurrencyLabel();
-        syncR2UploadAvailability(window.__R2_ENABLED__);
+        syncR2UploadAvailability(window.__R2_ENABLED__ === true);
         document.getElementById('addOrderError').style.display = 'none';
         document.getElementById('labInlineUploadStatus').textContent = '';
         var form = document.getElementById('addOrderForm');
