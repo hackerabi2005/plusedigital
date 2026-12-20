@@ -16,7 +16,7 @@
     <div class="container-fluid px-0">
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:12px;">
         <div>
-          <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Reports</h1>
+          <h1 id="reportsPageHeading" class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Reports</h1>
           <p class="small text-muted m-0">Filter cloud-synced clinic records and export formula-safe CSV snapshots.</p>
         </div>
         <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
@@ -552,6 +552,9 @@
       function switchModule(nextMod) {
         if (nextMod) activeModule = nextMod;
         var mod = activeModule || 'patient';
+        var pageHeading = document.getElementById('reportsPageHeading');
+        if (pageHeading) pageHeading.textContent = mod === 'billing' ? 'Billing & Ledger' : 'Clinic Reports';
+        document.title = (mod === 'billing' ? 'Billing & Ledger' : 'Reports') + ' — Dentagram';
         syncModuleTabs(mod);
         var supportsBranch = (mod === 'appointment' || mod === 'billing' || mod === 'followups');
         var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups');
