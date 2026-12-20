@@ -1,5 +1,5 @@
 {
-  "name": "pulse-digital-clinic-clone",
+  "name": "dentagram",
   "version": "1.0.0",
   "description": "1:1 Full-Fidelity Verified Clone of Pulse PMS (mydigitalclinic.net)",
   "main": "src/worker.js",

@@ -27,7 +27,12 @@
 
 ---
 
-## 2. Recent Releases Shipped (`v41` → `v44`)
+## 2. Recent Releases Shipped (`v41` → `v45`)
+
+### `v45` (`TBD`) — Hardening, Inline Settings, Stacked Visit Cart & Build Hygiene
+- **Worker Version ID:** `TBD` *(coordinator fills after deploy)*
+- **Commit Hash:** `TBD` *(coordinator fills after deploy)*
+- **Scope:** Central `src/router.js` (`MUTATING_POST_ONLY_PATHS`), `addcredit` `501` guard, strict `sendcommunication` body parsing, empty-name `inventory/update` `400` & `updateExpense` validation, `completeconsultation` `nextPatient` handoff, `GET /settings/:key/row/:id/edit` inline catalog editing + 4 grouped Settings tabs, booked-slot inline status stepper, stacked Consultation Visit Cart (`>= 1200px` pinned + `768–1199px` tablet drawer), `Ctrl+K` `WA` recall pill, `data-ui-clinical-submit` unlock fix, merged `dental_consultation.js`, BOM-free `scripts/build-wasm.js` (`cargo test --offline`, `build.ps1` deleted), automatic `UI_ASSET_HASH` in `scripts/build-assets.js`, and `package.json` renamed to `dentagram`.
 
 ### `v44` — Independent Audit Remediation: Security, Strict CSP, Click-Reduction UX & Zero Legacy Vendors
 - **Security & Auth (`src/security.js`, `src/auth.js`, `src/worker.js`, `lib/shell.js`, `cleaned-pages/admin_doctors.html`):**

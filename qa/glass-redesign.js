@@ -33,7 +33,12 @@ const EXTERNAL_BASE_URL = process.env.BASE_URL ? process.env.BASE_URL.replace(/\
 const ISOLATED_PORT = Number(process.env.QA_GLASS_PORT || 8797);
 const ISOLATED_PERSIST_REL = path.join('.wrangler', 'state-qa-glass');
 const ISOLATED_PERSIST_ABS = path.join(ROOT_DIR, ISOLATED_PERSIST_REL);
-const EXPECTED_ASSET_VER = '44';
+const EXPECTED_ASSET_VER = '45';
+let GENERATED_UI_ASSET_HASH = '';
+try {
+  GENERATED_UI_ASSET_HASH = String(require(path.join(ROOT_DIR, 'src', 'generated', 'templates.js')).UI_ASSET_HASH || '');
+} catch {}
+const EXPECTED_ASSET_VERS = GENERATED_UI_ASSET_HASH ? [GENERATED_UI_ASSET_HASH, EXPECTED_ASSET_VER] : [EXPECTED_ASSET_VER];
 
 // Local-only ephemeral credentials for isolated test D1 (never used on remote/prod)
 const LOCAL_ADMIN_PASS = 'LocalGlassQaAdmin#2026!';
@@ -471,21 +476,27 @@ async function run() {
         await page.goto(`${baseUrl}/account/login`, { waitUntil: 'networkidle' });
         await page.waitForTimeout(300);
 
-        const assetCheck = await page.evaluate((ver) => {
+        const assetCheck = await page.evaluate((vers) => {
           const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map((l) => l.getAttribute('href') || '');
           const scripts = Array.from(document.querySelectorAll('script[src]')).map((s) => s.getAttribute('src') || '');
+          const matchedVer = vers.find((ver) =>
+            links.some((h) => h.includes(`/ui/tokens.css?v=${ver}`)) &&
+            links.some((h) => h.includes(`/ui/ui.css?v=${ver}`)) &&
+            scripts.some((s) => s.includes(`/ui/ui-motion.js?v=${ver}`))
+          ) || '';
           return {
-            hasTokens: links.some((h) => h.includes(`/ui/tokens.css?v=${ver}`)),
-            hasUiCss: links.some((h) => h.includes(`/ui/ui.css?v=${ver}`)),
-            hasMotion: scripts.some((s) => s.includes(`/ui/ui-motion.js?v=${ver}`)),
+            matchedVer,
+            hasTokens: links.some((h) => vers.some((ver) => h.includes(`/ui/tokens.css?v=${ver}`))),
+            hasUiCss: links.some((h) => vers.some((ver) => h.includes(`/ui/ui.css?v=${ver}`))),
+            hasMotion: scripts.some((s) => vers.some((ver) => s.includes(`/ui/ui-motion.js?v=${ver}`))),
             hasUiMotionObj: Boolean(window.uiMotion),
             links,
             scripts
           };
-        }, EXPECTED_ASSET_VER);
-        record('Assets', `Login loads tokens.css, ui.css, ui-motion.js ?v=${EXPECTED_ASSET_VER}`,
-          assetCheck.hasTokens && assetCheck.hasUiCss && assetCheck.hasMotion && assetCheck.hasUiMotionObj,
-          `tokens=${assetCheck.hasTokens} ui=${assetCheck.hasUiCss} motion=${assetCheck.hasMotion} api=${assetCheck.hasUiMotionObj}`);
+        }, EXPECTED_ASSET_VERS);
+        record('Assets', `Login loads tokens.css, ui.css, ui-motion.js ?v=${EXPECTED_ASSET_VERS.join('|')}`,
+          Boolean(assetCheck.matchedVer) && assetCheck.hasUiMotionObj,
+          `ver=${assetCheck.matchedVer || 'mismatch'} tokens=${assetCheck.hasTokens} ui=${assetCheck.hasUiCss} motion=${assetCheck.hasMotion} api=${assetCheck.hasUiMotionObj}`);
 
         const loginVisual = await page.evaluate(() => {
           const card = document.querySelector('.login-card');
@@ -736,7 +747,7 @@ async function run() {
         await page.waitForTimeout(600);
 
         // Glass panels check
-        const dashGlass = await page.evaluate((ver) => {
+        const dashGlass = await page.evaluate((vers) => {
           const check = (sel) => {
             const el = document.querySelector(sel);
             if (!el) return null;
@@ -753,15 +764,18 @@ async function run() {
             overflow: document.documentElement.scrollWidth - window.innerWidth,
             doctorId: window.__DENTAGRAM_DOCTOR__ ? (window.__DENTAGRAM_DOCTOR__.userId || window.__DENTAGRAM_DOCTOR__.loginId) : '',
             hasUiMotion: Boolean(window.uiMotion),
-            hasAssetV38: Array.from(document.querySelectorAll('script[src]')).some((s) => (s.getAttribute('src') || '').includes(`ui-motion.js?v=${ver}`))
+            hasAssetVer: Array.from(document.querySelectorAll('script[src]')).some((s) => {
+              const src = s.getAttribute('src') || '';
+              return vers.some((ver) => src.includes(`ui-motion.js?v=${ver}`));
+            })
           };
-        }, EXPECTED_ASSET_VER);
+        }, EXPECTED_ASSET_VERS);
         const panelsOk = ['header', 'todayPatients', 'recentActivity', 'dailyCount'].every((k) => {
           const p = dashGlass[k];
           return p && parseBgAlpha(p.bg) < 0.99 && hasBlurFilter(p.blur);
         });
-        record('Dashboard 1440', `Glass tier 1 applied to header & dashboard panels + ui-motion ?v=${EXPECTED_ASSET_VER}`,
-          panelsOk && dashGlass.hasUiMotion && dashGlass.hasAssetV38,
+        record('Dashboard 1440', `Glass tier 1 applied to header & dashboard panels + ui-motion ?v=${EXPECTED_ASSET_VERS.join('|')}`,
+          panelsOk && dashGlass.hasUiMotion && dashGlass.hasAssetVer,
           `header=${dashGlass.header?.blur} today=${dashGlass.todayPatients?.blur} recent=${dashGlass.recentActivity?.blur} daily=${dashGlass.dailyCount?.blur} motion=${dashGlass.hasUiMotion}`);
         record('Dashboard 1440', 'Zero horizontal overflow', dashGlass.overflow <= 1, `overflow=${dashGlass.overflow}px`);
 
