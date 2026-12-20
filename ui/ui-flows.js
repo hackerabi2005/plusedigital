@@ -441,22 +441,45 @@
       _activeUndo = entry;
       if (onCommit) _pendingCommits.push(entry);
 
-      var actBtn = document.createElement('button');
-      actBtn.type = 'button';
-      actBtn.className = 'ui-flow-toast-action';
-      actBtn.textContent = actionLabel;
-      actBtn.addEventListener('click', function () {
-        if (entry === _activeUndo) {
-          triggerActiveUndo();
-        } else if (!entry.undone && !entry.committed) {
-          entry.undone = true;
-          clearTimeout(el._t);
-          el.classList.remove('is-visible');
-          el.style.display = 'none';
-          try { onAction(); } catch (e) {}
+      var peakUndoEl = /^Consultation completed/i.test(normMsg) ? document.getElementById('dcPeakUndo') : null;
+      var hasInlineUndo = Boolean(peakUndoEl && !peakUndoEl.classList.contains('d-none') && onCommit);
+
+      if (hasInlineUndo) {
+        var completeBtn = document.getElementById('completeConsultation');
+        if (completeBtn && /Saving\.\.\./i.test(completeBtn.textContent || '')) {
+          completeBtn.innerHTML = '<i class="fas fa-check mr-1" aria-hidden="true"></i>Completed';
+          completeBtn.classList.remove('btn-primary');
+          completeBtn.classList.add('btn-success');
         }
-      });
-      el.appendChild(actBtn);
+        peakUndoEl.onclick = function () {
+          if (entry === _activeUndo) {
+            triggerActiveUndo();
+          } else if (!entry.undone && !entry.committed) {
+            entry.undone = true;
+            clearTimeout(el._t);
+            el.classList.remove('is-visible');
+            el.style.display = 'none';
+            try { onAction(); } catch (e) {}
+          }
+        };
+      } else {
+        var actBtn = document.createElement('button');
+        actBtn.type = 'button';
+        actBtn.className = 'ui-flow-toast-action';
+        actBtn.textContent = actionLabel;
+        actBtn.addEventListener('click', function () {
+          if (entry === _activeUndo) {
+            triggerActiveUndo();
+          } else if (!entry.undone && !entry.committed) {
+            entry.undone = true;
+            clearTimeout(el._t);
+            el.classList.remove('is-visible');
+            el.style.display = 'none';
+            try { onAction(); } catch (e) {}
+          }
+        });
+        el.appendChild(actBtn);
+      }
     }
 
     el.onmouseenter = pauseTimer;
@@ -1487,12 +1510,32 @@
         var method = (undoBtn.getAttribute('data-undo-method') || 'POST').toUpperCase();
         var targetSel = undoBtn.getAttribute('hx-target') || undoBtn.getAttribute('data-undo-target') || '';
         var syncKey = undoBtn.getAttribute('data-undo-sync') || '';
+        var isExpenseDel = url === '/expense/delete' || Boolean(row && row.closest && row.closest('#expenseTableWrap'));
+        var expBadge = isExpenseDel ? document.getElementById('expenseTotalBadge') : null;
+        var prevExpBadgeText = expBadge ? expBadge.textContent : null;
+        if (expBadge && row) {
+          var editBtn = row.querySelector('.js-exp-edit');
+          var amtCell = row.querySelector('[data-label="Amount"]');
+          var rawAmt = editBtn ? editBtn.getAttribute('data-amount') : (amtCell ? amtCell.textContent : '');
+          var rowAmt = Number(String(rawAmt || '').replace(/[^0-9.-]/g, ''));
+          var badgeNumMatch = String(prevExpBadgeText || '').replace(/,/g, '').match(/(-?\d+(?:\.\d+)?)/);
+          var curTotal = badgeNumMatch ? Number(badgeNumMatch[1]) : NaN;
+          if (isFinite(rowAmt) && isFinite(curTotal)) {
+            var nextTotal = Math.max(0, Math.round((curTotal - rowAmt) * 100) / 100);
+            var prefix = String(prevExpBadgeText || '').split(':')[0] || 'Total Logged Expenses';
+            expBadge.textContent = prefix + ': ' + formatINR(nextTotal);
+          }
+        }
+        var restoreExpenseBadge = function () {
+          if (expBadge && prevExpBadgeText !== null) expBadge.textContent = prevExpBadgeText;
+        };
         showToast(toastMsg, {
           type: 'info',
           actionLabel: 'Undo',
           durationMs: 6500,
           onUndo: function () {
             if (row) row.style.display = prevDisplay;
+            restoreExpenseBadge();
             showToast('Restored.', 'success');
           },
           onCommit: function () {
@@ -1510,13 +1553,18 @@
             window.fetch(url, { method: method, headers: headers, credentials: 'same-origin', body: bodyStr, keepalive: true })
               .then(function (r) {
                 applyKpisFromResponse(r);
-                if (!r.ok && row) row.style.display = prevDisplay;
-                else {
+                if (!r.ok) {
+                  if (row) row.style.display = prevDisplay;
+                  restoreExpenseBadge();
+                } else {
                   if (row && !targetSel) row.remove();
                   if (syncKey) notifyDataChanged(syncKey);
                 }
               })
-              .catch(function () { if (row) row.style.display = prevDisplay; });
+              .catch(function () {
+                if (row) row.style.display = prevDisplay;
+                restoreExpenseBadge();
+              });
           }
         });
         return;
@@ -2799,6 +2847,16 @@
   }
 
   /* Dashboard Slot Helpers: Day Selection, WASM Slot Period Filter & Anchored Booked Slot Popover */
+  var _pendingDaySwitchPeriodSync = false;
+
+  function getClinicIstTodayDMY() {
+    try {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+    } catch (e) {
+      return '';
+    }
+  }
+
   function selectDayCard(el) {
     if (!el) return;
     var root = el.closest('#appointmentDayScroll') || document;
@@ -2808,6 +2866,9 @@
       item.classList.toggle('selectedDayScrollItem', on);
       item.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    var clickedDate = (el.getAttribute('data-appointmentdate') || el.getAttribute('data-date') || '').trim();
+    var todayStr = getClinicIstTodayDMY();
+    _pendingDaySwitchPeriodSync = Boolean(clickedDate && todayStr && clickedDate !== todayStr);
   }
 
   function filterSlotPeriod(btn, period) {
@@ -2815,6 +2876,40 @@
     var wrap = btn.closest('.ui-slots-wrap');
     if (!wrap) return;
     var want = period || 'all';
+    if (_pendingDaySwitchPeriodSync && wrap.closest('#AppointmentTimingsdiv')) {
+      var nextPeriod = '';
+      var nextChip = wrap.querySelector('.AppointmentTime[data-next-open-slot="true"]');
+      if (nextChip) {
+        var nextSec = nextChip.closest('.ui-slot-section');
+        if (nextSec) nextPeriod = nextSec.getAttribute('data-slot-period') || '';
+      }
+      if (!nextPeriod) {
+        var nextSlotLabel = wrap.getAttribute('data-next-open-slot') || '';
+        var parsedNext = nextSlotLabel ? parseTimeLabel(nextSlotLabel) : null;
+        if (parsedNext) {
+          var nextMins = ((parsedNext.hour % 12) + (parsedNext.period === 'PM' ? 12 : 0)) * 60 + parsedNext.minute;
+          nextPeriod = nextMins < 12 * 60 ? 'morning' : (nextMins < 17 * 60 ? 'afternoon' : 'evening');
+        }
+      }
+      if (!nextPeriod && want === 'evening') {
+        var earlierOrder = ['morning', 'afternoon'];
+        for (var ei = 0; ei < earlierOrder.length; ei++) {
+          var eSec = wrap.querySelector('.ui-slot-section[data-slot-period="' + earlierOrder[ei] + '"]');
+          if (eSec && Number(eSec.getAttribute('data-open') || 0) > 0) {
+            nextPeriod = earlierOrder[ei];
+            break;
+          }
+        }
+      }
+      if (nextPeriod && nextPeriod !== want && (want === 'evening' || (want !== 'all' && !wrap.querySelector('.ui-slot-section[data-slot-period="' + want + '"] .AppointmentTime[data-next-open-slot="true"]')))) {
+        var altBtn = wrap.querySelector('.ui-slot-filter[data-period="' + nextPeriod + '"]');
+        if (altBtn) {
+          want = nextPeriod;
+          btn = altBtn;
+        }
+      }
+      _pendingDaySwitchPeriodSync = false;
+    }
     wrap.querySelectorAll('.ui-slot-filter').forEach(function (b) {
       var on = b === btn;
       b.classList.toggle('is-active', on);

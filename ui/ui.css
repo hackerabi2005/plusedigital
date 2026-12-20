@@ -2522,6 +2522,11 @@ body .custom-radio .custom-control-input:focus ~ .custom-control-label::before {
   color: var(--ui-ink-secondary);
 }
 
+.ui-slot-seg-title .tabular-nums,
+.ui-slot-range {
+  white-space: nowrap;
+}
+
 .ui-slot-seg-open {
   font-weight: var(--ui-weight-semibold);
   color: var(--ui-teal-dark);
@@ -2917,11 +2922,11 @@ li.active > a.tsTabs {
   border-left: 3px solid var(--ui-teal);
   color: var(--ui-ink) !important;
   border-radius: 6px;
-  padding: 2px 6px;
-  min-height: 22px;
+  padding: 3px 6px;
+  min-height: 26px;
   font-weight: var(--ui-weight-semibold);
   font-size: var(--ui-text-xs) !important;
-  line-height: 1.25;
+  line-height: 1.2;
   overflow: hidden;
 }
 
@@ -2944,13 +2949,16 @@ li.active > a.tsTabs {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   gap: 1px;
   overflow: hidden;
+  line-height: 1.2;
 }
 
 .fc-time-grid-event .fc-time {
   flex: 0 0 auto;
   font-size: 11px !important;
+  line-height: 1.2 !important;
   font-weight: var(--ui-weight-bold);
   color: var(--ui-teal-dark) !important;
   white-space: nowrap;
@@ -3615,32 +3623,39 @@ ul.timeline > li > .timeline-panel {
   }
 }
 
-/* Mobile & Tablet Touch Targets (<= 768px): >= 44px Controls & Compact Wrapping Consultation Tabs */
+/* Mobile & Tablet Touch Targets (<= 768px): >= 44px Controls & Scrollable Single-Row Consultation Tabs */
 @media (max-width: 768px) {
   #tabs1,
   .ui-dc-tabs.nav {
     display: flex !important;
     flex-direction: row !important;
-    flex-wrap: wrap !important;
-    overflow-x: visible;
-    overflow-y: visible;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     gap: 6px;
     padding: var(--ui-s2) !important;
     max-width: 100%;
   }
 
+  #tabs1::-webkit-scrollbar,
+  .ui-dc-tabs.nav::-webkit-scrollbar {
+    display: none;
+  }
+
   #tabs1 .tsTabs,
   #tabs1 .nav-link {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     width: auto;
-    max-width: 100%;
-    white-space: normal;
+    max-width: none;
+    white-space: nowrap;
     text-align: center;
     min-height: var(--ui-tap) !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 6px 10px;
+    padding: 6px 12px;
     font-size: 13px;
     border-radius: var(--ui-r-control);
     border: 1px solid var(--ui-line);
@@ -6686,8 +6701,10 @@ button.ui-kpi-cell:hover {
   #divLabOrder .js-order-delete,
   #divLab .js-partner-edit,
   #divLab .js-partner-delete {
-    min-width: var(--ui-tap);
-    padding: 8px 12px;
+    min-width: 0;
+    padding: 6px 10px;
+    font-size: 13px;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -6698,7 +6715,7 @@ button.ui-kpi-cell:hover {
     display: flex !important;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
 
   #divLabOrder td[data-label="Action"]::before,
@@ -6898,6 +6915,11 @@ button.ui-kpi-cell:hover {
   white-space: nowrap;
 }
 
+#dcStickySelCount {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
   #desktopDentalChart.ui-dc-quadrant-mode,
   .ui-dc-quadrant-mode {
@@ -6938,7 +6960,7 @@ button.ui-kpi-cell:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin-top: 6px;
 }
 
@@ -6948,7 +6970,7 @@ button.ui-kpi-cell:hover {
   justify-content: center;
   min-height: var(--ui-ctrl-xs);
   height: var(--ui-ctrl-xs);
-  padding: 2px 10px;
+  padding: 2px 7px;
   border: 1px solid var(--ui-line-strong);
   border-radius: var(--ui-r-pill);
   background: var(--ui-surface);
@@ -7137,6 +7159,10 @@ body::after {
     backdrop-filter: blur(var(--ui-glass-blur-2));
     border: 1px solid var(--ui-glass-border);
     box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow-2), 0 0 0 1px var(--ui-glass-border-subtle);
+  }
+
+  .ui-search-dropdown {
+    background: rgba(255, 255, 255, 0.97);
   }
 
   .ui-confirm-dialog-actions {
@@ -8319,10 +8345,9 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
   justify-content: center;
   text-align: center;
   white-space: normal;
-  line-height: 1.2;
-  padding: 6px 8px;
-  min-height: 38px;
-  padding: 6px 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
   border: 1px solid var(--ui-line-strong);
   border-left-width: 3px;
   border-radius: 8px;
@@ -8330,9 +8355,17 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
   color: var(--ui-ink);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
   cursor: pointer;
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
+}
+
+#diseasebutton .ConditionList.ui-dc-cond-grid .list-group-item .title,
+.ui-dc-cond-grid .action .title {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.25;
 }
 
 .ui-dc-cond-grid .action:hover,
@@ -8364,6 +8397,120 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
 .ui-dc-cond-grid .action[data-cond-cls="ui-tooth-impacted"],
 .ui-dc-cond-grid .action[data-cond-cls="ui-tooth-supraerupted"] {
   border-left-color: var(--ui-teal);
+}
+
+/* =========================================================================
+   WCAG AA Contrast, Calendar Toolbar, Mobile Scroll Tabs & Form Polish
+   ========================================================================= */
+
+/* 1. WCAG AA contrast overrides for Bootstrap semantic text colors (>= 6.0:1 on #FDFEFE / #FFFFFF) */
+.text-success,
+strong.text-success,
+span.text-success,
+a.text-success {
+  color: var(--ui-success-ink, #0A6E3C) !important;
+}
+
+.text-danger,
+strong.text-danger,
+span.text-danger,
+a.text-danger {
+  color: var(--ui-danger, #B42318) !important;
+}
+
+/* 2. Calendar toolbar widths so "DD MMM YYYY" and "All Clinic Branches" never clip */
+#txtGotodate {
+  width: 128px !important;
+  min-width: 128px;
+}
+
+@media (min-width: 577px) {
+  .ui-cal-branch {
+    min-width: 180px;
+    max-width: 224px;
+    flex: 0 1 200px;
+  }
+}
+
+@media (max-width: 576px) {
+  .ui-cal-controls {
+    width: 100%;
+    gap: 6px;
+  }
+  .ui-cal-branch {
+    min-width: 140px;
+    max-width: 100%;
+    flex: 1 1 calc(50% - 4px);
+  }
+  #gotoDateInlineForm {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #txtGotodate {
+    width: 118px !important;
+    min-width: 118px;
+    flex: 1 1 auto;
+  }
+  #btnBlockTimeCal,
+  #btnBookApptCal {
+    flex: 1 1 calc(50% - 4px);
+    justify-content: center;
+  }
+}
+
+/* 3. Reports & Lab mobile tab bars stay in a clean horizontal row */
+@media (max-width: 768px) {
+  #reportModuleTabs,
+  #labSectionTabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  #reportModuleTabs::-webkit-scrollbar,
+  #labSectionTabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  #reportModuleTabs > [role="tab"],
+  #labSectionTabs > [role="tab"],
+  #labSectionTabs > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* 4. Constrain "Create Invoice" submit button width on desktop */
+@media (min-width: 768px) {
+  .ui-billing-ledger form button[type="submit"].btn-block {
+    display: inline-flex;
+    width: auto;
+    min-width: 148px;
+    justify-content: center;
+  }
+}
+
+/* 5. Quick Add Patient modal: align Gender & Allergies / Medical Alerts row tops */
+#quickAddPatientModal .control-label {
+  display: block;
+  line-height: 1.4;
+  min-height: 20px;
+}
+
+#quickAddPatientModal .ui-gender-pills {
+  min-height: 38px;
+  align-items: center;
+}
+
+/* 6. Doctor Profile: soften nested form card borders to avoid heavy box-inside-box framing */
+.card > #doctorProfileForm.card,
+.card > #doctorPasswordForm.card {
+  border-color: var(--ui-line);
+  box-shadow: none;
+  background: var(--ui-surface-subtle);
 }
 
 @media print {

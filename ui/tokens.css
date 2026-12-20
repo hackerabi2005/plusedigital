@@ -60,11 +60,12 @@
   --ui-teal-ring: rgba(11, 100, 102, 0.16);
   --ui-teal-shadow: rgba(11, 100, 102, 0.22);
 
-  /* Semantics (>= 6.5:1 text contrast on soft tinted pills) */
+  /* Semantics (>= 6.0:1 text contrast on white/enamel surfaces) */
   --ui-ok: #0B7A43;
   --ui-ok-dark: #085E33;
   --ui-ok-soft: #E6F4EC;
   --ui-ok-border: rgba(8, 94, 51, 0.28);
+  --ui-success-ink: #0A6E3C;
 
   --ui-saffron: #D98A1A;
   --ui-saffron-ink: #854D0E;

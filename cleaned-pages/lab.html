@@ -28,6 +28,9 @@
       border-radius: 8px;
       padding: 10px;
     }
+    .ui-lab-patient-picker .ui-select-wrap {
+      display: none !important;
+    }
     .ui-lab-file-picker-grid,
     .lab-modal .ui-lab-file-picker-grid {
       display: grid;
@@ -188,6 +191,7 @@
               <option value="all">All Statuses</option>
               <option value="New">New</option>
               <option value="Ordered">Ordered</option>
+              <option value="In Progress">In Progress</option>
               <option value="Pending">Pending</option>
               <option value="Received">Received</option>
               <option value="Delivered">Delivered</option>
@@ -338,6 +342,7 @@
             <select id="orderStatusSelect" name="OrderStatus" class="form-control form-control-sm">
               <option value="New" selected>New</option>
               <option value="Ordered">Ordered</option>
+              <option value="In Progress">In Progress</option>
               <option value="Pending">Pending</option>
               <option value="Received">Received</option>
               <option value="Delivered">Delivered</option>
@@ -405,9 +410,9 @@
               </div>
             </div>
             <div id="labInlineUploadStatus" class="small text-muted" role="status" aria-live="polite"></div>
-          </div>
-          <div id="labR2DisabledNote" class="border-top pt-2 mt-2 small text-muted" style="display:none;" role="status">
-            <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>File uploads are unavailable right now because cloud file storage (R2) is not configured for this environment.
+            <div id="labR2DisabledNote" class="small text-muted mt-1" style="display:none;" role="status">
+              <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>Binary X-ray/PDF uploads are unavailable until cloud file storage (R2) is enabled.
+            </div>
           </div>
         </div>
 
@@ -736,7 +741,7 @@
         emptyEl.style.display = 'none';
         wrapEl.style.display = 'block';
 
-        var statuses = ['New', 'Ordered', 'Pending', 'Received', 'Delivered'];
+        var statuses = ['New', 'Ordered', 'In Progress', 'Pending', 'Received', 'Delivered'];
         tbody.innerHTML = filtered.map(function (o) {
           var opts = statuses.map(function (st) {
             return '<option value="' + st + '"' + (String(o.status).toLowerCase() === st.toLowerCase() ? ' selected' : '') + '>' + st + '</option>';
@@ -945,10 +950,19 @@
 
       function syncR2UploadAvailability(flag) {
         var r2On = flag !== false && window.__R2_ENABLED__ !== false;
-        var ctrl = document.getElementById('labInlineUploadControls');
         var note = document.getElementById('labR2DisabledNote');
-        if (ctrl) ctrl.style.display = r2On ? '' : 'none';
+        var fileInp = document.getElementById('labInlineUploadFileInput');
+        var catSel = document.getElementById('labInlineUploadCategory');
+        var toothInp = document.getElementById('labInlineUploadTooth');
+        var uploadBtn = document.getElementById('labInlineUploadBtn');
         if (note) note.style.display = r2On ? 'none' : 'block';
+        if (fileInp) fileInp.disabled = !r2On;
+        if (catSel) catSel.disabled = !r2On;
+        if (toothInp) toothInp.disabled = !r2On;
+        if (uploadBtn) {
+          uploadBtn.disabled = !r2On;
+          uploadBtn.setAttribute('aria-disabled', r2On ? 'false' : 'true');
+        }
       }
       syncR2UploadAvailability(window.__R2_ENABLED__);
 
@@ -1116,6 +1130,7 @@
 
       document.getElementById('labInlineUploadBtn').addEventListener('click', function () {
         var btn = this;
+        if (btn.disabled || window.__R2_ENABLED__ === false) return;
         var pt = getSelectedOrderPatient();
         var statusEl = document.getElementById('labInlineUploadStatus');
         var fileInp = document.getElementById('labInlineUploadFileInput');
