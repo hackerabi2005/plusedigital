@@ -13,9 +13,10 @@
   <script src="/Content/assets/moment.min.js"></script>
   <script src="/Content/assets/fullcalendar.js"></script>
   <style>
-    .ui-cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-    .ui-cal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
-    .ui-cal-branch { min-width: 150px; max-width: 210px; flex: 0 1 180px; }
+    .ui-cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .ui-cal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
+    .ui-cal-branch { min-width: 145px; max-width: 165px; flex: 0 1 155px; }
+    .ui-cal-controls .btn { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
     #calOffscreenNotice { width: 100%; margin-bottom: 8px; }
     #calendar { min-height: 680px; max-width: 100%; overflow-x: auto; }
     #calendar .fc-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
@@ -55,11 +56,11 @@
           <button type="button" id="btnTodayCal" class="btn btn-sm btn-outline-secondary">Today</button>
           <form id="gotoDateInlineForm" class="d-inline-flex align-items-center m-0" style="gap:4px;">
             <label for="txtGotodate" class="sr-only">Jump to date</label>
-            <input id="txtGotodate" type="text" class="form-control form-control-sm tabular-nums" style="width:128px;border-radius:999px;padding-left:10px;padding-right:10px;" placeholder="10 Dec / 10/12" title="Jump to date (e.g. 10 Dec 2026, 10/12/2026, or YYYY-MM-DD)" autocomplete="off">
+            <input id="txtGotodate" type="text" class="form-control form-control-sm tabular-nums" style="width:96px;border-radius:999px;padding-left:10px;padding-right:10px;" placeholder="DD MMM" title="Jump to date (e.g. 10 Dec 2026, 10/12/2026, or YYYY-MM-DD)" autocomplete="off">
             <button type="submit" id="btnGoSubmit" class="btn btn-sm btn-outline-secondary" style="border-radius:999px;">Go</button>
           </form>
           <button type="button" id="btnBlockTimeCal" class="btn btn-sm btn-outline-secondary">Block Slot</button>
-          <button type="button" id="btnBookApptCal" class="btn btn-sm btn-primary">+ Book Appointment</button>
+          <button type="button" id="btnBookApptCal" class="btn btn-sm btn-primary" title="Book Appointment" aria-label="Book Appointment">+ Book</button>
         </div>
       </div>
 
