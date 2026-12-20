@@ -6712,21 +6712,23 @@ button.ui-kpi-cell:hover {
 
   #divLabOrder td[data-label="Action"],
   #divLab td[data-label="Action"] {
-    display: flex !important;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     gap: 6px;
   }
 
   #divLabOrder td[data-label="Action"]::before,
   #divLab td[data-label="Action"]::before {
-    flex: 1 0 100%;
+    grid-column: 1 / -1;
     margin-bottom: 0;
   }
 
   #divLabOrder td[data-label="Action"] .btn,
   #divLab td[data-label="Action"] .btn {
+    width: 100%;
     margin-right: 0 !important;
+    justify-content: center;
   }
 
   table.ui-responsive-cards td .ui-lab-work-wrap {
@@ -6960,7 +6962,7 @@ button.ui-kpi-cell:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 3px !important;
   margin-top: 6px;
 }
 
@@ -6970,12 +6972,12 @@ button.ui-kpi-cell:hover {
   justify-content: center;
   min-height: var(--ui-ctrl-xs);
   height: var(--ui-ctrl-xs);
-  padding: 2px 7px;
+  padding: 2px 6px;
   border: 1px solid var(--ui-line-strong);
   border-radius: var(--ui-r-pill);
   background: var(--ui-surface);
   color: var(--ui-ink-secondary);
-  font-size: var(--ui-text-xs);
+  font-size: 11px;
   font-weight: var(--ui-weight-semibold);
   line-height: 1.2;
   cursor: pointer;
@@ -8420,15 +8422,34 @@ a.text-danger {
 
 /* 2. Calendar toolbar widths so "DD MMM YYYY" and "All Clinic Branches" never clip */
 #txtGotodate {
-  width: 128px !important;
-  min-width: 128px;
+  width: 116px !important;
+  min-width: 112px;
 }
 
 @media (min-width: 577px) {
   .ui-cal-branch {
-    min-width: 180px;
-    max-width: 224px;
-    flex: 0 1 200px;
+    min-width: 158px;
+    max-width: 192px;
+    flex: 0 1 174px;
+  }
+  .ui-cal-branch select.form-control-sm {
+    padding-left: 8px;
+    padding-right: 24px;
+  }
+}
+
+@media (min-width: 992px) {
+  .ui-cal-toolbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .ui-cal-controls {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .ui-cal-controls .btn {
+    padding-left: 8px;
+    padding-right: 8px;
   }
 }
 
