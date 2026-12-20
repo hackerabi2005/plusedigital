@@ -1,7 +1,7 @@
 # Dentagram — Complete Engineering & QA Handoff
 
 > **Repository:** `c:\Users\Abish\Desktop\REA`  
-> **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (with Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` partitioning, PBKDF2-SHA256 (`100,000` iterations) auth, strict `script-src 'self' 'wasm-unsafe-eval'` CSP, fail-closed CSRF, 6-item primary rail, action-enabled `Ctrl+K`, persistent two-pane Consultation workspace, tabbed HTMX Master Settings, zero legacy 2013 vendor JS (`UI_ASSET_VER = '44'`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
+> **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (with Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` partitioning, PBKDF2-SHA256 (`100,000` iterations) auth, strict `script-src 'self' 'wasm-unsafe-eval'` CSP, fail-closed CSRF + central `src/router.js` (`76` POST-only routes), 6-item primary rail, action-enabled `Ctrl+K` with WhatsApp pill, stacked Consultation Visit Cart (`>= 1200px` pinned + `768–1199px` tablet drawer), 4-group HTMX inline-edit Master Settings, zero legacy 2013 vendor JS (automatic `UI_ASSET_HASH = '223badbe'`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
 > **Last Updated:** `2026-12-21 IST`  
 > **Companion Files:**  
 > - Git-ignored local passwords & IDs (**never commit**): `HANDOFF_CREDENTIALS.local.md`  
@@ -17,22 +17,21 @@
 | Resource | Status |
 | :--- | :--- |
 | **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` |
-| **Doctor Sign-In / Admin Portal** | `/account/login` (`200`, `?v=44`) · `/admin/login` (`200`, `?v=44`) |
-| **Active Remote Worker (`100%`)** | **`3bda0aba-d35f-4d6a-96af-65fefc028e22`** (**`?v=44`**, `19 ms` startup, `1197.79 KiB` / gzip `232.70 KiB`) |
+| **Doctor Sign-In / Admin Portal** | `/account/login` (`200`, `?v=223badbe`) · `/admin/login` (`200`, `?v=223badbe`) |
+| **Active Remote Worker (`100%`)** | **`7f04a103-68de-4b36-92ac-03f5fc028e22`** (**`?v=223badbe`**, `24 ms` startup, `1212.41 KiB` / gzip `235.80 KiB`) |
 | **Remote Cloudflare D1** | `pulse-clinic-db` (`783bb76d-1773-4f28-b344-83ea7619a54d`), migrations `0001`–`0009` applied |
 | **Remote Cloudflare R2 (`CLINIC_FILES`)** | **Deferred** until R2 is enabled in Cloudflare Dashboard (`code: 10042`). `r2_buckets` commented out in `wrangler.jsonc:26–32`; Lab Add Order modal fails closed with an honest R2-disabled notice and disabled upload controls (`503` on binary upload endpoints). |
 | **Worker Secrets & Vars** | `AUTH_SECRET`, `ADMIN_PASSWORD`, `CLINIC_PASSWORD` (`REQUIRE_AUTH` dead var removed) |
-| **Previous Remote Versions** | `34b664a4-e023-47f8-b010-9a39de80a8ee` (`?v=43`), `18cf6bf2-e6f2-43f3-a0cd-69a0ee79582c` (`?v=42`), `bc4b94e2-3e68-4137-8178-bb5e54d83c2e` (`?v=41`) |
-| **Asset Version Lockstep** | **`UI_ASSET_VER = '44'`** across `lib/shell.js`, `cleaned-pages/{account_login,admin_login,admin_doctors,doctor_onboarding}.html`, `cleaned-partials/dc_section1.html`, `ui/pages/*.js` script tags, `lib/views.js`, and `qa/glass-redesign.js` |
+| **Previous Remote Versions** | `3bda0aba-d35f-4d6a-96af-65fefc028e22` (`?v=44`), `34b664a4-e023-47f8-b010-9a39de80a8ee` (`?v=43`), `18cf6bf2-e6f2-43f3-a0cd-69a0ee79582c` (`?v=42`) |
+| **Asset Version Lockstep** | **Automatic `UI_ASSET_HASH = '223badbe'`** computed by `scripts/build-assets.js` across `ui/` (and auto-applied by `lib/shell.js` to `/ui/*` & `/ui/pages/*.js`; fallback `'45'`). |
 
 ---
 
 ## 2. Recent Releases Shipped (`v41` → `v45`)
 
-### `v45` (`TBD`) — Hardening, Inline Settings, Stacked Visit Cart & Build Hygiene
-- **Worker Version ID:** `TBD` *(coordinator fills after deploy)*
-- **Commit Hash:** `TBD` *(coordinator fills after deploy)*
-- **Scope:** Central `src/router.js` (`MUTATING_POST_ONLY_PATHS`), `addcredit` `501` guard, strict `sendcommunication` body parsing, empty-name `inventory/update` `400` & `updateExpense` validation, `completeconsultation` `nextPatient` handoff, `GET /settings/:key/row/:id/edit` inline catalog editing + 4 grouped Settings tabs, booked-slot inline status stepper, stacked Consultation Visit Cart (`>= 1200px` pinned + `768–1199px` tablet drawer), `Ctrl+K` `WA` recall pill, `data-ui-clinical-submit` unlock fix, merged `dental_consultation.js`, BOM-free `scripts/build-wasm.js` (`cargo test --offline`, `build.ps1` deleted), automatic `UI_ASSET_HASH` in `scripts/build-assets.js`, and `package.json` renamed to `dentagram`.
+### `v45` — Post-Remediation Audit Fixes, Stacked Visit Cart, Inline Settings & Auto Asset Hashing
+- **Worker Version ID:** **`7f04a103-68de-4b36-92ac-03f5fc028e22`** (`24 ms` startup, `1212.41 KiB` / gzip `235.80 KiB`, `UI_ASSET_HASH = '223badbe'`)
+- **Scope:** Central `src/router.js` (`MUTATING_POST_ONLY_PATHS`, `76` routes returning `405` on `GET`), `POST /patientconnect/addcredit` `501` no-mint guard, strict `body`-only `POST /patient/sendcommunication`, `POST /dental/addprocedure` non-destructive `[catalog:<cost>]` override audit, `billingSource` (`procedures`/`manual`) in bill JSON, `completeconsultation` `nextPatient` handoff, `GET /settings/:key/row/:id/edit` inline catalog editing + 4 grouped Settings category tabs with `hx-push-url`, booked-slot popover 4-step `.ui-status-stepper`, stacked Consultation Visit Cart (`>= 1200px` pinned + `768–1199px` tablet drawer + fixed unbilled count + condition pill wrapping + header scroll hysteresis), `Ctrl+K` `WA` recall pill, `data-ui-clinical-submit` `.finally()` unlock fix, merged `dental_consultation.js`, removed remaining `.onclick=`/`.onsubmit=` assignments, `LEFT JOIN` active-patient D1 queries, BOM-free `scripts/build-wasm.js` (`cargo test --offline`, `build.ps1` deleted), automatic `UI_ASSET_HASH` auto-rewriting `/ui/pages/*.js`, `lib/views.js` `resolveProcedureDisplayDate` `state` crash fix, `src/worker.js` SSR `section1..4` class preservation, and `package.json` renamed to `dentagram`.
 
 ### `v44` — Independent Audit Remediation: Security, Strict CSP, Click-Reduction UX & Zero Legacy Vendors
 - **Security & Auth (`src/security.js`, `src/auth.js`, `src/worker.js`, `lib/shell.js`, `cleaned-pages/admin_doctors.html`):**
