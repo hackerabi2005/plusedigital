@@ -228,6 +228,42 @@ async function saveProcedure(d1, tenantId, proc, returnMode = null) {
   return null;
 }
 
+async function updateProcedure(d1, tenantId, procId, fields = {}) {
+  const tid = requireTenantId(tenantId);
+  const idStr = String(procId || '').trim();
+  if (!idStr) return null;
+  const ex = await d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr).first();
+  if (!ex) return null;
+  const name = String(fields.name !== undefined ? fields.name : ex.name || '').trim();
+  if (!name) return null;
+  const teeth = String(fields.teeth !== undefined ? fields.teeth : ex.teeth || '16').trim() || '16';
+  const cost = fields.cost !== undefined ? store.roundCurrency(Math.max(0, Number(fields.cost || 0))) : store.roundCurrency(ex.cost || 0);
+  const discount = fields.discount !== undefined ? store.roundCurrency(Math.min(cost, Math.max(0, Number(fields.discount || 0)))) : store.roundCurrency(Math.min(cost, Number(ex.discount || 0)));
+  const total = store.roundCurrency(Math.max(0, cost - discount));
+  const notes = fields.notes !== undefined ? String(fields.notes) : String(ex.notes || '');
+  const res = await d1.batch([
+    d1.prepare(`UPDATE dental_procedures SET teeth = ?, name = ?, cost = ?, discount = ?, total = ?, notes = ? WHERE tenant_id = ? AND id = ?`).bind(
+      teeth, name, cost, discount, total, notes, tid, idStr
+    ),
+    db.touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
+  ]);
+  const updated = res[2] && res[2].results && res[2].results[0];
+  return updated ? db.rowToDentalProcedure(updated) : null;
+}
+
+async function deleteProcedure(d1, tenantId, procId, patientId = '') {
+  const tid = requireTenantId(tenantId);
+  const idStr = String(procId || '').trim();
+  if (!idStr) return false;
+  const pid = String(patientId || '').trim();
+  const delStmt = pid
+    ? d1.prepare(`DELETE FROM dental_procedures WHERE tenant_id = ? AND id = ? AND patient_id = ?`).bind(tid, idStr, pid)
+    : d1.prepare(`DELETE FROM dental_procedures WHERE tenant_id = ? AND id = ?`).bind(tid, idStr);
+  const res = await d1.batch([delStmt, db.touchSavedAtStmt(d1, tid)]);
+  return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
+}
+
 async function savePrescription(d1, tenantId, rx, returnMode = null) {
   const tid = requireTenantId(tenantId);
   const stmts = [
@@ -518,7 +554,10 @@ async function editBill(d1, tenantId, billId, { title, amount, notes } = {}) {
     }
     nextAmount = store.roundCurrency(rawNextAmt);
   }
-  const nextNotes = notes !== undefined ? String(notes).trim() : String(row.notes || '');
+  const existingTagMatch = String(row.notes || '').match(/\s*\[procs:[^\]]+\]/);
+  const preservedTag = existingTagMatch ? existingTagMatch[0] : '';
+  const cleanedNextNotes = notes !== undefined ? String(notes).replace(/\s*\[procs:[^\]]+\]/g, '').trim() : String(row.notes || '').replace(/\s*\[procs:[^\]]+\]/g, '').trim();
+  const nextNotes = preservedTag ? `${cleanedNextNotes}${cleanedNextNotes ? ' ' : ''}${preservedTag.trim()}` : cleanedNextNotes;
   const payRes = await d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND bill_id = ? ORDER BY rowid DESC`).bind(tid, String(row.id)).all();
   const payments = (payRes.results || []).map(db.rowToBillPayment);
   const paidBase = store.roundCurrency(payments.length
@@ -748,10 +787,64 @@ async function deleteArchNote(d1, tenantId, noteId, patientId = '') {
   const idStr = String(noteId || '').trim();
   if (!idStr) return false;
   const pid = String(patientId || '').trim();
+  const existingNote = pid
+    ? await d1.prepare(`SELECT * FROM notes WHERE tenant_id = ? AND id = ? AND patient_id = ? LIMIT 1`).bind(tid, idStr, pid).first()
+    : await d1.prepare(`SELECT * FROM notes WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr).first();
+  if (!existingNote) return false;
+
   const delStmt = pid
     ? d1.prepare(`DELETE FROM notes WHERE tenant_id = ? AND id = ? AND patient_id = ?`).bind(tid, idStr, pid)
     : d1.prepare(`DELETE FROM notes WHERE tenant_id = ? AND id = ?`).bind(tid, idStr);
-  const res = await d1.batch([delStmt, db.touchSavedAtStmt(d1, tid)]);
+  const stmts = [delStmt];
+
+  const rawArch = String(existingNote.arch || '').trim().toLowerCase();
+  if (rawArch === 'upper' || rawArch === 'lower') {
+    const normArch = rawArch === 'lower' ? 'Lower' : 'Upper';
+    const notePid = String(existingNote.patient_id || '').trim();
+    const expectedTeeth = String(existingNote.teeth || '').trim() || normArch;
+    const expectedCondName = `${normArch} Arch Note`;
+    const linkedCondId = `archnote_${idStr}`;
+    stmts.push(
+      d1.prepare(
+        `DELETE FROM dental_conditions
+         WHERE tenant_id = ?
+           AND id = (
+             SELECT id FROM dental_conditions
+             WHERE tenant_id = ?
+               AND patient_id = ?
+               AND (
+                 id = ?
+                 OR (
+                   consultation_id = ?
+                   AND lower(arch) = lower(?)
+                   AND teeth = ?
+                   AND note = ?
+                   AND date = ?
+                   AND condition_id = ''
+                   AND lower(condition_name) = lower(?)
+                 )
+               )
+             ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, rowid DESC
+             LIMIT 1
+           )`
+      ).bind(
+        tid,
+        tid,
+        notePid,
+        linkedCondId,
+        String(existingNote.consultation_id || ''),
+        normArch,
+        expectedTeeth,
+        String(existingNote.note || ''),
+        String(existingNote.date || ''),
+        expectedCondName,
+        linkedCondId
+      )
+    );
+  }
+
+  stmts.push(db.touchSavedAtStmt(d1, tid));
+  const res = await d1.batch(stmts);
   return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
 }
 
@@ -1090,6 +1183,64 @@ async function deleteEstimate(d1, tenantId, eid) {
   ]);
 }
 
+async function getBilledProcIdsForPatient(d1, tenantId, patientId) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(patientId || '').trim();
+  const billed = new Set();
+  if (!pid) return billed;
+  const res = await d1.prepare(
+    `SELECT notes FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`
+  ).bind(tid, pid).all();
+  for (const r of (res.results || [])) {
+    const m = String(r.notes || '').match(/\[procs:([^\]]+)\]/);
+    if (m && m[1]) {
+      for (const id of m[1].split(',')) {
+        const clean = id.trim();
+        if (clean) billed.add(clean);
+      }
+    }
+  }
+  return billed;
+}
+
+async function convertEstimateToBill(d1, tenantId, estimateId, env = null) {
+  const tid = requireTenantId(tenantId);
+  const eid = String(estimateId || '').trim();
+  if (!eid) return null;
+  const row = await d1.prepare(`SELECT * FROM patient_estimates WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, eid).first();
+  if (!row) return null;
+  const est = db.rowToEstimate(row);
+  if (est.active === false) {
+    return { error: 'Estimate is already inactive or converted.' };
+  }
+  const amount = store.roundCurrency(Number(est.total || 0));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: 'Estimate amount must be greater than zero to convert to an invoice.' };
+  }
+  const bill = {
+    id: db.newId(),
+    billNo: `INV-${String(Date.now()).slice(-6)}`,
+    date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
+    title: est.name || 'Treatment Estimate',
+    description: est.name || 'Treatment Estimate',
+    amount,
+    paid: 0,
+    balance: amount,
+    mode: 'Pending',
+    notes: 'Converted from Estimate',
+    invoiceType: 'op',
+    status: 'Pending'
+  };
+  await saveBill(d1, tid, est.patientId, bill, false, env);
+  await d1.batch([
+    d1.prepare(`UPDATE patient_estimates SET active = 0 WHERE tenant_id = ? AND id = ?`).bind(tid, eid),
+    db.touchSavedAtStmt(d1, tid)
+  ]);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, est.patientId);
+  const pending = store.roundCurrency(bills.reduce((s, b) => s + (String(b.status || '').toLowerCase() === 'voided' ? 0 : Math.max(0, Number(b.balance || 0))), 0));
+  return { bill, estimate: { ...est, active: false }, patientId: est.patientId, bills, pending };
+}
+
 async function addPatientMedicalConditions(d1, tenantId, pid, items, returnList = false) {
   const tid = requireTenantId(tenantId);
   if (!pid) return returnList ? [] : null;
@@ -1207,6 +1358,18 @@ async function clearDentalConditions(d1, tenantId, pid) {
     d1.prepare(`DELETE FROM dental_conditions WHERE tenant_id = ? AND patient_id = ?`).bind(tid, String(pid)),
     db.touchSavedAtStmt(d1, tid)
   ]);
+}
+
+async function deleteDentalCondition(d1, tenantId, condId, patientId = '') {
+  const tid = requireTenantId(tenantId);
+  const idStr = String(condId || '').trim();
+  if (!idStr) return false;
+  const pid = String(patientId || '').trim();
+  const delStmt = pid
+    ? d1.prepare(`DELETE FROM dental_conditions WHERE tenant_id = ? AND id = ? AND patient_id = ?`).bind(tid, idStr, pid)
+    : d1.prepare(`DELETE FROM dental_conditions WHERE tenant_id = ? AND id = ?`).bind(tid, idStr);
+  const res = await d1.batch([delStmt, db.touchSavedAtStmt(d1, tid)]);
+  return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
 }
 
 async function completeConsultation(d1, tenantId, rec, targetApptId, pid, env = null) {
@@ -1334,6 +1497,8 @@ module.exports = {
   deleteInventory,
   saveClinicalExam,
   saveProcedure,
+  updateProcedure,
+  deleteProcedure,
   savePrescription,
   updatePrescription,
   deletePrescription,
@@ -1367,6 +1532,8 @@ module.exports = {
   saveEstimate,
   activateEstimate,
   deleteEstimate,
+  convertEstimateToBill,
+  getBilledProcIdsForPatient,
   addPatientMedicalConditions,
   savePaymentRequest,
   addWalletCredit,
@@ -1375,6 +1542,7 @@ module.exports = {
   deleteVideo,
   saveDentalCondition,
   clearDentalConditions,
+  deleteDentalCondition,
   completeConsultation,
   convertTenantCurrencyAmounts
 };

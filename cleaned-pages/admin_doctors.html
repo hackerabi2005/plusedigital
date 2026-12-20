@@ -32,7 +32,7 @@
 <body>
   <header class="admin-topbar">
     <div class="ui-brand-lockup" style="gap:12px;">
-      <img src="/ui/dentagram-logo.png?v=32" alt="Dentagram" class="ui-brand-wordmark" width="100" height="28">
+      <img src="/ui/dentagram-logo.png?v=39" alt="Dentagram" class="ui-brand-wordmark" width="100" height="28">
       <span class="ui-brand-sep" aria-hidden="true"></span>
       <span class="ui-brand-clinic">Doctor provisioning</span>
     </div>
@@ -56,6 +56,7 @@
           <div class="font-weight-bold mb-1" id="credBannerTitle">Doctor Login Ready to Share</div>
           <div class="small mb-1">Login URL: <span class="cred-code" id="credUrl"></span></div>
           <div class="small mb-1">Doctor Login ID: <span class="cred-code" id="credLoginId"></span> &nbsp; Password: <span class="cred-code" id="credPassword"></span></div>
+          <div class="small text-warning font-weight-bold mb-1"><i class="fas fa-exclamation-circle mr-1" aria-hidden="true"></i>Shown once &mdash; save securely before closing this banner.</div>
           <div class="small">When this doctor signs in for the first time, Dentagram will open their personal <strong>Clinic Profile Setup</strong> page automatically.</div>
         </div>
         <div class="d-flex align-items-center" style="gap:6px;">
@@ -157,11 +158,12 @@
       </div>
       <div class="ui-confirm-dialog-body p-3">
         <p class="mb-2" id="adminDelMsg">Are you sure you want to permanently delete this doctor account?</p>
-        <p class="small text-danger mb-0"><strong>Warning:</strong> All patients, appointments, clinical records, and invoices isolated under this doctor account will be permanently deleted.</p>
+        <p class="small text-danger mb-2"><strong>Warning:</strong> All patients, appointments, clinical records, and invoices isolated under this doctor account will be permanently deleted.</p>
+        <p class="small text-muted mb-0">Press and hold <strong>Hold to Delete</strong> for 1.2 seconds to confirm permanent deletion.</p>
       </div>
       <div class="ui-confirm-dialog-actions">
         <button type="button" id="cancelAdminDeleteBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="cancel">Cancel</button>
-        <button type="button" id="confirmAdminDeleteBtn" class="btn btn-sm btn-danger">Delete Doctor Permanently</button>
+        <button type="button" id="confirmAdminDeleteBtn" class="btn btn-sm btn-danger" style="position:relative;overflow:hidden;">Hold to Delete (1.2s)</button>
       </div>
     </div>
   </div>
@@ -173,8 +175,23 @@
           return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
         });
       }
-      function fmtINR(v) {
-        return '\u20B9' + Number(v || 0).toLocaleString('en-IN');
+      function fmtClinicMoney(v) {
+        if (window.dentagramCurrency && typeof window.dentagramCurrency.formatMoney === 'function') {
+          return window.dentagramCurrency.formatMoney(v || 0);
+        }
+        var code = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currency) ||
+          (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.currencyCode) || 'USD';
+        var num = Number(v || 0);
+        try {
+          return new Intl.NumberFormat(code === 'INR' ? 'en-IN' : 'en-US', {
+            style: 'currency',
+            currency: code,
+            maximumFractionDigits: Math.abs(num - Math.round(num)) < 1e-6 ? 0 : 2
+          }).format(num);
+        } catch (e) {
+          var sym = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '$';
+          return sym + num.toLocaleString('en-US');
+        }
       }
       function randPassword() {
         var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#%';
@@ -311,7 +328,7 @@
             '<td><strong>' + esc(d.doctorName || 'Pending setup') + '</strong><div class="small text-muted">' + esc(d.clinicName || 'Not set yet') + '</div></td>' +
             '<td>' + statusPill + '</td>' +
             '<td class="tabular-nums">' + ptCell + '</td>' +
-            '<td class="tabular-nums">' + esc(fmtINR(st.totalCollected || 0)) + '</td>' +
+            '<td class="tabular-nums">' + esc(fmtClinicMoney(st.totalCollected || 0)) + '</td>' +
             '<td class="small text-muted tabular-nums" style="white-space:nowrap;">' + esc(lastLogin) + '</td>' +
             '<td style="white-space:nowrap;">' +
               '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-reset-pw" data-id="' + esc(d.id) + '" data-login="' + esc(d.loginId) + '">Reset PW</button>' +
@@ -335,7 +352,7 @@
             document.getElementById('kpiDoctors').textContent = String(list.length);
             document.getElementById('kpiActive').textContent = String(list.filter(function (d) { return d.status === 'Active' && Boolean(d.profileCompleted); }).length);
             document.getElementById('kpiPatients').textContent = String(list.reduce(function (s, d) { return s + Number((d.stats && (d.stats.activePatients != null ? d.stats.activePatients : d.stats.patients)) || 0); }, 0));
-            document.getElementById('kpiCollected').textContent = fmtINR(list.reduce(function (s, d) { return s + Number((d.stats && d.stats.totalCollected) || 0); }, 0));
+            document.getElementById('kpiCollected').textContent = fmtClinicMoney(list.reduce(function (s, d) { return s + Number((d.stats && d.stats.totalCollected) || 0); }, 0));
             suggestNextLoginId(list);
             renderDoctorsTable();
           })
@@ -398,8 +415,57 @@
         adminDelModal.addEventListener('ui:modal-close', function () { pendingDeleteDoc = null; });
       }
 
+      function bindAdminDeleteHold(btn, onConfirm) {
+        if (!btn) return;
+        var HOLD_MS = 1200;
+        var timer = null;
+        var raf = null;
+        var startTs = 0;
+        var fired = false;
+        function resetHold() {
+          if (timer) { clearTimeout(timer); timer = null; }
+          if (raf) { cancelAnimationFrame(raf); raf = null; }
+          btn.style.backgroundImage = '';
+          btn.removeAttribute('data-holding');
+          if (!fired) btn.textContent = 'Hold to Delete (1.2s)';
+        }
+        function tick() {
+          var pct = Math.min(100, Math.round(((Date.now() - startTs) / HOLD_MS) * 100));
+          btn.style.backgroundImage = 'linear-gradient(90deg, rgba(0,0,0,0.28) ' + pct + '%, transparent ' + pct + '%)';
+          if (pct < 100 && btn.getAttribute('data-holding') === '1') {
+            raf = requestAnimationFrame(tick);
+          }
+        }
+        function startHold(e) {
+          if (btn.disabled || e.button === 2) return;
+          if (e.type === 'keydown' && e.key !== ' ' && e.key !== 'Enter') return;
+          if (e.type === 'keydown' && e.repeat) return;
+          if (e.type === 'keydown') e.preventDefault();
+          fired = false;
+          startTs = Date.now();
+          btn.setAttribute('data-holding', '1');
+          btn.textContent = 'Keep holding\u2026';
+          raf = requestAnimationFrame(tick);
+          timer = setTimeout(function () {
+            fired = true;
+            resetHold();
+            onConfirm();
+          }, HOLD_MS);
+        }
+        btn.addEventListener('pointerdown', startHold);
+        btn.addEventListener('pointerup', resetHold);
+        btn.addEventListener('pointerleave', resetHold);
+        btn.addEventListener('pointercancel', resetHold);
+        btn.addEventListener('keydown', startHold);
+        btn.addEventListener('keyup', resetHold);
+        btn.addEventListener('blur', resetHold);
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+        });
+      }
+
       if (confirmAdminDelBtn) {
-        confirmAdminDelBtn.addEventListener('click', function () {
+        bindAdminDeleteHold(confirmAdminDelBtn, function () {
           if (!pendingDeleteDoc) return;
           var targetId = pendingDeleteDoc.id;
           var targetLogin = pendingDeleteDoc.login;
@@ -418,6 +484,12 @@
             closeAdminDeleteModal();
             if (wrap.ok && wrap.data && wrap.data.ok) {
               cachedDoctorsList = cachedDoctorsList.filter(function (d) { return String(d.id) !== String(targetId); });
+              var credBannerEl = document.getElementById('credBanner');
+              var credLoginEl = document.getElementById('credLoginId');
+              if (credLoginEl && credLoginEl.textContent.trim() === String(targetLogin || '').trim()) {
+                if (credBannerEl) credBannerEl.style.display = 'none';
+                lastCredText = '';
+              }
               renderDoctorsTable();
               showAlert('Doctor account "' + targetLogin + '" deleted.', false);
               loadDoctors();
@@ -429,6 +501,7 @@
             showAlert('Delete request failed.', true);
           }).finally(function () {
             confirmAdminDelBtn.disabled = false;
+            confirmAdminDelBtn.textContent = 'Hold to Delete (1.2s)';
           });
         });
       }
@@ -538,9 +611,13 @@
         if (delBtn) {
           var delId = delBtn.getAttribute('data-id');
           var delLogin = delBtn.getAttribute('data-login');
+          var delDoc = cachedDoctorsList.find(function (x) { return String(x.id) === String(delId); });
+          var delStats = (delDoc && delDoc.stats) || {};
+          var delPatients = Number(delStats.totalPatients != null ? delStats.totalPatients : (delStats.activePatients != null ? delStats.activePatients : (delStats.patients || 0)));
+          var delCollected = Number(delStats.totalCollected || 0);
           pendingDeleteDoc = { id: delId, login: delLogin };
           if (adminDelMsg) {
-            adminDelMsg.innerHTML = 'Permanently delete doctor account <strong>' + esc(delLogin) + '</strong>?';
+            adminDelMsg.innerHTML = 'Permanently delete doctor account <strong>' + esc(delLogin) + '</strong>? This will remove <strong>' + esc(delPatients) + ' ' + (delPatients === 1 ? 'patient' : 'patients') + '</strong> and <strong>' + esc(fmtClinicMoney(delCollected)) + '</strong> in billing history.';
           }
           if (window.uiOpenModal) {
             window.uiOpenModal(adminDelModal, delBtn);

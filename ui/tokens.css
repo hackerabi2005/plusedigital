@@ -50,6 +50,7 @@
 
   /* Brand — Clinical Teal */
   --ui-teal: #0B6466;
+  --ui-primary: var(--ui-teal);
   --ui-teal-dark: #085153;
   --ui-mint: #E0F0EE;
   --ui-mint-soft: #F0F7F6;
@@ -79,22 +80,40 @@
   --ui-dental-enamel: #FFFFFF;
   --ui-dental-dentin: #FDF3DF;
   --ui-dental-caries: #B42318;
+  --ui-dental-fracture: #C25E00;
+  --ui-dental-mobility: #6D28D9;
+  --ui-dental-mobility-soft: #F3EEFF;
   --ui-dental-restoration: #0B6466;
   --ui-dental-rct: #854D0E;
   --ui-dental-crown: #854D0E;
   --ui-dental-extraction: #3E504D;
+  --ui-dental-missing: #64748B;
   --ui-dental-implant: #0B6466;
   --ui-dental-bleeding: #B42318;
   --ui-dental-calculus: #D98A1A;
 
-  /* Typography */
+  /* 3-Tier Control Height Scale */
+  --ui-ctrl-xs: 28px;
+  --ui-ctrl-sm: 36px;
+  --ui-ctrl-md: 42px;
+  --ui-row-action-min: 36px;
+
+  /* Typography — 1.25× Major Third (Weber's Law) */
   --ui-font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font-num: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ui-font: var(--ui-font-sans);
+  --ui-fs-eyebrow: 11px;
+  --ui-fs-xs: 12.8px;
+  --ui-fs-sm: 13px;
+  --ui-fs-base: 16px;
+  --ui-fs-lg: 20px;
+  --ui-fs-xl: 25px;
+  --ui-fs-2xl: 31px;
   --ui-text-xs: 12px;
   --ui-text-sm: 14px;
   --ui-text-md: 16px;
   --ui-text-lg: 20px;
-  --ui-text-xl: 24px;
+  --ui-text-xl: 25px;
   --ui-weight-regular: 400;
   --ui-weight-medium: 500;
   --ui-weight-semibold: 600;
@@ -109,6 +128,8 @@
   --ui-s4: 16px;
   --ui-s5: 24px;
   --ui-s6: 32px;
+  --ui-s7: 48px;
+  --ui-s8: 64px;
 
   /* Shell Geometry */
   --ui-header-h: 56px;
@@ -129,6 +150,22 @@
   --ui-focus: 0 0 0 3px rgba(11, 100, 102, 0.16);
   --ui-focus-danger: 0 0 0 3px rgba(180, 35, 24, 0.18);
 
+  /* Light Frosted-Glass Visual System — tuned for crisp Figure-Ground contrast */
+  --ui-glass-bg-1: rgba(255, 255, 255, 0.82);
+  --ui-glass-bg-2: rgba(255, 255, 255, 0.95);
+  --ui-glass-bg-3: rgba(255, 255, 255, 0.98);
+  --ui-glass-border: rgba(255, 255, 255, 0.72);
+  --ui-glass-border-subtle: rgba(18, 33, 31, 0.10);
+  --ui-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --ui-glass-blur-1: 12px;
+  --ui-glass-blur-2: 18px;
+  --ui-glass-shadow-1: 0 4px 18px rgba(11, 100, 102, 0.06), 0 1px 2px rgba(18, 33, 31, 0.05);
+  --ui-glass-shadow-2: 0 18px 44px rgba(18, 33, 31, 0.16), 0 2px 10px rgba(11, 100, 102, 0.08);
+  --ui-bg-gradient: linear-gradient(145deg, #EEF6F5 0%, #F7FAFA 52%, #EAF3F2 100%);
+  --ui-orb-1: rgba(11, 100, 102, 0.13);
+  --ui-orb-2: rgba(52, 168, 154, 0.12);
+  --ui-orb-3: rgba(217, 138, 26, 0.06);
+
   /* Z-Index Layers */
   --ui-z-sticky: 20;
   --ui-z-backdrop: 34;
@@ -140,5 +177,14 @@
   --ui-fast: 140ms;
   --ui-med: 200ms;
   --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ui-hold-ms: 1200ms;
+  --ui-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ui-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ui-tap: 44px;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  :root {
+    --ui-row-action-min: 44px;
+  }
 }

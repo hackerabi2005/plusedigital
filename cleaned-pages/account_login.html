@@ -9,13 +9,18 @@
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; min-height: 100vh; overflow-x: hidden;
-      background: var(--ui-enamel, #F6F8F8);
       color: var(--ui-ink, #12211F);
       font-family: var(--ui-font, "Atkinson Hyperlegible Next", system-ui, sans-serif);
     }
+    html {
+      background: var(--ui-bg-gradient, linear-gradient(135deg, #E8F5F3 0%, #F4F9F8 45%, #E3F1EF 100%));
+    }
+    body { background: transparent; }
     .login-shell {
+      position: relative; z-index: 1;
       min-height: 100vh; display: flex; flex-direction: column;
       align-items: center; justify-content: center; padding: 24px 16px;
+      max-width: 100%; overflow-x: hidden;
     }
     .login-card {
       width: 100%; max-width: 440px;
@@ -25,6 +30,9 @@
       box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(18, 33, 31, 0.05));
       padding: 32px 28px;
     }
+    @media (max-width: 480px) {
+      .login-card { padding: 24px 20px; }
+    }
     .login-brand-row {
       display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 12px;
     }
@@ -33,6 +41,10 @@
     }
     .login-kicker {
       font-size: 13px; font-weight: 500; color: var(--ui-muted, #556663); margin: 0;
+    }
+    .login-title {
+      font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em;
+      color: var(--ui-ink, #12211F); margin: 8px 0 4px;
     }
     .login-subtitle {
       font-size: 14px; line-height: 1.5; color: var(--ui-ink-secondary, #3E504D); margin: 0 0 20px 0;
@@ -64,15 +76,26 @@
       box-shadow: 0 0 0 3px var(--ui-teal-ring, rgba(11, 100, 102, 0.18));
     }
     .login-password-wrap { position: relative; display: flex; align-items: center; }
-    .login-password-wrap .login-input { padding-right: 72px; }
+    .login-password-wrap .login-input { padding-right: 52px; }
     .login-toggle-pw {
-      position: absolute; right: 6px; min-height: 32px; padding: 4px 10px;
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 36px; min-width: 36px; height: 32px; min-height: 32px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
       border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
       border-radius: 6px; background: var(--ui-surface-subtle, #EEF2F2);
       color: var(--ui-ink-secondary, #3E504D); font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .login-toggle-pw:hover { background: var(--ui-mint-soft, #F0F7F6); color: var(--ui-teal, #0B6466); }
-    @media (max-width: 768px) { .login-toggle-pw { min-height: 32px !important; height: 32px; } }
+    .login-toggle-pw:focus-visible {
+      outline: 2px solid var(--ui-teal, #0B6466); outline-offset: 2px;
+    }
+    @media (max-width: 768px) {
+      .login-password-wrap #Password.login-input { padding-right: 52px; }
+      .login-password-wrap #togglePasswordBtn.login-toggle-pw {
+        right: 6px; top: 50%; transform: translateY(-50%);
+        width: 36px; min-width: 36px; height: 32px !important; min-height: 32px !important; padding: 0;
+      }
+    }
     .login-row-between {
       display: flex; align-items: center; justify-content: space-between;
       gap: 12px; margin-bottom: 20px; font-size: 13px;
@@ -140,6 +163,50 @@
       background: var(--ui-surface, #FFFFFF); color: var(--ui-ink, #12211F);
       font-size: 14px; font-weight: 600; cursor: pointer;
     }
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .login-card {
+        background: var(--ui-glass-bg-1, rgba(255, 255, 255, 0.68));
+        -webkit-backdrop-filter: blur(var(--ui-glass-blur-1, 14px));
+        backdrop-filter: blur(var(--ui-glass-blur-1, 14px));
+        border-color: var(--ui-glass-border, rgba(255, 255, 255, 0.58));
+        box-shadow: var(--ui-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.78)), var(--ui-glass-shadow-1, 0 8px 28px rgba(11, 100, 102, 0.08), 0 1px 3px rgba(18, 33, 31, 0.06));
+      }
+      .login-local-badge {
+        background: var(--ui-glass-bg-2, rgba(255, 255, 255, 0.88));
+        border-color: var(--ui-glass-border-subtle, rgba(18, 33, 31, 0.08));
+      }
+      .login-input {
+        background: var(--ui-glass-bg-3, rgba(255, 255, 255, 0.94));
+      }
+      .login-toggle-pw {
+        background: var(--ui-glass-bg-2, rgba(255, 255, 255, 0.88));
+        border-color: var(--ui-glass-border-subtle, rgba(18, 33, 31, 0.12));
+      }
+      .local-modal {
+        background: var(--ui-glass-bg-2, rgba(255, 255, 255, 0.88));
+        -webkit-backdrop-filter: blur(var(--ui-glass-blur-2, 22px));
+        backdrop-filter: blur(var(--ui-glass-blur-2, 22px));
+        border-color: var(--ui-glass-border, rgba(255, 255, 255, 0.58));
+        box-shadow: var(--ui-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.78)), var(--ui-glass-shadow-2, 0 20px 50px rgba(18, 33, 31, 0.16), 0 4px 12px rgba(11, 100, 102, 0.08));
+      }
+    }
+    @media (max-width: 768px) {
+      .login-card {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: var(--ui-glass-bg-3, #FFFFFF);
+      }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .login-card, .login-local-badge, .login-input, .login-toggle-pw, .local-modal {
+        background: var(--ui-surface, #FFFFFF) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+      .login-card, .local-modal {
+        border-color: var(--ui-line, rgba(18, 33, 31, 0.12)) !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -148,18 +215,11 @@
   <main id="main-content" role="main" class="login-shell">
     <section class="login-card" aria-labelledby="loginHeading">
       <div class="login-brand-row">
-        <img src="/ui/dentagram-logo.png?v=32" alt="Dentagram" class="login-wordmark" width="148" height="42">
-        <h1 id="loginHeading" class="login-kicker">Dental clinic workstation</h1>
+        <img src="/ui/dentagram-logo.png?v=39" alt="Dentagram" class="login-wordmark" width="148" height="42">
+        <p class="login-kicker">Cloud-synced isolated clinic workspace</p>
+        <h1 id="loginHeading" class="login-title">Doctor Sign In</h1>
       </div>
-      <p class="login-subtitle">Sign in with your doctor login ID to open your private patient records, odontogram charts, and billing</p>
-
-      <div class="login-local-badge" role="status">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          <path d="m9 12 2 2 4-4"/>
-        </svg>
-        <span>Isolated per-doctor database — patient records remain private to your login</span>
-      </div>
+      <p class="login-subtitle">Open your private patient records, odontogram charts, and clinic billing.</p>
 
       <div id="loginErrorBanner" class="login-error" role="alert"></div>
 
@@ -174,16 +234,27 @@
           <label for="Password">Password</label>
           <div class="login-password-wrap">
             <input id="Password" name="Password" type="password" class="login-input" value="" autocomplete="current-password" placeholder="Enter your password" required>
-            <button type="button" id="togglePasswordBtn" class="login-toggle-pw" aria-label="Show password" aria-pressed="false">Show</button>
+            <button type="button" id="togglePasswordBtn" class="login-toggle-pw ui-slash-toggle" data-ui-slash-toggle="1" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg class="ui-slash-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>
+                <circle cx="12" cy="12" r="3"/>
+                <line class="ui-slash-line" x1="3" y1="3" x2="21" y2="21"/>
+              </svg>
+            </button>
           </div>
         </div>
 
         <div class="login-row-between">
-          <span style="color:var(--ui-muted,#475B58);">Encrypted cloud session</span>
+          <span class="d-inline-flex align-items-center" style="display:inline-flex;align-items:center;gap:6px;color:var(--ui-muted,#475B58);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            Private per-doctor workspace
+          </span>
           <button type="button" id="openForgotBtn" class="login-link-btn">Forgot Password?</button>
         </div>
 
-        <button type="submit" class="login-submit">Sign In to Dentagram</button>
+        <button type="submit" class="login-submit ui-process-btn" data-ui-magnetic="1" data-ui-process="1">Sign In to Dentagram</button>
       </form>
 
       <div class="login-footer">
@@ -209,7 +280,7 @@
         <p style="margin:0;">If you forgot your password or need a new doctor login ID, please contact your <strong>Dentagram Clinic Administrator</strong> to issue a password reset from the Admin Portal.</p>
       </div>
       <div class="local-modal-actions">
-        <button type="button" id="cancelForgotBtn" class="btn-local-secondary" data-ui-modal-close>Close</button>
+        <button type="button" id="cancelForgotBtn" class="btn-local-secondary" data-ui-modal-close>Cancel</button>
       </div>
     </div>
   </div>
@@ -274,23 +345,55 @@
         togglePwBtn.addEventListener('click', function () {
           var show = passInput.type === 'password';
           passInput.type = show ? 'text' : 'password';
-          togglePwBtn.textContent = show ? 'Hide' : 'Show';
+          togglePwBtn.classList.toggle('is-revealed', show);
           togglePwBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          togglePwBtn.setAttribute('title', show ? 'Hide password' : 'Show password');
           togglePwBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
         });
       }
       if (openBtn) openBtn.addEventListener('click', openModal);
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
       if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+      var submitBtn = form ? form.querySelector('.login-submit') : null;
+      function triggerSubmitError() {
+        if (!submitBtn) return;
+        if (window.uiMotion && typeof window.uiMotion.error === 'function') {
+          window.uiMotion.error(submitBtn);
+          return;
+        }
+        submitBtn.classList.remove('is-error');
+        void submitBtn.offsetWidth;
+        submitBtn.classList.add('is-error');
+        setTimeout(function () { submitBtn.classList.remove('is-error'); }, 450);
+      }
+      window.addEventListener('pageshow', function (ev) {
+        if (ev && ev.persisted && submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.removeAttribute('aria-busy');
+          submitBtn.classList.remove('is-processing', 'is-error', 'is-success');
+        }
+      });
       if (form) {
         form.addEventListener('submit', function (e) {
+          if (submitBtn && submitBtn.getAttribute('aria-busy') === 'true') {
+            e.preventDefault();
+            return;
+          }
           var u = (userInput.value || '').trim();
           var p = (passInput.value || '').trim();
           if (!u || !p) {
             e.preventDefault();
             errBanner.textContent = 'Please enter both your Doctor Login ID and password.';
             errBanner.classList.add('is-visible');
+            triggerSubmitError();
             (!u ? userInput : passInput).focus();
+            return;
+          }
+          if (submitBtn) {
+            submitBtn.classList.remove('is-error', 'is-success');
+            submitBtn.classList.add('is-processing');
+            submitBtn.setAttribute('aria-busy', 'true');
+            setTimeout(function () { submitBtn.disabled = true; }, 0);
           }
         });
       }

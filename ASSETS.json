@@ -420,20 +420,6 @@
     "sha256": "b839e174b7262206fde302efc3b2e51432109e3c6f06189a282d510c8af73cda"
   },
   {
-    "url": "/Content/ui/fonts/NotoSansTamil-OFL.txt",
-    "filename": "NotoSansTamil-OFL.txt",
-    "type": ".txt",
-    "size": 4474,
-    "sha256": "0e968b3ccaad38335875e7bd11bd470c77632303f8fe15b739c0d548c04571d5"
-  },
-  {
-    "url": "/Content/ui/fonts/NotoSansTamil-Variable.ttf",
-    "filename": "NotoSansTamil-Variable.ttf",
-    "type": ".ttf",
-    "size": 340668,
-    "sha256": "aa3a9b321f4b0bb2c40203ffbde9af89713227866e0e13f76e5b9eeea727cf88"
-  },
-  {
     "url": "/Content/ui/print.css",
     "filename": "print.css",
     "type": ".css",

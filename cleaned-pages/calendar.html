@@ -13,16 +13,22 @@
   <script src="/Content/assets/moment.min.js"></script>
   <script src="/Content/assets/fullcalendar.js"></script>
   <style>
-    .ui-cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .ui-cal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .ui-cal-branch { min-width: 210px; }
-    .ui-cal-empty { margin-top: 12px; margin-bottom: 0; }
-    .ui-cal-notice-slot { min-height: 40px; margin-bottom: 8px; display: flex; align-items: center; }
-    #calOffscreenNotice { width: 100%; }
-    #calendar { min-height: 760px; }
+    .ui-cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .ui-cal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+    .ui-cal-branch { min-width: 150px; max-width: 210px; flex: 0 1 180px; }
+    #calOffscreenNotice { width: 100%; margin-bottom: 8px; }
+    #calendar { min-height: 680px; max-width: 100%; overflow-x: auto; }
+    #calendar .fc-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    #calendar .fc-toolbar .fc-left, #calendar .fc-toolbar .fc-center, #calendar .fc-toolbar .fc-right { float: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    #calendar .fc-toolbar h2 { font-size: 1.05rem; margin: 0; }
     #calendar .fc-button { min-height: 36px; text-transform: capitalize; }
     #calendar .fc-event { cursor: pointer; border-radius: 6px; padding: 2px 5px; }
-    .ui-cal-modal-dialog { width: 100%; max-width: 480px; }
+    @media (max-width: 576px) {
+      .ui-cal-branch { min-width: 100%; flex: 1 1 100%; }
+      #calendar { min-height: 540px; }
+    }
+    .ui-cal-modal-dialog,
+    .ui-confirm-dialog.ui-cal-modal-dialog { width: 100%; max-width: 540px; }
     #blockSlotModal select.form-control,
     #blockSlotModal select.form-control-sm { padding-right: 2.25rem !important; text-overflow: ellipsis; }
   </style>
@@ -32,42 +38,39 @@
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid py-3">
       <div class="ui-cal-toolbar mb-3">
-        <div>
-          <h1 class="ui-page-title h4 m-0">Appointment Scheduling</h1>
-          <p class="small text-muted mb-0">Click any open time slot to book, or click an appointment to edit.</p>
-        </div>
+        <h1 class="ui-page-title h4 m-0">Calendar</h1>
         <div class="ui-cal-controls">
           <div class="ui-cal-branch">
             <label for="LnameC" class="sr-only">Clinic branch filter</label>
             <select id="LnameC" class="form-control form-control-sm" data-clinic-locations="all" aria-label="Clinic branch filter">
-              <option value="all">All Clinic Branches</option>
+              <option value="all">All Branches</option>
+            </select>
+          </div>
+          <div class="ui-cal-branch">
+            <label for="calDoctorFilter" class="sr-only">Doctor filter</label>
+            <select id="calDoctorFilter" class="form-control form-control-sm" aria-label="Filter calendar by doctor">
+              <option value="all">All Doctors</option>
             </select>
           </div>
           <button type="button" id="btnTodayCal" class="btn btn-sm btn-outline-secondary">Today</button>
-          <button type="button" id="btnGotoDateCal" class="btn btn-sm btn-outline-secondary">Go to Date</button>
+          <form id="gotoDateInlineForm" class="d-inline-flex align-items-center m-0" style="gap:4px;">
+            <label for="txtGotodate" class="sr-only">Jump to date</label>
+            <input id="txtGotodate" type="text" class="form-control form-control-sm tabular-nums" style="width:128px;border-radius:999px;padding-left:10px;padding-right:10px;" placeholder="10 Dec / 10/12" title="Jump to date (e.g. 10 Dec 2026, 10/12/2026, or YYYY-MM-DD)" autocomplete="off">
+            <button type="submit" id="btnGoSubmit" class="btn btn-sm btn-outline-secondary" style="border-radius:999px;">Go</button>
+          </form>
           <button type="button" id="btnBlockTimeCal" class="btn btn-sm btn-outline-secondary">Block Slot</button>
           <button type="button" id="btnBookApptCal" class="btn btn-sm btn-primary">+ Book Appointment</button>
         </div>
       </div>
 
       <div class="card p-3">
-        <div class="ui-cal-notice-slot">
-          <div id="calOffscreenNotice" class="d-none"></div>
-        </div>
+        <div id="calOffscreenNotice" class="d-none"></div>
         <div id="calendar" aria-label="Clinic appointment calendar"></div>
-      </div>
-
-      <div id="calendarEmptyBanner" class="ui-empty-state ui-cal-empty d-none" role="status">
-        <p class="ui-empty-state-title">No appointments or blocked slots scheduled</p>
-        <p class="ui-empty-state-desc">This calendar is currently clear for the selected branch. Click any time slot below or press + Book Appointment to schedule a visit.</p>
-        <div class="ui-empty-state-actions">
-          <button type="button" id="emptyCalBookBtn" class="btn btn-sm btn-primary">+ Book Appointment</button>
-        </div>
       </div>
     </div>
   </main>
 
-  <div id="blockSlotModal" class="ui-modal-backdrop" role="presentation">
+  <div id="blockSlotModal" class="ui-modal-backdrop" role="presentation" aria-hidden="true">
     <div class="ui-confirm-dialog ui-cal-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="blockSlotTitle">
       <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
         <span id="blockSlotTitle">Block Calendar Slot</span>
@@ -102,19 +105,19 @@
           </div>
         </div>
         <div class="form-row">
-          <div class="col-md-4 mb-2">
+          <div class="col-md-6 mb-2">
             <label for="blockLocation" class="small mb-1">Branch</label>
             <select id="blockLocation" name="locationId" class="form-control form-control-sm" data-clinic-locations="all">
               <option value="all">All Branches</option>
             </select>
           </div>
-          <div class="col-md-4 mb-2">
+          <div class="col-md-6 mb-2">
             <label for="Dnameblock" class="small mb-1">Doctor</label>
             <select id="Dnameblock" name="userID" class="form-control form-control-sm" data-clinic-doctor="1">
               <option value="">Doctor</option>
             </select>
           </div>
-          <div class="col-md-4 mb-2">
+          <div class="col-12 mb-2">
             <label for="blockReason" class="small mb-1">Reason</label>
             <input id="blockReason" name="title" class="form-control form-control-sm" placeholder="Surgery block / Break" value="Blocked Time">
           </div>
@@ -122,26 +125,6 @@
         <div class="d-flex justify-content-end ui-cal-controls mt-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Cancel</button>
           <button type="submit" id="btnBlockSubmit" class="btn btn-sm btn-primary">Block Slot</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="gotoDateModal" class="ui-modal-backdrop" role="presentation">
-    <div class="ui-confirm-dialog ui-cal-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="gotoDateTitle">
-      <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
-        <span id="gotoDateTitle">Go to Date</span>
-        <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close go to date dialog">&times;</button>
-      </div>
-      <form id="gotoDateForm" class="p-3">
-        <label for="txtGotodate" class="small mb-1">Date (e.g. 10 Dec 2026 or 10/12/2026)</label>
-        <div class="input-group input-group-sm mb-3">
-          <input id="txtGotodate" type="text" class="form-control form-control-sm tabular-nums" placeholder="e.g. 10 Dec 2026" data-ui-date-format="display" required>
-          <div class="input-group-append"><button type="button" class="btn btn-outline-secondary" data-ui-date-for="txtGotodate" aria-label="Pick calendar date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
-        </div>
-        <div class="d-flex justify-content-end ui-cal-controls">
-          <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Cancel</button>
-          <button type="submit" id="btnGoSubmit" class="btn btn-sm btn-primary">Go</button>
         </div>
       </form>
     </div>
@@ -171,6 +154,13 @@
       }
       var dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
       if (dmy) return makeStrictDate(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10));
+      var nowY = new Date().getFullYear();
+      var shortMon = s.match(/^(\d{1,2})[\s\-]+([A-Za-z]{3,9})$/);
+      if (shortMon && monMap[shortMon[2].slice(0, 3).toLowerCase()] !== undefined) {
+        return makeStrictDate(nowY, monMap[shortMon[2].slice(0, 3).toLowerCase()], parseInt(shortMon[1], 10));
+      }
+      var shortDmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})$/);
+      if (shortDmy) return makeStrictDate(nowY, parseInt(shortDmy[2], 10) - 1, parseInt(shortDmy[1], 10));
       return null;
     }
 
@@ -219,7 +209,7 @@
 
       function applyMove() {
         var locVal = document.getElementById('LnameC').value;
-        fetch('/calendar/saveevent', {
+        return fetch('/calendar/saveevent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           credentials: 'same-origin',
@@ -244,7 +234,6 @@
             throw new Error(msg);
           });
         }).then(function () {
-          if (window.uiNotify) window.uiNotify('Appointment rescheduled.', 'success');
           if (window.dentagramSync) window.dentagramSync.notify('appointments');
           $('#calendar').fullCalendar('refetchEvents');
         }).catch(function (err) {
@@ -253,15 +242,20 @@
         });
       }
 
-      if (typeof window.uiConfirm === 'function') {
-        window.uiConfirm({
-          title: 'Reschedule Appointment',
-          message: confirmMsg,
-          confirmLabel: 'Confirm Move',
-          danger: false
-        }).then(function (ok) {
-          if (ok) applyMove();
-          else if (typeof revertFunc === 'function') revertFunc();
+      if (typeof window.showToast === 'function') {
+        var undone = false;
+        var label = 'Moved to ' + startMoment.format('DD MMM · hh:mm A');
+        window.showToast(label, {
+          variant: 'success',
+          actionLabel: 'Undo',
+          durationMs: 6000,
+          onAction: function () {
+            undone = true;
+            if (typeof revertFunc === 'function') revertFunc();
+          },
+          onCommit: function () {
+            if (!undone) applyMove();
+          }
         });
       } else {
         applyMove();
@@ -271,7 +265,63 @@
     $(function () {
       var $cal = $('#calendar');
       var locEl = document.getElementById('LnameC');
-      var emptyBanner = document.getElementById('calendarEmptyBanner');
+      var docFilterEl = document.getElementById('calDoctorFilter');
+
+      function hydrateDoctorFilter(evs) {
+        if (!docFilterEl) return;
+        var prev = docFilterEl.value || 'all';
+        var seen = Object.create(null);
+        var names = [];
+        function addDoc(n) {
+          var clean = String(n || '').trim();
+          if (!clean) return;
+          var k = clean.toLowerCase();
+          if (seen[k]) return;
+          seen[k] = true;
+          names.push(clean);
+        }
+        if (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.name) addDoc(window.__DENTAGRAM_DOCTOR__.name);
+        (evs || []).forEach(function (ev) { if (ev && ev.doctorName) addDoc(ev.doctorName); });
+        docFilterEl.innerHTML = '<option value="all">All Doctors</option>' + names.map(function (n) {
+          var safe = n.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+          return '<option value="' + safe + '">' + safe + '</option>';
+        }).join('');
+        if (prev && Array.prototype.some.call(docFilterEl.options, function (o) { return o.value === prev; })) {
+          docFilterEl.value = prev;
+        }
+      }
+      hydrateDoctorFilter([]);
+
+      function minsToFcTime(totalMins) {
+        var clamped = Math.max(0, Math.min(24 * 60, totalMins));
+        var h = Math.floor(clamped / 60);
+        var m = clamped % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00';
+      }
+
+      var calMinTime = '08:00:00';
+      var calMaxTime = '21:00:00';
+      var calSlotDuration = '00:15:00';
+      try {
+        if (typeof window.uiBuildClinicSlotsForDate === 'function') {
+          var wkMin = 8 * 60;
+          var wkMax = 21 * 60;
+          var stp = 15;
+          for (var di = 0; di < 7; di++) {
+            var dd = new Date(Date.now() + di * 86400000);
+            var ds = String(dd.getDate()).padStart(2, '0') + '/' + String(dd.getMonth() + 1).padStart(2, '0') + '/' + dd.getFullYear();
+            var sm = window.uiBuildClinicSlotsForDate(ds);
+            if (sm && !sm.closed) {
+              if (sm.minStart !== undefined && sm.minStart - 30 < wkMin) wkMin = sm.minStart - 30;
+              if (sm.maxEnd !== undefined && sm.maxEnd + 30 > wkMax) wkMax = sm.maxEnd + 30;
+              if (sm.step) stp = Math.max(5, Math.min(60, sm.step));
+            }
+          }
+          calMinTime = minsToFcTime(Math.max(0, wkMin));
+          calMaxTime = minsToFcTime(Math.min(24 * 60, wkMax));
+          calSlotDuration = '00:' + String(stp).padStart(2, '0') + ':00';
+        }
+      } catch (_e) {}
 
       $cal.fullCalendar({
         header: { left: 'prev,next', center: 'title', right: 'month,agendaWeek,agendaDay' },
@@ -280,10 +330,13 @@
         editable: true,
         allDaySlot: false,
         selectable: true,
-        slotDuration: '00:15:00',
-        minTime: '00:00:00',
-        maxTime: '24:00:00',
-        scrollTime: '08:00:00',
+        axisFormat: 'h:mm A',
+        slotLabelFormat: 'h:mm A',
+        timeFormat: 'h:mm A',
+        slotDuration: calSlotDuration,
+        minTime: calMinTime,
+        maxTime: calMaxTime,
+        scrollTime: calMinTime,
         slotEventOverlap: false,
         eventLimit: false,
         views: {
@@ -339,7 +392,14 @@
             .then(function (r) { return r.ok ? r.json() : []; })
             .then(function (list) {
               var evs = Array.isArray(list) ? list : [];
-              if (emptyBanner) emptyBanner.classList.toggle('d-none', evs.length > 0);
+              hydrateDoctorFilter(evs);
+              var docVal = (docFilterEl && docFilterEl.value) || 'all';
+              if (docVal && docVal !== 'all') {
+                evs = evs.filter(function (ev) {
+                  if (ev.blocked) return true;
+                  return !ev.doctorName || String(ev.doctorName).toLowerCase() === docVal.toLowerCase();
+                });
+              }
               try {
                 var curView = $cal.fullCalendar('getView');
                 var isTimeGrid = !!(curView && String(curView.name || '').indexOf('agenda') === 0);
@@ -392,7 +452,6 @@
               } catch (_err) {}
               callback(evs);
             }).catch(function () {
-              if (emptyBanner) emptyBanner.classList.remove('d-none');
               callback([]);
             });
         },
@@ -478,6 +537,9 @@
       if (locEl) {
         locEl.addEventListener('change', function () { $cal.fullCalendar('refetchEvents'); });
       }
+      if (docFilterEl) {
+        docFilterEl.addEventListener('change', function () { $cal.fullCalendar('refetchEvents'); });
+      }
 
       document.getElementById('btnTodayCal').addEventListener('click', function () {
         var istToday = parseClinicDate(getClinicIstIsoDate());
@@ -485,14 +547,6 @@
         else $cal.fullCalendar('today');
       });
       document.getElementById('btnBookApptCal').addEventListener('click', function () {
-        if (window.uiOpenQuickBook) {
-          var locVal = locEl && locEl.value;
-          var cfg = { date: todayDisplayDate() };
-          if (locVal && locVal !== 'all') cfg.locationId = locVal;
-          window.uiOpenQuickBook(cfg);
-        }
-      });
-      document.getElementById('emptyCalBookBtn').addEventListener('click', function () {
         if (window.uiOpenQuickBook) {
           var locVal = locEl && locEl.value;
           var cfg = { date: todayDisplayDate() };
@@ -514,10 +568,20 @@
         if (window.uiOpenModal) window.uiOpenModal('#blockSlotModal', e.currentTarget);
       });
 
-      document.getElementById('btnGotoDateCal').addEventListener('click', function (e) {
-        document.getElementById('txtGotodate').value = todayDisplayDate();
-        if (window.uiOpenModal) window.uiOpenModal('#gotoDateModal', e.currentTarget);
-      });
+      var gotoInlineForm = document.getElementById('gotoDateInlineForm');
+      if (gotoInlineForm) {
+        gotoInlineForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var inp = document.getElementById('txtGotodate');
+          var target = parseClinicDate(inp && inp.value);
+          if (!target) {
+            if (window.uiNotify) window.uiNotify('Enter a valid date (e.g. 10 Dec, 10/12/2026, or YYYY-MM-DD).', 'error');
+            if (inp) inp.focus();
+            return;
+          }
+          $cal.fullCalendar('gotoDate', target);
+        });
+      }
 
       document.getElementById('blockSlotForm').addEventListener('submit', function (e) {
         e.preventDefault();
@@ -578,17 +642,6 @@
       document.addEventListener('dentagram:refresh', function (ev) {
         if (ev && ev.detail && ev.detail.source === 'poll') return;
         $cal.fullCalendar('refetchEvents');
-      });
-
-      document.getElementById('gotoDateForm').addEventListener('submit', function (e) {
-        e.preventDefault();
-        var target = parseClinicDate(document.getElementById('txtGotodate').value);
-        if (!target) {
-          if (window.uiNotify) window.uiNotify('Enter a valid date (e.g. 10 Dec 2026).', 'error');
-          return;
-        }
-        $cal.fullCalendar('gotoDate', target);
-        if (window.uiCloseModal) window.uiCloseModal('#gotoDateModal');
       });
     });
   })();

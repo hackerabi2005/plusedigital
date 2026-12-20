@@ -10,42 +10,60 @@
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
   <script src="/Content/vendors/zingchart.min.js" defer></script>
   <style>
-    .ui-dash-daybar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--ui-surface, #fff); border-bottom: 1px solid var(--ui-line, rgba(18,33,31,.1)); }
-    .ui-dash-daynav { flex: 0 0 auto; min-width: 32px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ui-line, rgba(18,33,31,.1)); border-radius: 8px; background: var(--ui-surface, #fff); color: var(--ui-ink, #12211F); cursor: pointer; }
+    .ui-dash-daybar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: rgba(255, 255, 255, 0.36); border-bottom: 1px solid var(--ui-glass-border-subtle, rgba(18,33,31,.08)); max-width: 100%; overflow: hidden; }
+    .ui-dash-daynav { flex: 0 0 auto; min-width: 32px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ui-glass-border-subtle, rgba(18,33,31,.1)); border-radius: 8px; background: var(--ui-glass-bg-3, #fff); color: var(--ui-ink, #12211F); cursor: pointer; }
     .ui-dash-daynav:hover, .ui-dash-daynav:focus-visible { background: var(--ui-mint-soft, #F0F7F6); border-color: var(--ui-teal-border, rgba(11,100,102,.28)); outline: none; }
-    .ui-dash-daybar .DayScrollContainer { flex: 1 1 auto; min-width: 0; overflow-x: auto; gap: 6px; }
+    .ui-dash-header { padding-bottom: 2px; }
+    #main-content .card > .card-header { background: rgba(255, 255, 255, 0.30); border-bottom: 1px solid var(--ui-glass-border-subtle, rgba(18,33,31,.08)); }
+    @media (prefers-reduced-transparency: reduce) {
+      .ui-dash-daybar, #main-content .card > .card-header { background: var(--ui-surface, #fff) !important; }
+      .ui-dash-daynav { background: var(--ui-surface, #fff) !important; border-color: var(--ui-line, rgba(18,33,31,.14)) !important; }
+    }
+    .ui-dash-daybar .DayScrollContainer { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 6px; scrollbar-width: thin; }
+    .ui-dash-daybar .DayScrollItem { flex: 1 1 0; min-width: 0; }
+    @media (max-width: 991px) { .ui-dash-daybar .DayScrollItem { flex: 0 0 auto; min-width: 64px; } }
+    .AppointmentTimeSection { overflow-x: hidden; }
     .ui-dash-docdot { width: 10px; height: 10px; border-radius: 999px; background: var(--ui-teal, #0B6466); display: inline-block; flex-shrink: 0; }
     .ui-dash-chart-box { width: 100%; height: 360px; position: relative; }
     .ui-dash-pane { max-height: 460px; overflow-y: auto; overflow-x: hidden; }
     .ui-dash-form .form-control.is-invalid { border-color: var(--ui-danger, #B42318); box-shadow: 0 0 0 2px rgba(180,35,24,.16); }
-    .ui-dash-gender-wrap { min-height: 44px; display: flex; align-items: center; gap: 18px; }
+    .ui-dash-gender-wrap { min-height: 38px; display: flex; align-items: center; gap: 18px; }
     .ui-dash-radio-label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 6px; margin: 0; cursor: pointer; }
     .ui-dash-gap-sm { gap: 8px; }
     .ui-dash-pointer { cursor: pointer; }
+    .ui-dash-modal-dialog { width: 100%; max-width: 620px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+    .ui-dash-modal-body { overflow-y: auto; padding: 16px; }
   </style>
 </head>
 <body>
   <!-- UI_CLINIC_CHROME:active=dashboard -->
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid py-3">
-      <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 ui-dash-gap-sm">
-        <h1 class="ui-page-title h4 m-0">Clinic Dashboard</h1>
-        <div class="d-flex align-items-center ui-dash-gap-sm">
-          <label for="dashboardBranchFilter" class="small text-muted mb-0">Branch:</label>
-          <select id="dashboardBranchFilter" class="form-control form-control-sm" data-clinic-locations="all" aria-label="Filter dashboard by clinic branch" style="min-width:190px;width:auto;">
-            <option value="all">All Clinic Branches</option>
-          </select>
+      <div class="ui-dash-header mb-3">
+        <div class="ui-dash-title-row">
+          <h1 class="ui-page-title h4 m-0">Clinic Dashboard</h1>
+          <div class="ui-branch-group">
+            <label for="dashboardBranchFilter" class="ui-branch-label mb-0">Branch</label>
+            <select id="dashboardBranchFilter" class="form-control form-control-sm ui-branch-select" data-clinic-locations="all" aria-label="Filter dashboard by clinic branch">
+              <option value="all">All Branches</option>
+            </select>
+          </div>
+        </div>
+        <div class="ui-mob-quick-actions d-lg-none" aria-label="Quick clinic actions">
+          <button type="button" id="homeNewPatientBtn" class="btn btn-sm btn-primary" data-ui-new-patient="1" data-ui-magnetic="1"><i class="fas fa-user-plus mr-1" aria-hidden="true"></i>New Patient</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" onclick="if(window.uiOpenQuickBook){window.uiOpenQuickBook({});}else{window.location.href='/calendar/index';}"><i class="fas fa-calendar-plus mr-1" aria-hidden="true"></i>Book Slot</button>
+          <a href="/home/search" class="btn btn-sm btn-outline-secondary"><i class="fas fa-users mr-1" aria-hidden="true"></i>Patients</a>
         </div>
       </div>
 
       <div id="divalertApptNotification"></div>
 
       <div class="row">
-        <div class="col-lg-8 col-12 mb-3">
+        <div class="col-lg-8 col-12 mb-3 order-last order-lg-first">
           <div class="card mb-3">
             <div class="card-header py-2 px-3 d-flex flex-wrap align-items-center justify-content-between ui-dash-gap-sm">
               <div class="cardHeadingText mb-0">Appointment Slots</div>
-              <button type="button" id="homeBookNextSlotBtn" class="btn btn-sm btn-primary">Book Next Slot</button>
+              <button type="button" id="homeBookNextSlotBtn" class="btn btn-sm btn-primary" data-ui-magnetic="1">Book Next Slot</button>
             </div>
             <div id="appointmentDayScroll" data-day-offset="0">
               <div class="ui-dash-daybar">
@@ -62,119 +80,35 @@
               <div class="row pt-3 pb-3 pr-2 pl-2" id="AppointmentTimingsdiv"></div>
             </div>
           </div>
-
-          <div id="quickAdd" class="card mb-3">
-            <div class="card-header py-2 px-3">
-              <div class="cardHeadingText mb-0">Add Patient</div>
-            </div>
-            <div class="p-3">
-              <form class="form ui-dash-form m-0" name="quickAdd" action="#" method="post" id="fmborder" novalidate>
-                <div id="quickAddError" class="alert alert-danger d-none mb-3" role="alert"></div>
-                <div class="row">
-                  <div class="col-md-6 col-12 mb-3">
-                    <label for="firstName2" class="control-label mb-1">First Name *</label>
-                    <input class="form-control smart" id="firstName2" type="text" name="firstName2" placeholder="Required" maxlength="50" required autocomplete="off">
-                    <small class="text-danger d-none" id="errorFirstname">First name must be 50 characters or fewer.</small>
-                  </div>
-                  <div class="col-md-6 col-12 mb-3">
-                    <label for="cellPhone2" class="control-label mb-1">Mobile *</label>
-                    <input class="form-control tabular-nums" name="cellPhone2" id="cellPhone2" type="tel" placeholder="10-digit mobile (or +91)" maxlength="20" required autocomplete="off">
-                    <small class="form-text text-muted" id="errormobile">Enter a 10-digit mobile number (+91 auto-formatted)</small>
-                    <div id="dupPhoneWarn" class="alert alert-warning py-1 px-2 mt-1 mb-0 small d-none" role="status"></div>
-                  </div>
-                </div>
-                <div class="row">
-                  <div class="col-md-6 col-12 mb-3">
-                    <label for="Lname2" class="control-label mb-1">Location</label>
-                    <select class="form-control" id="Lname2" name="Location">
-                      <option value="loc-1" selected>Main Clinic</option>
-                    </select>
-                  </div>
-                  <div class="col-md-6 col-12 mb-3">
-                    <span class="control-label d-block mb-1">Gender</span>
-                    <div class="ui-dash-gender-wrap" role="radiogroup" aria-label="Patient gender">
-                      <label class="ui-dash-radio-label" for="male">
-                        <input type="radio" name="Gender2" id="male" value="1" checked>
-                        <span>Male</span>
-                      </label>
-                      <label class="ui-dash-radio-label" for="female">
-                        <input type="radio" name="Gender2" id="female" value="2">
-                        <span>Female</span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="row">
-                  <div class="col-12 mb-3">
-                    <label for="allergies2" class="control-label mb-1">Allergies / Medical Alerts</label>
-                    <input class="form-control" name="allergies2" id="allergies2" type="text" placeholder="e.g. Penicillin allergy, Diabetes, Warfarin" maxlength="200" autocomplete="off">
-                  </div>
-                </div>
-
-                <details id="quickAddOptional" class="mb-3">
-                  <summary class="text-muted small py-1 ui-dash-pointer">Optional Details (Last Name, File #, DOB / Age)</summary>
-                  <div class="row pt-2">
-                    <div class="col-md-6 col-12 mb-3">
-                      <label for="lastName2" class="control-label mb-1">Last Name</label>
-                      <input class="form-control smart" id="lastName2" name="lastName2" type="text" placeholder="Optional" maxlength="50" autocomplete="off">
-                      <small class="text-danger d-none" id="errorLastname">Last name must be 50 characters or fewer.</small>
-                    </div>
-                    <div class="col-md-6 col-12 mb-3">
-                      <label for="fileNumber2" class="control-label mb-1">File Number</label>
-                      <input class="form-control tabular-nums" name="fileNumber2" id="fileNumber2" type="text" placeholder="Auto-assigned">
-                      <small class="form-text text-muted tabular-nums" id="prevfilenumber">Previous file # will auto-increment</small>
-                      <small class="text-danger d-none" id="fileerror">File number already exists.</small>
-                    </div>
-                    <div class="col-md-6 col-12 mb-3" id="dobControl">
-                      <label for="DateOfBirth2" class="control-label mb-1">Date of Birth</label>
-                      <input class="form-control tabular-nums" name="DateOfBirth2" id="DateOfBirth2" type="tel" placeholder="DD/MM/YYYY">
-                    </div>
-                    <div class="col-md-6 col-12 mb-3">
-                      <label for="age" class="control-label mb-1">Age</label>
-                      <input class="form-control tabular-nums" name="age" id="age" type="number" min="0" max="120" placeholder="Optional">
-                    </div>
-                    <div class="col-12 mb-2">
-                      <label class="ui-dash-radio-label" for="welcome">
-                        <input type="checkbox" value="true" id="welcome" name="welcome">
-                        <span class="small">Log welcome greeting locally</span>
-                      </label>
-                    </div>
-                  </div>
-                </details>
-
-                <div class="d-flex flex-wrap justify-content-end ui-dash-gap-sm" id="btnSavediv">
-                  <button type="button" class="btn btn-outline-secondary" id="btnSaveAndBook">Save &amp; Book</button>
-                  <button type="button" class="btn btn-primary CustomButton" id="btnSave">Save Patient</button>
-                </div>
-              </form>
-            </div>
-          </div>
         </div>
 
-        <div class="col-lg-4 col-12 mb-3" id="dashboardAppointmentList">
+        <div class="col-lg-4 col-12 mb-3 order-first order-lg-last" id="dashboardAppointmentList">
           <div id="todayPatients" class="card mb-3">
-            <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between">
-              <div class="cardHeadingText mb-0">Clinic Schedule</div>
-              <span class="badge badge-pill todaysSchedule tabular-nums">0</span>
+            <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between ui-dash-gap-sm">
+              <div class="cardHeadingText mb-0">Today&rsquo;s Queue</div>
+              <button type="button" id="doctorsToggleBtn" class="ui-doc-chip-btn" aria-expanded="false" aria-controls="DoctorNameDiv" title="Show or manage clinic doctors">
+                <span class="ui-dash-docdot" aria-hidden="true"></span>
+                <span class="TsDoctorName">Doctor</span>
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+              </button>
             </div>
 
-            <div class="border-bottom" id="DoctorsAccordion">
-              <button type="button" id="doctorsToggleBtn" class="btn btn-link btn-block text-left text-decoration-none py-2 px-3 d-flex align-items-center justify-content-between text-dark" aria-expanded="false" aria-controls="DoctorNameDiv">
-                <span class="cardHeadingText small m-0">Doctors</span>
-                <i class="fas fa-angle-down" aria-hidden="true"></i>
-              </button>
-              <div id="DoctorNameDiv" class="d-none border-top px-3 py-2">
+            <div id="DoctorNameDiv" class="d-none border-bottom px-3 py-2 ui-doc-drawer">
+              <div class="d-flex align-items-center justify-content-between ui-dash-gap-sm">
                 <div class="d-flex align-items-center ui-dash-gap-sm">
                   <span class="ui-dash-docdot" aria-hidden="true"></span>
-                  <span class="TsDoctorName small">Doctor</span>
+                  <span class="TsDoctorName small font-weight-semibold">Doctor</span>
                 </div>
+                <a href="/home/users" id="dashAddDoctorLink" class="btn btn-xs btn-outline-primary" title="Add or manage clinic doctors">+ Add Doctor</a>
               </div>
             </div>
 
             <div class="TabsAppointmentCheckin">
               <nav class="nav nav-pills nav-justified w-100" role="tablist" id="tabs" aria-label="Today's appointments and check-ins">
-                <a id="tabTodayAppt" class="nav-item nav-link tsTabs active w-50 p-2" href="#todayAppointment" data-url="/home/todayappointments" aria-controls="todayAppointment" role="tab" aria-selected="true">Appointments</a>
+                <a id="tabTodayAppt" class="nav-item nav-link tsTabs active w-50 p-2 d-inline-flex align-items-center justify-content-center ui-dash-gap-sm" href="#todayAppointment" data-url="/home/todayappointments" aria-controls="todayAppointment" role="tab" aria-selected="true">
+                  <span>Appointments</span>
+                  <span class="badge badge-pill todaysSchedule tabular-nums">0</span>
+                </a>
                 <a id="tabTodayCheckin" class="nav-item nav-link tsTabs w-50 p-2 d-inline-flex align-items-center justify-content-center ui-dash-gap-sm" href="#todayCheckin" data-url="/home/todaycheckins" aria-controls="todayCheckin" role="tab" aria-selected="false">
                   <span>Check Ins</span>
                   <span class="badge badge-pill todayCheckInCount tabular-nums">0</span>
@@ -192,9 +126,11 @@
           </div>
 
           <div class="card" id="recentActivityPanel">
-            <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between">
+            <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between ui-dash-gap-sm">
               <div class="cardHeadingText mb-0">Recently Added Patients</div>
-              <span id="recentActivityCount" class="badge badge-pill badge-secondary no-dot tabular-nums">0</span>
+              <div class="d-flex align-items-center ui-dash-gap-sm">
+                <span id="recentActivityCount" class="badge badge-pill badge-secondary no-dot tabular-nums">0</span>
+              </div>
             </div>
             <div id="recentActivity">
               <div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:40px;"></div><div class="ui-loading-skeleton" style="height:40px;"></div></div>
@@ -236,8 +172,61 @@
     var timingsReqSeq = 0;
     var timingsAbortCtrl = null;
     var activeTimingsXhr = null;
-    var quickAddBusy = false;
     var zingResizeTimer = null;
+    var userSelectedSlotPeriod = null;
+
+    function getCurrentIstPeriod() {
+      if (typeof window.uiGetCurrentIstPeriod === 'function') return window.uiGetCurrentIstPeriod();
+      var hr = new Date().getHours();
+      try {
+        var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).formatToParts(new Date());
+        var hPart = parts.find(function (p) { return p.type === 'hour'; });
+        if (hPart) hr = parseInt(hPart.value, 10) % 24;
+      } catch (e) {}
+      if (hr < 12) return 'morning';
+      if (hr < 17) return 'afternoon';
+      return 'evening';
+    }
+
+    function applyPreferredSlotPeriod(host) {
+      var targetHost = host || document.getElementById('AppointmentTimingsdiv');
+      if (!targetHost || typeof window.uiFilterSlotPeriod !== 'function') return;
+      var desired = userSelectedSlotPeriod;
+      if (!desired) {
+        var istPeriod = getCurrentIstPeriod();
+        var istSec = qs('.ui-slot-section[data-slot-period="' + istPeriod + '"]', targetHost);
+        if (istSec && Number(istSec.getAttribute('data-open') || 0) > 0) {
+          desired = istPeriod;
+        } else {
+          var order = ['morning', 'afternoon', 'evening'];
+          for (var i = 0; i < order.length; i++) {
+            var sec = qs('.ui-slot-section[data-slot-period="' + order[i] + '"]', targetHost);
+            if (sec && Number(sec.getAttribute('data-open') || 0) > 0) {
+              desired = order[i];
+              break;
+            }
+          }
+          if (!desired) desired = 'all';
+        }
+      }
+      var btn = qs('.ui-slot-filter[data-period="' + desired + '"]', targetHost);
+      if (btn) window.uiFilterSlotPeriod(btn, desired);
+    }
+
+    function openQuickAddModal(opener) {
+      if (typeof window.openUnifiedAddPatientModal === 'function') {
+        window.openUnifiedAddPatientModal({
+          mode: 'dashboard',
+          opener: opener,
+          onSuccess: function () {
+            GetRecentActivity();
+            refreshDashboardCounts();
+            hydrateWeeklyChart(true);
+          }
+        });
+        return;
+      }
+    }
 
     function parseJsonResponse(r, fallbackErr) {
       var ct = (r && r.headers && r.headers.get('content-type')) || '';
@@ -418,8 +407,6 @@
         activeTimingsXhr = null;
       }
       timingsAbortCtrl = (typeof AbortController === 'function') ? new AbortController() : null;
-      var activePeriodBtn = qs('#AppointmentTimingsdiv .ui-slot-filter.is-active');
-      var period = activePeriodBtn ? (activePeriodBtn.getAttribute('data-period') || 'all') : 'all';
       var dt = dateStr || getSelectedAppointmentDate();
       var fetchOpts = { credentials: 'same-origin', cache: 'no-store' };
       if (timingsAbortCtrl) fetchOpts.signal = timingsAbortCtrl.signal;
@@ -431,10 +418,8 @@
           if (host && html) {
             host.innerHTML = html;
             if (window.htmx) window.htmx.process(host);
-            if (period && period !== 'all' && window.uiFilterSlotPeriod) {
-              var btn = qs('#AppointmentTimingsdiv .ui-slot-filter[data-period="' + period + '"]');
-              if (btn) window.uiFilterSlotPeriod(btn, period);
-            }
+            applyPreferredSlotPeriod(host);
+            syncBookNextSlotPreview(host);
           }
         }).catch(function (err) {
           if (err && err.name === 'AbortError') return;
@@ -577,199 +562,18 @@
         .catch(function () {});
     }
 
-    var confirmedQuickDupPhone = '';
-    var quickDupTimer = null;
-    var quickDupSeq = 0;
-
-    function clearQuickAddErrors() {
-      var errBox = document.getElementById('quickAddError');
-      if (errBox) { errBox.classList.add('d-none'); errBox.textContent = ''; }
-      qsa('#fmborder .is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
-      ['errorFirstname', 'errorLastname', 'fileerror'].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.classList.add('d-none');
-      });
-    }
-
-    function showQuickAddError(msg, focusEl, helperId) {
-      var errBox = document.getElementById('quickAddError');
-      if (errBox) { errBox.textContent = msg; errBox.classList.remove('d-none'); }
-      if (helperId) {
-        var h = document.getElementById(helperId);
-        if (h) h.classList.remove('d-none');
+    function syncBookNextSlotPreview(host) {
+      var btn = document.getElementById('homeBookNextSlotBtn');
+      if (!btn) return;
+      var targetHost = host || document.getElementById('AppointmentTimingsdiv');
+      var wrap = targetHost ? qs('.ui-slots-wrap', targetHost) : null;
+      var nextSlot = wrap ? (wrap.getAttribute('data-next-open-slot') || '') : '';
+      if (!nextSlot && targetHost) {
+        var firstEl = qs('.AppointmentTime.NoAppointment:not([data-past="true"]):not([data-blocked="true"])', targetHost);
+        if (firstEl) nextSlot = firstEl.getAttribute('data-time') || '';
       }
-      if (focusEl) {
-        focusEl.classList.add('is-invalid');
-        focusEl.focus();
-      }
-    }
-
-    function setQuickAddBusy(busy) {
-      quickAddBusy = Boolean(busy);
-      qsa('#fmborder input, #fmborder select, #fmborder button').forEach(function (el) {
-        el.disabled = quickAddBusy;
-        if (el.tagName === 'BUTTON') {
-          if (quickAddBusy) el.setAttribute('aria-busy', 'true');
-          else el.removeAttribute('aria-busy');
-        }
-      });
-    }
-
-    function resetQuickAddInputs() {
-      confirmedQuickDupPhone = '';
-      ['firstName2', 'lastName2', 'cellPhone2', 'fileNumber2', 'DateOfBirth2', 'age', 'allergies2'].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.value = '';
-      });
-      var maleRadio = document.getElementById('male');
-      var femaleRadio = document.getElementById('female');
-      if (femaleRadio) femaleRadio.checked = false;
-      if (maleRadio) maleRadio.checked = true;
-      var dpWarn = document.getElementById('dupPhoneWarn');
-      if (dpWarn) { dpWarn.classList.add('d-none'); dpWarn.textContent = ''; }
-    }
-
-    function saveQuickPatient(openBookAfter) {
-      if (quickAddBusy) return;
-      clearQuickAddErrors();
-      var fnEl = document.getElementById('firstName2');
-      var lnEl = document.getElementById('lastName2');
-      var mobEl = document.getElementById('cellPhone2');
-      var fileEl = document.getElementById('fileNumber2');
-      var dobEl = document.getElementById('DateOfBirth2');
-      var ageEl = document.getElementById('age');
-      var locEl = document.getElementById('Lname2');
-      var allergiesEl = document.getElementById('allergies2');
-
-      var firstName = (fnEl && fnEl.value || '').trim();
-      var lastName = (lnEl && lnEl.value || '').trim();
-      var cleanPhone = normalizePhoneDigits(mobEl && mobEl.value);
-      if (mobEl) mobEl.value = cleanPhone;
-      var fileNumber = (fileEl && fileEl.value || '').trim();
-      var dob = (dobEl && dobEl.value || '').trim();
-      var ageVal = (ageEl && ageEl.value || '').trim();
-      var genderEl = qs('input[name="Gender2"]:checked');
-      var gender = (genderEl && genderEl.value) || '1';
-
-      if (!firstName) return showQuickAddError('Please enter the patient First Name.', fnEl);
-      if (firstName.length > 50) return showQuickAddError('First name is too long (max 50 characters).', fnEl, 'errorFirstname');
-      if (lastName.length > 50) return showQuickAddError('Last name is too long (max 50 characters).', lnEl, 'errorLastname');
-      if (cleanPhone.length !== 10) return showQuickAddError('Please enter a valid 10-digit mobile number.', mobEl);
-      if (dob) {
-        var parsed = parseDDMMYYYY(dob);
-        if (!parsed) return showQuickAddError('Enter Date of Birth as DD/MM/YYYY or leave it blank.', dobEl);
-        dob = parsed.formatted;
-        if (dobEl) dobEl.value = dob;
-      }
-      if (ageVal !== '' && (Number(ageVal) < 0 || Number(ageVal) > 120)) {
-        return showQuickAddError('Age must be between 0 and 120.', ageEl);
-      }
-
-      clearTimeout(quickDupTimer);
-      quickDupSeq += 1;
-      setQuickAddBusy(true);
-      var payload = {
-        FirstName: firstName,
-        LastName: lastName,
-        CellPhone: cleanPhone,
-        Location: (locEl && locEl.value) || ((window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.locations && window.__DENTAGRAM_DOCTOR__.locations[0] && window.__DENTAGRAM_DOCTOR__.locations[0].id) || 'loc-1'),
-        DashboardLocationId: getSelectedBranchId(),
-        Gender: gender,
-        FileNumber: fileNumber,
-        DOB: dob,
-        age: ageVal,
-        allergies: (allergiesEl && allergiesEl.value || '').trim(),
-        CheckDuplicates: true
-      };
-
-      var dupCheckPromise = (confirmedQuickDupPhone === cleanPhone)
-        ? Promise.resolve(false)
-        : fetch('/home/checkduplicatephone?cellPhone=' + encodeURIComponent(cleanPhone), { credentials: 'same-origin', cache: 'no-store' })
-            .then(function (r) {
-              var ct = (r && r.headers && r.headers.get('content-type')) || '';
-              return (r.ok && /application\/json/i.test(ct)) ? r.json().catch(function () { return null; }) : null;
-            })
-            .then(function (d) {
-              if (d && d.duplicate && d.matches && d.matches.length) {
-                confirmedQuickDupPhone = cleanPhone;
-                var m = d.matches[0];
-                var dpWarn = document.getElementById('dupPhoneWarn');
-                if (dpWarn) {
-                  dpWarn.textContent = 'A patient (' + m.fullName + ' #' + m.fileNumber + ') with mobile ' + cleanPhone + ' already exists. Click Save again to continue anyway.';
-                  dpWarn.classList.remove('d-none');
-                }
-                if (mobEl) try { mobEl.focus(); } catch (e) {}
-                return true;
-              }
-              return false;
-            })
-            .catch(function (err) {
-              if (typeof navigator !== 'undefined' && navigator.onLine === false) throw err;
-              return false;
-            });
-
-      dupCheckPromise.then(function (haltedForConfirm) {
-        if (haltedForConfirm) {
-          setQuickAddBusy(false);
-          return null;
-        }
-        return fetch('/home/quickaddpatient', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          credentials: 'same-origin',
-          cache: 'no-store',
-          body: JSON.stringify(payload)
-        }).then(function (r) {
-          if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
-          var nextFnHdr = r.headers.get('X-Next-File-Number');
-          if (nextFnHdr) applyNextFileNumberValue(nextFnHdr);
-          if (!r.ok) {
-            return parseJsonResponse(r, r.status >= 500 ? ('Server error (HTTP ' + r.status + '). Please try again.') : ('Could not save patient (HTTP ' + r.status + ').')).catch(function (e) {
-              return { error: (e && e.message) || 'Could not save patient.' };
-            }).then(function (e) {
-              var err = new Error((e && e.error) || 'Could not save patient');
-              err.status = r.status;
-              err.field = e && e.field;
-              throw err;
-            });
-          }
-          return parseJsonResponse(r, 'Could not save patient because the server returned an unexpected response. Please try again.');
-        }).then(function (data) {
-          confirmedQuickDupPhone = '';
-          var dpWarn = document.getElementById('dupPhoneWarn');
-          if (dpWarn) { dpWarn.classList.add('d-none'); dpWarn.textContent = ''; }
-          var newPid = (data && data.id) ? String(data.id) : String(data || '').replace(/"/g, '').trim();
-          var savedName = lastName ? (firstName + ' ' + lastName) : firstName;
-          resetQuickAddInputs();
-          setQuickAddBusy(false);
-
-          GetRecentActivity();
-          hydrateWeeklyChart();
-          if (window.dentagramSync) window.dentagramSync.notify('patient');
-
-          if (openBookAfter && window.uiOpenQuickBook) {
-            window.uiOpenQuickBook({ patientId: newPid, patientName: savedName, mobile: cleanPhone, date: getSelectedAppointmentDate() });
-          } else if (window.uiNotify) {
-            window.uiNotify('Patient "' + savedName + '" registered.', 'success');
-          }
-        });
-      }).catch(function (err) {
-        setQuickAddBusy(false);
-        if (err && err.field === 'duplicate') {
-          if (mobEl) mobEl.classList.add('is-invalid');
-          showQuickAddError(err.message, fnEl);
-          return;
-        }
-        if (err && err.field === 'fileNumber') {
-          showQuickAddError(err.message, fileEl, 'fileerror');
-          return;
-        }
-        if (err && err.message) {
-          var friendly = window.uiFormatFriendlyError ? window.uiFormatFriendlyError(err, 'Could not save patient.') : err.message;
-          showQuickAddError(friendly);
-          if (window.uiNotify) window.uiNotify(friendly, 'error');
-        }
-      });
+      btn.setAttribute('data-next-open-slot', nextSlot);
+      btn.textContent = nextSlot ? ('Book Next \u00B7 ' + nextSlot) : 'Book Next Slot';
     }
 
     function wireScheduleTabs() {
@@ -831,16 +635,17 @@
       if (bookNextBtn) {
         bookNextBtn.addEventListener('click', function () {
           var wrap = qs('#AppointmentTimingsdiv .ui-slots-wrap');
-          var nextSlot = wrap ? (wrap.getAttribute('data-next-open-slot') || '') : '';
-          if (!nextSlot) {
-            var firstEl = qs('#AppointmentTimingsdiv .AppointmentTime.NoAppointment:not([data-past="true"])');
-            if (firstEl) nextSlot = firstEl.getAttribute('data-time') || '';
-          }
+          var nextSlot = (bookNextBtn.getAttribute('data-next-open-slot') || (wrap && wrap.getAttribute('data-next-open-slot')) || '');
+          var nextEl = nextSlot
+            ? qs('#AppointmentTimingsdiv .AppointmentTime.NoAppointment[data-time="' + nextSlot.replace(/"/g, '') + '"]')
+            : qs('#AppointmentTimingsdiv .AppointmentTime.NoAppointment:not([data-past="true"]):not([data-blocked="true"])');
+          if (!nextSlot && nextEl) nextSlot = nextEl.getAttribute('data-time') || '';
           if (window.uiOpenQuickBook) {
             window.uiOpenQuickBook({
               date: getSelectedAppointmentDate(),
               time: nextSlot || undefined,
-              autoNext: nextSlot ? undefined : '1'
+              autoNext: nextSlot ? undefined : '1',
+              anchorEl: nextEl || bookNextBtn
             });
           }
         });
@@ -848,11 +653,38 @@
 
       var emptyAdd = document.getElementById('emptyChartAddBtn');
       if (emptyAdd) {
-        emptyAdd.addEventListener('click', function () {
-          var fn = document.getElementById('firstName2');
-          if (fn) { fn.scrollIntoView({ behavior: 'smooth', block: 'center' }); fn.focus(); }
+        emptyAdd.addEventListener('click', function (e) {
+          openQuickAddModal(e.currentTarget);
         });
       }
+      var homeNewBtn = document.getElementById('homeNewPatientBtn');
+      if (homeNewBtn) {
+        homeNewBtn.addEventListener('click', function (e) {
+          openQuickAddModal(e.currentTarget);
+        });
+      }
+      var recentNewBtn = document.getElementById('recentAddPatientBtn');
+      if (recentNewBtn) {
+        recentNewBtn.addEventListener('click', function (e) {
+          openQuickAddModal(e.currentTarget);
+        });
+      }
+      var timingsHostEl = document.getElementById('AppointmentTimingsdiv');
+      if (timingsHostEl) {
+        timingsHostEl.addEventListener('click', function (e) {
+          var pBtn = e.target && e.target.closest ? e.target.closest('.ui-slot-filter[data-period]') : null;
+          if (pBtn) {
+            userSelectedSlotPeriod = pBtn.getAttribute('data-period') || 'all';
+          }
+        });
+      }
+      document.body.addEventListener('htmx:afterSwap', function (evt) {
+        var tgt = evt && evt.detail && evt.detail.target;
+        if (tgt && tgt.id === 'AppointmentTimingsdiv') {
+          applyPreferredSlotPeriod(tgt);
+          syncBookNextSlotPreview(tgt);
+        }
+      });
       var emptyBook = document.getElementById('emptyChartBookBtn');
       if (emptyBook) {
         emptyBook.addEventListener('click', function () {
@@ -869,10 +701,11 @@
         });
       }
 
-      var saveBtn = document.getElementById('btnSave');
-      var saveBookBtn = document.getElementById('btnSaveAndBook');
-      if (saveBtn) saveBtn.addEventListener('click', function () { saveQuickPatient(false); });
-      if (saveBookBtn) saveBookBtn.addEventListener('click', function () { saveQuickPatient(true); });
+      document.addEventListener('dentagram:patient-added', function (ev) {
+        GetRecentActivity();
+        if (!ev || !ev.detail || !ev.detail.kpisFresh) refreshDashboardCounts();
+        hydrateWeeklyChart(true);
+      });
 
       var recentHost = document.getElementById('recentActivity');
       if (recentHost) {
@@ -963,40 +796,6 @@
         }
       });
 
-      var mobInput = document.getElementById('cellPhone2');
-      var dupWarn = document.getElementById('dupPhoneWarn');
-      if (mobInput && dupWarn) {
-        mobInput.addEventListener('input', function () {
-          clearTimeout(quickDupTimer);
-          var reqSeq = ++quickDupSeq;
-          var digits = normalizePhoneDigits(mobInput.value);
-          if (digits !== confirmedQuickDupPhone) confirmedQuickDupPhone = '';
-          if (digits.length !== 10) {
-            dupWarn.classList.add('d-none');
-            dupWarn.textContent = '';
-            return;
-          }
-          quickDupTimer = setTimeout(function () {
-            fetch('/home/checkduplicatephone?cellPhone=' + encodeURIComponent(digits), { credentials: 'same-origin' })
-              .then(function (r) {
-                var ct = (r && r.headers && r.headers.get('content-type')) || '';
-                return (r.ok && /application\/json/i.test(ct)) ? r.json().catch(function () { return null; }) : null;
-              })
-              .then(function (d) {
-                if (reqSeq !== quickDupSeq || confirmedQuickDupPhone === digits) return;
-                if (d && d.duplicate && d.matches && d.matches.length) {
-                  var m = d.matches[0];
-                  dupWarn.textContent = 'Note: ' + digits + ' is already linked to ' + m.fullName + ' (#' + m.fileNumber + '). You may still continue if this is a family member.';
-                  dupWarn.classList.remove('d-none');
-                } else {
-                  dupWarn.classList.add('d-none');
-                  dupWarn.textContent = '';
-                }
-              }).catch(function () {});
-          }, 220);
-        });
-      }
-
       var dayStrip = document.getElementById('appointmentDayScroll');
       if (dayStrip) {
         dayStrip.addEventListener('htmx:configRequest', function (evt) {
@@ -1073,7 +872,7 @@
     document.addEventListener('DOMContentLoaded', function () {
       wireScheduleTabs();
       wireEvents();
-      loadNextFileNumber();
+      syncBookNextSlotPreview();
       var restoredBranch = false;
       var branchSel = document.getElementById('dashboardBranchFilter');
       var branchStoreKey = 'dentagram.branch:' + ((window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.userId) || 'default');
@@ -1089,9 +888,9 @@
         refreshDashboardCounts();
         hydrateWeeklyChart();
       }
+      applyPreferredSlotPeriod();
       if (window.location.hash === '#quickAdd') {
-        var qaFn = document.getElementById('firstName2');
-        if (qaFn) setTimeout(function () { qaFn.scrollIntoView({ behavior: 'smooth', block: 'center' }); qaFn.focus(); }, 80);
+        setTimeout(function () { openQuickAddModal(); }, 80);
       }
     });
   })();

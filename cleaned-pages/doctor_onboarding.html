@@ -42,7 +42,7 @@
   <main id="main-content" role="main" class="onboard-wrap">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:8px;">
       <div class="d-flex align-items-center" style="gap:10px;">
-        <img src="/ui/dentagram-logo.png?v=32" alt="Dentagram" style="height:30px;width:auto;display:block;" width="106" height="30">
+        <img src="/ui/dentagram-logo.png?v=39" alt="Dentagram" style="height:30px;width:auto;display:block;" width="106" height="30">
       </div>
       <div class="d-flex align-items-center" style="gap:10px;">
         <span class="onboard-badge">Login ID: <span id="onboardLoginId"><!-- ONBOARD_LOGIN_ID --></span></span>
@@ -54,11 +54,21 @@
       <h1 id="onboardTitle" class="h4 mb-1" style="font-weight:600;letter-spacing:-0.015em;">Set up your clinic profile</h1>
       <p class="small text-muted mb-3">Your doctor name, clinic name, and branches appear across your dashboard, prescriptions, bills, reports, and posters</p>
 
+      <div class="mb-3" id="onboardProgressWrap">
+        <div class="d-flex justify-content-between align-items-center small mb-1">
+          <span class="font-weight-bold" style="color:var(--ui-ink);">Profile setup progress</span>
+          <span id="onboardProgressLabel" class="tabular-nums text-muted">0/4 essential fields</span>
+        </div>
+        <div class="progress" style="height:6px;border-radius:999px;">
+          <div id="onboardProgressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" style="width:0%;background:var(--ui-teal,#0B6466);transition:width 180ms ease;"></div>
+        </div>
+      </div>
+
       <!-- ONBOARD_ERROR -->
       <div id="onboardClientErr" class="alert alert-danger d-none mb-3" role="alert"></div>
 
       <form id="onboardingForm" action="/onboarding/profile" method="post">
-        <div class="onboard-section-title">Doctor details</div>
+        <div class="onboard-section-title">Essential clinic details</div>
         <div class="form-row">
           <div class="col-md-6 mb-3">
             <label for="doctorName" class="small font-weight-bold mb-1">Doctor Full Name *</label>
@@ -71,104 +81,131 @@
         </div>
 
         <div class="form-row">
-          <div class="col-md-4 mb-3">
-            <label for="qualification" class="small font-weight-bold mb-1">Qualification / Degree</label>
-            <input id="qualification" name="qualification" type="text" class="form-control" maxlength="100" placeholder="e.g. BDS, MDS" value="<!-- ONBOARD_QUALIFICATION -->">
-          </div>
-          <div class="col-md-4 mb-3">
-            <label for="registrationNo" class="small font-weight-bold mb-1">Dental Reg. No.</label>
-            <input id="registrationNo" name="registrationNo" type="text" class="form-control" maxlength="60" placeholder="e.g. DCI-12345" value="<!-- ONBOARD_REG_NO -->">
-          </div>
-          <div class="col-md-4 mb-3">
-            <label for="specialization" class="small font-weight-bold mb-1">Specialization</label>
-            <select id="specialization" name="specialization" class="form-control">
-              <option value="General Dentistry">General Dentistry</option>
-              <option value="Endodontics">Endodontics</option>
-              <option value="Orthodontics">Orthodontics</option>
-              <option value="Prosthodontics">Prosthodontics</option>
-              <option value="Periodontics">Periodontics</option>
-              <option value="Oral &amp; Maxillofacial Surgery">Oral &amp; Maxillofacial Surgery</option>
-              <option value="Pediatric Dentistry">Pediatric Dentistry</option>
-              <option value="Implantology">Implantology</option>
-              <option value="Cosmetic Dentistry">Cosmetic Dentistry</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="onboard-section-title">Contact and clinic branches</div>
-        <div class="form-row">
           <div class="col-md-6 mb-3">
             <label for="phone" class="small font-weight-bold mb-1">Clinic Contact Phone *</label>
-            <input id="phone" name="phone" type="tel" class="form-control tabular-nums" maxlength="20" placeholder="10-digit mobile or clinic phone" value="<!-- ONBOARD_PHONE -->" required>
+            <input id="phone" name="phone" type="tel" class="form-control tabular-nums" maxlength="20" placeholder="10-digit mobile or clinic phone" value="<!-- ONBOARD_PHONE -->" aria-describedby="onboardPhoneErr" required>
+            <div id="onboardPhoneErr" class="invalid-feedback d-none" role="alert">Enter a valid clinic phone number (10–15 digits).</div>
           </div>
-          <div class="col-md-6 mb-3">
-            <label for="email" class="small font-weight-bold mb-1">Clinic Email</label>
-            <input id="email" name="email" type="email" class="form-control" maxlength="120" placeholder="doctor@yourclinic.com" value="<!-- ONBOARD_EMAIL -->">
-          </div>
-        </div>
-
-        <div class="form-row">
           <div class="col-md-6 mb-3">
             <label for="branch1Name" class="small font-weight-bold mb-1">Primary Clinic Branch / Area *</label>
             <input id="branch1Name" name="branch1Name" type="text" class="form-control" maxlength="120" placeholder="e.g. RS Puram Main Branch" value="<!-- ONBOARD_BRANCH1 -->" required>
           </div>
-          <div class="col-md-3 mb-3">
-            <label for="city" class="small font-weight-bold mb-1">City</label>
-            <input id="city" name="city" type="text" class="form-control" maxlength="60" placeholder="e.g. Austin / Mumbai" value="<!-- ONBOARD_CITY -->">
-          </div>
-          <div class="col-md-3 mb-3">
-            <label for="state" class="small font-weight-bold mb-1">State / Region</label>
-            <input id="state" name="state" type="text" class="form-control" maxlength="60" placeholder="e.g. Texas / Maharashtra" value="<!-- ONBOARD_STATE -->">
+        </div>
+
+        <div id="onboardLetterhead" class="mb-3 p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);" aria-label="Live prescription letterhead preview">
+          <div class="small text-muted mb-1">Live Prescription Letterhead Preview</div>
+          <div class="d-flex flex-wrap justify-content-between align-items-baseline" style="gap:8px;">
+            <div>
+              <strong id="lhClinic" style="font-size:16px;color:var(--ui-teal,#0B6466);">Your Clinic Name</strong>
+              <div id="lhDoctor" class="small font-weight-bold" style="color:var(--ui-ink);">Dr. Your Name</div>
+            </div>
+            <div class="small text-muted text-md-right tabular-nums">
+              <div id="lhBranch">Primary Branch</div>
+              <div id="lhPhone">Contact phone</div>
+            </div>
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="col-md-4 mb-3">
-            <label for="branch2Name" class="small font-weight-bold mb-1">Second Branch (Optional)</label>
-            <input id="branch2Name" name="branch2Name" type="text" class="form-control" maxlength="120" placeholder="Leave blank if single clinic" value="<!-- ONBOARD_BRANCH2 -->">
+        <details class="mb-3 p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);">
+          <summary class="small font-weight-bold" style="cursor:pointer;color:var(--ui-ink);">Add registration, address, currency &amp; second branch (optional &mdash; editable later in Settings)</summary>
+          <div class="form-row pt-3">
+            <div class="col-md-4 mb-3">
+              <label for="qualification" class="small font-weight-bold mb-1">Qualification / Degree</label>
+              <input id="qualification" name="qualification" type="text" class="form-control form-control-sm" maxlength="100" placeholder="e.g. BDS, MDS" value="<!-- ONBOARD_QUALIFICATION -->">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="registrationNo" class="small font-weight-bold mb-1">Dental Reg. No.</label>
+              <input id="registrationNo" name="registrationNo" type="text" class="form-control form-control-sm" maxlength="60" placeholder="e.g. DCI-12345" value="<!-- ONBOARD_REG_NO -->">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="specialization" class="small font-weight-bold mb-1">Specialization</label>
+              <select id="specialization" name="specialization" class="form-control form-control-sm">
+                <option value="General Dentistry">General Dentistry</option>
+                <option value="Endodontics">Endodontics</option>
+                <option value="Orthodontics">Orthodontics</option>
+                <option value="Prosthodontics">Prosthodontics</option>
+                <option value="Periodontics">Periodontics</option>
+                <option value="Oral &amp; Maxillofacial Surgery">Oral &amp; Maxillofacial Surgery</option>
+                <option value="Pediatric Dentistry">Pediatric Dentistry</option>
+                <option value="Implantology">Implantology</option>
+                <option value="Cosmetic Dentistry">Cosmetic Dentistry</option>
+              </select>
+            </div>
           </div>
-          <div class="col-md-4 mb-3">
-            <label for="currencyCode" class="small font-weight-bold mb-1">Clinic Currency</label>
-            <select id="currencyCode" name="currencyCode" class="form-control">
-              <option value="USD">USD ($) — US Dollar</option>
-              <option value="EUR">EUR (€) — Euro</option>
-              <option value="GBP">GBP (£) — British Pound</option>
-              <option value="INR" selected>INR (₹) — Indian Rupee</option>
-              <option value="AED">AED (د.إ) — UAE Dirham</option>
-              <option value="SAR">SAR (﷼) — Saudi Riyal</option>
-              <option value="AUD">AUD (A$) — Australian Dollar</option>
-              <option value="CAD">CAD (C$) — Canadian Dollar</option>
-              <option value="SGD">SGD (S$) — Singapore Dollar</option>
-              <option value="JPY">JPY (¥) — Japanese Yen</option>
-              <option value="CHF">CHF (CHF) — Swiss Franc</option>
-              <option value="NZD">NZD (NZ$) — New Zealand Dollar</option>
-              <option value="MYR">MYR (RM) — Malaysian Ringgit</option>
-              <option value="ZAR">ZAR (R) — South African Rand</option>
-            </select>
+
+          <div class="form-row">
+            <div class="col-md-6 mb-3">
+              <label for="email" class="small font-weight-bold mb-1">Clinic Email</label>
+              <input id="email" name="email" type="email" class="form-control form-control-sm" maxlength="120" placeholder="doctor@yourclinic.com" value="<!-- ONBOARD_EMAIL -->">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label for="city" class="small font-weight-bold mb-1">City</label>
+              <input id="city" name="city" type="text" class="form-control form-control-sm" maxlength="60" placeholder="e.g. Austin / Mumbai" value="<!-- ONBOARD_CITY -->">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label for="state" class="small font-weight-bold mb-1">State / Region</label>
+              <input id="state" name="state" type="text" class="form-control form-control-sm" maxlength="60" placeholder="e.g. Texas / Maharashtra" value="<!-- ONBOARD_STATE -->">
+            </div>
           </div>
-          <div class="col-md-4 mb-3">
-            <label for="address" class="small font-weight-bold mb-1">Full Clinic Address (Optional)</label>
-            <input id="address" name="address" type="text" class="form-control" maxlength="200" placeholder="Street address for prescriptions &amp; invoices" value="<!-- ONBOARD_ADDRESS -->">
+
+          <div class="form-row">
+            <div class="col-md-4 mb-2">
+              <label for="branch2Name" class="small font-weight-bold mb-1">Second Branch (Optional)</label>
+              <input id="branch2Name" name="branch2Name" type="text" class="form-control form-control-sm" maxlength="120" placeholder="Leave blank if single clinic" value="<!-- ONBOARD_BRANCH2 -->">
+            </div>
+            <div class="col-md-4 mb-2">
+              <label for="currencyCode" class="small font-weight-bold mb-1">Clinic Currency</label>
+              <select id="currencyCode" name="currencyCode" class="form-control form-control-sm">
+                <option value="USD">USD ($) — US Dollar</option>
+                <option value="EUR">EUR (€) — Euro</option>
+                <option value="GBP">GBP (£) — British Pound</option>
+                <option value="INR">INR (₹) — Indian Rupee</option>
+                <option value="AED">AED (د.إ) — UAE Dirham</option>
+                <option value="SAR">SAR (﷼) — Saudi Riyal</option>
+                <option value="AUD">AUD (A$) — Australian Dollar</option>
+                <option value="CAD">CAD (C$) — Canadian Dollar</option>
+                <option value="SGD">SGD (S$) — Singapore Dollar</option>
+                <option value="JPY">JPY (¥) — Japanese Yen</option>
+                <option value="CHF">CHF (CHF) — Swiss Franc</option>
+                <option value="NZD">NZD (NZ$) — New Zealand Dollar</option>
+                <option value="MYR">MYR (RM) — Malaysian Ringgit</option>
+                <option value="ZAR">ZAR (R) — South African Rand</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-2">
+              <label for="address" class="small font-weight-bold mb-1">Full Clinic Address (Optional)</label>
+              <input id="address" name="address" type="text" class="form-control form-control-sm" maxlength="200" placeholder="Street address for prescriptions &amp; invoices" value="<!-- ONBOARD_ADDRESS -->">
+            </div>
           </div>
-        </div>
+        </details>
 
         <details class="mb-4 p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);">
           <summary class="small font-weight-bold" style="cursor:pointer;color:var(--ui-ink);">Optional: Change Your Initial Password Now</summary>
           <div class="form-row pt-3">
             <div class="col-md-6 mb-2">
               <label for="newPassword" class="small font-weight-bold mb-1">New Password (min 8 characters)</label>
-              <input id="newPassword" name="newPassword" type="password" class="form-control form-control-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password">
+              <div class="input-group input-group-sm">
+                <input id="newPassword" name="newPassword" type="password" class="form-control" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password">
+                <div class="input-group-append">
+                  <button type="button" class="btn btn-outline-secondary js-onboard-pw-toggle" data-target="newPassword" aria-label="Show new password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button>
+                </div>
+              </div>
             </div>
             <div class="col-md-6 mb-2">
               <label for="confirmPassword" class="small font-weight-bold mb-1">Confirm New Password</label>
-              <input id="confirmPassword" name="confirmPassword" type="password" class="form-control form-control-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Re-enter new password">
+              <div class="input-group input-group-sm">
+                <input id="confirmPassword" name="confirmPassword" type="password" class="form-control" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Re-enter new password">
+                <div class="input-group-append">
+                  <button type="button" class="btn btn-outline-secondary js-onboard-pw-toggle" data-target="confirmPassword" aria-label="Show confirm password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button>
+                </div>
+              </div>
             </div>
           </div>
         </details>
 
         <div class="d-flex flex-wrap justify-content-between align-items-center" style="gap:10px;">
           <span class="small text-muted">You can update these details anytime under <strong>Account &rarr; Profile</strong>.</span>
-          <button type="submit" class="btn btn-primary px-4">Save Profile &amp; Open Workstation &rarr;</button>
+          <button type="submit" class="btn btn-primary px-4">Save Profile &amp; Open Clinic Dashboard &rarr;</button>
         </div>
       </form>
     </section>
@@ -176,16 +213,88 @@
   <script>
     (function () {
       var form = document.getElementById('onboardingForm');
+      var docEl = document.getElementById('doctorName');
+      var clinicEl = document.getElementById('clinicName');
       var phoneEl = document.getElementById('phone');
+      var branchEl = document.getElementById('branch1Name');
+      var qualEl = document.getElementById('qualification');
+      var regEl = document.getElementById('registrationNo');
+      var phoneErrEl = document.getElementById('onboardPhoneErr');
       var errEl = document.getElementById('onboardClientErr');
+      var barEl = document.getElementById('onboardProgressBar');
+      var lblEl = document.getElementById('onboardProgressLabel');
       if (!form || !phoneEl) return;
+
+      function isPhoneValid() {
+        var digits = String(phoneEl.value || '').replace(/\D/g, '');
+        return digits.length >= 10 && digits.length <= 15;
+      }
+
+      function updatePhoneState(showEmptyErr) {
+        var hasVal = String(phoneEl.value || '').trim().length > 0;
+        var invalid = (hasVal || showEmptyErr) && !isPhoneValid();
+        phoneEl.classList.toggle('is-invalid', invalid);
+        if (phoneErrEl) phoneErrEl.classList.toggle('d-none', !invalid);
+      }
+
+      function updateOnboardingChrome() {
+        var done = 0;
+        if (docEl && docEl.value.trim()) done += 1;
+        if (clinicEl && clinicEl.value.trim()) done += 1;
+        if (isPhoneValid()) done += 1;
+        if (branchEl && branchEl.value.trim()) done += 1;
+        if (barEl) {
+          barEl.style.width = (done * 25) + '%';
+          barEl.setAttribute('aria-valuenow', String(done));
+        }
+        if (lblEl) lblEl.textContent = done + '/4 essential fields' + (done === 4 ? ' \u2014 ready!' : '');
+
+        var lhClinic = document.getElementById('lhClinic');
+        var lhDoctor = document.getElementById('lhDoctor');
+        var lhBranch = document.getElementById('lhBranch');
+        var lhPhone = document.getElementById('lhPhone');
+        if (lhClinic) lhClinic.textContent = (clinicEl && clinicEl.value.trim()) || 'Your Clinic Name';
+        if (lhDoctor) {
+          var docParts = [(docEl && docEl.value.trim()) || 'Dr. Your Name'];
+          if (qualEl && qualEl.value.trim()) docParts.push(qualEl.value.trim());
+          if (regEl && regEl.value.trim()) docParts.push('Reg: ' + regEl.value.trim());
+          lhDoctor.textContent = docParts.join(' \u00B7 ');
+        }
+        if (lhBranch) lhBranch.textContent = (branchEl && branchEl.value.trim()) || 'Primary Branch';
+        if (lhPhone) lhPhone.textContent = (phoneEl && phoneEl.value.trim()) || 'Contact phone';
+      }
+
+      [docEl, clinicEl, phoneEl, branchEl, qualEl, regEl].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('input', function () {
+          if (el === phoneEl) updatePhoneState(false);
+          updateOnboardingChrome();
+        });
+      });
+      phoneEl.addEventListener('blur', function () { updatePhoneState(false); });
+
+      document.querySelectorAll('.js-onboard-pw-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var inp = document.getElementById(btn.getAttribute('data-target'));
+          if (!inp) return;
+          var show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+          btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          var icon = btn.querySelector('i');
+          if (icon) icon.className = show ? 'far fa-eye-slash' : 'far fa-eye';
+        });
+      });
+
+      updateOnboardingChrome();
+
       form.addEventListener('submit', function (e) {
         if (errEl) { errEl.classList.add('d-none'); errEl.textContent = ''; }
-        var digits = String(phoneEl.value || '').replace(/\D/g, '');
-        if (digits.length < 10 || digits.length > 15) {
+        if (!isPhoneValid()) {
           e.preventDefault();
+          updatePhoneState(true);
           if (errEl) {
-            errEl.textContent = 'Please enter a valid clinic phone number with at least 10 digits.';
+            errEl.textContent = 'Please enter a valid clinic phone number with 10 to 15 digits.';
             errEl.classList.remove('d-none');
           }
           phoneEl.focus();

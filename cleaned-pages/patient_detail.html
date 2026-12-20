@@ -10,24 +10,22 @@
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
   <link rel="stylesheet" href="/Content/ui/print.css" media="print">
   <style>
-    .ui-pd-grid { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-    .ui-pd-rail { width: 100%; }
-    @media (min-width: 992px) {
-      .ui-pd-rail { width: 224px; flex: 0 0 224px; position: sticky; top: 72px; }
-      .ui-pd-workspace { flex: 1 1 0; min-width: 0; }
-    }
-    .ui-pd-rail-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ui-muted, #556663); padding: 4px 8px; }
-    .ui-pd-rail .list-group-item { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 7px 10px; border-radius: 8px; border: none; font-size: 13px; color: var(--ui-ink, #12211F); background: transparent; text-align: left; }
-    .ui-pd-rail .list-group-item:hover, .ui-pd-rail .list-group-item.is-active { background: var(--ui-mint-soft, #F0F7F6); color: var(--ui-teal, #0B6466); font-weight: 600; }
-    .ui-pd-rail .list-group-item i { width: 18px; text-align: center; flex-shrink: 0; }
-    .ui-pd-avatar { width: 48px; height: 48px; border-radius: 999px; background: var(--ui-mint, #E0F0EE); color: var(--ui-teal, #0B6466); border: 1px solid var(--ui-teal-border, rgba(11,100,102,.28)); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
+    .ui-pd-workspace { width: 100%; min-width: 0; }
+    .ui-pd-sticky-hdr { position: sticky; top: 56px; z-index: 20; padding: 10px 14px !important; }
+    .ui-pd-sticky-hdr .ui-pd-avatar { width: 38px; height: 38px; font-size: 15px; }
+    @media (max-width: 991px) { .ui-pd-sticky-hdr { position: static; } }
+    .ui-pd-avatar { width: 46px; height: 46px; border-radius: 999px; background: var(--ui-mint, #E0F0EE); color: var(--ui-teal, #0B6466); border: 1px solid var(--ui-teal-border, rgba(11,100,102,.28)); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
     .ui-pd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--ui-ink-secondary, #3E504D); }
+    .ui-pd-pending-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--ui-teal-border, rgba(11,100,102,.28)); background: var(--ui-mint-soft, #F0F7F6); color: var(--ui-ink, #12211F); font-size: 13px; cursor: pointer; transition: background-color 140ms ease; }
+    .ui-pd-pending-pill:hover { background: var(--ui-mint, #E0F0EE); }
     .ui-pd-gap-sm { gap: 8px; }
+    .ui-pd-quick-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; }
     .ui-pd-filters { display: flex; flex-wrap: wrap; gap: 6px; }
-    .ui-pd-filters .btn { min-height: 32px; }
+    .ui-pd-filters .btn { min-height: 30px; }
     .ui-pd-modal-dialog { width: 100%; max-width: 720px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
     .ui-pd-modal-body { overflow-y: auto; padding: 16px; }
     .ui-pd-accordion-head { cursor: pointer; }
+    .ui-bill-card-highlight { border-color: var(--ui-teal, #0B6466) !important; box-shadow: 0 0 0 3px rgba(11,100,102,.18); transition: box-shadow 300ms ease; }
   </style>
 </head>
 <body>
@@ -36,98 +34,54 @@
     <div class="container-fluid py-3">
       <div id="pdEmptyState" class="d-none"></div>
 
-      <div id="pdWorkspaceWrap" class="ui-pd-grid">
-        <aside class="ui-pd-rail" aria-label="Patient clinical actions">
-          <div class="fixedColumnSize-15">
-            <div class="card p-2">
-              <a id="ListItemStartConsultation" href="/dental/consultation" class="btn btn-primary btn-block d-flex align-items-center justify-content-center mb-2 ui-pd-gap-sm">
-                <i class="fas fa-stethoscope" aria-hidden="true"></i>
-                <span>Start Consultation</span>
-              </a>
-              <div class="ui-pd-rail-label">Clinical Actions</div>
-              <div class="list-group list-group-flush innerListviewLinkGroup" id="pdActionRail">
-                <button type="button" id="patientDetail" class="list-group-item list-group-item-action is-active" data-pd-action="overview">
-                  <i class="fas fa-user-circle" aria-hidden="true"></i><span class="listItemtxt">Patient Overview</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="clinical-exam">
-                  <i class="fas fa-medkit" aria-hidden="true"></i><span class="listItemtxt">Clinical Examination</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="procedures">
-                  <i class="fas fa-notes-medical" aria-hidden="true"></i><span class="listItemtxt">Procedures</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="prescription">
-                  <i class="fas fa-prescription-bottle-alt" aria-hidden="true"></i><span class="listItemtxt">Add Prescription</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="bill">
-                  <i class="fas fa-rupee-sign" aria-hidden="true"></i><span class="listItemtxt">Add Bill</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="schedule">
-                  <i class="far fa-calendar-plus" aria-hidden="true"></i><span class="listItemtxt">Schedule Appointment</span>
-                </button>
-                <button type="button" id="checkins" class="list-group-item list-group-item-action" data-pd-action="checkin">
-                  <i class="fas fa-check-circle" aria-hidden="true"></i><span class="listItemtxt">Check In</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="notes">
-                  <i class="far fa-sticky-note" aria-hidden="true"></i><span class="listItemtxt">Add Notes</span>
-                </button>
-                <button type="button" id="detailAddLabOrder" class="list-group-item list-group-item-action" data-pd-action="lab-order">
-                  <i class="fas fa-flask" aria-hidden="true"></i><span class="listItemtxt">Add Lab Order</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="vitals">
-                  <i class="fas fa-heartbeat" aria-hidden="true"></i><span class="listItemtxt">Vitals</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="files">
-                  <i class="fas fa-x-ray" aria-hidden="true"></i><span class="listItemtxt">Files &amp; Radiographs</span>
-                  <span id="pdRailFilesCount" class="badge ui-badge ui-badge-teal ml-auto tabular-nums d-none">0</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="reports">
-                  <i class="fas fa-file-medical-alt" aria-hidden="true"></i><span class="listItemtxt">Diagnostic Reports</span>
-                </button>
-                <button type="button" class="list-group-item list-group-item-action" data-pd-action="estimate">
-                  <i class="fas fa-calculator" aria-hidden="true"></i><span class="listItemtxt">Estimate</span>
-                </button>
-                <a id="ListItemPatientComm" href="/patient/patientcommunication" class="list-group-item list-group-item-action">
-                  <i class="fas fa-comments" aria-hidden="true"></i><span class="listItemtxt">Patient Communication</span>
-                </a>
-              </div>
-              <hr class="my-2">
-              <button type="button" id="btnDeactivatePatientAction" class="btn btn-outline-danger btn-sm btn-block d-flex align-items-center justify-content-center ui-pd-gap-sm mb-2">
-                <i class="fas fa-user-times" aria-hidden="true"></i>
-                <span id="pdDeactivateLabel">Deactivate Patient</span>
-              </button>
-              <button type="button" id="btnDeletePatientAction" data-ui-self-confirm="1" class="btn btn-outline-danger btn-sm btn-block d-flex align-items-center justify-content-center ui-pd-gap-sm">
-                <i class="fas fa-trash-alt" aria-hidden="true"></i>
-                <span>Delete Patient</span>
-              </button>
-            </div>
-          </div>
-          <input type="hidden" id="patientID" name="patientID" value="0000000">
-        </aside>
+      <div id="pdWorkspaceWrap" class="ui-pd-workspace">
+        <input type="hidden" id="patientID" name="patientID" value="0000000">
 
         <section class="ui-pd-workspace">
-          <div class="card p-3 mb-3" id="HideShowMenu">
-            <div class="d-flex flex-wrap align-items-start justify-content-between pb-3 border-bottom ui-pd-gap-sm">
+          <div class="card p-3 mb-3 ui-pd-sticky-hdr" id="HideShowMenu">
+            <div class="d-flex flex-wrap align-items-start justify-content-between pb-2 border-bottom ui-pd-gap-sm">
               <div class="d-flex flex-wrap align-items-center ui-pd-gap-sm" id="divpatienttitle">
                 <span id="pdPatientAvatar" class="ui-pd-avatar" aria-hidden="true">P</span>
                 <div>
                   <h1 class="ui-page-title h4 m-0">
                     <span id="PatientFirstName"></span><span id="PatientLastName"></span><span id="PatientFileNumber" class="tabular-nums text-muted h6 ml-1"></span><span id="pdHeaderAgeGender" class="tabular-nums text-muted h6 ml-1"></span>
                   </h1>
-                  <div class="ui-pd-meta mt-2">
+                  <div class="ui-pd-meta mt-1">
                     <span class="d-inline-flex align-items-center tabular-nums"><i class="fas fa-mobile-alt mr-1 text-info" aria-hidden="true"></i><span id="pdHeaderMobile">--</span></span>
                     <span class="d-inline-flex align-items-center"><i class="fas fa-map-marker-alt mr-1 text-info" aria-hidden="true"></i><span id="pdHeaderLocation">--</span></span>
-                    <span class="d-inline-flex align-items-center tabular-nums"><i class="fas fa-rupee-sign mr-1 text-info" aria-hidden="true"></i><span>Pending:</span> <strong class="ml-1" id="pdHeaderPending">₹0</strong></span>
+                    <button type="button" id="pdHeaderPendingBtn" class="ui-pd-pending-pill tabular-nums" title="Open Billing &amp; Estimates">
+                      <span id="pdHeaderCurrencyGlyph" class="text-info font-weight-bold" aria-hidden="true"></span>
+                      <span>Pending:</span>
+                      <strong id="pdHeaderPending">0</strong>
+                    </button>
                     <span id="pdHeaderAllergyBanner" class="ui-alert-pill-clear" role="status" aria-live="polite"><i class="fas fa-shield-alt" aria-hidden="true"></i> No known allergies</span>
                   </div>
                 </div>
               </div>
               <div class="d-flex flex-wrap align-items-center ui-pd-gap-sm">
-                <a id="mobileStartConsultationBtn" href="/dental/consultation" class="btn btn-sm btn-primary d-lg-none">Start Consultation</a>
-                <button type="button" id="PatientCasePaper" class="btn btn-sm btn-outline-secondary">Print Case Paper</button>
+                <a id="ListItemStartConsultation" href="/dental/consultation" class="btn btn-sm btn-primary d-inline-flex align-items-center ui-pd-gap-sm">
+                  <i class="fas fa-stethoscope" aria-hidden="true"></i>
+                  <span>Start Consultation</span>
+                </a>
+                <button type="button" id="pdBtnMedicalAlert" class="btn btn-sm btn-outline-secondary" title="Add allergies or medical alerts">Allergies / Alerts</button>
+                <button type="button" id="pdBtnEditProfile" class="btn btn-sm btn-outline-secondary" title="Edit patient details">Edit Info</button>
+                <button type="button" id="pdHeaderBookBtn" class="btn btn-sm btn-outline-primary" data-pd-quick="schedule"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>+ Book</button>
+                <button type="button" id="PatientCasePaper" class="btn btn-sm btn-outline-secondary">Print</button>
               </div>
             </div>
 
-            <div class="pt-2 d-flex flex-wrap align-items-center justify-content-between ui-pd-gap-sm">
+            <nav class="ui-pd-tabs nav pt-2" id="pdPrimaryTabs" role="tablist" aria-label="Patient chart sections">
+              <button type="button" role="tab" id="pdTabTimeline" class="ui-pd-tab nav-link active is-active" data-pd-tab="timeline" aria-selected="true" aria-controls="pdTimelineSection">Timeline</button>
+              <button type="button" role="tab" id="pdTabBilling" class="ui-pd-tab nav-link" data-pd-tab="billing" aria-selected="false" aria-controls="pdInlineSection">Billing &amp; Estimates</button>
+              <button type="button" role="tab" id="pdTabRx" class="ui-pd-tab nav-link" data-pd-tab="rx" aria-selected="false" aria-controls="pdInlineSection">Prescriptions (Rx)</button>
+              <button type="button" role="tab" id="pdTabFiles" class="ui-pd-tab nav-link" data-pd-tab="files" aria-selected="false" aria-controls="pdInlineSection">Radiographs &amp; Files <span id="pdFilesTabCount" class="badge ui-badge ui-badge-teal ml-1 tabular-nums d-none">0</span></button>
+              <button type="button" role="tab" id="pdTabLab" class="ui-pd-tab nav-link" data-pd-tab="lab" aria-selected="false" aria-controls="pdInlineSection">Lab Orders</button>
+              <button type="button" role="tab" id="pdTabProfile" class="ui-pd-tab nav-link" data-pd-tab="profile" aria-selected="false" aria-controls="pdInlineSection">Profile &amp; Consents</button>
+            </nav>
+          </div>
+
+          <div id="pdTimelineSection" role="tabpanel" aria-labelledby="pdTabTimeline">
+            <div class="card p-2 mb-3 d-flex flex-row flex-wrap align-items-center justify-content-between ui-pd-gap-sm">
               <div class="btn-group" role="group" aria-label="Timeline view mode">
                 <button type="button" id="BtnBoardView" class="btn btn-sm btn-primary active" aria-pressed="true">Board</button>
                 <button type="button" id="BtnTableView" class="btn btn-sm btn-outline-secondary" aria-pressed="false">Table</button>
@@ -138,49 +92,44 @@
                 <button type="button" role="tab" class="btn btn-sm btn-outline-secondary" data-pd-filter="consultation" aria-selected="false">Consultations</button>
                 <button type="button" role="tab" class="btn btn-sm btn-outline-secondary" data-pd-filter="billing" aria-selected="false">Billing</button>
                 <button type="button" role="tab" class="btn btn-sm btn-outline-secondary" data-pd-filter="sms" aria-selected="false">SMS &amp; Messages</button>
-                <button type="button" role="tab" class="btn btn-sm btn-outline-secondary" data-pd-filter="files" data-tl-tab="files" aria-selected="false">Radiographs &amp; Files <span id="pdFilesTabCount" class="badge ui-badge ui-badge-teal ml-1 tabular-nums d-none">0</span></button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-lg-8 col-12 mb-3 mb-lg-0">
+                <div id="divid"></div>
+              </div>
+
+              <div class="col-lg-4 col-12">
+                <div id="AccordianContainer">
+                  <div id="accordion">
+                    <div class="card mr-0 mb-2">
+                      <div id="billingDetailAccordion">
+                        <div class="card-header py-2 px-3 ui-pd-accordion-head d-flex align-items-center justify-content-between" role="button" tabindex="0" data-toggle="collapse" data-target="#billingDetailDiv" aria-expanded="true" aria-controls="billingDetailDiv">
+                          <div class="cardHeadingText m-0">Billing Details <span class="small text-muted">(Latest)</span></div>
+                          <i class="fas fa-angle-down" aria-hidden="true"></i>
+                        </div>
+                        <div id="billingDetailDiv" class="collapse show px-3 py-2">
+                          <div id="billingDetail"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div id="PatientDetailsAccordions"></div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="row">
-            <div class="col-lg-8 col-12 mb-3 mb-lg-0">
-              <div id="divid"></div>
-            </div>
-
-            <div class="col-lg-4 col-12">
-              <div id="AccordianContainer">
-                <div class="card p-2 mb-2 d-flex flex-row flex-wrap align-items-center justify-content-between ui-pd-gap-sm">
-                  <span class="small font-weight-bold text-muted px-1">Quick Profile Updates</span>
-                  <div class="d-flex flex-wrap ui-pd-gap-sm">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="pdBtnMedicalAlert">Allergies / Alerts</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="pdBtnEditProfile">Edit Info</button>
-                  </div>
-                </div>
-
-                <div id="accordion">
-                  <div class="card mr-0 mb-2">
-                    <div id="billingDetailAccordion">
-                      <div class="card-header py-2 px-3 ui-pd-accordion-head d-flex align-items-center justify-content-between" role="button" tabindex="0" data-toggle="collapse" data-target="#billingDetailDiv" aria-expanded="true" aria-controls="billingDetailDiv">
-                        <div class="cardHeadingText m-0">Billing Details <span class="small text-muted">(Latest)</span></div>
-                        <i class="fas fa-angle-down" aria-hidden="true"></i>
-                      </div>
-                      <div id="billingDetailDiv" class="collapse show px-3 py-2">
-                        <div id="billingDetail"></div>
-                      </div>
-                    </div>
-                  </div>
-                  <div id="PatientDetailsAccordions"></div>
-                </div>
-              </div>
-            </div>
+          <div id="pdInlineSection" class="d-none" role="tabpanel">
+            <div id="pdInlinePane"></div>
           </div>
         </section>
       </div>
     </div>
   </main>
 
-  <div id="pdActionModal" class="ui-modal-backdrop" role="presentation">
+  <div id="pdActionModal" class="ui-modal-backdrop" role="presentation" aria-hidden="true">
     <div class="ui-confirm-dialog ui-pd-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pdActionModalTitle">
       <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
         <span id="pdActionModalTitle">Clinical Action</span>
@@ -196,9 +145,11 @@
 
     var currentPatient = null;
     var currentPatientConditions = [];
+    var activePrimaryTab = 'timeline';
     var activeFilter = 'all';
     var viewMode = 'board';
     var loadedTimelineSource = 'all';
+    var pdInlineReload = null;
 
     function qs(sel, root) { return (root || document).querySelector(sel); }
     function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -275,7 +226,7 @@
           ageNum = Math.max(0, Math.floor(Number(p.age)));
         }
         var gRaw = String(p.gender || '').trim().toLowerCase();
-        var gShort = (gRaw === '2' || gRaw === 'female' || gRaw === 'f') ? 'F' : ((gRaw === '1' || gRaw === 'male' || gRaw === 'm') ? 'M' : '');
+        var gShort = (gRaw === '2' || gRaw === 'female' || gRaw === 'f') ? 'F' : ((gRaw === '1' || gRaw === 'male' || gRaw === 'm') ? 'M' : ((gRaw === '3' || gRaw === 'other' || gRaw === 'o') ? 'Other' : ''));
         var demoParts = [];
         if (ageNum !== null) demoParts.push(ageNum + 'y');
         if (gShort) demoParts.push(gShort);
@@ -312,6 +263,12 @@
           cache: 'no-store'
         }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
           var pendingEl = document.getElementById('pdHeaderPending');
+          var glyphEl = document.getElementById('pdHeaderCurrencyGlyph');
+          if (glyphEl) {
+            glyphEl.textContent = (typeof window.uiCurrencySymbol === 'function')
+              ? window.uiCurrencySymbol()
+              : getCurSymbol();
+          }
           if (!pendingEl || !d) return;
           var amt = d.pending;
           if (window.pulseWasm && typeof window.pulseWasm.pendingBalance === 'function' && Array.isArray(d.bills)) {
@@ -496,7 +453,9 @@
             var form = host.querySelector('form');
             if (form) {
               form.addEventListener('ui:clinical-saved', function () {
-                refreshPatientFileCount(pid);
+                if (form.getAttribute('data-r2-uploader-form') === '1' || (form.closest && form.closest('[data-r2-uploader-bound="1"]'))) {
+                  return;
+                }
                 loadTimelineView('files');
               });
             }
@@ -553,16 +512,24 @@
     window.GetBillingDetail = refreshAccordionsAndBilling;
 
     var pdActivePanelReload = null;
-    var pdModalBillingDelegated = false;
+    var pdLastR2Message = '';
+    var pdDelegatedContainers = new WeakSet();
 
-    function ensurePdModalBillingDelegation() {
-      if (pdModalBillingDelegated) return;
-      var bodyEl = document.getElementById('pdActionModalBody');
-      if (!bodyEl) return;
-      pdModalBillingDelegated = true;
+    function highlightNewestBillCard(root) {
+      if (!root) return;
+      var card = root.querySelector('[data-bill-card]');
+      if (!card) return;
+      card.classList.add('ui-bill-card-highlight');
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+      setTimeout(function () { card.classList.remove('ui-bill-card-highlight'); }, 3500);
+    }
+
+    function wireBillingDelegationOn(containerEl, getReloadFn) {
+      if (!containerEl || pdDelegatedContainers.has(containerEl)) return;
+      pdDelegatedContainers.add(containerEl);
 
       function setPanelValidationErr(errText) {
-        var fb = bodyEl.querySelector('.ui-clinical-feedback');
+        var fb = containerEl.querySelector('.ui-clinical-feedback');
         if (fb) {
           fb.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
           fb.textContent = errText;
@@ -595,36 +562,23 @@
           if (window.dentagramSync) window.dentagramSync.notify('billing');
           loadTimelineView(activeFilter);
           refreshAccordionsAndBilling();
-          if (typeof pdActivePanelReload === 'function') {
-            return pdActivePanelReload(msg).then(function (okReload) {
-              if (!okReload) {
-                if (window.uiNotify) window.uiNotify(msg, 'success');
-                if (/\/patient\/voidbill/i.test(endpoint) && window.uiCloseModal) {
-                  window.uiCloseModal('#pdActionModal');
-                }
-              }
+          var reloadFn = typeof getReloadFn === 'function' ? getReloadFn() : null;
+          if (typeof reloadFn === 'function') {
+            return reloadFn(msg).then(function (okReload) {
+              if (!okReload && window.uiNotify) window.uiNotify(msg, 'success');
             });
-          } else {
-            if (window.uiNotify) window.uiNotify(msg, 'success');
-            if (/\/patient\/voidbill/i.test(endpoint) && window.uiCloseModal) {
-              window.uiCloseModal('#pdActionModal');
-            }
+          } else if (window.uiNotify) {
+            window.uiNotify(msg, 'success');
           }
         }).catch(function (err) {
           var msg = window.uiFormatFriendlyError
             ? window.uiFormatFriendlyError(err, 'Billing update failed.')
             : ((err && err.message) || 'Billing update failed.');
-          var fb = bodyEl && bodyEl.querySelector('.ui-clinical-feedback');
-          if (fb) {
-            fb.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
-            fb.textContent = msg;
-          } else if (window.uiNotify) {
-            window.uiNotify(msg, 'error');
-          }
+          setPanelValidationErr(msg);
         });
       }
 
-      bodyEl.addEventListener('click', function (e) {
+      containerEl.addEventListener('click', function (e) {
         var editPayBtn = e.target && e.target.closest ? e.target.closest('.js-bill-edit-pay') : null;
         if (editPayBtn) {
           var card = editPayBtn.closest('[data-bill-card]');
@@ -642,12 +596,12 @@
           edHost.innerHTML =
             '<div class="p-2 rounded border" style="background:var(--ui-surface-subtle);">' +
               '<div class="small font-weight-bold mb-2">Edit Payment</div>' +
-              '<div class="form-row align-items-end">' +
-                '<div class="col-4"><label class="small mb-1">Amount (' + esc(getCurSymbol()) + ')</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-amt" value="' + esc(curAmt) + '"></div>' +
-                '<div class="col-4"><label class="small mb-1">Mode</label><select class="form-control form-control-sm js-ep-mode">' + modeOpts + '</select></div>' +
-                '<div class="col-4"><label class="small mb-1">Date</label><input type="text" class="form-control form-control-sm tabular-nums js-ep-date" placeholder="DD/MM/YYYY" value="' + esc(curDate) + '"></div>' +
+              '<div class="form-row">' +
+                '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Amount (' + esc(getCurSymbol()) + ')</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-amt" value="' + esc(curAmt) + '"></div>' +
+                '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Mode</label><select class="form-control form-control-sm js-ep-mode">' + modeOpts + '</select></div>' +
+                '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Date</label><input type="text" class="form-control form-control-sm tabular-nums js-ep-date" placeholder="DD/MM/YYYY" value="' + esc(curDate) + '"></div>' +
               '</div>' +
-              '<div class="d-flex justify-content-end mt-2" style="gap:6px;">' +
+              '<div class="d-flex justify-content-end mt-1" style="gap:6px;">' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-ed-cancel">Cancel</button>' +
                 '<button type="button" class="btn btn-xs btn-primary js-ep-save">Save Payment</button>' +
               '</div>' +
@@ -683,12 +637,12 @@
           bHost.innerHTML =
             '<div class="p-2 rounded border" style="background:var(--ui-surface-subtle);">' +
               '<div class="small font-weight-bold mb-2">Edit Invoice</div>' +
-              '<div class="form-row align-items-end">' +
-                '<div class="col-6"><label class="small mb-1">Description</label><input type="text" class="form-control form-control-sm js-eb-title" value="' + esc(curTitle) + '"></div>' +
-                '<div class="col-3"><label class="small mb-1">Total (' + esc(getCurSymbol()) + ')</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-eb-amt" value="' + esc(curBillAmt) + '"></div>' +
-                '<div class="col-3"><label class="small mb-1">Notes</label><input type="text" class="form-control form-control-sm js-eb-notes" value="' + esc(curNotes) + '"></div>' +
+              '<div class="form-row">' +
+                '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Description</label><input type="text" class="form-control form-control-sm js-eb-title" value="' + esc(curTitle) + '"></div>' +
+                '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Total (' + esc(getCurSymbol()) + ')</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-eb-amt" value="' + esc(curBillAmt) + '"></div>' +
+                '<div class="col-12 mb-2"><label class="small mb-1">Notes</label><input type="text" class="form-control form-control-sm js-eb-notes" value="' + esc(curNotes) + '"></div>' +
               '</div>' +
-              '<div class="d-flex justify-content-end mt-2" style="gap:6px;">' +
+              '<div class="d-flex justify-content-end mt-1" style="gap:6px;">' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-ed-cancel">Cancel</button>' +
                 '<button type="button" class="btn btn-xs btn-primary js-eb-save">Save Invoice</button>' +
               '</div>' +
@@ -776,7 +730,8 @@
               if (window.dentagramSync) window.dentagramSync.notify('clinical');
               loadTimelineView(activeFilter);
               refreshAccordionsAndBilling();
-              if (typeof pdActivePanelReload === 'function') pdActivePanelReload(msg);
+              var rfn = typeof getReloadFn === 'function' ? getReloadFn() : null;
+              if (typeof rfn === 'function') rfn(msg);
             }).catch(function (err) {
               setPanelValidationErr((err && err.message) || 'Could not delete prescription.');
               if (document.contains(rxDelBtn)) rxDelBtn.disabled = false;
@@ -795,7 +750,7 @@
           var eDose = rxEditBtn.getAttribute('data-rx-dosage') || '';
           var eDur = rxEditBtn.getAttribute('data-rx-duration') || '';
           var eInst = rxEditBtn.getAttribute('data-rx-instruction') || '';
-          var oldEd = bodyEl.querySelector('#pdRxInlineEditor');
+          var oldEd = containerEl.querySelector('#pdRxInlineEditor');
           if (oldEd) oldEd.remove();
           var edDiv = document.createElement('div');
           edDiv.id = 'pdRxInlineEditor';
@@ -804,18 +759,18 @@
           edDiv.innerHTML =
             '<div class="small font-weight-bold mb-2">Edit Prescription</div>' +
             '<div class="form-row">' +
-              '<div class="col-md-3 mb-1"><label class="small mb-1">Medicine *</label><input type="text" class="form-control form-control-sm js-erx-med" value="' + esc(eMed) + '" required></div>' +
-              '<div class="col-md-3 mb-1"><label class="small mb-1">Dosage</label><input type="text" class="form-control form-control-sm tabular-nums js-erx-dose" value="' + esc(eDose) + '"></div>' +
-              '<div class="col-md-3 mb-1"><label class="small mb-1">Duration</label><input type="text" class="form-control form-control-sm js-erx-dur" value="' + esc(eDur) + '"></div>' +
-              '<div class="col-md-3 mb-1"><label class="small mb-1">Instruction</label><input type="text" class="form-control form-control-sm js-erx-inst" value="' + esc(eInst) + '"></div>' +
+              '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Medicine *</label><input type="text" class="form-control form-control-sm js-erx-med" value="' + esc(eMed) + '" required></div>' +
+              '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Dosage</label><input type="text" class="form-control form-control-sm tabular-nums js-erx-dose" value="' + esc(eDose) + '"></div>' +
+              '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Duration</label><input type="text" class="form-control form-control-sm js-erx-dur" value="' + esc(eDur) + '"></div>' +
+              '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Instruction</label><input type="text" class="form-control form-control-sm js-erx-inst" value="' + esc(eInst) + '"></div>' +
             '</div>' +
-            '<div class="d-flex justify-content-end mt-2" style="gap:6px;">' +
+            '<div class="d-flex justify-content-end mt-1" style="gap:6px;">' +
               '<button type="button" class="btn btn-xs btn-outline-secondary js-erx-cancel">Cancel</button>' +
               '<button type="button" class="btn btn-xs btn-primary js-erx-save">Save Changes</button>' +
             '</div>';
-          var tblWrap = bodyEl.querySelector('.table-responsive');
+          var tblWrap = containerEl.querySelector('.table-responsive');
           if (tblWrap && tblWrap.parentNode) tblWrap.parentNode.insertBefore(edDiv, tblWrap);
-          else bodyEl.appendChild(edDiv);
+          else containerEl.appendChild(edDiv);
           edDiv.querySelector('.js-erx-cancel').addEventListener('click', function () { edDiv.remove(); });
           edDiv.querySelector('.js-erx-save').addEventListener('click', function (ev2) {
             var sb = ev2.currentTarget;
@@ -845,7 +800,8 @@
               if (window.dentagramSync) window.dentagramSync.notify('clinical');
               loadTimelineView(activeFilter);
               refreshAccordionsAndBilling();
-              if (typeof pdActivePanelReload === 'function') pdActivePanelReload(msg);
+              var rfn = typeof getReloadFn === 'function' ? getReloadFn() : null;
+              if (typeof rfn === 'function') rfn(msg);
             }).catch(function (err) {
               setPanelValidationErr((err && err.message) || 'Could not update prescription.');
               sb.disabled = false;
@@ -853,6 +809,11 @@
           });
         }
       });
+    }
+
+    function ensurePdModalBillingDelegation() {
+      var bodyEl = document.getElementById('pdActionModalBody');
+      if (bodyEl) wireBillingDelegationOn(bodyEl, function () { return pdActivePanelReload; });
     }
 
     function openPanelAction(title, url, opener) {
@@ -906,13 +867,16 @@
                 }
               }
               form.addEventListener('ui:clinical-saved', function (ev) {
-                loadTimelineView(activeFilter);
-                refreshAccordionsAndBilling();
-                if (form.id && form.id.indexOf('uiAddBillForm_') === 0) {
-                  if (window.uiCloseModal) window.uiCloseModal('#pdActionModal');
+                if (form.getAttribute('data-r2-uploader-form') === '1' || (form.closest && form.closest('[data-r2-uploader-bound="1"]'))) {
+                  pdLastR2Message = (ev && ev.detail && ev.detail.message) || '';
                   return;
                 }
-                loadPanelBody((ev && ev.detail && ev.detail.message) || 'Saved.');
+                loadTimelineView(activeFilter);
+                refreshAccordionsAndBilling();
+                var isBillForm = form.id && form.id.indexOf('uiAddBillForm_') === 0;
+                loadPanelBody((ev && ev.detail && ev.detail.message) || 'Saved.').then(function () {
+                  if (isBillForm) highlightNewestBillCard(bodyEl);
+                });
               });
             }
             return true;
@@ -968,6 +932,10 @@
         var sel = String(p.locationId || '') === String(l.id) ? ' selected' : '';
         return '<option value="' + esc(l.id) + '"' + sel + '>' + esc(l.name) + '</option>';
       }).join('');
+      var gEditRaw = String(p.gender || '').trim().toLowerCase();
+      var gEditFemale = gEditRaw === '2' || gEditRaw === 'female' || gEditRaw === 'f';
+      var gEditOther = gEditRaw === '3' || gEditRaw === 'other' || gEditRaw === 'o';
+      var gEditMale = !gEditFemale && !gEditOther;
       document.getElementById('pdActionModalTitle').textContent = 'Edit Patient Information';
       var bodyEl = document.getElementById('pdActionModalBody');
       bodyEl.innerHTML =
@@ -981,7 +949,7 @@
           '<div class="form-row">' +
             '<div class="col-md-4 mb-2"><label for="edEmail" class="small mb-1">Email</label><input id="edEmail" name="email" type="email" class="form-control form-control-sm" value="' + esc(p.email || '') + '"></div>' +
             '<div class="col-md-4 mb-2"><label for="edLocation" class="small mb-1">Clinic Branch</label><select id="edLocation" name="locationId" class="form-control form-control-sm">' + locOpts + '</select></div>' +
-            '<div class="col-md-4 mb-2"><label for="edGender" class="small mb-1">Gender</label><select id="edGender" name="gender" class="form-control form-control-sm"><option value="1"' + (String(p.gender) !== '2' ? ' selected' : '') + '>Male</option><option value="2"' + (String(p.gender) === '2' ? ' selected' : '') + '>Female</option></select></div>' +
+            '<div class="col-md-4 mb-2"><label for="edGender" class="small mb-1">Gender</label><select id="edGender" name="gender" class="form-control form-control-sm"><option value="1"' + (gEditMale ? ' selected' : '') + '>Male</option><option value="2"' + (gEditFemale ? ' selected' : '') + '>Female</option><option value="3"' + (gEditOther ? ' selected' : '') + '>Other</option></select></div>' +
           '</div>' +
           '<div class="form-row">' +
             '<div class="col-md-4 mb-2"><label for="edDob" class="small mb-1">Date of Birth</label><input id="edDob" name="dob" class="form-control form-control-sm tabular-nums" value="' + esc(p.dob || '') + '" placeholder="DD/MM/YYYY" maxlength="20"></div>' +
@@ -1018,10 +986,26 @@
           return;
         }
         var rawDobEdit = String(data.dob || '').trim();
-        if (rawDobEdit && !/^(?:\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}|\d{4}-\d{2}-\d{2})$/.test(rawDobEdit)) {
-          errBox.textContent = 'Enter Date of Birth as DD/MM/YYYY or YYYY-MM-DD, or leave it blank.';
-          errBox.classList.remove('d-none');
-          return;
+        var normDobEdit = rawDobEdit;
+        if (rawDobEdit) {
+          var monMap = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+          var mIso = rawDobEdit.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          var mDmy = rawDobEdit.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+          var mMon = rawDobEdit.match(/^(\d{1,2})[\s\-]+([A-Za-z]{3,9})[\s,\-]+(\d{4})$/);
+          var mMonFirst = rawDobEdit.match(/^([A-Za-z]{3,9})[\s\-]+(\d{1,2})[\s,\-]+(\d{4})$/);
+          if (mIso) {
+            normDobEdit = mIso[3].padStart(2, '0') + '/' + mIso[2].padStart(2, '0') + '/' + mIso[1];
+          } else if (mDmy) {
+            normDobEdit = mDmy[1].padStart(2, '0') + '/' + mDmy[2].padStart(2, '0') + '/' + mDmy[3];
+          } else if (mMon && monMap[mMon[2].slice(0, 3).toLowerCase()]) {
+            normDobEdit = mMon[1].padStart(2, '0') + '/' + monMap[mMon[2].slice(0, 3).toLowerCase()] + '/' + mMon[3];
+          } else if (mMonFirst && monMap[mMonFirst[1].slice(0, 3).toLowerCase()]) {
+            normDobEdit = mMonFirst[2].padStart(2, '0') + '/' + monMap[mMonFirst[1].slice(0, 3).toLowerCase()] + '/' + mMonFirst[3];
+          } else {
+            errBox.textContent = 'Enter Date of Birth as DD/MM/YYYY, YYYY-MM-DD, or 10 Dec 1990 (or leave blank).';
+            errBox.classList.remove('d-none');
+            return;
+          }
         }
         if (sb) sb.disabled = true;
         fetch('/patient/editpersonalinformationpk', {
@@ -1038,7 +1022,7 @@
             email: data.email,
             locationId: data.locationId,
             gender: data.gender,
-            dob: rawDobEdit,
+            dob: normDobEdit,
             age: String(data.age || '').trim(),
             emergencyContact: String(data.emergencyContact || '').trim(),
             address: String(data.address || '').trim(),
@@ -1082,111 +1066,245 @@
     function openEstimateManager(opener) {
       var pid = resolvePatientId();
       if (!pid) return;
-      document.getElementById('pdActionModalTitle').textContent = 'Treatment Estimates';
-      var bodyEl = document.getElementById('pdActionModalBody');
-      bodyEl.innerHTML = '<div class="p-2 text-muted small">Loading estimates...</div>';
-      if (window.uiOpenModal) window.uiOpenModal('#pdActionModal', opener);
+      switchPrimaryTab('billing');
+      setTimeout(function () {
+        var estEl = document.querySelector('[data-estimates-section]');
+        if (estEl && estEl.scrollIntoView) estEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
 
-      function reloadEstimates() {
-        fetch('/patient/getestimate?patientID=' + encodeURIComponent(pid) + '&format=json', {
-          headers: { 'Accept': 'application/json' },
-          credentials: 'same-origin'
-        }).then(function (r) { return r.json(); }).then(function (res) {
-          var items = (res && Array.isArray(res.items)) ? res.items : [];
-          var rows = items.map(function (e) {
-            var isAct = e.active !== false;
-            return '<tr>' +
-              '<td data-label="Date" class="tabular-nums">' + esc(e.createdAt || '--') + '</td>' +
-              '<td data-label="Plan"><strong>' + esc(e.name) + '</strong></td>' +
-              '<td data-label="Total" class="tabular-nums">' + esc(formatINR(e.total)) + '</td>' +
-              '<td data-label="Status"><span class="ui-status ' + (isAct ? 'ui-status-confirmed' : 'ui-status-cancelled') + '">' + (isAct ? 'Active' : 'Inactive') + '</span></td>' +
-              '<td data-label="Actions" class="ui-card-actions"><div class="d-flex flex-wrap ui-pd-gap-sm">' +
-                '<button type="button" class="btn btn-sm btn-outline-secondary pd-est-toggle" data-eid="' + esc(e.id) + '" data-next="' + (!isAct) + '">' + (isAct ? 'Pause' : 'Activate') + '</button>' +
-                '<button type="button" class="btn btn-sm btn-outline-danger pd-est-del" data-eid="' + esc(e.id) + '">Delete</button>' +
-              '</div></td></tr>';
-          }).join('');
+    function loadInlineTabPanel(tabName, savedMessage, highlightBill) {
+      var pid = resolvePatientId();
+      var pane = document.getElementById('pdInlinePane');
+      if (!pid || !pane) return Promise.resolve(false);
+      wireBillingDelegationOn(pane, function () { return pdInlineReload; });
 
-          bodyEl.innerHTML =
-            '<form id="pdSaveEstimateForm" class="border rounded p-3 mb-3">' +
-              '<div class="form-row">' +
-                '<div class="col-md-7 mb-2"><label for="pdEstName" class="small mb-1">Estimate Description</label><input id="pdEstName" class="form-control form-control-sm" required placeholder="e.g., Zirconia Crown & RCT"></div>' +
-                '<div class="col-md-5 mb-2"><label for="pdEstTotal" class="small mb-1">Estimated Cost (' + esc(getCurCode()) + ')</label><input id="pdEstTotal" type="number" min="0" class="form-control form-control-sm tabular-nums" required value="5000"></div>' +
-              '</div>' +
-              '<div class="d-flex justify-content-end"><button type="submit" class="btn btn-sm btn-primary">Save Estimate</button></div>' +
-            '</form>' +
-            (items.length
-              ? '<div class="table-responsive"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Date</th><th>Plan</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-              : '<div class="ui-empty-state"><p class="ui-empty-state-title">No estimates recorded</p><p class="ui-empty-state-desc">Create a treatment cost estimate above.</p></div>');
-
-          document.getElementById('pdSaveEstimateForm').addEventListener('submit', function (ev) {
-            ev.preventDefault();
-            var sb = ev.currentTarget.querySelector('button[type="submit"]');
-            if (sb && sb.disabled) return;
-            if (sb) sb.disabled = true;
-            fetch('/patient/saveestimate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'same-origin',
-              cache: 'no-store',
-              body: JSON.stringify({
-                patientId: pid,
-                name: document.getElementById('pdEstName').value.trim(),
-                total: document.getElementById('pdEstTotal').value
-              })
-            }).then(function () {
-              if (window.uiNotify) window.uiNotify('Estimate saved.', 'success');
-              if (window.dentagramSync) window.dentagramSync.notify('estimate');
-              reloadEstimates();
-            }).catch(function () { if (sb) sb.disabled = false; });
-          });
-
-          qsa('.pd-est-toggle', bodyEl).forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              fetch('/patient/activateestimate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'same-origin',
-                body: JSON.stringify({ patientId: pid, estimateID: btn.getAttribute('data-eid'), active: btn.getAttribute('data-next') === 'true' })
-              }).then(reloadEstimates);
-            });
-          });
-
-          qsa('.pd-est-del', bodyEl).forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              var eid = btn.getAttribute('data-eid');
-              var delFn = function () {
-                fetch('/dental/deleteestimate', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  credentials: 'same-origin',
-                  body: JSON.stringify({ estimateID: eid })
-                }).then(function () {
-                  if (window.uiNotify) window.uiNotify('Estimate removed.', 'success');
-                  reloadEstimates();
-                });
+      function bindInlineForms(root, reloadFn, isBillingTab) {
+        if (window.htmx) window.htmx.process(root);
+        if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
+          window.dentagramFileUploader.initAll(root);
+        }
+        if (window.uiWireBillingPaymentModeSync) window.uiWireBillingPaymentModeSync(root);
+        if (savedMessage) {
+          var fb = root.querySelector('.ui-clinical-feedback');
+          if (fb) {
+            fb.className = 'ui-clinical-feedback alert alert-success mt-2 py-2 px-3';
+            fb.textContent = savedMessage;
+          }
+        }
+        qsa('form', root).forEach(function (form) {
+          if (form.id === 'pdSaveEstimateForm') return;
+          if (form.id === 'uiAddPrescriptionForm' || form.querySelector('input[name="medicine"]')) {
+            var origOnsubmit = form.onsubmit;
+            if (typeof origOnsubmit === 'function') {
+              form.onsubmit = function (ev) {
+                if (typeof window.uiCheckRxFormSubmit === 'function' && window.uiCheckRxFormSubmit(form, ev)) {
+                  return false;
+                }
+                return origOnsubmit.call(form, ev);
               };
-              if (typeof window.uiConfirm === 'function') {
-                window.uiConfirm({ title: 'Delete Estimate', message: 'Remove this cost estimate?', confirmLabel: 'Delete', danger: true }).then(function (ok) { if (ok) delFn(); });
-              } else { delFn(); }
-            });
+            }
+          }
+          form.addEventListener('ui:clinical-saved', function (ev) {
+            if (form.getAttribute('data-r2-uploader-form') === '1' || (form.closest && form.closest('[data-r2-uploader-bound="1"]'))) {
+              pdLastR2Message = (ev && ev.detail && ev.detail.message) || '';
+              return;
+            }
+            loadTimelineView(activeFilter);
+            refreshAccordionsAndBilling();
+            var isNewBill = Boolean(isBillingTab && form.id && form.id.indexOf('uiAddBillForm_') === 0);
+            reloadFn((ev && ev.detail && ev.detail.message) || 'Saved.', isNewBill);
           });
         });
       }
-      reloadEstimates();
+
+      if (tabName === 'billing') {
+        pdInlineReload = function (msg, hl) { return loadInlineTabPanel('billing', msg, hl); };
+        pane.innerHTML = '<div id="pdInlineBillWrap"><div class="card p-3 text-muted small">Loading billing ledger...</div></div><div id="pdInlineEstimateWrap"></div>';
+        return fetch('/patient/getaddbill?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            var billWrap = document.getElementById('pdInlineBillWrap');
+            if (billWrap) {
+              billWrap.innerHTML = html;
+              bindInlineForms(billWrap, pdInlineReload, true);
+              if (highlightBill) highlightNewestBillCard(billWrap);
+            }
+            var estWrap = document.getElementById('pdInlineEstimateWrap');
+            if (estWrap) estWrap.innerHTML = '';
+            return true;
+          }).catch(function () {
+            pane.innerHTML = '<div class="alert alert-danger">Unable to load Billing workspace.</div>';
+            return false;
+          });
+      }
+
+      if (tabName === 'rx') {
+        pdInlineReload = function (msg) { return loadInlineTabPanel('rx', msg); };
+        pane.innerHTML = '<div class="card p-3 text-muted small">Loading prescriptions...</div>';
+        return fetch('/patient/getaddprescription?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            pane.innerHTML = '<div id="pdInlineRxWrap">' + html + '</div>';
+            bindInlineForms(pane, pdInlineReload, false);
+            return true;
+          }).catch(function () {
+            pane.innerHTML = '<div class="alert alert-danger">Unable to load Prescriptions workspace.</div>';
+            return false;
+          });
+      }
+
+      if (tabName === 'files') {
+        pdInlineReload = function (msg) { return loadInlineTabPanel('files', msg); };
+        pane.innerHTML = '<div class="card p-3"><div class="p-2 text-muted small">Loading radiographs &amp; files...</div></div>';
+        return fetch('/patient/addpatientfile?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            pane.innerHTML = '<div class="card p-3" id="pdTimelineFilesCard"><h2 class="h6 mb-3 font-weight-bold">Radiographs, X-Rays &amp; Files</h2>' + html + '</div>';
+            bindInlineForms(pane, pdInlineReload, false);
+            refreshPatientFileCount(pid);
+            return true;
+          }).catch(function () {
+            pane.innerHTML = '<div class="alert alert-danger">Unable to load Radiographs &amp; Files.</div>';
+            return false;
+          });
+      }
+
+      if (tabName === 'lab') {
+        pdInlineReload = function (msg) { return loadInlineTabPanel('lab', msg); };
+        pane.innerHTML = '<div class="card p-3"><div class="p-2 text-muted small">Loading lab orders...</div></div>';
+        return fetch('/patient/addpatientlaborder?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            pane.innerHTML = '<div class="card p-3" id="pdInlineLabWrap"><h2 class="h6 mb-3 font-weight-bold">Lab Orders</h2>' + html + '</div>';
+            bindInlineForms(pane, pdInlineReload, false);
+            return true;
+          }).catch(function () {
+            pane.innerHTML = '<div class="alert alert-danger">Unable to load Lab Orders.</div>';
+            return false;
+          });
+      }
+
+      if (tabName === 'profile') {
+        pdInlineReload = function (msg) { return loadInlineTabPanel('profile', msg); };
+        var p = currentPatient || {};
+        var isAct = p.active !== false;
+        pane.innerHTML =
+          '<div class="row">' +
+            '<div class="col-lg-6 col-12 mb-3">' +
+              '<div class="card p-3 h-100">' +
+                '<div class="d-flex flex-wrap align-items-center justify-content-between mb-3 ui-pd-gap-sm">' +
+                  '<h2 class="h6 m-0 font-weight-bold">Patient Profile &amp; Alerts</h2>' +
+                  '<div class="d-flex flex-wrap ui-pd-gap-sm">' +
+                    '<button type="button" class="btn btn-xs btn-outline-secondary js-pd-profile-alerts">Allergies / Alerts</button>' +
+                    '<button type="button" class="btn btn-xs btn-primary js-pd-profile-edit">Edit Info</button>' +
+                  '</div>' +
+                '</div>' +
+                '<dl class="row small mb-3">' +
+                  '<dt class="col-5 text-muted">Full Name</dt><dd class="col-7">' + esc(p.fullName || '--') + '</dd>' +
+                  '<dt class="col-5 text-muted">File #</dt><dd class="col-7 tabular-nums">' + esc(p.fileNumber || '--') + '</dd>' +
+                  '<dt class="col-5 text-muted">Mobile</dt><dd class="col-7 tabular-nums">' + esc(p.mobile || '--') + '</dd>' +
+                  '<dt class="col-5 text-muted">Email</dt><dd class="col-7">' + esc(p.email || '--') + '</dd>' +
+                  '<dt class="col-5 text-muted">DOB / Age</dt><dd class="col-7 tabular-nums">' + esc([p.dob, p.age ? (p.age + ' yrs') : ''].filter(Boolean).join(' · ') || '--') + '</dd>' +
+                  '<dt class="col-5 text-muted">Blood Group</dt><dd class="col-7">' + esc(p.bloodGroup || '--') + '</dd>' +
+                  '<dt class="col-5 text-muted">Address</dt><dd class="col-7">' + esc(p.address || '--') + '</dd>' +
+                  '<dt class="col-5 text-muted">Allergies</dt><dd class="col-7">' + esc(p.allergies || 'None recorded') + '</dd>' +
+                '</dl>' +
+                '<div class="d-flex flex-wrap ui-pd-gap-sm pt-2 border-top">' +
+                  '<button type="button" class="btn btn-xs btn-outline-secondary js-pd-open-reports"><i class="fas fa-file-medical-alt mr-1" aria-hidden="true"></i>Diagnostic Reports</button>' +
+                  '<a id="ListItemPatientComm" href="/patient/patientcommunication?PatientID=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-outline-secondary"><i class="fas fa-comments mr-1" aria-hidden="true"></i>Patient Communication</a>' +
+                '</div>' +
+                '<hr class="my-3">' +
+                '<div class="d-flex flex-wrap ui-pd-gap-sm">' +
+                  '<button type="button" id="btnDeactivatePatientAction" data-active="' + (isAct ? 'true' : 'false') + '" class="btn btn-xs ' + (isAct ? 'btn-outline-danger' : 'btn-outline-success') + '"><i class="fas fa-user-times mr-1" aria-hidden="true"></i><span id="pdDeactivateLabel">' + (isAct ? 'Deactivate Patient' : 'Reactivate Patient') + '</span></button>' +
+                  '<button type="button" id="btnDeletePatientAction" data-ui-self-confirm="1" class="btn btn-xs btn-outline-danger"><i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Delete Patient</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="col-lg-6 col-12 mb-3">' +
+              '<div class="card p-3 h-100">' +
+                '<h2 class="h6 mb-3 font-weight-bold">Patient Consents</h2>' +
+                '<div id="pdInlineConsentsWrap"><div class="text-muted small">Loading consents...</div></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        var edBtn = pane.querySelector('.js-pd-profile-edit');
+        if (edBtn) edBtn.addEventListener('click', function (ev) { openFullEditPatientModal(ev.currentTarget); });
+        var alBtn = pane.querySelector('.js-pd-profile-alerts');
+        if (alBtn) alBtn.addEventListener('click', function (ev) { openMedicalAlertModal(ev.currentTarget); });
+        var repBtn = pane.querySelector('.js-pd-open-reports');
+        if (repBtn) repBtn.addEventListener('click', function (ev) { openPanelAction('Diagnostic Reports', '/patient/addpatientreport', ev.currentTarget); });
+        return fetch('/patient/editconsentlist?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            var cWrap = document.getElementById('pdInlineConsentsWrap');
+            if (cWrap) {
+              cWrap.innerHTML = html;
+              bindInlineForms(cWrap, pdInlineReload, false);
+            }
+            return true;
+          }).catch(function () { return false; });
+      }
+      return Promise.resolve(false);
     }
+
+    function switchPrimaryTab(tabName) {
+      activePrimaryTab = tabName || 'timeline';
+      var tabsWrap = document.getElementById('pdPrimaryTabs');
+      if (tabsWrap) {
+        qsa('[data-pd-tab]', tabsWrap).forEach(function (t) {
+          var on = t.getAttribute('data-pd-tab') === activePrimaryTab;
+          t.classList.toggle('active', on);
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+      }
+      var tlSec = document.getElementById('pdTimelineSection');
+      var inSec = document.getElementById('pdInlineSection');
+      var isTl = activePrimaryTab === 'timeline';
+      if (tlSec) tlSec.classList.toggle('d-none', !isTl);
+      if (inSec) inSec.classList.toggle('d-none', isTl);
+      if (!isTl) {
+        loadInlineTabPanel(activePrimaryTab, '');
+      }
+    }
+    window.pdSwitchPrimaryTab = switchPrimaryTab;
 
     function openMedicalAlertModal(opener) {
       var pid = resolvePatientId();
       if (!pid) return;
       document.getElementById('pdActionModalTitle').textContent = 'Add Allergy / Medical Condition';
       var bodyEl = document.getElementById('pdActionModalBody');
+      var quickAllergies = ['Penicillin', 'Diabetes', 'Hypertension', 'Warfarin', 'Latex', 'NSAIDs', 'Pregnancy'];
       bodyEl.innerHTML =
         '<form id="pdAddAlertForm">' +
+          '<div class="mb-2">' +
+            '<div class="small text-muted mb-1">Quick pick:</div>' +
+            '<div class="d-flex flex-wrap" style="gap:6px;">' +
+              quickAllergies.map(function (lbl) {
+                return '<button type="button" class="btn btn-xs btn-outline-secondary js-pd-allergy-chip" data-allergy="' + esc(lbl) + '">' + esc(lbl) + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
           '<div class="form-group mb-2"><label for="pdCondInput" class="small mb-1">Condition or Allergy</label><input id="pdCondInput" class="form-control form-control-sm" required placeholder="e.g., Penicillin Allergy, Diabetes, Hypertension"></div>' +
           '<div id="pdAddAlertErr" class="alert alert-danger d-none py-2 px-3 mt-1 mb-2" role="alert"></div>' +
           '<div class="d-flex justify-content-end"><button type="submit" class="btn btn-sm btn-primary">Save Medical Alert</button></div>' +
         '</form>';
       if (window.uiOpenModal) window.uiOpenModal('#pdActionModal', opener);
+
+      qsa('.js-pd-allergy-chip', bodyEl).forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var inp = document.getElementById('pdCondInput');
+          if (!inp) return;
+          var val = chip.getAttribute('data-allergy') || '';
+          var parts = inp.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+          if (parts.indexOf(val) === -1) parts.push(val);
+          inp.value = parts.join(', ');
+          chip.classList.add('btn-primary');
+          chip.classList.remove('btn-outline-secondary');
+          inp.focus();
+        });
+      });
 
       document.getElementById('pdAddAlertForm').addEventListener('submit', function (e) {
         e.preventDefault();
@@ -1222,6 +1340,13 @@
           if (window.dentagramSync) window.dentagramSync.notify('patient');
           refreshAccordionsAndBilling();
         }).catch(function (err) {
+          if (err && err.status === 401) {
+            var draftMsg = 'Your session expired. <a href="/account/login" target="_blank" rel="noopener" class="alert-link">Sign in in a new tab</a> (your unsaved changes are still here), then click Save again.';
+            if (errEl) { errEl.innerHTML = draftMsg; errEl.classList.remove('d-none'); }
+            else if (window.uiNotify) window.uiNotify('Session expired. Sign in in a new tab to keep your draft.', 'error');
+            if (sb) sb.disabled = false;
+            return;
+          }
           var msg = window.uiFormatFriendlyError
             ? window.uiFormatFriendlyError(err, 'Could not save medical alert.')
             : ((err && err.message) || 'Could not save medical alert.');
@@ -1245,7 +1370,7 @@
             if (!pts.length) {
               emp.innerHTML =
                 '<div class="ui-empty-state" role="status">' +
-                  '<p class="ui-empty-state-title">No patients in local store yet</p>' +
+                  '<p class="ui-empty-state-title">No patients registered yet</p>' +
                   '<p class="ui-empty-state-desc">Register a patient first or search the directory before opening a clinical chart.</p>' +
                   '<div class="ui-empty-state-actions">' +
                     '<a href="/home/index#quickAdd" class="btn btn-sm btn-primary">Register a Patient</a>' +
@@ -1343,107 +1468,133 @@
         }
         var consentBtn = e.target && e.target.closest ? e.target.closest('#pdBtnEditConsents') : null;
         if (consentBtn) {
-          openPanelAction('Patient Consents', '/patient/editconsentlist', consentBtn);
+          switchPrimaryTab('profile');
           return;
         }
-        var openBillsBtn = e.target && e.target.closest ? e.target.closest('.js-pd-open-bills') : null;
+        var openBillsBtn = e.target && e.target.closest ? e.target.closest('.js-pd-open-bills, #pdHeaderPendingBtn') : null;
         if (openBillsBtn) {
-          openPanelAction('Invoices & Payments', '/patient/getaddbill', openBillsBtn);
+          switchPrimaryTab('billing');
+          return;
         }
       });
 
-      var rail = document.getElementById('pdActionRail');
-      if (rail) {
-        rail.addEventListener('click', function (e) {
-          var item = e.target && e.target.closest ? e.target.closest('[data-pd-action]') : null;
-          if (!item) return;
-          qsa('.list-group-item', rail).forEach(function (el) { el.classList.remove('is-active'); });
-          item.classList.add('is-active');
-          var act = item.getAttribute('data-pd-action');
-          var pid = resolvePatientId();
-          if (act === 'overview') {
-            viewMode = 'board';
-            activeFilter = 'all';
-            window.flagA = 'all';
-            if (boardBtn && tableBtn) {
-              boardBtn.classList.add('btn-primary', 'active'); boardBtn.classList.remove('btn-outline-secondary'); boardBtn.setAttribute('aria-pressed', 'true');
-              tableBtn.classList.add('btn-outline-secondary'); tableBtn.classList.remove('btn-primary', 'active'); tableBtn.setAttribute('aria-pressed', 'false');
-            }
-            if (tabBar) {
-              qsa('[data-pd-filter]', tabBar).forEach(function (b) {
-                var isAll = b.getAttribute('data-pd-filter') === 'all';
-                b.classList.remove('btn-primary', 'btn-outline-secondary', 'active');
-                b.classList.add(isAll ? 'btn-primary' : 'btn-outline-secondary');
-                if (isAll) b.classList.add('active');
-                b.setAttribute('aria-selected', isAll ? 'true' : 'false');
-              });
-            }
-            loadTimelineView('all');
-          }
-          else if (act === 'clinical-exam') openPanelAction('Clinical Examination', '/patient/getclinicalexamination', item);
-          else if (act === 'procedures') openPanelAction('Procedures', '/patient/getaddprocedure', item);
-          else if (act === 'prescription') openPanelAction('Add Prescription', '/patient/getaddprescription', item);
-          else if (act === 'bill') openPanelAction('Add Patient Bill', '/patient/getaddbill', item);
-          else if (act === 'notes') openPanelAction('Clinical Notes', '/patient/getpatientnotes', item);
-          else if (act === 'lab-order') openPanelAction('Add Lab Order', '/patient/addpatientlaborder', item);
-          else if (act === 'vitals') openPanelAction('Patient Vitals', '/patient/addpatientvitals1', item);
-          else if (act === 'files') openPanelAction('Files & Radiographs', '/patient/addpatientfile', item);
-          else if (act === 'reports') openPanelAction('Diagnostic Reports', '/patient/addpatientreport', item);
-          else if (act === 'estimate') openEstimateManager(item);
-          else if (act === 'schedule') {
-            if (window.uiOpenQuickBook) window.uiOpenQuickBook({ patientId: pid, patientName: currentPatient ? currentPatient.fullName : '' });
-          } else if (act === 'checkin') {
-            fetch('/patient/addpatienttoqueue?patientID=' + encodeURIComponent(pid), { method: 'POST', credentials: 'same-origin' })
-              .then(function (r) { return r.json(); })
-              .then(function (d) {
-                if (window.pulseLocalStore && window.pulseLocalStore.sync) window.pulseLocalStore.sync();
-                loadTimelineView(activeFilter || 'all');
-                if (window.uiNotify) window.uiNotify((d && d.message) || 'Patient added to waiting queue.', 'success');
-              }).catch(function () {});
-          }
+      var primaryTabs = document.getElementById('pdPrimaryTabs');
+      if (primaryTabs) {
+        primaryTabs.addEventListener('click', function (e) {
+          var tabBtn = e.target && e.target.closest ? e.target.closest('[data-pd-tab]') : null;
+          if (!tabBtn) return;
+          switchPrimaryTab(tabBtn.getAttribute('data-pd-tab') || 'timeline');
         });
       }
+
+      document.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-pd-quick]') : null;
+        if (!btn) return;
+        var act = btn.getAttribute('data-pd-quick');
+        var pid = resolvePatientId();
+        if (act === 'clinical-exam') openPanelAction('Clinical Examination', '/patient/getclinicalexamination', btn);
+        else if (act === 'procedures') openPanelAction('Procedures', '/patient/getaddprocedure', btn);
+        else if (act === 'vitals') openPanelAction('Patient Vitals', '/patient/addpatientvitals1', btn);
+        else if (act === 'notes') openPanelAction('Clinical Notes', '/patient/getpatientnotes', btn);
+        else if (act === 'schedule') {
+          if (window.uiOpenQuickBook) window.uiOpenQuickBook({ patientId: pid, patientName: currentPatient ? currentPatient.fullName : '' });
+        } else if (act === 'checkin') {
+          fetch('/patient/addpatienttoqueue?patientID=' + encodeURIComponent(pid), { method: 'POST', credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (window.pulseLocalStore && window.pulseLocalStore.sync) window.pulseLocalStore.sync();
+              loadTimelineView(activeFilter || 'all');
+              if (window.uiNotify) window.uiNotify((d && d.message) || 'Patient added to waiting queue.', 'success');
+            }).catch(function () {});
+        }
+      });
 
       var btnAlert = document.getElementById('pdBtnMedicalAlert');
       if (btnAlert) btnAlert.addEventListener('click', function (e) { openMedicalAlertModal(e.currentTarget); });
       var btnProfile = document.getElementById('pdBtnEditProfile');
       if (btnProfile) btnProfile.addEventListener('click', function (e) { openFullEditPatientModal(e.currentTarget); });
 
-      var btnDeletePatient = document.getElementById('btnDeletePatientAction');
-      if (btnDeletePatient) btnDeletePatient.addEventListener('click', function () {
-        var pid = resolvePatientId();
-        if (!pid) return;
-        var pName = currentPatient ? currentPatient.fullName : 'this patient';
-        var runDelete = function () {
-          btnDeletePatient.disabled = true;
-          fetch('/patient/delete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            credentials: 'same-origin',
-            cache: 'no-store',
-            body: JSON.stringify({ patientId: pid })
-          }).then(function (r) { return r.json(); }).then(function (res) {
-            if (!res || !res.ok) throw new Error((res && res.error) || 'Could not delete patient');
-            if (window.dentagramSync) window.dentagramSync.notify('patient');
-            if (window.uiNotify) window.uiNotify('Patient deleted.', 'success');
-            window.location.href = '/home/search';
-          }).catch(function (err) {
-            btnDeletePatient.disabled = false;
-            var msg = window.uiFormatFriendlyError
-              ? window.uiFormatFriendlyError(err, 'Could not delete patient.')
-              : ((err && err.message) || 'Could not delete patient.');
-            if (window.uiNotify) window.uiNotify(msg, 'error');
-          });
-        };
-        if (typeof window.uiConfirm === 'function') {
-          window.uiConfirm({
-            title: 'Delete Patient Permanently',
-            message: 'Permanently delete ' + pName + ' and all associated appointments, invoices, payments, and notes? This cannot be undone.',
-            confirmLabel: 'Delete Permanently',
-            danger: true
-          }).then(function (ok) { if (ok) runDelete(); });
-        } else {
-          runDelete();
+      document.addEventListener('click', function (e) {
+        var btnDeletePatient = e.target && e.target.closest ? e.target.closest('#btnDeletePatientAction') : null;
+        if (btnDeletePatient) {
+          var pid = resolvePatientId();
+          if (!pid) return;
+          var pName = currentPatient ? currentPatient.fullName : 'this patient';
+          var runDelete = function () {
+            btnDeletePatient.disabled = true;
+            fetch('/patient/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              body: JSON.stringify({ patientId: pid })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+              if (!res || !res.ok) throw new Error((res && res.error) || 'Could not delete patient');
+              if (window.dentagramSync) window.dentagramSync.notify('patient');
+              if (window.uiNotify) window.uiNotify('Patient deleted.', 'success');
+              window.location.href = '/home/search';
+            }).catch(function (err) {
+              btnDeletePatient.disabled = false;
+              var msg = window.uiFormatFriendlyError
+                ? window.uiFormatFriendlyError(err, 'Could not delete patient.')
+                : ((err && err.message) || 'Could not delete patient.');
+              if (window.uiNotify) window.uiNotify(msg, 'error');
+            });
+          };
+          if (typeof window.uiConfirm === 'function') {
+            window.uiConfirm({
+              title: 'Delete Patient Permanently',
+              message: 'Permanently delete ' + pName + ' and all associated appointments, invoices, payments, and notes? This cannot be undone.',
+              confirmLabel: 'Delete Permanently',
+              danger: true
+            }).then(function (ok) { if (ok) runDelete(); });
+          } else {
+            runDelete();
+          }
+          return;
+        }
+
+        var btnDeactivate = e.target && e.target.closest ? e.target.closest('#btnDeactivatePatientAction') : null;
+        if (btnDeactivate) {
+          var pidD = resolvePatientId();
+          if (!pidD) return;
+          var currentlyActive = btnDeactivate.getAttribute('data-active') !== 'false';
+          var nextActive = !currentlyActive;
+          var pNameD = currentPatient ? currentPatient.fullName : 'this patient';
+          var runToggle = function () {
+            fetch('/patient/updatepatientactive', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ patientId: pidD, active: nextActive })
+            }).then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); return r.json(); }).then(function (res) {
+              var resolvedActive = (res && typeof res.active === 'boolean') ? res.active : nextActive;
+              if (!currentPatient) currentPatient = { id: pidD, active: resolvedActive };
+              else currentPatient.active = resolvedActive;
+              var deactBtnNow = document.getElementById('btnDeactivatePatientAction');
+              var deactLblNow = document.getElementById('pdDeactivateLabel');
+              if (deactBtnNow && deactLblNow) {
+                deactBtnNow.setAttribute('data-active', resolvedActive ? 'true' : 'false');
+                deactLblNow.textContent = resolvedActive ? 'Deactivate Patient' : 'Reactivate Patient';
+                deactBtnNow.classList.toggle('btn-outline-danger', resolvedActive);
+                deactBtnNow.classList.toggle('btn-outline-success', !resolvedActive);
+              }
+              hydrateHeaderSummary(currentPatient);
+              refreshAccordionsAndBilling();
+              if (window.dentagramSync) window.dentagramSync.notify('patient');
+              if (window.uiNotify) window.uiNotify(resolvedActive ? 'Patient reactivated.' : 'Patient deactivated.', 'success');
+            }).catch(function () {});
+          };
+          if (typeof window.uiConfirm === 'function') {
+            window.uiConfirm({
+              title: nextActive ? 'Reactivate Patient' : 'Deactivate Patient',
+              message: (nextActive ? 'Restore ' : 'Deactivate ') + pNameD + '?',
+              confirmLabel: nextActive ? 'Reactivate' : 'Deactivate',
+              danger: !nextActive
+            }).then(function (ok) { if (ok) runToggle(); });
+          } else {
+            runToggle();
+          }
         }
       });
 
@@ -1452,78 +1603,27 @@
         refreshAccordionsAndBilling();
         loadTimelineView(activeFilter);
         refreshPatientFileCount();
+        if (activePrimaryTab !== 'timeline' && typeof pdInlineReload === 'function') {
+          pdInlineReload('');
+        }
       });
 
       document.addEventListener('dentagram:files-updated', function (ev) {
-        refreshPatientFileCount();
-        if (activeFilter === 'files') loadTimelineView('files');
+        var detail = (ev && ev.detail) || {};
+        if (activePrimaryTab === 'files' && typeof pdInlineReload === 'function') {
+          pdInlineReload(detail.message || pdLastR2Message || '');
+          pdLastR2Message = '';
+        } else {
+          refreshPatientFileCount();
+        }
         var pdModal = document.getElementById('pdActionModal');
         if (pdModal && (pdModal.classList.contains('is-open') || pdModal.getAttribute('data-ui-modal') === 'open')) {
           var uploaderInModal = pdModal.querySelector('[data-r2-uploader]');
           if (uploaderInModal && typeof pdActivePanelReload === 'function') {
-            pdActivePanelReload((ev && ev.detail && ev.detail.message) || '');
+            var reloadMsg = detail.message || pdLastR2Message || '';
+            pdLastR2Message = '';
+            pdActivePanelReload(reloadMsg);
           }
-        }
-      });
-
-      document.body.addEventListener('htmx:afterSwap', function (ev) {
-        var tid = ev && ev.detail && ev.detail.target && ev.detail.target.id;
-        if (tid === 'PatientDetailsAccordions') {
-          var pidNow = resolvePatientId();
-          if (pidNow) {
-            fetch('/api/patients?q=' + encodeURIComponent(pidNow), { credentials: 'same-origin', cache: 'no-store' })
-              .then(function (r) { return r.ok ? r.json() : { patients: [] }; })
-              .then(function (res) {
-                var found = ((res && res.patients) || []).find(function (p) { return String(p.id) === String(pidNow); });
-                if (found) hydrateHeaderSummary(found);
-                else if (currentPatient) hydrateHeaderSummary(currentPatient);
-              }).catch(function () {
-                if (currentPatient) hydrateHeaderSummary(currentPatient);
-              });
-          }
-        }
-      });
-
-      var btnDeactivate = document.getElementById('btnDeactivatePatientAction');
-      if (btnDeactivate) btnDeactivate.addEventListener('click', function (e) {
-        var pid = resolvePatientId();
-        if (!pid) return;
-        var currentlyActive = e.currentTarget.getAttribute('data-active') !== 'false';
-        var nextActive = !currentlyActive;
-        var pName = currentPatient ? currentPatient.fullName : 'this patient';
-        var runToggle = function () {
-          fetch('/patient/updatepatientactive', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
-            body: JSON.stringify({ patientId: pid, active: nextActive })
-          }).then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); return r.json(); }).then(function (res) {
-            var resolvedActive = (res && typeof res.active === 'boolean') ? res.active : nextActive;
-            if (!currentPatient) currentPatient = { id: pid, active: resolvedActive };
-            else currentPatient.active = resolvedActive;
-            var deactBtnNow = document.getElementById('btnDeactivatePatientAction');
-            var deactLblNow = document.getElementById('pdDeactivateLabel');
-            if (deactBtnNow && deactLblNow) {
-              deactBtnNow.setAttribute('data-active', resolvedActive ? 'true' : 'false');
-              deactLblNow.textContent = resolvedActive ? 'Deactivate Patient' : 'Reactivate Patient';
-              deactBtnNow.classList.toggle('btn-outline-danger', resolvedActive);
-              deactBtnNow.classList.toggle('btn-outline-success', !resolvedActive);
-            }
-            hydrateHeaderSummary(currentPatient);
-            refreshAccordionsAndBilling();
-            if (window.dentagramSync) window.dentagramSync.notify('patient');
-            if (window.uiNotify) window.uiNotify(resolvedActive ? 'Patient reactivated.' : 'Patient deactivated.', 'success');
-          }).catch(function () {});
-        };
-        if (typeof window.uiConfirm === 'function') {
-          window.uiConfirm({
-            title: nextActive ? 'Reactivate Patient' : 'Deactivate Patient',
-            message: (nextActive ? 'Restore ' : 'Deactivate ') + pName + '?',
-            confirmLabel: nextActive ? 'Reactivate' : 'Deactivate',
-            danger: !nextActive
-          }).then(function (ok) { if (ok) runToggle(); });
-        } else {
-          runToggle();
         }
       });
 

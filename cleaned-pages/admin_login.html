@@ -66,7 +66,7 @@
 <body>
   <main class="admin-shell">
     <section class="admin-card" aria-labelledby="adminLoginHeading">
-      <img src="/ui/dentagram-logo.png?v=32" alt="Dentagram" class="admin-wordmark" width="128" height="36">
+      <img src="/ui/dentagram-logo.png?v=39" alt="Dentagram" class="admin-wordmark" width="128" height="36">
       <h1 id="adminLoginHeading" class="admin-title">Doctor provisioning portal</h1>
       <p class="admin-sub">Sign in with your administrator password to create doctor login IDs and manage access</p>
 
@@ -77,7 +77,7 @@
           <label for="adminPassword">Administrator Password</label>
           <div class="admin-pw-wrap">
             <input id="adminPassword" name="Password" type="password" class="admin-input" autocomplete="current-password" placeholder="Enter administrator password" required autofocus>
-            <button type="button" id="toggleAdminPw" class="admin-toggle-pw" aria-label="Show password" aria-pressed="false">Show</button>
+            <button type="button" id="toggleAdminPw" class="admin-toggle-pw" data-ui-slash-toggle="1" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
         </div>
         <button type="submit" class="admin-btn">Open Admin Portal</button>

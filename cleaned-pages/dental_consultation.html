@@ -25,22 +25,31 @@
       .ui-dc-tooth-row { grid-auto-flow: row; grid-template-columns: repeat(16, minmax(0, 1fr)); overflow-x: visible; gap: 5px; }
       .ui-dc-tooth-row.ui-dc-tooth-row-ped { grid-template-columns: repeat(10, minmax(48px, 68px)); justify-content: center; gap: 8px; }
     }
-    .ui-dc-tooth-row .tooth { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; min-width: 44px; min-height: 128px; margin: 0; padding: 6px 2px 5px; border-radius: 8px; border: 1px solid var(--ui-line, rgba(18,33,31,.14)); background: var(--ui-dental-enamel, #fcfdfd); }
+    .ui-dc-tooth-row .tooth { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; min-width: 44px; min-height: 118px; margin: 0; padding: 6px 2px 6px; border-radius: 8px; border: 1.5px solid var(--ui-line, rgba(18,33,31,.14)); background: var(--ui-dental-enamel, #fcfdfd); cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease; }
+    .ui-dc-tooth-row .tooth:hover { border-color: var(--ui-teal-border, rgba(11,100,102,.45)); background: var(--ui-mint-soft, #F0F7F6); }
+    .ui-dc-tooth-row .tooth.selected { border-color: var(--ui-teal, #0B6466); background: var(--ui-mint, #E0F0EE); box-shadow: 0 0 0 2px rgba(11,100,102,.2); }
+    .ui-dc-tooth-row .tooth.selected::after { content: "✓"; position: absolute; top: 3px; right: 4px; width: 16px; height: 16px; border-radius: 999px; background: var(--ui-teal, #0B6466); color: var(--ui-on-accent, #fff); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; line-height: 1; pointer-events: none; }
     .ui-dc-tooth-row .tooth.ui-dc-mid-left { margin-right: 4px; }
-    .ui-dc-tooth-check { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--ui-line-strong, rgba(18,33,31,.28)); background: var(--ui-surface, #fff); pointer-events: none; transition: background-color 140ms ease, border-color 140ms ease; }
-    .ui-dc-tooth-row .tooth:hover .ui-dc-tooth-check { border-color: var(--ui-teal, #0B6466); }
-    .ui-dc-tooth-row .tooth.selected .ui-dc-tooth-check { background: var(--ui-teal, #0B6466); border-color: var(--ui-teal, #0B6466); }
-    .ui-dc-tooth-row .tooth.selected .ui-dc-tooth-check::after { content: ""; position: absolute; left: 6px; top: 3px; width: 5px; height: 9px; border: solid var(--ui-on-accent, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    #desktopBothDentalChart .tooth { min-height: 106px; }
-    #desktopBothDentalChart .ui-dc-tooth-art { height: 70px; }
-    .ui-dc-tooth-art { position: relative; display: block; width: 42px; height: 86px; margin-top: 10px; overflow: hidden; pointer-events: none; flex-shrink: 0; }
-    .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { position: absolute; left: 50%; transform: translateX(-50%); width: 46px; height: 154px; max-width: none; object-fit: contain; pointer-events: none; }
-    .ui-dc-tooth-art.upper img { top: -22px; }
-    .ui-dc-tooth-art.lower img { top: -36px; }
-    .ui-dc-tooth-num { font-size: 13px; color: var(--ui-ink, #12211F); font-weight: 700; line-height: 1.1; margin-top: 4px; }
+    #desktopBothDentalChart .tooth { min-height: 100px; }
+    #desktopBothDentalChart .ui-dc-tooth-art { height: 68px; }
+    .ui-dc-tooth-art { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 82px; margin-top: 2px; overflow: hidden; pointer-events: none; flex-shrink: 0; }
+    .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { display: block; width: 38px; height: 80px; max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+    .ui-dc-tooth-num { font-family: var(--ui-font-num, system-ui, sans-serif); font-size: 12px; color: var(--ui-ink, #12211F); font-weight: 700; line-height: 1.1; margin-top: 4px; }
+    .ui-dc-exam-textarea { resize: none; overflow: hidden; min-height: 44px; line-height: 1.4; }
     .ui-dc-modal-dialog { width: 100%; max-width: 680px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
     .ui-dc-modal-body { overflow-y: auto; padding: 16px; }
     #dcChartFocusWrap.border-danger { border-color: var(--ui-danger, #B42318) !important; box-shadow: 0 0 0 2px rgba(180,35,24,.18); }
+    #section4 [data-billing-badges] { max-width: 100%; flex-wrap: wrap; gap: 6px; }
+    #section4 .badge { white-space: normal; text-align: left; }
+    @media (max-width: 768px) {
+      .ui-dc-quadrant-mode .ui-dc-tooth-row { display: grid; grid-auto-flow: row; grid-template-columns: repeat(8, minmax(0, 1fr)); overflow-x: visible; gap: 4px; padding: 6px 2px; }
+      .ui-dc-quadrant-mode .ui-dc-tooth-row.ui-dc-tooth-row-ped { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth { min-width: 0; min-height: 88px; padding: 4px 1px 4px; }
+      .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth.ui-dc-mid-left { margin-right: 0; }
+      .ui-dc-quadrant-mode .ui-dc-tooth-art { width: 28px; height: 54px; margin-top: 2px; }
+      .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { width: 26px; height: 52px; }
+      .ui-dc-quadrant-mode .ui-dc-tooth-num { font-size: 11px; }
+    }
   </style>
   <script>
     if (!window.$) {
@@ -68,7 +77,7 @@
       <div id="dcEmptyState" class="d-none"></div>
 
       <div id="dcWorkspace">
-        <div class="card p-3 mb-3">
+        <div class="card p-3 mb-3" style="position:sticky;top:56px;z-index:18;">
           <div class="d-flex flex-wrap align-items-center justify-content-between pb-3 border-bottom ui-dc-gap-sm">
             <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm">
               <span id="dcPatientAvatar" class="ui-dc-avatar" aria-hidden="true">P</span>
@@ -103,7 +112,6 @@
             <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm" role="group" aria-label="Patient quick actions">
               <button type="button" id="medicalConditions" class="btn btn-sm btn-outline-secondary"><i class="fas fa-medkit mr-1" aria-hidden="true"></i>Medical Conditions</button>
               <button type="button" id="dcBtnVitals" class="btn btn-sm btn-outline-secondary"><i class="fas fa-heartbeat mr-1" aria-hidden="true"></i>Vitals</button>
-              <button type="button" id="dcBtnXrays" class="btn btn-sm btn-outline-secondary"><i class="fas fa-x-ray mr-1" aria-hidden="true"></i>X-Rays &amp; Files</button>
               <button type="button" id="scheduleAppointmentTop" class="btn btn-sm btn-outline-secondary"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Schedule Appointment</button>
             </div>
             <a id="dcBackToChart" href="/patient/detail" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Back to Patient Chart</a>
@@ -112,14 +120,23 @@
 
         <div class="card">
           <nav class="ui-dc-tabs nav" id="tabs1" role="tablist" aria-label="Dental Consultation Sections">
-            <a class="nav-link tsTabs active" role="tab" aria-selected="true" aria-controls="section1" id="tab1" href="#section1">Clinical Examination</a>
-            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section2" id="tab2" href="#section2" data-dc-url="/dental/procedures">Procedures</a>
-            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section3" id="tab3" href="#section3" data-dc-url="/dental/prescriptionremedies">Prescription</a>
-            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section4" id="tab4" href="#section4" data-dc-url="/dental/billing">Billing</a>
-            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section5" id="tab5" href="#section5" data-dc-url="/dental/previewandprint">Preview</a>
-            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section6" id="tab6" href="#section6" data-dc-url="/dental/consultationhistory">Consultation History</a>
+            <a class="nav-link tsTabs active" role="tab" aria-selected="true" aria-controls="section1" id="tab1" href="#section1" title="Alt+1">1. Odontogram</a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section2" id="tab2" href="#section2" data-dc-url="/dental/procedures" title="Alt+2">2. Procedures</a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section3" id="tab3" href="#section3" data-dc-url="/dental/prescriptionremedies" title="Alt+3">3. Rx</a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section4" id="tab4" href="#section4" data-dc-url="/dental/billing" title="Alt+4">4. Billing</a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section5" id="tab5" href="#section5" data-dc-url="/dental/previewandprint" title="Alt+5">5. Preview</a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section6" id="tab6" href="#section6" data-dc-url="/dental/consultationhistory">History</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section7" id="tab7" href="#section7" data-dc-url="/patient/addpatientfile">X-Rays &amp; Files</a>
           </nav>
+          <div id="dcPeakEndBar" class="d-none px-3 py-2 border-bottom bg-light flex-wrap align-items-center justify-content-between" style="gap:8px;" role="status" aria-live="polite">
+            <span class="small font-weight-bold text-success"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Consultation completed &amp; cloud synced</span>
+            <div class="d-flex flex-wrap align-items-center" style="gap:6px;">
+              <button type="button" id="dcPeakPrintRx" class="btn btn-xs btn-primary"><i class="fas fa-print mr-1" aria-hidden="true"></i>Print Rx</button>
+              <button type="button" id="dcPeakReceipt" class="btn btn-xs btn-outline-primary"><i class="fas fa-receipt mr-1" aria-hidden="true"></i>Receipt</button>
+              <a id="dcPeakWhatsApp" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>
+              <button type="button" id="dcPeakUndo" class="btn btn-xs btn-outline-secondary d-none">Undo</button>
+            </div>
+          </div>
 
           <div class="tab-content">
             <div id="section1" role="tabpanel" aria-labelledby="tab1" class="tab-pane active p-3"></div>
@@ -135,7 +152,7 @@
     </div>
   </main>
 
-  <div id="dcClinicalModal" class="ui-modal-backdrop" role="presentation">
+  <div id="dcClinicalModal" class="ui-modal-backdrop" role="presentation" aria-hidden="true">
     <div class="ui-confirm-dialog ui-dc-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="dcClinicalModalTitle">
       <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
         <span id="dcClinicalModalTitle">Clinical Notes</span>
@@ -229,8 +246,13 @@
         return { cost: cost, discount: Math.max(0, cost - net) };
       });
       var sum = window.pulseWasm.batchInvoiceTotals(items);
-      var hdr = sec4.querySelector('.d-flex');
+      var badgeHost = sec4.querySelector('[data-billing-badges]');
+      var hdr = badgeHost || sec4.querySelector('.d-flex');
       if (hdr && sum) {
+        if (!badgeHost) {
+          hdr.classList.add('flex-wrap');
+          if (!hdr.style.gap) hdr.style.gap = '8px';
+        }
         var pill = document.createElement('span');
         pill.id = 'dcWasmBillingSummary';
         pill.className = 'badge badge-pill badge-info tabular-nums';
@@ -271,6 +293,7 @@
           p = resolvedPatient;
           if (p) {
             currentPatient = p;
+            window.__DC_CURRENT_PATIENT__ = p;
             var av = document.getElementById('dcPatientAvatar');
             if (av) av.textContent = ((p.avatar || (p.firstName || 'P')[0] || 'P')).toUpperCase();
             var fnEl = document.getElementById('PatientFirstName');
@@ -484,7 +507,7 @@
           if (targetSel === '#section4') enhanceBillingWithWasm();
           return;
         }
-        fetch(url + '?patientid=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' })
+        fetch(url + '?patientid=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
             var target = document.querySelector(targetSel);
@@ -498,7 +521,10 @@
                 window.dentagramFileUploader.initAll(target);
               }
               if (target.id === 'section2') hydrateProcedureCatalog();
-              if (target.id === 'section4') enhanceBillingWithWasm();
+              if (target.id === 'section4') {
+                enhanceBillingWithWasm();
+                if (window.uiWireBillingPaymentModeSync) window.uiWireBillingPaymentModeSync(target);
+              }
               if (target.id === 'section7') {
                 var xrayForm = target.querySelector('form');
                 if (xrayForm) {
@@ -557,14 +583,47 @@
           activateTab(link);
         });
       }
+      document.addEventListener('keydown', function (e) {
+        if (!e.altKey || e.ctrlKey || e.metaKey) return;
+        var tgt = e.target;
+        if (tgt && /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName)) return;
+        var n = parseInt(e.key, 10);
+        if (n >= 1 && n <= 5) {
+          var t = document.getElementById('tab' + n);
+          if (t) { e.preventDefault(); activateTab(t); }
+        }
+      });
+
+      function refreshConsultBillingPane() {
+        var curPid = resolvePatientId();
+        var sec4 = document.getElementById('section4');
+        if (!curPid || !sec4) return;
+        fetch('/dental/billing?patientid=' + encodeURIComponent(curPid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (html) {
+            if (!html || !sec4) return;
+            sec4.innerHTML = html;
+            if (window.htmx) window.htmx.process(sec4);
+            enhanceBillingWithWasm();
+            if (window.uiWireBillingPaymentModeSync) window.uiWireBillingPaymentModeSync(sec4);
+          }).catch(function () {});
+      }
+      window.dcRefreshBillingPane = refreshConsultBillingPane;
 
       document.body.addEventListener('htmx:afterSwap', function (evt) {
         var tid = evt.detail && evt.detail.target && evt.detail.target.id;
-        if (tid === 'section2' || tid === 'section4') {
-          if (tid === 'section2') hydrateProcedureCatalog();
-          if (tid === 'section4') enhanceBillingWithWasm();
+        if (tid === 'section2') {
+          hydrateProcedureCatalog();
+          refreshConsultBillingPane();
+        } else if (tid === 'section4') {
+          enhanceBillingWithWasm();
+          if (window.uiWireBillingPaymentModeSync) window.uiWireBillingPaymentModeSync(evt.detail.target);
         }
       });
+      window.dcActivateTabById = function (tabId) {
+        var t = document.getElementById(tabId);
+        if (t) activateTab(t);
+      };
 
       var medCondBtn = document.getElementById('medicalConditions');
       if (medCondBtn) {
@@ -607,6 +666,14 @@
 
       var completeBtn = document.getElementById('completeConsultation');
       if (completeBtn) {
+        var peakBar = document.getElementById('dcPeakEndBar');
+        var peakUndoBtn = document.getElementById('dcPeakUndo');
+        var peakPrintBtn = document.getElementById('dcPeakPrintRx');
+        var peakReceiptBtn = document.getElementById('dcPeakReceipt');
+        var peakWaLink = document.getElementById('dcPeakWhatsApp');
+        if (peakPrintBtn) peakPrintBtn.addEventListener('click', function () { var t5 = document.getElementById('tab5'); if (t5) activateTab(t5); setTimeout(function () { try { window.print(); } catch (_e) {} }, 250); });
+        if (peakReceiptBtn) peakReceiptBtn.addEventListener('click', function () { var t4 = document.getElementById('tab4'); if (t4) activateTab(t4); });
+
         completeBtn.addEventListener('click', function () {
         var btn = this;
         var fDate = (document.getElementById('followDate') || {}).value || '';
@@ -614,22 +681,40 @@
         var cDate = (document.getElementById('consultationDate') || {}).value || todayDDMMYYYY();
         var urlParams = new URLSearchParams(window.location.search);
         var apptIdParam = (urlParams.get('appointmentid') || urlParams.get('appointmentID') || '').trim();
+        var undone = false;
+
+        var showPeakBar = function () {
+          if (!peakBar) return;
+          peakBar.classList.remove('d-none');
+          peakBar.classList.add('d-flex');
+          if (peakWaLink) {
+            var mob = currentPatient ? String(currentPatient.mobile || '').replace(/\D/g, '') : '';
+            var waPhone = mob.length === 10 ? ('91' + mob) : mob;
+            var msg = 'Thank you for visiting ' + ((window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'our clinic') + (fDate ? ('. Your follow-up is scheduled for ' + fDate + '.') : '.');
+            peakWaLink.href = 'https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(msg);
+          }
+        };
 
         var doComplete = function () {
+          if (undone) return;
           btn.disabled = true;
-          fetch('/dental/completeconsultation', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            credentials: 'same-origin',
-            body: JSON.stringify({
-              consultationID: cid,
-              patientID: pid,
-              appointmentID: apptIdParam || undefined,
-              consultationDate: cDate,
-              followupDate: fDate,
-              selectChart: (document.getElementById('selectChart') || {}).value || 'adult'
-            })
-          }).then(function (r) {
+          Promise.resolve(typeof window.dcFlushExamIfDirty === 'function' ? window.dcFlushExamIfDirty() : null)
+            .catch(function () {})
+            .then(function () {
+              return fetch('/dental/completeconsultation', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                  consultationID: cid,
+                  patientID: pid,
+                  appointmentID: apptIdParam || undefined,
+                  consultationDate: cDate,
+                  followupDate: fDate,
+                  selectChart: (document.getElementById('selectChart') || {}).value || 'adult'
+                })
+              });
+            }).then(function (r) {
             return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
           }).then(function (wrap) {
             if (!wrap.ok || (wrap.data && wrap.data.ok === false)) {
@@ -640,13 +725,18 @@
             btn.innerHTML = '<i class="fas fa-check mr-1" aria-hidden="true"></i>Completed';
             btn.classList.remove('btn-primary');
             btn.classList.add('btn-success');
+            if (peakUndoBtn) peakUndoBtn.classList.add('d-none');
             if (window.dentagramSync) window.dentagramSync.notify('consultation');
             if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
-            if (window.uiNotify) window.uiNotify('Consultation completed and saved.', 'success');
+            showPeakBar();
             var histTab = document.getElementById('tab6');
             if (histTab && histTab.classList.contains('active')) activateTab(histTab);
           }).catch(function (err) {
             btn.disabled = false;
+            if (err && err.status === 401) {
+              if (window.uiNotify) window.uiNotify('Session expired. Sign in in a new tab to preserve your consultation draft, then retry.', 'error');
+              return;
+            }
             var msg = window.uiFormatFriendlyError
               ? window.uiFormatFriendlyError(err, 'Could not complete consultation.')
               : ((err && err.message) || 'Could not complete consultation.');
@@ -654,13 +744,30 @@
           });
         };
 
-        if (typeof window.uiConfirm === 'function') {
-          window.uiConfirm({
-            title: 'Complete Dental Consultation',
-            message: 'Mark this chairside consultation as completed and save local records?',
-            confirmLabel: 'Complete Consultation',
-            danger: false
-          }).then(function (ok) { if (ok) doComplete(); });
+        var resetBtn = function () {
+          undone = true;
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Complete Consultation';
+          btn.classList.add('btn-primary');
+          btn.classList.remove('btn-success');
+          if (peakBar) { peakBar.classList.add('d-none'); peakBar.classList.remove('d-flex'); }
+          if (peakUndoBtn) peakUndoBtn.classList.add('d-none');
+        };
+
+        btn.innerHTML = '<i class="fas fa-check mr-1" aria-hidden="true"></i>Saving...';
+        showPeakBar();
+        if (peakUndoBtn) {
+          peakUndoBtn.classList.remove('d-none');
+          peakUndoBtn.onclick = resetBtn;
+        }
+        if (typeof window.showToast === 'function') {
+          window.showToast('Consultation completed & cloud synced.', {
+            variant: 'success',
+            actionLabel: 'Undo',
+            durationMs: 8000,
+            onAction: resetBtn,
+            onCommit: doComplete
+          });
         } else {
           doComplete();
         }

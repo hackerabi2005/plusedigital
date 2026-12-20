@@ -245,9 +245,36 @@
     }
   }
 
+  function isReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function applyModalOrigin(dialog, trigger) {
+    if (!dialog || dialog.nodeType !== 1) return;
+    var ox = '50%';
+    var oy = '50%';
+    if (trigger && typeof trigger.getBoundingClientRect === 'function') {
+      var tr = trigger.getBoundingClientRect();
+      var dr = dialog.getBoundingClientRect();
+      var tx = tr.left + tr.width / 2;
+      var ty = tr.top + tr.height / 2;
+      var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      var onScreen = (tr.width > 0 || tr.height > 0) && tx >= 0 && tx <= vw && ty >= 0 && ty <= vh;
+      if (onScreen && dr.width > 0 && dr.height > 0) {
+        ox = Math.round(tx - dr.left) + 'px';
+        oy = Math.round(ty - dr.top) + 'px';
+      }
+    }
+    dialog.style.setProperty('--origin-x', ox);
+    dialog.style.setProperty('--origin-y', oy);
+  }
+
   function openModal(elOrSelector, openerEl) {
     var backdrop = resolveElement(elOrSelector);
     if (!backdrop) return null;
+
+    if (typeof backdrop._uiCancelClose === 'function') backdrop._uiCancelClose();
 
     var trigger = resolveElement(openerEl) ||
       (document.activeElement && document.activeElement !== document.body && !backdrop.contains(document.activeElement)
@@ -266,7 +293,8 @@
       backdrop.setAttribute('data-ui-modal', 'open');
     }
     backdrop.classList.add('is-open');
-    backdrop.classList.remove('ui-modal-underlay');
+    backdrop.classList.remove('ui-modal-underlay', 'ui-modal-origin-closing', 'ui-modal-origin-open');
+    backdrop.style.pointerEvents = '';
     if ('inert' in backdrop) backdrop.inert = false;
     backdrop.setAttribute('aria-hidden', 'false');
     if (window.getComputedStyle(backdrop).display === 'none' || backdrop.style.display === 'none') {
@@ -274,13 +302,28 @@
     }
 
     var dialog = ensureModalDialogA11y(backdrop);
+    if (dialog && dialog !== backdrop) {
+      dialog.classList.remove('ui-modal-origin-closing', 'ui-modal-origin-open');
+      applyModalOrigin(dialog, trigger);
+      if (isReducedMotion()) {
+        dialog.classList.add('ui-modal-origin-open');
+        backdrop.classList.add('ui-modal-origin-open');
+      } else {
+        window.requestAnimationFrame(function () {
+          if (!backdrop._uiClosePending && isVisible(backdrop)) {
+            dialog.classList.add('ui-modal-origin-open');
+            backdrop.classList.add('ui-modal-origin-open');
+          }
+        });
+      }
+    }
     syncModalStackLayers();
 
     lockBodyScroll();
     hideTooltip();
 
     setTimeout(function () {
-      if (isVisible(backdrop) && modalStack.length && modalStack[modalStack.length - 1].el === backdrop) {
+      if (!backdrop._uiClosePending && isVisible(backdrop) && modalStack.length && modalStack[modalStack.length - 1].el === backdrop) {
         focusInto(dialog || backdrop);
       }
     }, 20);
@@ -298,6 +341,7 @@
       backdrop = activeDialog ? (activeDialog.closest('.ui-modal-backdrop, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || activeDialog) : null;
     }
     if (!backdrop) return false;
+    if (backdrop._uiClosePending) return true;
 
     var entry = null;
     for (var i = modalStack.length - 1; i >= 0; i--) {
@@ -308,51 +352,122 @@
       }
     }
 
-    if (backdrop.getAttribute('data-ui-modal') === 'open') {
-      backdrop.setAttribute('data-ui-modal', 'closed');
-    }
-    backdrop.classList.remove('is-open');
-    backdrop.classList.remove('ui-modal-underlay');
-    if ('inert' in backdrop) backdrop.inert = false;
-    backdrop.setAttribute('aria-hidden', 'true');
-    backdrop.style.display = 'none';
-    backdrop.style.zIndex = '';
-
-    syncModalStackLayers();
-    unlockBodyScrollIfNoneOpen();
-
-    try {
-      backdrop.dispatchEvent(new CustomEvent('ui:modal-close', { bubbles: true }));
-    } catch (e) {}
-
+    var dialog = getModalDialogContainer(backdrop);
     var restoreTarget = resolveElement(cfg.openerEl) || (entry && entry.opener);
-    var parentEntry = modalStack.length ? modalStack[modalStack.length - 1] : null;
-    if (cfg.restoreFocus !== false) {
-      if (parentEntry && parentEntry.el && document.contains(parentEntry.el) && isVisible(parentEntry.el)) {
-        var parentDialog = getModalDialogContainer(parentEntry.el);
-        setTimeout(function () {
-          if (
-            restoreTarget &&
-            document.contains(restoreTarget) &&
-            parentEntry.el.contains(restoreTarget) &&
-            isVisible(restoreTarget) &&
-            !restoreTarget.hasAttribute('disabled') &&
-            typeof restoreTarget.focus === 'function'
-          ) {
-            try { restoreTarget.focus(); return; } catch (e) {}
-          }
-          focusInto(parentDialog || parentEntry.el);
-        }, 25);
-      } else if (
-        restoreTarget &&
-        document.contains(restoreTarget) &&
-        isVisible(restoreTarget) &&
-        !restoreTarget.hasAttribute('disabled') &&
-        typeof restoreTarget.focus === 'function'
-      ) {
-        setTimeout(function () { try { restoreTarget.focus(); } catch (e) {} }, 25);
+    var finalized = false;
+    var closeTimer = 0;
+
+    function onEnd(e) {
+      if (e && e.target !== dialog) return;
+      finalizeClose();
+    }
+
+    function clearCloseHooks() {
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = 0; }
+      if (dialog) dialog.removeEventListener('transitionend', onEnd);
+      backdrop._uiClosePending = false;
+      backdrop._uiCancelClose = null;
+    }
+
+    function finalizeClose() {
+      if (finalized) return;
+      finalized = true;
+      clearCloseHooks();
+
+      if (dialog && dialog !== backdrop) {
+        dialog.classList.remove('ui-modal-origin-closing', 'ui-modal-origin-open');
+      }
+      backdrop.classList.remove('ui-modal-origin-closing', 'ui-modal-origin-open');
+      backdrop.style.pointerEvents = '';
+
+      if (backdrop.getAttribute('data-ui-modal') === 'open') {
+        backdrop.setAttribute('data-ui-modal', 'closed');
+      }
+      backdrop.classList.remove('is-open');
+      backdrop.classList.remove('ui-modal-underlay');
+      if ('inert' in backdrop) backdrop.inert = false;
+      backdrop.setAttribute('aria-hidden', 'true');
+      backdrop.style.display = 'none';
+      backdrop.style.zIndex = '';
+
+      syncModalStackLayers();
+      unlockBodyScrollIfNoneOpen();
+
+      try {
+        backdrop.dispatchEvent(new CustomEvent('ui:modal-close', { bubbles: true }));
+      } catch (e) {}
+
+      var parentEntry = modalStack.length ? modalStack[modalStack.length - 1] : null;
+      if (cfg.restoreFocus !== false) {
+        if (parentEntry && parentEntry.el && document.contains(parentEntry.el) && isVisible(parentEntry.el)) {
+          var parentDialog = getModalDialogContainer(parentEntry.el);
+          setTimeout(function () {
+            if (
+              restoreTarget &&
+              document.contains(restoreTarget) &&
+              parentEntry.el.contains(restoreTarget) &&
+              isVisible(restoreTarget) &&
+              !restoreTarget.hasAttribute('disabled') &&
+              typeof restoreTarget.focus === 'function'
+            ) {
+              try { restoreTarget.focus(); return; } catch (e) {}
+            }
+            focusInto(parentDialog || parentEntry.el);
+          }, 25);
+        } else if (
+          restoreTarget &&
+          document.contains(restoreTarget) &&
+          isVisible(restoreTarget) &&
+          !restoreTarget.hasAttribute('disabled') &&
+          typeof restoreTarget.focus === 'function'
+        ) {
+          setTimeout(function () { try { restoreTarget.focus(); } catch (e) {} }, 25);
+        }
+      }
+
+      if (typeof cfg.onClosed === 'function') {
+        try { cfg.onClosed(); } catch (e) {}
       }
     }
+
+    var shouldAnimate = false;
+    if (!cfg.immediate && !isReducedMotion() && dialog && dialog !== backdrop && isVisible(backdrop)) {
+      var dur = window.getComputedStyle(dialog).transitionDuration || '';
+      var hasTransition = dur.split(',').some(function (part) {
+        var v = parseFloat(part);
+        return isFinite(v) && v > 0;
+      });
+      shouldAnimate = hasTransition;
+    }
+
+    if (!shouldAnimate) {
+      finalizeClose();
+      return true;
+    }
+
+    backdrop._uiClosePending = true;
+    backdrop._uiCancelClose = function () {
+      if (finalized) return;
+      finalized = true;
+      clearCloseHooks();
+      if (dialog && dialog !== backdrop) {
+        dialog.classList.remove('ui-modal-origin-closing', 'ui-modal-origin-open');
+      }
+      backdrop.classList.remove('ui-modal-origin-closing', 'ui-modal-origin-open');
+      backdrop.style.pointerEvents = '';
+      if ('inert' in backdrop) backdrop.inert = false;
+    };
+
+    applyModalOrigin(dialog, restoreTarget);
+    backdrop.style.pointerEvents = 'none';
+    if ('inert' in backdrop) backdrop.inert = true;
+    dialog.classList.remove('ui-modal-origin-open');
+    backdrop.classList.remove('ui-modal-origin-open');
+    void dialog.offsetWidth;
+    dialog.classList.add('ui-modal-origin-closing');
+    backdrop.classList.add('ui-modal-origin-closing');
+    dialog.addEventListener('transitionend', onEnd);
+    closeTimer = setTimeout(finalizeClose, 240);
     return true;
   }
 
@@ -416,6 +531,7 @@
 
   function showTooltip(target, label) {
     if (!label || window.innerWidth < 992) return;
+    if (document.documentElement.classList.contains('ui-sidebar-expanded') || document.body.classList.contains('ui-sidebar-expanded')) return;
     if (!tooltipEl) {
       tooltipEl = document.createElement('div');
       tooltipEl.className = 'ui-tooltip';
@@ -430,42 +546,105 @@
     tooltipEl.style.top = Math.round(rect.top + (rect.height - tooltipEl.offsetHeight) / 2) + 'px';
   }
 
+  function resolveSidebarActiveKey(pathname, search) {
+    var p = (pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
+    var q = (search || '').toLowerCase();
+    if (p === '/' || p === '/home' || p === '/home/index') return 'dashboard';
+    if (p.indexOf('/calendar') === 0) return 'calendar';
+    if (p.indexOf('/home/appointmentlist') === 0) return 'appointments';
+    if (p.indexOf('/home/search') === 0 || p === '/search' || p.indexOf('/patient/') === 0 || p.indexOf('/dental/') === 0) return 'patients';
+    if (p.indexOf('/lab') === 0) return 'lab';
+    if (p.indexOf('/patientconnect') === 0) return 'patientconnect';
+    if (p.indexOf('/report') === 0) {
+      if (/(?:^|[?&])module=billing(?:&|$)/.test(q)) return 'billing';
+      return 'reports';
+    }
+    if (p.indexOf('/home/videos') === 0) return 'videos';
+    if (p.indexOf('/social') === 0) return 'social';
+    if (p.indexOf('/home/expenses') === 0 || p.indexOf('/expense') === 0) return 'expenses';
+    if (p.indexOf('/inventory/supplier') === 0) return 'settings';
+    if (p.indexOf('/inventory/index') === 0 || p.indexOf('/inventory/inventory') === 0 || p.indexOf('/home/inventory') === 0) return 'inventory';
+    if (
+      p === '/home/profile' || p.indexOf('/home/profileview') === 0 || p === '/profileview' ||
+      p.indexOf('/home/myaccount') === 0 || p.indexOf('/home/usage') === 0 ||
+      p.indexOf('/home/paymenthistory') === 0 || p.indexOf('/home/faq') === 0 || p.indexOf('/home/support') === 0
+    ) {
+      return 'profile';
+    }
+    if (p.indexOf('/account/logoff') === 0) return 'signout';
+    if (
+      p.indexOf('/home/settings') === 0 || p === '/settings' ||
+      p.indexOf('/home/users') === 0 || p === '/users' ||
+      p.indexOf('/home/locations') === 0 || p === '/locations' ||
+      p.indexOf('/home/consultation') === 0 || p.indexOf('/home/clinicalnotes') === 0 ||
+      p.indexOf('/home/drugs') === 0 || p.indexOf('/home/remedies') === 0 || p === '/remedies' ||
+      p.indexOf('/home/packageremedies') === 0 || p === '/packageremedies' ||
+      p.indexOf('/home/procedure') === 0 || p === '/procedure' ||
+      p.indexOf('/home/treatmentpackages') === 0 || p === '/treatmentpackages' ||
+      p.indexOf('/home/appointmenttiming') === 0 ||
+      p.indexOf('/home/prescriptions') === 0 || p.indexOf('/home/lab') === 0 ||
+      p.indexOf('/home/supplier') === 0 || p === '/supplier' ||
+      p.indexOf('/home/expense') === 0 || p.indexOf('/home/groups') === 0 || p === '/groups' ||
+      p.indexOf('/home/referr') === 0 || p === '/referral' || p.indexOf('/home/dental') === 0 ||
+      p.indexOf('/home/fees') === 0 || p === '/fees' ||
+      p.indexOf('/home/paymenttypes') === 0 || p.indexOf('/home/consents') === 0 || p === '/consents' ||
+      p.indexOf('/home/medicalconditions') === 0 || p === '/medicalconditions' ||
+      p.indexOf('/home/deactivatedpatients') === 0
+    ) {
+      return 'settings';
+    }
+    return '';
+  }
+
+  function syncSidebarToggleLabel() {
+    if (document.body && document.documentElement.classList.contains('ui-sidebar-expanded') && !document.body.classList.contains('ui-sidebar-expanded')) {
+      document.body.classList.add('ui-sidebar-expanded');
+    }
+    var btn = document.getElementById('uiSidebarToggleBtn');
+    if (!btn) return;
+    var expanded = document.documentElement.classList.contains('ui-sidebar-expanded') ||
+      (document.body && document.body.classList.contains('ui-sidebar-expanded'));
+    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    btn.setAttribute('aria-label', expanded ? 'Collapse navigation labels' : 'Expand navigation labels');
+    btn.setAttribute('title', expanded ? 'Collapse navigation labels' : 'Expand navigation labels');
+    var icon = btn.querySelector('i');
+    if (icon) icon.className = expanded ? 'fas fa-angle-double-left' : 'fas fa-angle-double-right';
+    var lbl = btn.querySelector('.ui-sidebar-toggle-label');
+    if (lbl) lbl.textContent = expanded ? 'Collapse' : 'Expand';
+  }
+
   function enhanceSidebarNav() {
+    syncSidebarToggleLabel();
+    var activeKey = resolveSidebarActiveKey(window.location.pathname || '/', window.location.search || '');
+    var keyToId = {
+      dashboard: 'menuDashboard',
+      calendar: 'menuCalendar',
+      appointments: 'menuAppointmentList',
+      patients: 'menuSearch',
+      lab: 'menuLab',
+      inventory: 'menuInventory',
+      expenses: 'menuExpenses',
+      billing: 'menuBilling',
+      patientconnect: 'menuPatientConnect',
+      reports: 'menuReports',
+      videos: 'menuVideos',
+      social: 'menuSocial',
+      settings: 'menuSettings',
+      profile: 'menuProfile',
+      signout: 'menuSignOut'
+    };
+    var targetLiId = activeKey ? keyToId[activeKey] : '';
     var path = (window.location.pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
-    var settingsPaths = [
-      '/home/settings', '/settings',
-      '/home/users', '/users',
-      '/home/locations', '/locations',
-      '/home/fees', '/fees',
-      '/home/appointmenttiming', '/home/consents', '/consents',
-      '/home/groups', '/groups',
-      '/home/procedure', '/home/procedures', '/procedure', '/home/treatmentpackages', '/treatmentpackages',
-      '/home/medicalconditions', '/medicalconditions',
-      '/home/remedies', '/remedies',
-      '/inventory/supplier', '/home/supplier', '/supplier',
-      '/home/referral', '/referral',
-      '/home/packageremedies', '/packageremedies'
-    ];
-    var patientPaths = ['/home/search', '/search', '/patient/detail', '/patient/patientdetail', '/dental/consultation', '/patient/patientcommunication'];
-    var expensePaths = ['/home/expenses', '/expense/expense', '/expense/index'];
-    var inventoryPaths = ['/inventory/index', '/inventory/inventory'];
-    var profilePaths = ['/home/profileview', '/profileview', '/home/myaccount', '/home/usage', '/home/usageview', '/home/paymenthistory'];
     var foundSidebarActive = false;
 
     document.querySelectorAll('#dekstopmenu .sidebar-menu a, aside.main-sidebar .sidebar-menu a').forEach(function (a) {
-      var href = (a.getAttribute('href') || '').toLowerCase().split('?')[0].replace(/\/+$/, '') || '/';
+      var li = a.parentElement && a.parentElement.tagName === 'LI' ? a.parentElement : null;
+      var hrefRaw = (a.getAttribute('href') || '').toLowerCase();
+      var hrefPath = hrefRaw.split('?')[0].replace(/\/+$/, '') || '/';
       var isCurrent = false;
-      if (href === path || (href === '/home/index' && (path === '/' || path === '/home' || path === '/home/index'))) {
+      if (targetLiId && li && li.id === targetLiId) {
         isCurrent = true;
-      } else if (href === '/home/search' && patientPaths.indexOf(path) >= 0) {
-        isCurrent = true;
-      } else if (href === '/home/expenses' && expensePaths.indexOf(path) >= 0) {
-        isCurrent = true;
-      } else if (href === '/inventory/index' && inventoryPaths.indexOf(path) >= 0) {
-        isCurrent = true;
-      } else if (href === '/home/settings' && settingsPaths.indexOf(path) >= 0) {
-        isCurrent = true;
-      } else if (href === '/home/profileview' && profilePaths.indexOf(path) >= 0) {
+      } else if (!targetLiId && hrefPath === path) {
         isCurrent = true;
       }
       if (isCurrent && foundSidebarActive) isCurrent = false;
@@ -476,8 +655,8 @@
       } else {
         a.removeAttribute('aria-current');
       }
-      if (a.parentElement && a.parentElement.tagName === 'LI') {
-        a.parentElement.classList.toggle('active', isCurrent);
+      if (li) {
+        li.classList.toggle('active', isCurrent);
       }
 
       var label = a.getAttribute('aria-label') || a.getAttribute('title') || a.getAttribute('data-original-title') || (a.textContent || '').replace(/\s+/g, ' ').trim();

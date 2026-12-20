@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clinic Notes &amp; Local Issue Log — Dentagram</title>
+  <title>Clinic Notes &amp; Support Log — Dentagram</title>
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
@@ -28,8 +28,8 @@
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
       <div class="mb-3">
-        <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Notes &amp; Local Issue Log</h1>
-        <p class="small text-muted m-0">Record operational notes, equipment maintenance reminders, or workstation issues &mdash; saved strictly on this device.</p>
+        <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Notes &amp; Support Log</h1>
+        <p class="small text-muted m-0">Record operational notes, equipment maintenance reminders, or clinic issues &mdash; Cloud Synced (Isolated Clinic).</p>
       </div>
 
       <div class="row">
@@ -57,27 +57,27 @@
                 <label for="supportMessage" class="small font-weight-bold mb-1">Details</label>
                 <textarea id="supportMessage" name="message" rows="4" class="form-control form-control-sm" placeholder="Describe the operational note, follow-up action, or technical issue..." required></textarea>
               </div>
-              <button type="submit" class="btn btn-primary btn-sm">Save to Local Log</button>
+              <button type="submit" class="btn btn-primary btn-sm">Save Clinic Note</button>
             </form>
           </div>
         </div>
 
-        <!-- Local Diagnostics Summary -->
+        <!-- Clinic Diagnostics Summary -->
         <div class="col-lg-5 col-md-12 mb-3">
           <div class="card p-4 h-100">
-            <h2 class="h6 mb-3 pb-2 border-bottom" style="font-weight:600;">Local Workstation Diagnostics</h2>
+            <h2 class="h6 mb-3 pb-2 border-bottom" style="font-weight:600;">Clinic Workspace Diagnostics</h2>
             <div class="d-flex align-items-start mb-3" style="gap:12px;">
               <span class="diag-icon" aria-hidden="true"><i class="fas fa-shield-alt"></i></span>
               <div>
-                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">On-Device Clinic Storage</div>
-                <div class="small text-muted">Patient records, notes, and schedules are stored privately on this workstation.</div>
+                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">Cloud Synced (Isolated Clinic)</div>
+                <div class="small text-muted">Patient records, notes, and schedules are stored privately in your isolated clinic cloud workspace.</div>
               </div>
             </div>
             <div class="d-flex align-items-start mb-3" style="gap:12px;">
               <span class="diag-icon" aria-hidden="true"><i class="fas fa-database"></i></span>
               <div>
-                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">Active Store Counts</div>
-                <div id="diagCountsText" class="small text-muted tabular-nums">Loading local store summary&hellip;</div>
+                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">Active Clinic Record Counts</div>
+                <div id="diagCountsText" class="small text-muted tabular-nums">Checking clinic records&hellip;</div>
               </div>
             </div>
             <div class="d-flex align-items-start mb-4" style="gap:12px;">
@@ -104,7 +104,7 @@
 
         <div id="ticketEmptyState" class="ui-empty-state" style="display:none;">
           <p class="ui-empty-state-title mb-1">No clinic notes or issues logged yet</p>
-          <p class="ui-empty-state-desc mb-0">Entries submitted above are stored locally and appear here immediately.</p>
+          <p class="ui-empty-state-desc mb-0">Entries submitted above are cloud synced to your isolated clinic workspace and appear here immediately.</p>
         </div>
 
         <div id="ticketTableWrap" class="table-responsive" tabindex="0" aria-label="Saved clinic notes and issues table">
@@ -154,31 +154,60 @@
             '<td data-label="Staff">' + esc(t.name) + '</td>' +
             '<td data-label="Subject"><strong>' + esc(t.subject) + '</strong></td>' +
             '<td data-label="Details">' + esc(t.message) + '</td>' +
-            '<td data-label="Status"><span class="ui-status ui-status-confirmed">' + esc(t.status || 'Logged Locally') + '</span></td>' +
+            '<td data-label="Status"><span class="ui-status ui-status-confirmed">' + esc(t.status === 'Logged Locally' ? 'Cloud Synced' : (t.status || 'Cloud Synced')) + '</span></td>' +
             '</tr>';
         }).join('');
       }
 
       function hydrate(force) {
-        var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
-          ? window.pulseLocalStore.sync(Boolean(force))
-          : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
-        req
-          .then(function (p) {
-            if (!p) return;
-            var c = p.counts || {};
-            var pCount = c.patients || 0;
-            var aCount = c.appointments || 0;
-            var lCount = c.labOrders || 0;
-            var vCount = p.state && p.state.videos ? p.state.videos.length : 0;
-            document.getElementById('diagCountsText').textContent =
-              pCount + (pCount === 1 ? ' patient' : ' patients') + ' \u00B7 ' +
-              aCount + (aCount === 1 ? ' appointment' : ' appointments') + ' \u00B7 ' +
-              lCount + (lCount === 1 ? ' lab order' : ' lab orders') + ' \u00B7 ' +
-              vCount + (vCount === 1 ? ' education topic' : ' education topics');
-            renderTickets(p.state && p.state.supportTickets);
+        var countsEl = document.getElementById('diagCountsText');
+        fetch('/api/dashboard/kpis?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (k) {
+            if (k && countsEl) {
+              var pCount = Number(k.totalPatients || k.patients || 0);
+              var aCount = Number(k.totalAppointments || k.todayAppointments || k.appointments || 0);
+              var lCount = Number(k.pendingLabOrders || k.labOrders || 0);
+              countsEl.textContent =
+                pCount + (pCount === 1 ? ' patient' : ' patients') + ' \u00B7 ' +
+                aCount + (aCount === 1 ? ' appointment' : ' appointments') + ' \u00B7 ' +
+                lCount + (lCount === 1 ? ' lab order' : ' lab orders');
+            }
           })
           .catch(function () {});
+
+        fetch('/api/local-store?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (p) {
+            if (!p) {
+              if (countsEl && /checking/i.test(countsEl.textContent || '')) {
+                countsEl.textContent = '0 patients \u00B7 0 appointments \u00B7 0 lab orders';
+              }
+              return;
+            }
+            var c = p.counts || {};
+            var pCount = Number(c.patients || 0);
+            var aCount = Number(c.appointments || 0);
+            var lCount = Number(c.labOrders || 0);
+            var vCount = p.state && p.state.videos ? p.state.videos.length : 0;
+            if (countsEl) {
+              countsEl.textContent =
+                pCount + (pCount === 1 ? ' patient' : ' patients') + ' \u00B7 ' +
+                aCount + (aCount === 1 ? ' appointment' : ' appointments') + ' \u00B7 ' +
+                lCount + (lCount === 1 ? ' lab order' : ' lab orders') + ' \u00B7 ' +
+                vCount + (vCount === 1 ? ' education topic' : ' education topics');
+            }
+            if (p.state && p.state.doctor && Array.isArray(p.state.doctor.locations) && p.state.doctor.locations.length) {
+              var brEl = document.getElementById('diagBranchesText');
+              if (brEl) brEl.textContent = p.state.doctor.locations.map(function (loc) { return loc.name || loc; }).filter(Boolean).join(', ');
+            }
+            renderTickets(p.state && p.state.supportTickets);
+          })
+          .catch(function () {
+            if (countsEl && /checking/i.test(countsEl.textContent || '')) {
+              countsEl.textContent = 'Unable to load clinic summary right now.';
+            }
+          });
       }
 
       document.getElementById('supportLogForm').addEventListener('submit', function (e) {
@@ -222,10 +251,10 @@
               document.getElementById('supportMessage').value = '';
               var fb = document.getElementById('supportFeedback');
               fb.className = 'ui-alert ui-alert-success mb-3';
-              fb.textContent = 'Note saved locally under ID ' + res.ticket.id + '.';
+              fb.textContent = 'Note saved to your isolated clinic log under ID ' + res.ticket.id + '.';
               fb.style.display = 'block';
               hydrate(true);
-              if (window.uiNotify) window.uiNotify('Clinic note saved locally');
+              if (window.uiNotify) window.uiNotify('Clinic note saved');
             }
           });
       });

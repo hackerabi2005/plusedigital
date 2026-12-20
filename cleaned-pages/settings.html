@@ -8,7 +8,28 @@
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
   <style>
-    .settings-tile {
+    .settings-cat-heading {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ui-muted, #475B58);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .settings-dot {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--ui-line-strong, rgba(18, 33, 31, 0.22));
+    }
+    .settings-dot.is-ready { background: #12805C; }
+    .settings-tile { position: relative; }
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -58,104 +79,14 @@
     <div class="container-fluid px-0">
       <div class="mb-3">
         <h1 class="ui-page-title h4 m-0" style="font-weight:700;color:var(--ui-ink);">Master Settings</h1>
-        <p class="small text-muted m-0">Configure clinic currency, staff, branches, fees, clinical catalogs, and consent templates.</p>
+        <p class="small text-muted m-0">Configure clinic staff, branches, fees, appointment timings, clinical catalogs, and consent templates.</p>
       </div>
 
-      <!-- Currency & Money Conversion Card -->
-      <section class="card p-3 mb-3" id="settingsCurrencyCard" aria-labelledby="settingsCurrencyHeading">
-        <div class="row align-items-start">
-          <div class="col-lg-6 mb-3 mb-lg-0 pr-lg-4">
-            <h2 id="settingsCurrencyHeading" class="h6 font-weight-bold mb-1" style="color:var(--ui-ink);">Currency &amp; Money Conversion</h2>
-            <p class="small text-muted mb-2">Set your clinic&rsquo;s default billing currency across Dashboard KPIs, invoices, fees, procedures, expenses, and reports.</p>
-            <div class="form-group mb-2">
-              <label for="settingsCurrencySelect" class="small font-weight-bold mb-1">Clinic Currency</label>
-              <select id="settingsCurrencySelect" class="form-control form-control-sm">
-                <option value="USD">USD ($) — US Dollar</option>
-                <option value="EUR">EUR (€) — Euro</option>
-                <option value="GBP">GBP (£) — British Pound</option>
-                <option value="INR">INR (₹) — Indian Rupee</option>
-                <option value="AED">AED (د.إ) — UAE Dirham</option>
-                <option value="SAR">SAR (﷼) — Saudi Riyal</option>
-                <option value="AUD">AUD (A$) — Australian Dollar</option>
-                <option value="CAD">CAD (C$) — Canadian Dollar</option>
-                <option value="SGD">SGD (S$) — Singapore Dollar</option>
-                <option value="JPY">JPY (¥) — Japanese Yen</option>
-                <option value="CHF">CHF (CHF) — Swiss Franc</option>
-                <option value="NZD">NZD (NZ$) — New Zealand Dollar</option>
-                <option value="MYR">MYR (RM) — Malaysian Ringgit</option>
-                <option value="ZAR">ZAR (R) — South African Rand</option>
-              </select>
-            </div>
-            <label class="d-flex align-items-start small mb-2" style="gap:6px;cursor:pointer;color:var(--ui-ink-secondary);">
-              <input type="checkbox" id="settingsConvertExistingChk" class="mt-1">
-              <span>Convert existing bills, payments, fees, procedures &amp; expenses to new currency</span>
-            </label>
-            <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
-              <button type="button" id="settingsSaveCurrencyBtn" class="btn btn-sm btn-primary">Save Clinic Currency</button>
-              <span id="settingsCurrencyStatus" class="small" role="status" aria-live="polite"></span>
-            </div>
-          </div>
-          <div class="col-lg-6 pl-lg-4 border-top pt-3 pt-lg-0 border-lg-top-0" style="border-color:var(--ui-line,rgba(18,33,31,0.1))!important;">
-            <h3 class="h6 font-weight-bold mb-1" style="color:var(--ui-ink);">Quick Money Converter</h3>
-            <p class="small text-muted mb-2">Convert treatment quotes or patient invoices between international currencies instantly.</p>
-            <div class="form-row align-items-end">
-              <div class="col-sm-4 mb-2">
-                <label for="settingsConvAmount" class="small text-muted mb-1">Amount</label>
-                <input id="settingsConvAmount" type="number" min="0" step="any" value="100" class="form-control form-control-sm tabular-nums" placeholder="100">
-              </div>
-              <div class="col-sm-3 col-5 mb-2">
-                <label for="settingsConvFrom" class="small text-muted mb-1">From</label>
-                <select id="settingsConvFrom" class="form-control form-control-sm">
-                  <option value="USD" selected>USD ($)</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                  <option value="INR">INR (₹)</option>
-                  <option value="AED">AED (د.إ)</option>
-                  <option value="SAR">SAR (﷼)</option>
-                  <option value="AUD">AUD (A$)</option>
-                  <option value="CAD">CAD (C$)</option>
-                  <option value="SGD">SGD (S$)</option>
-                  <option value="JPY">JPY (¥)</option>
-                  <option value="CHF">CHF</option>
-                  <option value="NZD">NZD (NZ$)</option>
-                  <option value="MYR">MYR (RM)</option>
-                  <option value="ZAR">ZAR (R)</option>
-                </select>
-              </div>
-              <div class="col-sm-2 col-2 mb-2 text-center">
-                <button type="button" id="settingsConvSwapBtn" class="btn btn-sm btn-outline-secondary btn-block px-1" aria-label="Swap currencies" title="Swap currencies">&#8644;</button>
-              </div>
-              <div class="col-sm-3 col-5 mb-2">
-                <label for="settingsConvTo" class="small text-muted mb-1">To</label>
-                <select id="settingsConvTo" class="form-control form-control-sm">
-                  <option value="USD">USD ($)</option>
-                  <option value="EUR" selected>EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                  <option value="INR">INR (₹)</option>
-                  <option value="AED">AED (د.إ)</option>
-                  <option value="SAR">SAR (﷼)</option>
-                  <option value="AUD">AUD (A$)</option>
-                  <option value="CAD">CAD (C$)</option>
-                  <option value="SGD">SGD (S$)</option>
-                  <option value="JPY">JPY (¥)</option>
-                  <option value="CHF">CHF</option>
-                  <option value="NZD">NZD (NZ$)</option>
-                  <option value="MYR">MYR (RM)</option>
-                  <option value="ZAR">ZAR (R)</option>
-                </select>
-              </div>
-            </div>
-            <div class="p-2 rounded border d-flex flex-wrap align-items-baseline justify-content-between" style="background:var(--ui-surface-subtle,#F2F6F5);gap:8px;">
-              <strong id="settingsConvResult" class="tabular-nums" style="font-size:16px;color:var(--ui-teal,#0B6466);" aria-live="polite">&mdash;</strong>
-              <span id="settingsConvRate" class="small text-muted tabular-nums"></span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div class="row">
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/users" class="card settings-tile">
+      <h2 class="settings-cat-heading">Clinic &amp; Team</h2>
+      <div class="row mb-3">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/users" class="card settings-tile" data-settings-key="users">
+            <span class="settings-dot" aria-hidden="true"></span>
             <span class="settings-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </span>
@@ -164,8 +95,9 @@
           </a>
         </div>
 
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/locations" class="card settings-tile">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/locations" class="card settings-tile" data-settings-key="locations">
+            <span class="settings-dot" aria-hidden="true"></span>
             <span class="settings-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
             </span>
@@ -174,8 +106,23 @@
           </a>
         </div>
 
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/fees" class="card settings-tile">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/appointmenttiming" class="card settings-tile" data-settings-key="timings">
+            <span class="settings-dot" aria-hidden="true"></span>
+            <span class="settings-icon-circle" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M12 14v3l2 1"/></svg>
+            </span>
+            <span class="settings-tile-title">Appointment Timings</span>
+            <p class="settings-tile-desc">Slot hours &amp; breaks</p>
+          </a>
+        </div>
+      </div>
+
+      <h2 class="settings-cat-heading">Billing &amp; Tariffs</h2>
+      <div class="row mb-3">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/fees" class="card settings-tile" data-settings-key="fees">
+            <span class="settings-dot" aria-hidden="true"></span>
             <span class="settings-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
             </span>
@@ -184,38 +131,9 @@
           </a>
         </div>
 
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/appointmenttiming" class="card settings-tile">
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M12 14v3l2 1"/></svg>
-            </span>
-            <span class="settings-tile-title">Appointment Timings</span>
-            <p class="settings-tile-desc">Slot hours &amp; breaks</p>
-          </a>
-        </div>
-
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/consents" class="card settings-tile">
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            </span>
-            <span class="settings-tile-title">Consents</span>
-            <p class="settings-tile-desc">Clinical consent forms</p>
-          </a>
-        </div>
-
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/groups" class="card settings-tile">
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-            </span>
-            <span class="settings-tile-title">Patient Groups</span>
-            <p class="settings-tile-desc">Categories &amp; tiers</p>
-          </a>
-        </div>
-
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/procedure" class="card settings-tile">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/procedure" class="card settings-tile" data-settings-key="procedures">
+            <span class="settings-dot" aria-hidden="true"></span>
             <span class="settings-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5C9.5 3.5 5.5 4.5 5.5 9c0 3.8 1.3 8.5 2.8 10.5.7.9 1.7.7 2-.3l.8-2.6c.3-.9 1.5-.9 1.8 0l.8 2.6c.3 1 1.3 1.2 2 .3 1.5-2 2.8-6.7 2.8-10.5 0-4.5-4-5.5-6.5-3.5Z"/></svg>
             </span>
@@ -224,8 +142,23 @@
           </a>
         </div>
 
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/medicalconditions" class="card settings-tile">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/groups" class="card settings-tile" data-settings-key="groups">
+            <span class="settings-dot" aria-hidden="true"></span>
+            <span class="settings-icon-circle" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </span>
+            <span class="settings-tile-title">Patient Groups</span>
+            <p class="settings-tile-desc">Categories &amp; tiers</p>
+          </a>
+        </div>
+      </div>
+
+      <h2 class="settings-cat-heading">Clinical Catalogs</h2>
+      <div class="row mb-3">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/medicalconditions" class="card settings-tile" data-settings-key="conditions">
+            <span class="settings-dot" aria-hidden="true"></span>
             <span class="settings-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
             </span>
@@ -234,18 +167,9 @@
           </a>
         </div>
 
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/packageremedies" class="card settings-tile">
-            <span class="settings-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-            </span>
-            <span class="settings-tile-title">Package Remedies</span>
-            <p class="settings-tile-desc">Post-op medicine kits</p>
-          </a>
-        </div>
-
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/remedies" class="card settings-tile">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/remedies" class="card settings-tile" data-settings-key="remedies">
+            <span class="settings-dot" aria-hidden="true"></span>
             <span class="settings-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
             </span>
@@ -254,8 +178,34 @@
           </a>
         </div>
 
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/home/referral" class="card settings-tile">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/packageremedies" class="card settings-tile" data-settings-key="packages">
+            <span class="settings-dot" aria-hidden="true"></span>
+            <span class="settings-icon-circle" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            </span>
+            <span class="settings-tile-title">Package Remedies</span>
+            <p class="settings-tile-desc">Post-op medicine kits</p>
+          </a>
+        </div>
+
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/consents" class="card settings-tile" data-settings-key="consents">
+            <span class="settings-dot" aria-hidden="true"></span>
+            <span class="settings-icon-circle" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
+            <span class="settings-tile-title">Consents</span>
+            <p class="settings-tile-desc">Clinical consent forms</p>
+          </a>
+        </div>
+      </div>
+
+      <h2 class="settings-cat-heading">Partners &amp; Referrals</h2>
+      <div class="row">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/home/referral" class="card settings-tile" data-settings-key="referrals">
+            <span class="settings-dot" aria-hidden="true"></span>
             <span class="settings-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
             </span>
@@ -264,8 +214,9 @@
           </a>
         </div>
 
-        <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
-          <a href="/inventory/supplier" class="card settings-tile">
+        <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12 mb-3">
+          <a href="/inventory/supplier" class="card settings-tile" data-settings-key="suppliers">
+            <span class="settings-dot" aria-hidden="true"></span>
             <span class="settings-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
             </span>
@@ -279,107 +230,39 @@
   </main>
   <script>
     (function () {
-      function initSettingsCurrency() {
-        var sel = document.getElementById('settingsCurrencySelect');
-        var chk = document.getElementById('settingsConvertExistingChk');
-        var saveBtn = document.getElementById('settingsSaveCurrencyBtn');
-        var statusEl = document.getElementById('settingsCurrencyStatus');
-        var amtEl = document.getElementById('settingsConvAmount');
-        var fromEl = document.getElementById('settingsConvFrom');
-        var toEl = document.getElementById('settingsConvTo');
-        var swapBtn = document.getElementById('settingsConvSwapBtn');
-        var resEl = document.getElementById('settingsConvResult');
-        var rateEl = document.getElementById('settingsConvRate');
-        if (!sel) return;
-
-        var activeCode = (window.dentagramCurrency && window.dentagramCurrency.getCode && window.dentagramCurrency.getCode())
-          || (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currency)
-          || 'INR';
-        sel.value = activeCode;
-        if (fromEl && toEl) {
-          fromEl.value = activeCode;
-          toEl.value = activeCode === 'USD' ? 'EUR' : 'USD';
-        }
-
-        function updateConversion() {
-          if (!amtEl || !fromEl || !toEl || !resEl) return;
-          var amt = Number(amtEl.value);
-          var f = fromEl.value;
-          var t = toEl.value;
-          if (!Number.isFinite(amt) || amt < 0) {
-            resEl.textContent = '\u2014';
-            if (rateEl) rateEl.textContent = '';
-            return;
-          }
-          if (window.dentagramCurrency && typeof window.dentagramCurrency.convertMoney === 'function') {
-            var r = window.dentagramCurrency.convertMoney(amt, f, t);
-            var fromFmt = window.dentagramCurrency.formatMoney(amt, f);
-            resEl.textContent = fromFmt + ' = ' + r.formatted;
-            if (rateEl) rateEl.textContent = '1 ' + f + ' \u2248 ' + Number(r.rate || 0).toFixed(4) + ' ' + t;
+      var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
+        ? window.pulseLocalStore.sync()
+        : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; });
+      req.then(function (p) {
+        var st = (p && p.state) || {};
+        var doc = window.__DENTAGRAM_DOCTOR__ || {};
+        var ready = {
+          users: Boolean((st.usersList && st.usersList.length) || doc.name),
+          locations: Boolean((st.locationsList && st.locationsList.length) || (doc.locations && doc.locations.length)),
+          timings: Boolean(st.appointmentTimings && st.appointmentTimings.length),
+          fees: Boolean(st.feesList && st.feesList.length),
+          procedures: Boolean(st.proceduresList && st.proceduresList.length),
+          groups: Boolean(st.groupsList && st.groupsList.length),
+          conditions: Boolean(st.medicalConditionsMaster && st.medicalConditionsMaster.length),
+          remedies: Boolean(st.remediesList && st.remediesList.length),
+          packages: Boolean(st.packageRemediesList && st.packageRemediesList.length),
+          consents: Boolean(st.consentsList && st.consentsList.length),
+          referrals: Boolean(st.referralsList && st.referralsList.length),
+          suppliers: Boolean(st.suppliersList && st.suppliersList.length)
+        };
+        document.querySelectorAll('[data-settings-key]').forEach(function (tile) {
+          var key = tile.getAttribute('data-settings-key');
+          var dot = tile.querySelector('.settings-dot');
+          if (!dot) return;
+          if (ready[key]) {
+            dot.classList.add('is-ready');
+            dot.setAttribute('title', 'Configured');
+            tile.setAttribute('data-configured', '1');
           } else {
-            fetch('/api/currency/convert?amount=' + encodeURIComponent(amt) + '&from=' + encodeURIComponent(f) + '&to=' + encodeURIComponent(t), { credentials: 'same-origin' })
-              .then(function (resp) { return resp.ok ? resp.json() : null; })
-              .then(function (d) {
-                if (d && d.ok) {
-                  resEl.textContent = amt + ' ' + f + ' = ' + d.formatted;
-                  if (rateEl) rateEl.textContent = '1 ' + f + ' \u2248 ' + Number(d.rate || 0).toFixed(4) + ' ' + t;
-                }
-              }).catch(function () {});
+            dot.setAttribute('title', 'Not configured yet');
           }
-        }
-
-        if (amtEl) amtEl.addEventListener('input', updateConversion);
-        if (fromEl) fromEl.addEventListener('change', updateConversion);
-        if (toEl) toEl.addEventListener('change', updateConversion);
-        if (swapBtn && fromEl && toEl) {
-          swapBtn.addEventListener('click', function () {
-            var tmp = fromEl.value;
-            fromEl.value = toEl.value;
-            toEl.value = tmp;
-            updateConversion();
-          });
-        }
-        updateConversion();
-
-        if (saveBtn) {
-          saveBtn.addEventListener('click', function () {
-            saveBtn.disabled = true;
-            if (statusEl) { statusEl.className = 'small text-muted'; statusEl.textContent = 'Saving...'; }
-            var nextCode = sel.value;
-            var conv = Boolean(chk && chk.checked);
-            fetch('/api/currency', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-              credentials: 'same-origin',
-              cache: 'no-store',
-              body: JSON.stringify({ currencyCode: nextCode, convertExisting: conv })
-            }).then(function (r) {
-              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
-            }).then(function (wrap) {
-              if (!wrap.ok || !wrap.data || !wrap.data.ok) {
-                throw new Error((wrap.data && wrap.data.error) || 'Could not save clinic currency.');
-              }
-              if (window.dentagramCurrency && typeof window.dentagramCurrency.setCode === 'function') {
-                window.dentagramCurrency.setCode(wrap.data.currencyCode);
-              }
-              if (statusEl) {
-                statusEl.className = 'small text-success font-weight-bold';
-                statusEl.textContent = 'Saved ' + wrap.data.currencyCode + (wrap.data.convertedExisting ? ' (existing amounts converted).' : '.');
-              }
-              if (window.dentagramSync) window.dentagramSync.notify('currency');
-              setTimeout(function () { window.location.reload(); }, 450);
-            }).catch(function (err) {
-              if (statusEl) {
-                statusEl.className = 'small text-danger font-weight-bold';
-                statusEl.textContent = (err && err.message) || 'Could not save clinic currency.';
-              }
-              saveBtn.disabled = false;
-            });
-          });
-        }
-      }
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSettingsCurrency);
-      else initSettingsCurrency();
+        });
+      }).catch(function () {});
     })();
   </script>
 </body>

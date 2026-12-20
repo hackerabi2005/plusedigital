@@ -86,6 +86,22 @@ class CookieClient {
   }
 }
 
+async function confirmModal(page) {
+  const btn = page.locator('[data-ui-modal-confirm]').first();
+  await btn.waitFor({ state: 'visible' });
+  const isHold = await btn.evaluate((el) => el.classList.contains('ui-hold-btn'));
+  if (!isHold) {
+    await btn.click();
+    return;
+  }
+  const box = await btn.boundingBox();
+  assert(box && box.width > 0 && box.height > 0, 'Hold-to-confirm button must have visible bounds');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1350);
+  await page.mouse.up();
+}
+
 async function runTests() {
   let passed = 0;
   function ok(label) {
@@ -111,14 +127,20 @@ async function runTests() {
   });
   ok('Applied D1 migrations (including 0004_multi_tenant.sql) to isolated local D1');
 
+  const nowIstParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':');
+  const nowIstMins = (parseInt(nowIstParts[0], 10) || 0) * 60 + (parseInt(nowIstParts[1], 10) || 0);
+  const wranglerArgs = [
+    'dev', '--port', String(PORT), '--local', '--persist-to', '.wrangler/state-test-mt',
+    '--var', `AUTH_SECRET:${AUTH_SECRET}`,
+    '--var', `ADMIN_PASSWORD:${ADMIN_PASS}`,
+    '--var', 'REQUIRE_AUTH:true'
+  ];
+  if (nowIstMins >= 1215) {
+    wranglerArgs.push('--var', `CLINIC_DEMO_DATE:${store.getClinicTodayDDMMYYYY()}`);
+  }
   const server = spawn(
     wranglerBin,
-    [
-      'dev', '--port', String(PORT), '--local', '--persist-to', '.wrangler/state-test-mt',
-      '--var', `AUTH_SECRET:${AUTH_SECRET}`,
-      '--var', `ADMIN_PASSWORD:${ADMIN_PASS}`,
-      '--var', 'REQUIRE_AUTH:true'
-    ],
+    wranglerArgs,
     { cwd: __dirname, stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' }
   );
 
@@ -472,9 +494,10 @@ async function runTests() {
     const labsSetHtml = await (await docA.req('/home/labs')).text();
     assert(!/Apex Dental Craft/i.test(labsSetHtml), 'Settings suppliers placeholder must not leak demo clinic name');
 
-    // 2. Patient Connect disables Add Credit while Coming Soon & avoids Sample Patient literal
+    // 2. Patient Connect disables Bulk Campaign while Coming Soon & avoids Sample Patient literal
     const pcHtml2 = await (await docA.req('/patientconnect/index')).text();
-    assert(pcHtml2.includes('id="pcAddCreditBtn"') && pcHtml2.includes('disabled'), 'Add Credit button must be disabled while Coming Soon');
+    assert(pcHtml2.includes('id="pcSendNowBtn"') && /id="pcSendNowBtn"[^>]*disabled/.test(pcHtml2), 'Bulk Campaign button must be disabled while Coming Soon');
+    assert(pcHtml2.includes('Optional Future Add-ons'), 'Patient Connect must consolidate deferred add-ons into one honest section');
     assert(!pcHtml2.includes("'Sample Patient'"), 'Patient Connect must not flash Sample Patient literal');
 
     // 3. Prescription panel includes allergy warning metadata for allergic patients
@@ -714,9 +737,10 @@ async function runTests() {
 
       await page.fill('#doctorName', 'Dr. Meera Iyer');
       await page.fill('#clinicName', 'Lumina Studio — Indiranagar');
-      await page.fill('#qualification', 'BDS, MDS');
       await page.fill('#phone', '9845012345');
       await page.fill('#branch1Name', 'Koramangala Main');
+      await page.click('details summary');
+      await page.fill('#qualification', 'BDS, MDS');
       await page.fill('#branch2Name', 'HSR Extension');
       await page.fill('#address', '42 80 Feet Road, Koramangala');
       await page.fill('#city', 'Bengaluru');
@@ -730,7 +754,9 @@ async function runTests() {
       assert.strictEqual(topbarLogo, 'Dentagram');
       assert(await page.isVisible('#dentagramDashboardKpis'));
 
-      // BUG-004 (Report 3): Quick Add #allergies2 must be visible by default without expanding Optional Details
+      // BUG-004 (Report 3): Quick Add #allergies2 must be visible by default inside + New Patient modal without expanding Optional Details
+      await page.click('#topNewPatientBtn');
+      await page.waitForSelector('#quickAddPatientModal.is-open, #quickAddPatientModal[data-ui-modal="open"]', { state: 'visible' });
       assert(await page.isVisible('#allergies2'), 'Quick Add #allergies2 input must be visible by default');
 
       // A-04 & A-09: Real-time KPI update (< 1.5s, no reload) + Indian +91 mobile normalization
@@ -738,7 +764,7 @@ async function runTests() {
       await page.fill('#firstName2', 'QA_Live');
       await page.fill('#cellPhone2', '+91 98765 40011');
       const addStart = Date.now();
-      await page.click('#btnSave');
+      await page.click('#btnSaveAndClose');
       await page.waitForFunction(() => {
         const el = document.querySelector('#dentagramDashboardKpis [data-kpi="activePatients"]');
         return el && el.textContent.trim() === '1';
@@ -746,12 +772,14 @@ async function runTests() {
       assert(Date.now() - addStart < 2500, 'A-04: Active patients KPI must update immediately in same tab');
 
       // BUG-008 (Report 2): Duplicate mobile warns first before saving, then allows family member on second click
+      await page.click('#topNewPatientBtn');
+      await page.waitForSelector('#quickAddPatientModal.is-open, #quickAddPatientModal[data-ui-modal="open"]', { state: 'visible' });
       await page.fill('#firstName2', 'QA_FamilyMember');
       await page.fill('#cellPhone2', '9876540011');
-      await page.click('#btnSave');
+      await page.click('#btnSaveAndClose');
       await page.waitForSelector('#dupPhoneWarn:not(.d-none)', { timeout: 3000 });
       assert.strictEqual((await page.textContent('#dentagramDashboardKpis [data-kpi="activePatients"]')).trim(), '1', 'Duplicate phone must warn before saving on first click');
-      await page.click('#btnSave');
+      await page.click('#btnSaveAndClose');
       await page.waitForFunction(() => document.querySelector('#dentagramDashboardKpis [data-kpi="activePatients"]')?.textContent.trim() === '2', { timeout: 3000 });
       await page.evaluate(async () => {
         const st = await (await fetch('/api/local-store')).json();
@@ -761,21 +789,29 @@ async function runTests() {
       });
       await page.waitForFunction(() => document.querySelector('#dentagramDashboardKpis [data-kpi="activePatients"]')?.textContent.trim() === '1', { timeout: 3500 });
 
-      // A-02 & A-03: Book today appointment -> Check In updates card & Check Ins pane WITHOUT reload -> Check Out marks Completed WITHOUT reload
+      // A-02 & A-03: Book today appointment via inline Quick-Book popover -> Check In updates card & Check Ins pane WITHOUT reload -> Check Out marks Completed WITHOUT reload
       await page.click('#homeBookNextSlotBtn');
-      await page.waitForSelector('#uiQuickBookSubmitBtn', { state: 'visible' });
-      const qbInitialDate = await page.inputValue('#eventDate');
-      const qbTodayIst = await page.getAttribute('.ui-quick-book-body', 'data-today-ist');
-      if (qbInitialDate !== qbTodayIst) {
-        await page.fill('#eventDate', qbTodayIst);
-        await page.dispatchEvent('#eventDate', 'change');
-        await page.waitForTimeout(200);
-        await page.fill('#eventTime', '08:30 PM');
+      await page.waitForSelector('#qbpSubmitBtn', { state: 'visible' });
+      const qbInitialDate = await page.inputValue('#qbpDate');
+      const qbTodayIst = await page.evaluate(() => {
+        try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date()); } catch { return ''; }
+      });
+      if (qbInitialDate !== qbTodayIst && qbTodayIst) {
+        await page.evaluate(() => {
+          const det = document.querySelector('#uiQuickBookPopover details');
+          if (det) det.open = true;
+        });
+        await page.fill('#qbpDate', qbTodayIst);
+        const pickedTime = await page.evaluate(() => {
+          const openChip = Array.from(document.querySelectorAll('#AppointmentTimingsdiv .AppointmentTime.NoAppointment:not([data-past="true"]):not([aria-disabled="true"])')).pop();
+          return (openChip && (openChip.getAttribute('data-time') || openChip.textContent.replace(/·\s*Next/i, '').trim())) || '11:45 PM';
+        });
+        await page.fill('#qbpTime', pickedTime);
       }
-      await page.fill('#eventTitle', 'QA_Live');
-      await page.waitForSelector('.ui-qb-sug-item', { state: 'visible' });
-      await page.click('.ui-qb-sug-item');
-      await page.click('#uiQuickBookSubmitBtn');
+      await page.fill('#qbpSearch', 'QA_Live');
+      await page.waitForSelector('#qbpSuggestions .ui-qb-sug-item', { state: 'visible' });
+      await page.click('#qbpSuggestions .ui-qb-sug-item');
+      await page.click('#qbpSubmitBtn');
       await page.waitForFunction(() => {
         const el = document.querySelector('#dentagramDashboardKpis [data-kpi="todayAppointments"]');
         return el && el.textContent.trim() === '1';
@@ -792,8 +828,7 @@ async function runTests() {
           badge && badge.textContent.trim() === '1';
       }, { timeout: 4000 });
       await page.click('#todayAppointment button:has-text("Check Out")');
-      await page.waitForSelector('[data-ui-modal-confirm]', { state: 'visible' });
-      await page.click('[data-ui-modal-confirm]');
+      await confirmModal(page);
       await page.waitForFunction(() => {
         const apptPane = document.getElementById('todayAppointment');
         const badge = document.querySelector('.todayCheckInCount');
@@ -818,6 +853,7 @@ async function runTests() {
       assert((await page.textContent('#PatientFirstName')).includes('QA_Renamed'), 'BUG-009: Edited patient first name must persist after reload');
 
       // BUG-06: Add Medical Condition in right-hand accordion without page reload
+      await page.selectOption('#PatientMedicalConditionAccordion select[name="medicalConditionList"]', { index: 1 });
       await page.click('#PatientMedicalConditionAccordion button[type="submit"]');
       await page.waitForFunction(() => {
         const el = document.getElementById('medicalConditionList');
@@ -825,9 +861,8 @@ async function runTests() {
       }, { timeout: 4000 });
       assert(!page.url().includes('medicalConditionList='), 'BUG-06: Add Condition must NOT trigger GET reload');
 
-      await page.click('#patientDetail');
-      await page.click('[data-pd-action="bill"]');
-      await page.waitForSelector('#billDesc');
+      await page.click('#pdTabBilling');
+      await page.waitForSelector('#billDesc', { state: 'visible' });
       await page.fill('#billDesc', 'QA_Crown');
       await page.fill('#billTotal', '2500.50');
       await page.fill('#billPaid', '500.50');
@@ -836,7 +871,7 @@ async function runTests() {
         const el = document.getElementById('pdHeaderPending');
         return el && el.textContent.trim() === '₹2,000';
       }, { timeout: 5000 });
-      await page.waitForFunction(() => !document.getElementById('pdActionModal')?.classList.contains('is-open'), { timeout: 4000 });
+      assert(await page.isVisible('#pdInlineSection .ui-billing-ledger'), 'Inline Billing tab must stay open after invoice creation');
 
       // A-05: Consultation Add Procedure & Add Rx update tables immediately in place (CSP-safe HTMX!)
       await page.click('a[href*="/dental/consultation"]');
@@ -861,10 +896,8 @@ async function runTests() {
         return s3 && s3.textContent.includes('Azithromycin 500mg');
       }, { timeout: 4000 });
 
-      // Complete consultation in UI and verify 15-Day Activity Chart plots Consultation (B-05 / A-08)
+      // Complete consultation in UI (modal-free with Peak-End bar & Undo toast) and verify 15-Day Activity Chart plots Consultation (B-05 / A-08)
       await page.click('#completeConsultation');
-      await page.waitForSelector('[data-ui-modal-confirm]', { state: 'visible' });
-      await page.click('[data-ui-modal-confirm]');
       await page.waitForFunction(() => {
         const btn = document.getElementById('completeConsultation');
         return btn && /Completed/i.test(btn.textContent || '');
@@ -895,13 +928,17 @@ async function runTests() {
         if (req.url().includes('/api/dashboard/kpis')) kpiRefetchCount += 1;
       };
       page.on('request', trackKpiRefetch);
+      await page.click('#topNewPatientBtn');
+      await page.waitForSelector('#quickAddPatientModal.is-open, #quickAddPatientModal[data-ui-modal="open"]', { state: 'visible' });
       await page.fill('#firstName2', 'QA_Seq1');
       await page.fill('#cellPhone2', '9876540021');
-      await page.click('#btnSave');
+      await page.click('#btnSaveAndClose');
       await page.waitForFunction(() => document.querySelector('#dentagramDashboardKpis [data-kpi="activePatients"]')?.textContent.trim() === '2', { timeout: 2500 });
+      await page.click('#topNewPatientBtn');
+      await page.waitForSelector('#quickAddPatientModal.is-open, #quickAddPatientModal[data-ui-modal="open"]', { state: 'visible' });
       await page.fill('#firstName2', 'QA_Seq2');
       await page.fill('#cellPhone2', '9876540022');
-      await page.click('#btnSave');
+      await page.click('#btnSaveAndClose');
       await page.waitForFunction(() => document.querySelector('#dentagramDashboardKpis [data-kpi="activePatients"]')?.textContent.trim() === '3', { timeout: 2500 });
       await page.waitForTimeout(200);
       page.off('request', trackKpiRefetch);
@@ -926,22 +963,93 @@ async function runTests() {
       // BUG-005 (Quick Book conflict banner + 409 dialog) & OBS-NEW-03 (same time across 2 branches under All Branches)
       const seq1Row = (await (await page.evaluate(() => fetch('/api/patients?q=QA_Seq1').then((r) => r.json()))).patients || [])[0];
       assert(seq1Row && seq1Row.id);
-      const conflictTime = '08:00 PM';
       const todayIstStr = await page.evaluate(() => {
         const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         const [y, m, d] = iso.split('-');
         return d + '/' + m + '/' + y;
       });
-      await page.evaluate(async ({ pid, tm, dt }) => {
-        await fetch('/calendar/saveevent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ PatientID: pid, Location: 'loc-1', NewEventDate: dt, NewEventTime: tm, Treatment: 'Cleaning' }) });
-        await fetch('/calendar/saveevent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ PatientID: pid, Location: 'loc-2', NewEventDate: dt, NewEventTime: tm, Treatment: 'Checkup' }) });
-      }, { pid: seq1Row.id, tm: conflictTime, dt: todayIstStr });
-      await page.reload({ waitUntil: 'networkidle' });
-      const slotTxt = await page.textContent('#AppointmentTimingsdiv');
-      assert(slotTxt && /Booked \(3\)/.test(slotTxt), `OBS-NEW-03: Expected Booked (3) counting multi-branch appointments, got: ${slotTxt.match(/Booked \(\d+\)/)?.[0]}`);
-      await page.click('#homeBookNextSlotBtn');
+      await page.evaluate((dt) => window.uiOpenQuickBook && window.uiOpenQuickBook({ date: dt }), todayIstStr);
       await page.waitForSelector('#uiQuickBookSubmitBtn', { state: 'visible' });
-      await page.fill('#eventTime', conflictTime);
+      await page.waitForSelector('#eventTime', { state: 'visible' });
+      const conflictPick = await page.evaluate((todayStr) => {
+        const sel = document.getElementById('eventTime');
+        const wrap = document.querySelector('.ui-quick-book-body');
+        const dateEl = document.getElementById('eventDate');
+        if (!sel) return { picked: '', date: todayStr, debug: 'no #eventTime' };
+        let pastSet = new Set();
+        try {
+          const isToday = wrap && wrap.getAttribute('data-is-today') === '1';
+          const nowMins = Number((wrap && wrap.getAttribute('data-now-mins')) || -1);
+          if (isToday && nowMins >= 0) {
+            pastSet = new Set(JSON.parse(wrap.getAttribute('data-past-times') || '[]'));
+          }
+        } catch {}
+        const all = Array.from(sel.options).map((o) => ({ v: o.value, t: o.textContent || '', d: o.disabled, p: pastSet.has(o.value) }));
+        const opts = all.filter((o) => o.v && !o.d && !/\(Booked\)|\(Blocked\)/i.test(o.t) && !o.p);
+        return {
+          picked: opts.length ? opts[0].v : '',
+          date: (dateEl && dateEl.value) || todayStr,
+          debug: `date=${dateEl && dateEl.value} isToday=${wrap && wrap.getAttribute('data-is-today')} nowMins=${wrap && wrap.getAttribute('data-now-mins')} opts=${JSON.stringify(all)}`
+        };
+      }, todayIstStr);
+      let conflictTime = conflictPick.picked;
+      let conflictDate = todayIstStr;
+      if (conflictPick.date && /^\d{2}\/\d{2}\/\d{4}$/.test(conflictPick.date)) {
+        conflictDate = conflictPick.date;
+      } else if (conflictPick.date && /^\d{2}\s+[A-Za-z]{3}\s+\d{4}$/.test(conflictPick.date)) {
+        const parsed = new Date(conflictPick.date + ' 12:00:00 GMT+0530');
+        if (!Number.isNaN(parsed.getTime())) {
+          const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(parsed);
+          const [y, m, day] = iso.split('-');
+          conflictDate = day + '/' + m + '/' + y;
+        }
+      }
+      if (!conflictTime) {
+        // Sunday / after-hours: pick an upcoming slot on tomorrow (same rollover as Dashboard Book Next Slot)
+        const tmrStr = await page.evaluate(() => {
+          const d = new Date(Date.now() + 86400000);
+          const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+          const [y, m, day] = iso.split('-');
+          return day + '/' + m + '/' + y;
+        });
+        conflictDate = tmrStr;
+        conflictTime = '10:30 AM';
+      }
+      assert(conflictTime, `No open upcoming slot found for conflict test on ${conflictDate}: ${conflictPick.debug}`);
+      await page.click('#uiQuickBookBackdrop [data-ui-modal-close="cancel"]');
+      const bkStatuses = await page.evaluate(async ({ pid, tm, dt }) => {
+        const r1 = await fetch('/calendar/saveevent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ PatientID: pid, Location: 'loc-1', NewEventDate: dt, NewEventTime: tm, Treatment: 'Cleaning' }) });
+        const r2 = await fetch('/calendar/saveevent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ PatientID: pid, Location: 'loc-2', NewEventDate: dt, NewEventTime: tm, Treatment: 'Checkup' }) });
+        return { s1: r1.status, s2: r2.status };
+      }, { pid: seq1Row.id, tm: conflictTime, dt: conflictDate });
+      assert.strictEqual(bkStatuses.s1, 200, `Conflict booking loc-1 failed: ${JSON.stringify(bkStatuses)}`);
+      assert.strictEqual(bkStatuses.s2, 200, `Conflict booking loc-2 failed: ${JSON.stringify(bkStatuses)}`);
+      await page.reload({ waitUntil: 'networkidle' });
+      if (conflictDate !== todayIstStr) {
+        const dayBtn = page.locator(`#appointmentDayScroll .DayScrollItem[data-date="${conflictDate}"], #appointmentDayScroll .DayScrollItem[data-appointmentdate="${conflictDate}"]`).first();
+        if (await dayBtn.count()) {
+          await dayBtn.click();
+          await page.waitForTimeout(350);
+        }
+      }
+      const allSlotTab = page.locator('#AppointmentTimingsdiv #slotTabAll');
+      if (await allSlotTab.count()) {
+        await allSlotTab.click();
+        await page.waitForTimeout(150);
+      }
+      const expectedBooked = conflictDate === todayIstStr ? 3 : 2;
+      const slotTxt = await page.textContent('#AppointmentTimingsdiv');
+      assert(slotTxt && new RegExp(`Booked \\(${expectedBooked}\\)`).test(slotTxt), `OBS-NEW-03: Expected Booked (${expectedBooked}) counting multi-branch appointments on All tab (${conflictDate}), got: ${slotTxt.match(/Booked \(\d+\)/)?.[0]}`);
+      await page.evaluate((dt) => window.uiOpenQuickBook && window.uiOpenQuickBook({ date: dt }), conflictDate);
+      await page.waitForSelector('#uiQuickBookSubmitBtn', { state: 'visible' });
+      await page.waitForSelector('#eventTime', { state: 'visible' });
+      const conflictModalDate = await page.inputValue('#eventDate');
+      if (conflictModalDate !== conflictDate) {
+        await page.fill('#eventDate', conflictDate);
+        await page.dispatchEvent('#eventDate', 'change');
+        await page.waitForTimeout(300);
+      }
+      await page.selectOption('#eventTime', conflictTime);
       await page.dispatchEvent('#eventTime', 'change');
       await page.waitForFunction(() => {
         const w = document.getElementById('uiQuickBookConflict');
@@ -977,7 +1085,7 @@ async function runTests() {
       await page.goto(`${BASE_URL}/calendar/index`, { waitUntil: 'networkidle' });
       const calWeekHeaders = await page.textContent('#calendar .fc-day-header');
       assert(!/\d{1,2}\/\d{1,2}/.test(calWeekHeaders || ''), 'A-10: Calendar Week header must not use numeric DD/MM');
-      await page.waitForFunction(() => document.getElementById('calendar')?.querySelectorAll('.fc-event').length >= 1, { timeout: 4000 });
+      await page.waitForFunction(() => document.getElementById('calendar')?.querySelectorAll('.fc-event').length >= 1, null, { timeout: 6000 });
       assert.strictEqual(pageErrors.length, 0, 'Calendar initial load must throw 0 page errors');
       await page.click('#calendar .fc-month-button');
       await page.waitForFunction(() => {
@@ -1001,32 +1109,27 @@ async function runTests() {
       await page.goto(`${BASE_URL}/home/search`, { waitUntil: 'networkidle' });
       await page.click('#searchTableBody a[href*="/patient/detail"]:has-text("QA_Renamed")');
       await page.waitForURL('**/patient/detail**');
+      await page.click('#pdTabProfile');
+      await page.waitForSelector('#btnDeactivatePatientAction', { state: 'visible' });
       await page.click('#btnDeactivatePatientAction');
-      await page.waitForSelector('[data-ui-modal-confirm]', { state: 'visible' });
-      await page.click('[data-ui-modal-confirm]');
+      await confirmModal(page);
       await page.waitForFunction(() => document.getElementById('pdDeactivateLabel')?.textContent.trim() === 'Reactivate Patient', { timeout: 4000 });
       await page.click('#btnDeactivatePatientAction');
-      await page.waitForSelector('[data-ui-modal-confirm]', { state: 'visible' });
-      await page.click('[data-ui-modal-confirm]');
+      await confirmModal(page);
       await page.waitForFunction(() => document.getElementById('pdDeactivateLabel')?.textContent.trim() === 'Deactivate Patient', { timeout: 4000 });
 
-      await page.click('.js-pd-open-bills');
-      await page.waitForSelector('#uiAddBillForm_op');
+      await page.click('#pdTabBilling');
+      await page.waitForSelector('#uiAddBillForm_op', { state: 'visible' });
       await page.fill('#billDesc', 'Temp Void Test');
       await page.fill('#billTotal', '500');
       await page.fill('#billPaid', '0');
       await page.click('#uiAddBillForm_op button[type="submit"]');
       await page.waitForFunction(() => document.getElementById('pdHeaderPending')?.textContent.trim() === '₹2,500', { timeout: 4000 });
-      await page.waitForFunction(() => !document.getElementById('pdActionModal')?.classList.contains('is-open'), { timeout: 4000 });
-      await page.click('.js-pd-open-bills');
       await page.waitForSelector('.js-bill-void[data-bill-title="Temp Void Test"]', { state: 'visible' });
       await page.click('.js-bill-void[data-bill-title="Temp Void Test"]');
       await page.waitForSelector('.js-vb-confirm', { state: 'visible' });
       await page.click('.js-vb-confirm');
       await page.waitForFunction(() => document.getElementById('pdHeaderPending')?.textContent.trim() === '₹2,000', { timeout: 4000 });
-      if (await page.evaluate(() => document.getElementById('pdActionModal')?.classList.contains('is-open'))) {
-        await page.click('#pdActionModal [data-ui-modal-close]');
-      }
 
       // BUG-017 & RT-003 (Report 3): Lab Order Create + Edit + Parity with /home/profileview
       await page.goto(`${BASE_URL}/lab/laboratory`, { waitUntil: 'networkidle' });
@@ -1044,9 +1147,12 @@ async function runTests() {
       await page.goto(`${BASE_URL}/home/profileview`, { waitUntil: 'networkidle' });
       assert.strictEqual((await page.textContent('#metricLabOrders')).trim(), '1', 'RT-003: Profileview Lab Orders must equal /lab/laboratory');
 
-      // BUG-017: Expenses Edit, Inventory Edit, SSR Videos Badge & BUG-016: Reports placeholder
+      // BUG-017: Expenses Edit, Inventory Edit (placeholder Unit/Stock, no prefilled dummy values), SSR Videos Badge & BUG-016: Reports placeholder
       await page.goto(`${BASE_URL}/inventory/index`, { waitUntil: 'networkidle' });
+      assert.strictEqual(await page.inputValue('#invUnit'), '', 'Inventory #invUnit must not prefill dummy value');
       await page.fill('#invName', 'Composite Kit');
+      await page.fill('#invStock', '10');
+      await page.fill('#invUnit', 'Boxes');
       await page.click('form[hx-post="/inventory/add"] button[type="submit"]');
       await page.waitForFunction(() => document.getElementById('inventoryTableWrap')?.textContent.includes('Composite Kit'), { timeout: 4000 });
       await page.click('.js-inv-edit');
@@ -1093,20 +1199,20 @@ async function runTests() {
       await page.click('#cancelEditBtn');
 
       await page.goto(`${BASE_URL}/home/search`, { waitUntil: 'networkidle' });
-      await page.click('#btnOpenAddPatientModal');
-      await page.waitForSelector('#searchAddPatientModal.is-open, #searchAddPatientModal[data-ui-modal="open"]', { state: 'visible' });
-      await page.fill('#srchAddFirst', '');
-      await page.click('#srchAddSubmit');
-      await page.waitForSelector('#searchAddErr:not(.d-none)');
-      await page.click('#searchAddPatientModal [data-ui-modal-close]');
-      await page.click('#btnOpenAddPatientModal');
-      assert(await page.evaluate(() => document.getElementById('searchAddErr')?.classList.contains('d-none')), 'Search Add Patient modal must clear stale errors on reopen');
-      await page.click('#searchAddPatientModal [data-ui-modal-close]');
+      await page.click('#topNewPatientBtn');
+      await page.waitForSelector('#quickAddPatientModal.is-open, #quickAddPatientModal[data-ui-modal="open"]', { state: 'visible' });
+      await page.fill('#firstName2', '');
+      await page.click('#btnSaveAndClose');
+      await page.waitForSelector('#quickAddError:not(.d-none)');
+      await page.click('#quickAddPatientModal [data-ui-modal-close]');
+      await page.click('#topNewPatientBtn');
+      assert(await page.evaluate(() => document.getElementById('quickAddError')?.classList.contains('d-none')), 'Unified Add Patient modal must clear stale errors on reopen');
+      await page.click('#quickAddPatientModal [data-ui-modal-close]');
 
       // Open first patient detail -> verify Add Bill rejects Paid > Total inline & Schedule modal disables today's past IST slots
       await page.click('#searchTableBody a[href*="/patient/detail"]');
       await page.waitForURL('**/patient/detail**');
-      await page.click('#pdActionRail [data-pd-action="bill"]');
+      await page.click('#pdTabBilling');
       await page.waitForSelector('#uiAddBillForm_op #billTotal', { state: 'visible' });
       await page.fill('#billDesc', 'UI Overpay Test');
       await page.fill('#billTotal', '100');
@@ -1114,16 +1220,15 @@ async function runTests() {
       await page.click('#uiAddBillForm_op button[type="submit"]');
       await page.waitForSelector('#uiAddBillForm_op .ui-clinical-feedback.alert-danger', { state: 'visible' });
       assert(/exceed/i.test((await page.textContent('#uiAddBillForm_op .ui-clinical-feedback')) || ''), 'Add Bill must reject Paid > Total inline');
-      await page.click('.ui-modal-backdrop[data-ui-modal="open"] [data-ui-modal-close]');
 
-      await page.click('#pdActionRail [data-pd-action="schedule"]');
+      await page.click('#pdHeaderBookBtn');
       await page.waitForSelector('#uiQuickBookModalBody .ui-quick-book-body', { state: 'visible' });
       const pastSlotCheck = await page.evaluate(() => {
         const wrap = document.querySelector('#uiQuickBookModalBody .ui-quick-book-body');
         if (!wrap) return { ok: false };
         const isToday = wrap.getAttribute('data-is-today') === '1';
         const nowMins = Number(wrap.getAttribute('data-now-mins') || -1);
-        const pastBtns = document.querySelectorAll('#uiQbTimePickerHost .ui-tp-slot.is-past[disabled]');
+        const pastBtns = document.querySelectorAll('#uiQuickBookModalBody #eventTime option[disabled], #uiQuickBookModalBody .ui-qb-slot-chip.is-past[disabled], #uiQbTimePickerHost .ui-tp-slot.is-past[disabled]');
         return { ok: true, isToday, nowMins, pastCount: pastBtns.length };
       });
       assert(pastSlotCheck.ok, 'QuickBook modal should expose IST schedule attributes');
@@ -1133,11 +1238,11 @@ async function runTests() {
       await page.click('#uiQuickBookBackdrop [data-ui-modal-close="cancel"]');
 
       await page.goto(`${BASE_URL}/home/support`, { waitUntil: 'networkidle' });
-      assert(await page.evaluate(() => !document.querySelector('#menuProfile.active, .sidebar-menu .active, .sidebar-menu [aria-current="page"]')), 'Support page must NOT falsely highlight Account & Backup or any sidebar link');
+      assert(await page.evaluate(() => Boolean(document.querySelector('#menuProfile.active') && document.querySelector('#menuProfile a[aria-current="page"]'))), 'Support page (/home/support) must highlight #menuProfile');
 
-      // Check Profile editor page & verify Account & Backup (#menuProfile) is NOT highlighted there, while IS highlighted on /home/profileview
+      // Check Profile editor page & verify Account & Backup (#menuProfile) stays highlighted on /home/profile and /home/profileview
       await page.goto(`${BASE_URL}/home/profile`, { waitUntil: 'networkidle' });
-      assert(await page.evaluate(() => !document.querySelector('#menuProfile.active, .sidebar-menu .active, .sidebar-menu [aria-current="page"]')), 'Profile page must NOT falsely highlight Account & Backup or any sidebar link');
+      assert(await page.evaluate(() => Boolean(document.querySelector('#menuProfile.active') && document.querySelector('#menuProfile a[aria-current="page"]'))), 'Profile page (/home/profile) must highlight #menuProfile');
       assert.strictEqual(await page.inputValue('#profDoctorName'), 'Dr. Meera Iyer');
       assert.strictEqual(await page.inputValue('#profClinicName'), 'Lumina Studio — Indiranagar');
 

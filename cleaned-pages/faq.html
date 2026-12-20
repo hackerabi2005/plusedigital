@@ -75,8 +75,13 @@
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0" style="max-width:960px;margin:0 auto;">
       <div class="card p-4 mb-3">
-        <h1 class="h4 mb-2" style="font-weight:700;color:var(--ui-ink);">Clinic Workstation Guide &amp; FAQ</h1>
-        <p class="small text-muted mb-0">Step-by-step operating instructions for scheduling, charting, lab tracking, billing, upcoming SMS/WhatsApp messaging, and clinic data backups in Dentagram.</p>
+        <h1 class="h4 mb-2" style="font-weight:700;color:var(--ui-ink);">Clinic Workspace Guide &amp; FAQ</h1>
+        <p class="small text-muted mb-3">Step-by-step operating instructions for scheduling, charting, lab tracking, billing, upcoming SMS/WhatsApp messaging, and clinic data backups in Dentagram.</p>
+        <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+          <label for="faqSearchInput" class="sr-only">Search FAQ</label>
+          <input id="faqSearchInput" type="search" class="form-control form-control-sm" style="max-width:360px;" placeholder="Search help topics (e.g. billing, backup, lab, odontogram)...">
+          <span id="faqMatchCount" class="small text-muted tabular-nums">6 topics</span>
+        </div>
       </div>
 
       <details class="faq-item" open>
@@ -85,12 +90,12 @@
           <i class="fas fa-chevron-down faq-chevron" aria-hidden="true"></i>
         </summary>
         <div class="faq-body">
-          <p class="mt-3 mb-2">New patients can be registered directly from the Dashboard Add Patient card without leaving your schedule.</p>
+          <p class="mt-3 mb-2">New patients can be registered from anywhere in Dentagram using the unified <strong>+ New Patient</strong> button in the top bar.</p>
           <p class="faq-steps-title">Steps to follow:</p>
           <ol class="faq-steps-list">
-            <li>Open the <strong>Dashboard</strong> and enter the patient&rsquo;s first name, mobile number, gender, and clinic branch under <strong>Add Patient</strong>.</li>
-            <li>Save the patient record; it immediately appears in <strong>Recently Added Patients</strong> and <strong>Patient Search</strong>.</li>
-            <li>Click any open time slot or use the <strong>Book Appointment</strong> button in the top bar to schedule their visit.</li>
+            <li>Click <strong>+ New Patient</strong> in the top bar (or from Patients / Book Appointment / Laboratory) and enter the patient&rsquo;s name, mobile number, gender, and medical alerts.</li>
+            <li>Click <strong>Save Patient</strong> or <strong>Save &amp; Book</strong> to schedule their visit immediately.</li>
+            <li>Click any open time slot on the Dashboard or Calendar to book or reschedule appointments.</li>
           </ol>
         </div>
       </details>
@@ -123,7 +128,7 @@
           <ol class="faq-steps-list">
             <li>Navigate to <strong>Laboratory</strong> from the left navigation rail.</li>
             <li>Click <strong>+ Add Lab Order</strong> to create a new case linked to a patient and lab partner.</li>
-            <li>Change the status dropdown directly in the order row (<strong>New &rarr; Pending &rarr; Received &rarr; Delivered</strong>); changes save automatically on-device.</li>
+            <li>Change the status dropdown directly in the order row (<strong>New &rarr; Pending &rarr; Received &rarr; Delivered</strong>); changes are cloud synced automatically to your isolated clinic workspace.</li>
           </ol>
         </div>
       </details>
@@ -134,11 +139,11 @@
           <i class="fas fa-chevron-down faq-chevron" aria-hidden="true"></i>
         </summary>
         <div class="faq-body">
-          <p class="mt-3 mb-2">The Patient Education Library helps clinicians explain procedures clearly using offline visual guides and structured talking points.</p>
+          <p class="mt-3 mb-2">The Patient Education Library helps clinicians explain procedures clearly using visual chairside guides and structured talking points.</p>
           <p class="faq-steps-title">Steps to follow:</p>
           <ol class="faq-steps-list">
             <li>Open <strong>Patient Guides</strong> from the navigation rail and filter by category or keyword.</li>
-            <li>Click any topic card to open the chairside guide modal with local illustrations and key talking points.</li>
+            <li>Click any topic card to open the chairside guide modal with visual illustrations and key talking points.</li>
             <li>Use <strong>+ Add Video Link</strong> or <strong>Edit Link</strong> to attach your clinic&rsquo;s own hosted video URLs whenever ready.</li>
           </ol>
         </div>
@@ -146,15 +151,15 @@
 
       <details class="faq-item">
         <summary class="faq-summary">
-          <span>5. How do I export patient reports and local clinic backups?</span>
+          <span>5. How do I export patient reports and clinic backups?</span>
           <i class="fas fa-chevron-down faq-chevron" aria-hidden="true"></i>
         </summary>
         <div class="faq-body">
-          <p class="mt-3 mb-2">All clinic data stays on your local workstation and can be exported at any time without an internet connection.</p>
+          <p class="mt-3 mb-2">All clinic data is Cloud Synced (Isolated Clinic) and can be exported as CSV or JSON snapshots at any time.</p>
           <p class="faq-steps-title">Steps to follow:</p>
           <ol class="faq-steps-list">
             <li>For filtered spreadsheets, open <strong>Reports</strong>, select a module (Patient, Appointments, Billing, or Lab Orders), and click <strong>Export CSV</strong>.</li>
-            <li>For a full workstation backup, open <strong>Account &amp; Backup</strong> and click <strong>Export Clinic Backup (JSON)</strong>.</li>
+            <li>For a full clinic backup, open <strong>Account &amp; Backup</strong> and click <strong>Export Clinic Backup (JSON)</strong>.</li>
             <li>To restore a previous snapshot, use <strong>Import Clinic Backup (JSON)</strong> on the same screen.</li>
           </ol>
         </div>
@@ -162,26 +167,50 @@
 
       <details class="faq-item">
         <summary class="faq-summary">
-          <span>6. How do I send patient reminders and manage local SMS credits?</span>
+          <span>6. How do I send patient reminders via WhatsApp Web and preview upcoming SMS campaigns?</span>
           <i class="fas fa-chevron-down faq-chevron" aria-hidden="true"></i>
         </summary>
         <div class="faq-body">
-          <p class="mt-3 mb-2">Patient Connect lets you filter clinic audiences by registration date, gender, age, group, condition, or branch.</p>
+          <p class="mt-3 mb-2">Patient Connect lets you filter clinic audiences by registration date, gender, age, group, condition, or branch and launch 1-click WhatsApp Web recalls immediately.</p>
           <p class="faq-steps-title">Steps to follow:</p>
           <ol class="faq-steps-list">
             <li>Open <strong>Patient Connect</strong> and adjust the audience filters on the left panel.</li>
             <li>Compose your reminder message using the <strong>+ Insert Patient Name</strong> chip and verify the live preview.</li>
-            <li>Click <strong>Send Now</strong> to log the message locally in <strong>SMS History</strong>.</li>
+            <li>Click <strong>Send via WhatsApp Web</strong> to open a pre-filled WhatsApp message immediately. Automated bulk SMS &amp; WhatsApp API dispatch is coming soon.</li>
           </ol>
         </div>
       </details>
 
+      <div id="faqEmptyMsg" class="card p-4 text-center text-muted small mb-3" style="display:none;">No help topics match your search. Try another keyword.</div>
       <div class="card p-3 mt-3 d-flex flex-wrap justify-content-between align-items-center" style="gap:10px;">
-        <div class="small text-muted">Need to record an internal clinic note or workstation maintenance reminder?</div>
+        <div class="small text-muted">Need to record an internal clinic note or equipment maintenance reminder?</div>
         <a href="/home/support" class="btn btn-sm btn-outline-secondary">Open Clinic Notes &amp; Issue Log</a>
       </div>
     </div>
   </main>
+  <script>
+    (function () {
+      var input = document.getElementById('faqSearchInput');
+      var countEl = document.getElementById('faqMatchCount');
+      var emptyEl = document.getElementById('faqEmptyMsg');
+      var items = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
+      if (!input || !items.length) return;
+      input.addEventListener('input', function () {
+        var q = String(input.value || '').trim().toLowerCase();
+        var shown = 0;
+        items.forEach(function (el) {
+          var match = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+          el.style.display = match ? '' : 'none';
+          if (match) {
+            shown += 1;
+            if (q) el.open = true;
+          }
+        });
+        if (countEl) countEl.textContent = shown + (shown === 1 ? ' topic' : ' topics');
+        if (emptyEl) emptyEl.style.display = shown === 0 ? 'block' : 'none';
+      });
+    })();
+  </script>
 
 </body>
 </html>

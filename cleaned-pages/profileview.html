@@ -44,12 +44,12 @@
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
       <div class="mb-3">
-        <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Account &amp; Local Data</h1>
-        <p class="small text-muted m-0">Manage practitioner profile, usage, expenses, inventory, and on-device clinic backups.</p>
+        <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Account &amp; Cloud Backup</h1>
+        <p class="small text-muted m-0">Manage practitioner profile, usage, currency, and isolated clinic cloud backups.</p>
       </div>
 
       <div class="row mb-3">
-        <div class="col-lg-3 col-sm-6 col-12 mb-3">
+        <div class="col-md-6 col-12 mb-3">
           <a href="/home/profile" class="card profile-tile">
             <span class="profile-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -59,33 +59,13 @@
           </a>
         </div>
 
-        <div class="col-lg-3 col-sm-6 col-12 mb-3">
+        <div class="col-md-6 col-12 mb-3">
           <a href="/home/usage" class="card profile-tile">
             <span class="profile-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             </span>
             <h2 class="h6 mb-1" style="font-weight:600;">Usage</h2>
             <p class="small text-muted m-0">Collections &amp; SMS/WhatsApp (Coming Soon)</p>
-          </a>
-        </div>
-
-        <div class="col-lg-3 col-sm-6 col-12 mb-3">
-          <a href="/home/expenses" class="card profile-tile">
-            <span class="profile-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
-            </span>
-            <h2 class="h6 mb-1" style="font-weight:600;">Expenses</h2>
-            <p class="small text-muted m-0">Clinic expense ledger</p>
-          </a>
-        </div>
-
-        <div class="col-lg-3 col-sm-6 col-12 mb-3">
-          <a href="/inventory/index" class="card profile-tile">
-            <span class="profile-icon-circle" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-            </span>
-            <h2 class="h6 mb-1" style="font-weight:600;">Inventory</h2>
-            <p class="small text-muted m-0">Dental stock &amp; reorder alerts</p>
           </a>
         </div>
       </div>
@@ -99,7 +79,7 @@
           </div>
           <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
             <label for="pvCurrencySelect" class="sr-only">Clinic currency</label>
-            <select id="pvCurrencySelect" class="form-control form-control-sm" style="min-width:210px;">
+            <select id="pvCurrencySelect" class="form-control form-control-sm" style="width:auto;min-width:210px;">
               <option value="USD">USD ($) — US Dollar</option>
               <option value="EUR">EUR (€) — Euro</option>
               <option value="GBP">GBP (£) — British Pound</option>
@@ -121,6 +101,7 @@
             <button type="button" id="pvSaveCurrencyBtn" class="btn btn-sm btn-primary">Save Currency</button>
           </div>
         </div>
+        <div id="pvCurrencyPreview" class="small text-muted mt-2" style="display:none;" role="status"></div>
         <div id="pvCurrencyFeedback" class="small mt-2" style="display:none;" role="status"></div>
       </section>
 
@@ -128,10 +109,10 @@
       <section class="card p-4" aria-labelledby="localDataHeading">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
           <div>
-            <h2 id="localDataHeading" class="h5 m-0" style="font-weight:700;color:var(--ui-ink);">Local Clinic Data</h2>
-            <p class="small text-muted m-0">All patient records, schedules, lab orders, and settings are stored privately on this clinic workstation.</p>
+            <h2 id="localDataHeading" class="h5 m-0" style="font-weight:700;color:var(--ui-ink);">Isolated Clinic Cloud Data</h2>
+            <p class="small text-muted m-0">All patient records, schedules, lab orders, and settings are securely stored in your isolated clinic cloud workspace.</p>
           </div>
-          <span class="ui-status ui-status-confirmed">Saved On-Device</span>
+          <span class="ui-status ui-status-confirmed">Cloud Synced (Isolated Clinic)</span>
         </div>
 
         <div class="row mb-4 tabular-nums" id="localStoreMetrics">
@@ -175,7 +156,7 @@
           </div>
           <div class="pt-2 pt-sm-0">
             <button type="button" id="clearLocalPatientsBtn" class="btn btn-sm btn-outline-danger">
-              <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Clear All Local Patient Data
+              <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Clear All Patient Data
             </button>
           </div>
         </div>
@@ -192,7 +173,7 @@
           return new Intl.DateTimeFormat('en-GB', {
             timeZone: 'Asia/Kolkata',
             day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
-          }).format(new Date(iso)) + ' IST';
+          }).format(new Date(iso)).replace(/\b(am|pm)\b/gi, function (m) { return m.toUpperCase(); }) + ' IST';
         } catch (e) {
           return new Date(iso).toLocaleString();
         }
@@ -302,8 +283,8 @@
       document.getElementById('clearLocalPatientsBtn').addEventListener('click', function () {
         var confirmPromise = window.uiConfirm
           ? window.uiConfirm({
-              title: 'Clear All Local Patient Data?',
-              message: 'This permanently deletes all local patient records, appointments, clinical notes, bills, lab orders, and communication logs from this workstation. Clinic settings and education guides remain intact.',
+              title: 'Clear All Patient Data?',
+              message: 'This permanently deletes all patient records, appointments, clinical notes, bills, lab orders, and communication logs from your isolated clinic workspace. Clinic settings and education guides remain intact.',
               confirmLabel: 'Clear All Patient Data',
               cancelLabel: 'Cancel',
               danger: true
@@ -321,13 +302,13 @@
             .then(function (r) { return r.json(); })
             .then(function (res) {
               applyMetrics(res);
-              showFeedback('All local patient records cleared. Workstation is ready for new entries.', false);
-              if (window.uiNotify) window.uiNotify('All local patient data cleared');
+              showFeedback('All patient records cleared. Your clinic workspace is ready for new entries.', false);
+              if (window.uiNotify) window.uiNotify('All patient data cleared');
               if (window.dentagramSync) window.dentagramSync.notify('clear-patients');
               if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
             })
             .catch(function () {
-              showFeedback('Could not clear local patient data.', true);
+              showFeedback('Could not clear patient data.', true);
             });
         });
       });
@@ -340,12 +321,40 @@
       var pvCurSel = document.getElementById('pvCurrencySelect');
       var pvCurBtn = document.getElementById('pvSaveCurrencyBtn');
       var pvCurFb = document.getElementById('pvCurrencyFeedback');
-      if (pvCurSel) {
-        var initCur = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currency)
-          || (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.currencyCode)
-          || 'INR';
-        pvCurSel.value = initCur;
+      var pvCurConv = document.getElementById('pvConvertExistingChk');
+      var pvCurPreview = document.getElementById('pvCurrencyPreview');
+      var initCur = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currency)
+        || (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.currencyCode)
+        || 'INR';
+      if (pvCurSel) pvCurSel.value = initCur;
+
+      function updateCurrencyPreview() {
+        if (!pvCurPreview || !pvCurSel) return;
+        var nextCode = pvCurSel.value;
+        var conv = Boolean(pvCurConv && pvCurConv.checked);
+        if (!conv || nextCode === initCur) {
+          pvCurPreview.style.display = 'none';
+          pvCurPreview.textContent = '';
+          return;
+        }
+        pvCurPreview.textContent = 'Calculating conversion preview\u2026';
+        pvCurPreview.style.display = 'block';
+        fetch('/api/currency/convert?amount=1000&from=' + encodeURIComponent(initCur) + '&to=' + encodeURIComponent(nextCode), { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (res) {
+            if (!res || !res.ok || res.converted == null) {
+              pvCurPreview.textContent = 'Existing invoices, fees, and expenses will be converted from ' + initCur + ' to ' + nextCode + ' on save.';
+              return;
+            }
+            var rateTxt = Number(res.rate || 0).toFixed(4);
+            pvCurPreview.textContent = 'Preview: 1,000 ' + initCur + ' \u2192 ' + Number(res.converted).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + nextCode + ' (rate ' + rateTxt + '). Existing records will be converted on save.';
+          })
+          .catch(function () {
+            pvCurPreview.textContent = 'Existing invoices, fees, and expenses will be converted from ' + initCur + ' to ' + nextCode + ' on save.';
+          });
       }
+      if (pvCurSel) pvCurSel.addEventListener('change', updateCurrencyPreview);
+      if (pvCurConv) pvCurConv.addEventListener('change', updateCurrencyPreview);
       if (pvCurBtn && pvCurSel) {
         pvCurBtn.addEventListener('click', function () {
           pvCurBtn.disabled = true;

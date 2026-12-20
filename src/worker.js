@@ -2,6 +2,8 @@ import store from '../lib/store';
 import shell from '../lib/shell';
 import {
   createViews as rawCreateViews,
+  formatTime12h,
+  buildClinicSlotsForDate,
   getTokenColor,
   SETTINGS_SCHEMAS,
   SOCIAL_POSTERS,
@@ -455,14 +457,49 @@ function findBlockedSlotConflict(allBlockedSlots, dateStr, locId, startMins, end
   return dayBlocked.find((b) => b.startMins < endMins && startMins < b.endMins) || null;
 }
 
-function getBookedTimesForDate(appointments, dateStr, env, dayBlockedSlots = []) {
+async function loadTenantTimings(d1, tenantId) {
+  try {
+    const res = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'appointmentTimingsList' ORDER BY sort_order ASC, rowid ASC`).bind(tenantId).all();
+    return (res.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+  } catch {
+    return [];
+  }
+}
+
+function hydrateClinicTimingsScript(timingsList) {
+  const safeJson = JSON.stringify(Array.isArray(timingsList) ? timingsList : []).replace(/</g, '\\u003c');
+  return `<script>window.__CLINIC_TIMINGS__=${safeJson};</script>`;
+}
+
+async function hydrateLabDueDates(d1, tenantId, orders) {
+  if (!Array.isArray(orders) || !orders.length) return orders;
+  try {
+    const res = await d1.prepare(`SELECT id, due_date FROM lab_orders WHERE tenant_id = ?`).bind(tenantId).all();
+    const map = new Map();
+    for (const r of res.results || []) map.set(String(r.id), String(r.due_date || ''));
+    for (const o of orders) {
+      if (o && o.id !== undefined) o.dueDate = map.get(String(o.id)) || '';
+    }
+  } catch {
+    for (const o of orders) {
+      if (o && o.dueDate === undefined) o.dueDate = '';
+    }
+  }
+  return orders;
+}
+
+function getBookedTimesForDate(appointments, dateStr, env, dayBlockedSlots = [], timingsList = null) {
   const norm = store.normalizeDateDDMMYYYY(dateStr || store.getClinicAnchorDateDDMMYYYY(env), env);
+  const slotPlan = Array.isArray(timingsList) && timingsList.length
+    ? buildClinicSlotsForDate(timingsList, norm)
+    : buildClinicSlotsForDate(null, norm);
+  const candidateSlots = slotPlan.closed ? [] : (slotPlan.slots.length ? slotPlan.slots : CANDIDATE_TIME_SLOTS);
   const appts = (appointments || []).filter(
     (a) => a.date === norm && String(a.status || '').toLowerCase() !== 'cancelled'
   );
   const bookedSet = new Set(appts.map((a) => normalizeTime12h(a.time)));
   const blockedList = Array.isArray(dayBlockedSlots) ? dayBlockedSlots : [];
-  const blockedTimes = CANDIDATE_TIME_SLOTS.filter((t) => {
+  const blockedTimes = candidateSlots.filter((t) => {
     const mins = store.parseTimeMinutes(t);
     return blockedList.some((b) => mins >= b.startMins && mins < b.endMins);
   });
@@ -470,9 +507,9 @@ function getBookedTimesForDate(appointments, dateStr, env, dayBlockedSlots = [])
   const isToday = norm === store.getClinicTodayDDMMYYYY(env) && !(env && env.CLINIC_DEMO_DATE);
   const nowMins = isToday ? getClinicNowMinutesIST(env) : -1;
   const pastTimes = isToday
-    ? CANDIDATE_TIME_SLOTS.filter((t) => store.parseTimeMinutes(t) < nowMins)
+    ? candidateSlots.filter((t) => store.parseTimeMinutes(t) < nowMins)
     : [];
-  const nextOpenSlot = CANDIDATE_TIME_SLOTS.find((t) => {
+  const nextOpenSlot = candidateSlots.find((t) => {
     if (bookedSet.has(t) || blockedSet.has(t)) return false;
     if (isToday && store.parseTimeMinutes(t) < nowMins) return false;
     return true;
@@ -482,6 +519,10 @@ function getBookedTimesForDate(appointments, dateStr, env, dayBlockedSlots = [])
     isToday,
     nowMinutesIST: nowMins,
     nextOpenSlot,
+    closed: slotPlan.closed,
+    slotDuration: slotPlan.slotDuration,
+    slots: candidateSlots,
+    ranges: slotPlan.ranges,
     pastTimes,
     bookedTimes: Array.from(bookedSet),
     blockedTimes,
@@ -491,18 +532,18 @@ function getBookedTimesForDate(appointments, dateStr, env, dayBlockedSlots = [])
       patientId: a.patientId,
       title: a.title,
       time: normalizeTime12h(a.time),
-      duration: a.duration || 15,
+      duration: a.duration || slotPlan.slotDuration || 15,
       treatment: a.treatment || 'Consultation',
       status: a.status || 'Confirmed'
     }))
   };
 }
 
-async function findNextAvailableDateAndSlot(d1, tenantId, startDateStr, locationId, env, preloadedBlockedSlots = null) {
+async function findNextAvailableDateAndSlot(d1, tenantId, startDateStr, locationId, env, preloadedBlockedSlots = null, preloadedTimingsList = null) {
   const baseDateStr = store.normalizeDateDDMMYYYY(startDateStr || store.getClinicAnchorDateDDMMYYYY(env), env);
   const baseDt = store.parseDDMMYYYY(baseDateStr);
   if (!baseDt || Number.isNaN(baseDt.getTime())) {
-    return { date: baseDateStr, nextOpenSlot: '09:00 AM', info: getBookedTimesForDate([], baseDateStr, env), appts: [] };
+    return { date: baseDateStr, nextOpenSlot: '09:00 AM', info: getBookedTimesForDate([], baseDateStr, env, [], preloadedTimingsList), appts: [] };
   }
   const dateCandidates = [];
   for (let i = 0; i < 14; i++) {
@@ -514,15 +555,16 @@ async function findNextAvailableDateAndSlot(d1, tenantId, startDateStr, location
   const stmt = locFilter
     ? d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date IN (${ph}) AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, ...dateCandidates, locFilter)
     : d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date IN (${ph}) AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, ...dateCandidates);
-  const [rows, allBlocked] = await Promise.all([
+  const [rows, allBlocked, timingsList] = await Promise.all([
     stmt.all(),
-    preloadedBlockedSlots ? Promise.resolve(preloadedBlockedSlots) : db.loadBlockedSlotsWithMeta(d1, tenantId)
+    preloadedBlockedSlots ? Promise.resolve(preloadedBlockedSlots) : db.loadBlockedSlotsWithMeta(d1, tenantId),
+    Array.isArray(preloadedTimingsList) ? Promise.resolve(preloadedTimingsList) : loadTenantTimings(d1, tenantId)
   ]);
   const allAppts = (rows.results || []).map(db.rowToAppointment);
   for (const d of dateCandidates) {
     const dayAppts = allAppts.filter((a) => a.date === d);
     const dayBlocked = getBlockedSlotsForDate(allBlocked, d, locFilter);
-    const info = getBookedTimesForDate(dayAppts, d, env, dayBlocked);
+    const info = getBookedTimesForDate(dayAppts, d, env, dayBlocked, timingsList);
     if (info.nextOpenSlot) {
       return { date: d, nextOpenSlot: info.nextOpenSlot, info, appts: dayAppts };
     }
@@ -530,12 +572,79 @@ async function findNextAvailableDateAndSlot(d1, tenantId, startDateStr, location
   const fallbackDate = dateCandidates[1] || baseDateStr;
   const fallbackAppts = allAppts.filter((a) => a.date === fallbackDate);
   const fallbackBlocked = getBlockedSlotsForDate(allBlocked, fallbackDate, locFilter);
-  const fallbackInfo = getBookedTimesForDate(fallbackAppts, fallbackDate, env, fallbackBlocked);
+  const fallbackInfo = getBookedTimesForDate(fallbackAppts, fallbackDate, env, fallbackBlocked, timingsList);
   return { date: fallbackDate, nextOpenSlot: fallbackInfo.nextOpenSlot || '09:00 AM', info: fallbackInfo, appts: fallbackAppts };
+}
+
+async function loadDayStripStats(d1, tenantId, startOffset, locFilter, env, preloadedTimings = null, preloadedBlocked = null) {
+  const base = store.parseDDMMYYYY(store.getClinicAnchorDateDDMMYYYY(env));
+  if (!base || Number.isNaN(base.getTime())) return {};
+  base.setDate(base.getDate() + (parseInt(startOffset, 10) || 0));
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    dates.push(store.formatDDMMYYYY(d));
+  }
+  const normLoc = db.normalizeBranchFilter(locFilter || '');
+  const ph = dates.map(() => '?').join(',');
+  const apptStmt = normLoc
+    ? d1.prepare(`SELECT a.date, a.time, a.status FROM appointments a WHERE a.tenant_id = ? AND a.date IN (${ph}) AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tenantId, ...dates, normLoc)
+    : d1.prepare(`SELECT a.date, a.time, a.status FROM appointments a WHERE a.tenant_id = ? AND a.date IN (${ph}) AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tenantId, ...dates);
+  const [apptRes, allBlocked, timingsList] = await Promise.all([
+    apptStmt.all(),
+    preloadedBlocked ? Promise.resolve(preloadedBlocked) : db.loadBlockedSlotsWithMeta(d1, tenantId),
+    Array.isArray(preloadedTimings) ? Promise.resolve(preloadedTimings) : loadTenantTimings(d1, tenantId)
+  ]);
+  const apptsByDate = new Map();
+  for (const r of apptRes.results || []) {
+    const key = String(r.date || '');
+    if (!apptsByDate.has(key)) apptsByDate.set(key, []);
+    apptsByDate.get(key).push({ date: key, time: r.time, status: r.status || 'Confirmed' });
+  }
+  const stats = {};
+  for (const ds of dates) {
+    const dayAppts = apptsByDate.get(ds) || [];
+    const dayBlocked = getBlockedSlotsForDate(allBlocked, ds, normLoc);
+    const info = getBookedTimesForDate(dayAppts, ds, env, dayBlocked, timingsList);
+    if (info.closed) {
+      stats[ds] = { closed: true, open: 0, booked: dayAppts.length, total: 0 };
+    } else {
+      const blockedSet = new Set(info.blockedTimes || []);
+      const bookedSet = new Set(info.bookedTimes || []);
+      const pastSet = new Set(info.pastTimes || []);
+      const open = (info.slots || []).filter((t) => !bookedSet.has(t) && !blockedSet.has(t) && !pastSet.has(t)).length;
+      const booked = dayAppts.length;
+      stats[ds] = { closed: false, open, booked, total: open + booked };
+    }
+  }
+  return stats;
 }
 
 const TITLE_MAP = { '1': 'Mr.', '2': 'Mrs.', '3': 'Ms.', '4': 'Dr.', '5': 'Prof.', '6': 'Others.' };
 const MARITAL_MAP = { '1': 'Married', '2': 'Single', '3': 'Widowed', '4': 'Separated', '5': 'Divorced' };
+
+function normalizeGenderCode(raw, fallback = '1') {
+  const g = String(raw ?? '').trim().toLowerCase();
+  if (!g) return fallback;
+  if (g === '2' || g === 'female' || g === 'f') return '2';
+  if (g === '3' || g === 'other' || g === 'o') return '3';
+  if (g === '1' || g === 'male' || g === 'm') return '1';
+  return fallback;
+}
+
+function defaultTitleForGender(gender) {
+  if (gender === '2') return 'Ms.';
+  if (gender === '3') return '';
+  return 'Mr.';
+}
+
+function formatGenderLabel(gender) {
+  const g = String(gender || '').trim();
+  if (g === '2') return 'Female';
+  if (g === '3') return 'Other';
+  return 'Male';
+}
 
 function applyPatientFieldEdit(patient, fieldName, rawVal, state, doctorMeta = null) {
   const key = String(fieldName || '').toLowerCase();
@@ -545,7 +654,7 @@ function applyPatientFieldEdit(patient, fieldName, rawVal, state, doctorMeta = n
   if (key === 'title') patient.title = TITLE_MAP[val] || val || patient.title;
   else if (key === 'firstname') patient.firstName = val || patient.firstName;
   else if (key === 'lastname') patient.lastName = val;
-  else if (key === 'gender') patient.gender = (val === '2' || val.toLowerCase() === 'female') ? '2' : '1';
+  else if (key === 'gender') patient.gender = normalizeGenderCode(val, '1');
   else if (key === 'dob' || key === 'dob1' || key === 'birthdate') patient.dob = val ? store.normalizeDateDDMMYYYY(val) : '';
   else if (key === 'age') patient.age = val === '' ? undefined : sec.safeNumber(val, { min: 0, max: 150, fallback: 0 });
   else if (key === 'maritalstatus') patient.maritalStatus = MARITAL_MAP[val] || val;
@@ -621,7 +730,7 @@ const PROFILE_SUB_ROUTES = {
   '/home/profile': 'profile', '/home/myaccount': 'profile',
   '/home/usage': 'usage', '/home/usageview': 'usage', '/home/paymenthistory': 'usage',
   '/home/expenses': 'expenses', '/expense/expense': 'expenses', '/expense/index': 'expenses',
-  '/inventory/index': 'inventory', '/inventory/inventory': 'inventory'
+  '/home/inventory': 'inventory', '/inventory/index': 'inventory', '/inventory/inventory': 'inventory'
 };
 
 const PARTIAL_ROUTES = {
@@ -635,7 +744,7 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/api/doctor/me', '/api/profile/update', '/api/profile/password', '/api/currency', '/api/currency/convert',
   '/api/local-store', '/api/local-store/import', '/api/local-store/reset', '/api/local-store/clear-patients',
   '/api/patients', '/api/appointments', '/api/videos', '/api/dashboard/activity', '/api/dashboard/kpis', '/home/kpis', '/api/booked-times',
-  '/home/search', '/search', '/patientconnect', '/patientconnect/index', '/profileview', '/home/profileview',
+  '/home/search', '/search', '/home/inventory', '/patientconnect', '/patientconnect/index', '/profileview', '/home/profileview',
   '/videos', '/home/videos', '/lab', '/lab/laboratory', '/home/getdoctor',
   '/patient/locationget', '/patient/groupget', '/patient/referredbyget', '/patient/conditionsget', '/patient/getconsentlist',
   '/home/countrycitystate', '/home/getstates', '/home/getcities', '/patient/getcountryid',
@@ -658,10 +767,10 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/patient/patientcommunication', '/patient/sendcommunication', '/patient/savepatientnote', '/patient/savebill',
   '/patient/getpendingamount', '/patient/payment', '/patient/addpayment', '/patient/editpayment', '/patient/editbill',
   '/patient/voidbill', '/patient/deletepayment', '/patient/deletebill', '/patient/delete', '/patient/getestimate',
-  '/patient/saveestimate', '/patient/activateestimate', '/dental/deleteestimate', '/patient/getmedicalconditionlist',
+  '/patient/saveestimate', '/patient/activateestimate', '/patient/estimate/convert', '/dental/deleteestimate', '/patient/getmedicalconditionlist',
   '/patient/addpatientmedicalconditionspk', '/patient/editpersonalinformationpk', '/patient/editcontactdetailpk',
   '/patient/editotherinformationpk', '/patient/deactivate', '/patient/deactivatepatient', '/patient/activate',
-  '/patient/getclinicalexamination', '/patient/getaddprocedure', '/patient/getaddprescription', '/patient/editprescription', '/patient/deleteprescription', '/patient/getaddbill',
+  '/patient/getclinicalexamination', '/patient/getaddprocedure', '/patient/updateprocedure', '/patient/deleteprocedure', '/patient/getaddprescription', '/patient/editprescription', '/patient/deleteprescription', '/patient/applypackage', '/patient/getaddbill',
   '/patient/getaddindoorbill', '/dermatology/getaddbill', '/home/updatebill', '/patient/getpatientnotes',
   '/patient/addpatientlaborder', '/patient/savepatientlaborder', '/patient/addpatientvitals1', '/patient/addpatientfile',
   '/patient/addpatientreport', '/patient/deletepatientfile', '/patient/addpatienttoqueue', '/patient/sendmessage', '/patient/emailconsent',
@@ -669,7 +778,7 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/home/getappointmentdetail', '/home/quickconsultationpatientdetails', '/patient/getheaingcentreclinicalexamination',
   '/patient/gethomeopathyclinicalexamination', '/dental/completeconsultation', '/dental/patientdentalnotesupper',
   '/dental/patientdentalnoteslower', '/dental/deletearchnote', '/dental/conditions', '/dental/getdentalconditions',
-  '/dental/patientdentaldetailconditions', '/dental/getteethimage', '/dental/addprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription',
+  '/dental/patientdentaldetailconditions', '/dental/deletecondition', '/dental/getteethimage', '/dental/addprocedure', '/dental/updateprocedure', '/dental/deleteprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription', '/dental/applypackage',
   '/dental/procedures', '/dental/prescriptionremedies', '/dental/billing', '/dental/previewandprint',
   '/lab/getlabs', '/lab/checkduplicatelab', '/lab/laborders', '/lab/labnameautocomplete', '/lab/addlab', '/lab/updatepartner', '/lab/deletepartner',
   '/lab/quickaddpatient', '/lab/addlaborder', '/lab/updatelaborder', '/lab/updatelaborderstatus', '/lab/deletelaborder',
@@ -1014,32 +1123,51 @@ function buildDashboardKpiStripHtml(kpis, doctorMeta) {
   const collectedVal = store.roundForCurrency(k.totalCollected || 0, curCode);
   const todayCollectedVal = store.roundForCurrency(k.todayCollected || 0, curCode);
   const locAttr = esc(k.locationId || 'all');
+  const hasDue = pendingVal > 0;
   return `<section class="ui-kpi-strip" id="dentagramDashboardKpis" data-location-id="${locAttr}" data-currency="${esc(curCode)}" aria-label="Clinic summary metrics">
-    <div class="ui-kpi-cell">
-      <span class="ui-kpi-label">Active patients</span>
+    <a class="ui-kpi-cell" href="/home/search" aria-label="Open patient directory">
+      <div class="ui-kpi-head">
+        <span class="ui-kpi-label">Active patients</span>
+        <span class="ui-kpi-ico" aria-hidden="true"><i class="fas fa-users"></i></span>
+      </div>
       <span class="ui-kpi-value" data-kpi="activePatients">${esc(k.activePatients || 0)}</span>
-      <span class="ui-kpi-sub"><a href="/home/search">Patient directory</a></span>
-    </div>
-    <div class="ui-kpi-cell">
-      <span class="ui-kpi-label">Today&rsquo;s appointments</span>
+      <span class="ui-kpi-sub"><span>Patient directory</span><span class="ui-kpi-arrow" aria-hidden="true">&rarr;</span></span>
+    </a>
+    <a class="ui-kpi-cell" href="/calendar/index" aria-label="Open clinic calendar">
+      <div class="ui-kpi-head">
+        <span class="ui-kpi-label">Today&rsquo;s appointments</span>
+        <span class="ui-kpi-ico" aria-hidden="true"><i class="fas fa-calendar-check"></i></span>
+      </div>
       <span class="ui-kpi-value" data-kpi="todayAppointments">${esc(k.todayAppointments || 0)}</span>
-      <span class="ui-kpi-sub"><a href="/calendar/index">View calendar</a></span>
-    </div>
-    <div class="ui-kpi-cell">
-      <span class="ui-kpi-label">Total collected</span>
+      <span class="ui-kpi-sub"><span>Open calendar</span><span class="ui-kpi-arrow" aria-hidden="true">&rarr;</span></span>
+    </a>
+    <a class="ui-kpi-cell" href="/report/reports?module=billing" aria-label="Open billing and cashbook">
+      <div class="ui-kpi-head">
+        <span class="ui-kpi-label">Total collected</span>
+        <span class="ui-kpi-ico ui-kpi-ico-ok" aria-hidden="true"><i class="fas fa-money-bill-alt"></i></span>
+      </div>
       <span class="ui-kpi-value ui-kpi-value-ok" data-kpi="totalCollected">${esc(store.formatMoney(collectedVal, curCode))}</span>
-      <span class="ui-kpi-sub" data-kpi="todayCollected">Today: ${esc(store.formatMoney(todayCollectedVal, curCode))}</span>
-    </div>
-    <div class="ui-kpi-cell">
-      <span class="ui-kpi-label">Pending balance</span>
-      <span class="ui-kpi-value${pendingVal > 0 ? ' ui-kpi-value-warn' : ''}" data-kpi="totalPending">${esc(store.formatMoney(pendingVal, curCode))}</span>
-      <span class="ui-kpi-sub"><a href="/report/reports">Billing reports</a></span>
-    </div>
+      <span class="ui-kpi-sub"><span data-kpi="todayCollected">Today: ${esc(store.formatMoney(todayCollectedVal, curCode))}</span><span class="ui-kpi-arrow" aria-hidden="true">&rarr;</span></span>
+    </a>
+    <a class="ui-kpi-cell${hasDue ? ' ui-kpi-cell-action' : ''}" href="/report/reports?module=billing&amp;pendingOnly=1" aria-label="${hasDue ? 'Collect overdue patient balances' : 'Open billing reports'}">
+      <div class="ui-kpi-head">
+        <span class="ui-kpi-label">Pending balance</span>
+        <span class="ui-kpi-ico${hasDue ? ' ui-kpi-ico-warn' : ''}" aria-hidden="true"><i class="fas fa-${hasDue ? 'exclamation-circle' : 'check-circle'}"></i></span>
+      </div>
+      <span class="ui-kpi-value${hasDue ? ' ui-kpi-value-warn' : ''}" data-kpi="totalPending">${esc(store.formatMoney(pendingVal, curCode))}</span>
+      <span class="ui-kpi-sub"><span>${hasDue ? 'Collect overdue dues' : 'All settled'}</span><span class="ui-kpi-arrow" aria-hidden="true">&rarr;</span></span>
+    </a>
   </section>`;
 }
 
 async function handleStaticAssets(request, env, parsedUrl, pathname) {
-  if (pathname.startsWith('/api/') || pathname.startsWith('/report/') || pathname.startsWith('/social/image')) return null;
+  if (
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/report/') ||
+    pathname.startsWith('/social/image') ||
+    pathname.includes('/content/images/social/') ||
+    pathname.includes('/uploads/imagecategories/')
+  ) return null;
 
   if (env.ASSETS) {
     const extMatch = pathname.match(/\.([a-z0-9]+)$/i);
@@ -1751,6 +1879,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         db.getTenantFileUsageBytes(d1, tenantId)
       ]);
       const kindFilter = String(query.kind || '').trim().toLowerCase();
+      const reportCount = items.filter((f) => f.kind === 'report').length;
+      const fileCount = items.length - reportCount;
       const filtered = kindFilter === 'report'
         ? items.filter((f) => f.kind === 'report')
         : (kindFilter === 'file' ? items.filter((f) => f.kind !== 'report') : items);
@@ -1760,6 +1890,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         r2Enabled: Boolean(env && env.CLINIC_FILES),
         quotaBytes: TENANT_FILE_QUOTA_BYTES,
         usedBytes,
+        fileCount,
+        reportCount,
         items: filtered
       }));
     }
@@ -1840,6 +1972,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'suppliersList' ORDER BY sort_order ASC, rowid ASC`).bind(tenantId).all(),
       d1.prepare(`SELECT id, full_name, mobile, file_number, age, gender FROM patients WHERE tenant_id = ? AND active = 1 ORDER BY rowid DESC`).bind(tenantId).all()
     ]);
+    await hydrateLabDueDates(d1, tenantId, orders);
     const partners = (supRows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
     const patients = (patRows.results || []).map((r) => ({
       id: String(r.id),
@@ -1930,19 +2063,20 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const apptStmt = locFilter
       ? d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, normDate, locFilter)
       : d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, normDate);
-    const [rows, allBlocked] = await Promise.all([
+    const [rows, allBlocked, timingsList] = await Promise.all([
       apptStmt.all(),
-      db.loadBlockedSlotsWithMeta(d1, tenantId)
+      db.loadBlockedSlotsWithMeta(d1, tenantId),
+      loadTenantTimings(d1, tenantId)
     ]);
     const appts = (rows.results || []).map(db.rowToAppointment);
     const dayBlocked = getBlockedSlotsForDate(allBlocked, normDate, locFilter);
-    const info = getBookedTimesForDate(appts, normDate, env, dayBlocked);
+    const info = getBookedTimesForDate(appts, normDate, env, dayBlocked, timingsList);
     const bookedDetails = appts
       .filter((a) => String(a.status || '').toLowerCase() !== 'cancelled')
       .map((a) => ({ id: String(a.id), time: normalizeTime12h(a.time), locationId: String(a.locationId || 'loc-1'), title: String(a.title || 'Patient') }));
     let rollover = null;
     if (String(query.findNext || '') === '1' && !info.nextOpenSlot) {
-      rollover = await findNextAvailableDateAndSlot(d1, tenantId, normDate, locFilter, env, allBlocked);
+      rollover = await findNextAvailableDateAndSlot(d1, tenantId, normDate, locFilter, env, allBlocked, timingsList);
     }
     return finish(sendJson({
       ok: true,
@@ -1986,7 +2120,14 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   if (pathname === '/' || pathname === '/home' || pathname === '/home/index') {
     const anchorDate = store.getClinicAnchorDateDDMMYYYY(env);
     const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
-    const { state, activeCount, kpis } = await db.loadDashboardHomeState(d1, tenantId, doctorMeta, anchorDate, locFilter);
+    const [{ state, activeCount, kpis }, timingsList, allBlocked] = await Promise.all([
+      db.loadDashboardHomeState(d1, tenantId, doctorMeta, anchorDate, locFilter),
+      loadTenantTimings(d1, tenantId),
+      db.loadBlockedSlotsWithMeta(d1, tenantId)
+    ]);
+    const dayStats = await loadDayStripStats(d1, tenantId, 0, locFilter, env, timingsList, allBlocked);
+    state.appointmentTimingsList = timingsList;
+    state.blockedSlots = getBlockedSlotsForDate(allBlocked, anchorDate, locFilter);
     const views = createViews(state, TOKENS_CSS, env);
     const locOptions = (doctorMeta.locations || [])
       .map((l, idx) => `<option value="${esc(l.id)}"${(locFilter ? String(l.id) === locFilter : idx === 0) ? ' selected' : ''}>${esc(l.name)}</option>`)
@@ -2003,12 +2144,18 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       .replace(/<span class="badge badge-pill todayCheckInCount tabular-nums">[^<]*<\/span>/i, `<span class="badge badge-pill todayCheckInCount tabular-nums">${kpis.checkinsCount}</span>`)
       .replace(/<select class="form-control" id="Lname2" name="Location">[\s\S]*?<\/select>/i, `<select class="form-control" id="Lname2" name="Location">${locOptions}</select>`)
       .replace(/<span class="TsDoctorName small">[^<]*<\/span>/i, `<span class="TsDoctorName small">${esc(doctorMeta.name)}</span>`)
-      .replace(/<div class="d-flex flex-nowrap text-center DayScrollContainer"[^>]*>[\s\S]*?<\/div>/i, `<div class="d-flex flex-nowrap text-center DayScrollContainer" style="flex:1 1 auto;min-width:0;overflow-x:auto;">${buildDayScrollHtml(0, env)}</div>`)
+      .replace(/<div class="d-flex flex-nowrap text-center DayScrollContainer"[^>]*>[\s\S]*?<\/div>/i, `<div class="d-flex flex-nowrap text-center DayScrollContainer" style="flex:1 1 auto;min-width:0;overflow-x:auto;">${buildDayScrollHtml(0, env, dayStats)}</div>`)
       .replace('<div class="row pt-3 pb-3 pr-2 pl-2" id="AppointmentTimingsdiv"></div>', `<div class="row pt-3 pb-3 pr-2 pl-2" id="AppointmentTimingsdiv">${views.buildAppointmentTimingsHtml(anchorDate)}</div>`)
       .replace('<div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:44px;"></div><div class="ui-loading-skeleton" style="height:44px;"></div></div>', views.buildTodayAppointmentsHtml(readPartial, anchorDate))
       .replace('<div class="p-3"><div class="ui-loading-skeleton" style="height:44px;"></div></div>', views.buildTodayCheckinsHtml())
       .replace(/<span id="recentActivityCount"[^>]*>[^<]*<\/span>/i, `<span id="recentActivityCount" class="badge badge-pill badge-secondary no-dot tabular-nums">${activeCount}</span>`)
-      .replace('<div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:40px;"></div><div class="ui-loading-skeleton" style="height:40px;"></div></div>', views.buildRecentActivityHtml(activeCount));
+      .replace('<div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:40px;"></div><div class="ui-loading-skeleton" style="height:40px;"></div></div>', views.buildRecentActivityHtml(activeCount))
+      .replace('</body>', `${hydrateClinicTimingsScript(timingsList)}\n</body>`);
+    return finish(sendHtml(html, 200, activeKey, doctorMeta));
+  }
+  if (pathname === '/calendar' || pathname === '/calendar/index') {
+    const timingsList = await loadTenantTimings(d1, tenantId);
+    const html = readPage('calendar.html').replace('</body>', `${hydrateClinicTimingsScript(timingsList)}\n</body>`);
     return finish(sendHtml(html, 200, activeKey, doctorMeta));
   }
   if (pathname === '/patientconnect' || pathname === '/patientconnect/index') {
@@ -2028,7 +2175,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         return new Intl.DateTimeFormat('en-GB', {
           timeZone: (env && env.CLINIC_TIMEZONE) || 'Asia/Kolkata',
           day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
-        }).format(new Date(lastSavedAt)) + ' IST';
+        }).format(new Date(lastSavedAt)).replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase()) + ' IST';
       } catch { return String(lastSavedAt); }
     })() : '—';
     let html = readPage('profileview.html')
@@ -2288,6 +2435,13 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       }
       stock = Math.floor(parsedStock);
     }
+    let reorderLevel = 5;
+    if (body.reorderLevel !== undefined && String(body.reorderLevel).trim() !== '') {
+      const parsedReorder = Number(String(body.reorderLevel).trim());
+      if (Number.isFinite(parsedReorder) && parsedReorder >= 0 && parsedReorder <= 1000000) {
+        reorderLevel = Math.floor(parsedReorder);
+      }
+    }
     const list = await mut.saveInventory(d1, tenantId, {
       id: db.newId(),
       sku: sec.clampString(body.sku || '', 40),
@@ -2295,8 +2449,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       category: sec.clampString(body.category || 'Consumables', 80),
       stock,
       unit: sec.clampString(body.unit || 'Units', 40),
-      reorderLevel: 5,
-      status: stock <= 0 ? 'Out of Stock' : (stock <= 5 ? 'Low Stock' : 'In Stock')
+      reorderLevel,
+      status: stock <= 0 ? 'Out of Stock' : (stock <= reorderLevel ? 'Low Stock' : 'In Stock')
     }, true);
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.inventoryList = list;
@@ -2305,6 +2459,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   if (pathname === '/inventory/update' && method === 'POST') {
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
+    if (body.sku !== undefined && String(body.sku).trim() !== '') {
+      await d1.prepare(`UPDATE inventory SET sku = ? WHERE tenant_id = ? AND id = ?`).bind(sec.clampString(body.sku, 40), tenantId, id).run();
+    }
     const list = await mut.updateInventory(d1, tenantId, id, {
       name: body.name,
       category: body.category,
@@ -2330,15 +2487,20 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   // Patient Detail & Scoped Partials
   if (pathname === '/patient/detail' || pathname === '/patient/patientdetail') {
     const requestedPid = getRawPatientId(query);
-    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, requestedPid, {
-      meta: true,
-      doctorMeta,
-      catalogs: ['medicalConditionsMaster', 'consentsList'],
-    tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_conditions', 'communications', 'patient_files']
-    });
+    const [{ state, pid }, fileUsageBytes] = await Promise.all([
+      db.loadPatientWithTables(d1, tenantId, requestedPid, {
+        meta: true,
+        doctorMeta,
+        catalogs: ['medicalConditionsMaster', 'consentsList'],
+        tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_conditions', 'communications', 'patient_files']
+      }),
+      db.getTenantFileUsageBytes(d1, tenantId)
+    ]);
     if (requestedPid && (!pid || !(state.patients || []).some((pt) => pt.id === pid))) {
       return finish(sendHtml(shell.renderNotFoundHtml(parsedUrl.pathname, doctorMeta), 404, activeKey, doctorMeta));
     }
+    state.fileUsageBytes = fileUsageBytes;
+    state.fileQuotaBytes = TENANT_FILE_QUOTA_BYTES;
     const views = createViews(state, TOKENS_CSS, env);
     let html = readPage('patient_detail.html')
       .replace(/<div id="divid"[^>]*><\/div>/, `<div id="divid">${views.buildPatientTimelineHtml(pid, 'all')}</div>`)
@@ -2393,13 +2555,19 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   // Dental Consultation & Scoped Tabs
   if (pathname === '/dental/consultation') {
     const requestedPid = getRawPatientId(query);
-    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, requestedPid, {
-      doctorMeta,
-      tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'patient_conditions', 'patient_files']
-    });
+    const [{ state, pid }, fileUsageBytes] = await Promise.all([
+      db.loadPatientWithTables(d1, tenantId, requestedPid, {
+        doctorMeta,
+        catalogs: ['remediesMasterList', 'packageRemediesList', 'proceduresMasterList'],
+        tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_estimates', 'patient_conditions', 'patient_files']
+      }),
+      db.getTenantFileUsageBytes(d1, tenantId)
+    ]);
     if (requestedPid && (!pid || !(state.patients || []).some((pt) => pt.id === pid))) {
       return finish(sendHtml(shell.renderNotFoundHtml(parsedUrl.pathname, doctorMeta), 404, activeKey, doctorMeta));
     }
+    state.fileUsageBytes = fileUsageBytes;
+    state.fileQuotaBytes = TENANT_FILE_QUOTA_BYTES;
     const views = createViews(state, TOKENS_CSS, env);
     const tabs = [
       views.customizePatientPage(readPartial('dc_section1.html'), pid),
@@ -2445,16 +2613,25 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   // Dashboard, Search & Check-in APIs
   if (pathname === '/report/homeweekly2') return finish(sendJson(readPartial('homeweekly2.json')));
   if (pathname === '/home/getappointmentdays') {
-    return finish(sendPartialHtml(buildDayScrollHtml(parseInt(query.start || '0', 10) || 0, env)));
+    const startOff = parseInt(query.start || '0', 10) || 0;
+    const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
+    const dayStats = await loadDayStripStats(d1, tenantId, startOff, locFilter, env);
+    return finish(sendPartialHtml(buildDayScrollHtml(startOff, env, dayStats)));
   }
   if (pathname === '/home/getappointmenttimings' || pathname === '/calendar/getappointmenttimingscalendar') {
     const normDate = store.normalizeDateDDMMYYYY(query.date || store.getClinicAnchorDateDDMMYYYY(env), env);
     const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
-    const rows = locFilter
-      ? await d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter, normDate).all()
-      : await d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, normDate).all();
+    const [rows, timingsList, allBlocked] = await Promise.all([
+      locFilter
+        ? d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter, normDate).all()
+        : d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, normDate).all(),
+      loadTenantTimings(d1, tenantId),
+      db.loadBlockedSlotsWithMeta(d1, tenantId)
+    ]);
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.appointments = (rows.results || []).map(db.rowToAppointment);
+    state.appointmentTimingsList = timingsList;
+    state.blockedSlots = getBlockedSlotsForDate(allBlocked, normDate, locFilter);
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildAppointmentTimingsHtml(normDate, readPartial)));
   }
   if (pathname === '/home/getappointmentdetailspopover') {
@@ -2762,8 +2939,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const body = await parseBody(request);
     const fn = sec.clampString(body.FirstName || body.firstName2 || query.FirstName || '', 80);
     const ln = sec.clampString(body.LastName || body.lastName2 || query.LastName || '', 80);
-    const gender = String(body.Gender || body.Gender2 || '1') === '2' ? '2' : '1';
-    const title = sec.clampString(body.Title || (gender === '2' ? 'Ms.' : 'Mr.'), 20);
+    const gender = normalizeGenderCode(body.Gender ?? body.Gender2, '1');
+    const title = sec.clampString(body.Title || defaultTitleForGender(gender), 20);
     const mobile = store.normalizePhone(body.CellPhone || body.cellPhone2 || query.CellPhone || '');
     if (!fn || mobile.length !== 10) return finish(sendJson({ error: 'Enter first name and a 10-digit mobile number' }, 400));
     const reqFileNumber = sec.clampString(body.FileNumber || body.fileNumber2 || '', 40);
@@ -3030,10 +3207,11 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       if (dupRow) {
         p = db.rowToPatient(dupRow);
       } else {
-        const title = String(body.Gender || '1') === '2' ? 'Ms.' : 'Mr.';
+        const gender = normalizeGenderCode(body.Gender, '1');
+        const title = defaultTitleForGender(gender);
         p = await db.insertPatient(d1, tenantId, {
           title, firstName, lastName: ln,
-          fullName: `${title} ${firstName} ${ln}`.replace(/\s+/g, ' ').trim(), gender: String(body.Gender || '1') === '2' ? '2' : '1',
+          fullName: `${title} ${firstName} ${ln}`.replace(/\s+/g, ' ').trim(), gender,
           mobile: normMobile, email: '', fileNumber: sec.clampString(body.FileNumber || '', 40) || undefined,
           locationId: locId, locationName: locName, addedDate: store.getClinicTodayDDMMYYYY(env),
           avatar: firstName[0].toUpperCase(), color: 'var(--ui-teal)', active: true,
@@ -3210,70 +3388,88 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const locOpts = (doctorMeta.locations || [{ id: 'loc-1', name: 'Main Clinic' }])
       .map((l) => `<option value="${esc(l.id)}" ${String(loc) === String(l.id) ? 'selected' : ''}>${esc(l.name)}</option>`)
       .join('');
-    const allBlocked = await db.loadBlockedSlotsWithMeta(d1, tenantId);
-    let dateInfo = getBookedTimesForDate(dayAppts, preDate, env, getBlockedSlotsForDate(allBlocked, preDate, loc));
+    const [allBlocked, timingsList] = await Promise.all([
+      db.loadBlockedSlotsWithMeta(d1, tenantId),
+      loadTenantTimings(d1, tenantId)
+    ]);
+    let dateInfo = getBookedTimesForDate(dayAppts, preDate, env, getBlockedSlotsForDate(allBlocked, preDate, loc), timingsList);
     const shouldRolloverNext = !ex && !query.time && !dateInfo.nextOpenSlot &&
       (String(query.autoNext || '') === '1' || !query.date || preDate === store.getClinicTodayDDMMYYYY(env));
     if (shouldRolloverNext) {
-      const nextAvail = await findNextAvailableDateAndSlot(d1, tenantId, preDate, loc, env, allBlocked);
+      const nextAvail = await findNextAvailableDateAndSlot(d1, tenantId, preDate, loc, env, allBlocked, timingsList);
       preDate = nextAvail.date;
       dayAppts = nextAvail.appts;
-      dateInfo = nextAvail.info;
+      dateInfo = getBookedTimesForDate(dayAppts, preDate, env, getBlockedSlotsForDate(allBlocked, preDate, loc), timingsList);
     }
-    const preTime = ex ? normalizeTime12h(ex.time) : (query.time ? normalizeTime12h(query.time) : (dateInfo.nextOpenSlot || '09:00 AM'));
-    const preDur = String(ex ? (ex.duration || 15) : 15);
+    const slotPlan = buildClinicSlotsForDate(timingsList, preDate);
+    const preTime = ex ? formatTime12h(ex.time) : (query.time ? formatTime12h(query.time) : (dateInfo.nextOpenSlot || slotPlan.slots[0] || '09:00 AM'));
+    const preDur = String(ex ? (ex.duration || slotPlan.slotDuration || 15) : (slotPlan.slotDuration || 15));
     const treatmentOpts = ['Consultation', ...proceduresMasterList.map((pr) => pr.name)]
       .filter((v, i, arr) => v && arr.indexOf(v) === i)
       .map((name) => `<option value="${esc(name)}"></option>`).join('');
     const durOptions = [15, 30, 45, 60].map((m) => `<option value="${m}" ${String(m) === preDur ? 'selected' : ''}>${m} mins</option>`).join('');
-    const modeTabsHtml = !p ? `
-      <div class="ui-qb-mode-tabs" role="tablist" aria-label="Patient type">
-        <button type="button" class="ui-qb-mode-tab is-active" data-qb-mode="existing" role="tab" aria-selected="true">Existing Patient</button>
-        <button type="button" class="ui-qb-mode-tab" data-qb-mode="new" role="tab" aria-selected="false">New Patient</button>
-      </div>` : '';
+    const bookedSet = new Set(dateInfo.bookedTimes || []);
+    const blockedSet = new Set(dateInfo.blockedTimes || []);
+    const buildOptGroup = (label, arr) => {
+      if (!arr || !arr.length) return '';
+      const opts = arr.map((t) => {
+        const tag = bookedSet.has(t) ? ' (Booked)' : (blockedSet.has(t) ? ' (Blocked)' : '');
+        return `<option value="${esc(t)}"${t === preTime ? ' selected' : ''}>${esc(t)}${tag}</option>`;
+      }).join('');
+      return `<optgroup label="${esc(label)}">${opts}</optgroup>`;
+    };
+    const hasPreTimeInPlan = slotPlan.slots.includes(preTime);
+    const timeSlotOptionsHtml = (hasPreTimeInPlan ? '' : `<option value="${esc(preTime)}" selected>${esc(preTime)} (Custom)</option>`) +
+      buildOptGroup('Morning', slotPlan.morning) +
+      buildOptGroup('Afternoon', slotPlan.afternoon) +
+      buildOptGroup('Evening', slotPlan.evening);
 
     const bookedDetails = dayAppts
       .filter((a) => String(a.status || '').toLowerCase() !== 'cancelled' && String(a.status || '').toLowerCase() !== 'no-show')
       .map((a) => ({ id: String(a.id), time: normalizeTime12h(a.time), locationId: String(a.locationId || 'loc-1'), title: String(a.title || 'Patient') }));
 
-    return finish(sendPartialHtml(`<div class="ui-quick-book-body" data-booked-times="${esc(JSON.stringify(dateInfo.bookedTimes))}" data-booked-details="${esc(JSON.stringify(bookedDetails))}" data-blocked-times="${esc(JSON.stringify(dateInfo.blockedTimes || []))}" data-blocked-slots="${esc(JSON.stringify(dateInfo.blockedSlots || []))}" data-locked-patient="${p ? '1' : '0'}" data-is-today="${dateInfo.isToday ? '1' : '0'}" data-now-mins="${dateInfo.nowMinutesIST}" data-today-now-mins="${getClinicNowMinutesIST(env)}" data-past-times="${esc(JSON.stringify(dateInfo.pastTimes || []))}" data-today-ist="${esc(store.getClinicTodayDDMMYYYY(env))}">
+    const modeToggleHtml = !p ? `<div class="ui-qb-mode-toggle btn-group btn-group-sm w-100 mb-2" role="tablist" aria-label="Patient type">
+        <button type="button" role="tab" aria-selected="true" class="btn btn-outline-primary active flex-fill" id="uiQbModeExisting" data-qb-inline-mode="existing" onclick="var h=document.getElementById('bookIsNewPatient');if(h)h.value='0';var l=document.querySelector('label[for=eventTitle]');if(l)l.textContent='Patient *';var t=document.getElementById('eventTitle');if(t)t.placeholder='Search existing patient by name or mobile';this.classList.add('active');this.setAttribute('aria-selected','true');var n=document.getElementById('uiQbModeNew');if(n){n.classList.remove('active');n.setAttribute('aria-selected','false');}">Existing Patient</button>
+        <button type="button" role="tab" aria-selected="false" class="btn btn-outline-primary flex-fill" id="uiQbModeNew" data-qb-inline-mode="new" onclick="var h=document.getElementById('bookIsNewPatient');if(h)h.value='1';var pid=document.getElementById('bookPatientId');if(pid)pid.value='';var l=document.querySelector('label[for=eventTitle]');if(l)l.textContent='Walk-in Full Name *';var t=document.getElementById('eventTitle');if(t){t.placeholder='Full name (creates patient chart)';t.focus();}var sg=document.getElementById('uiQbPatientSuggestions');if(sg)sg.style.display='none';this.classList.add('active');this.setAttribute('aria-selected','true');var ex=document.getElementById('uiQbModeExisting');if(ex){ex.classList.remove('active');ex.setAttribute('aria-selected','false');}">Walk-in / New</button>
+      </div>` : '';
+
+    const demoNowMins = (env && env.CLINIC_DEMO_DATE) ? -1 : getClinicNowMinutesIST(env);
+    return finish(sendPartialHtml(`<div class="ui-quick-book-body" data-booked-times="${esc(JSON.stringify(dateInfo.bookedTimes))}" data-booked-details="${esc(JSON.stringify(bookedDetails))}" data-blocked-times="${esc(JSON.stringify(dateInfo.blockedTimes || []))}" data-blocked-slots="${esc(JSON.stringify(dateInfo.blockedSlots || []))}" data-locked-patient="${p ? '1' : '0'}" data-is-today="${dateInfo.isToday ? '1' : '0'}" data-now-mins="${dateInfo.nowMinutesIST}" data-today-now-mins="${demoNowMins}" data-past-times="${esc(JSON.stringify(dateInfo.pastTimes || []))}" data-today-ist="${esc(store.getClinicTodayDDMMYYYY(env))}">
       <input type="hidden" id="bookEventId" value="${esc(ex ? ex.id : eid)}">
       <input type="hidden" id="bookPatientId" value="${esc(p ? p.id : '')}">
       <input type="hidden" id="bookIsNewPatient" value="0">
       <div id="uiQuickBookError" class="ui-alert ui-alert-error" role="alert" style="display:none;"></div>
       <div id="uiQuickBookConflict" class="ui-alert ui-alert-warning" role="status" style="display:none;"></div>
       <div id="uiQuickBookSafety" class="ui-alert ui-alert-info" style="${p ? '' : 'display:none;'}">Loading patient safety summary...</div>
-      ${modeTabsHtml}
+      ${modeToggleHtml}
       <div id="uiQbExistingFields" class="ui-qb-grid-2">
         <div class="ui-qb-field" style="position:relative;">
-          <label class="ui-qb-label" for="eventTitle">Patient Name *</label>
-          <input class="form-control" id="eventTitle" autocomplete="off" placeholder="Search existing patient or type name" value="${esc(p ? p.fullName : '')}" ${p ? 'readonly' : ''}>
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="ui-qb-label mb-0" for="eventTitle">Patient *</label>
+          </div>
+          <input class="form-control" id="eventTitle" autocomplete="off" placeholder="Search existing patient by name or mobile" value="${esc(p ? p.fullName : '')}" ${p ? 'readonly' : ''}>
           <div id="uiQbPatientSuggestions" class="ui-qb-suggestions" role="listbox" aria-label="Matching patients" style="display:none;"></div>
         </div>
         <div class="ui-qb-field">
           <label class="ui-qb-label" for="mobile">Mobile *</label>
-          <input class="form-control tabular-nums" id="mobile" type="tel" placeholder="10-digit mobile" value="${esc(p ? p.mobile : '')}" ${p ? 'readonly' : ''}>
+          <input class="form-control tabular-nums" id="mobile" type="tel" placeholder="10-digit mobile (+91 ok)" value="${esc(p ? p.mobile : '')}" ${p ? 'readonly' : ''}>
         </div>
       </div>
-      <div id="uiQbNewFields" class="ui-qb-grid-2" style="display:none;">
+      <div class="ui-qb-grid-3">
         <div class="ui-qb-field">
-          <label class="ui-qb-label" for="qbFirstName">First Name *</label>
-          <input class="form-control" id="qbFirstName" placeholder="Patient first name">
-        </div>
-        <div class="ui-qb-field">
-          <label class="ui-qb-label" for="qbLastName">Last Name</label>
-          <input class="form-control" id="qbLastName" placeholder="Optional">
-        </div>
-        <div class="ui-qb-field">
-          <label class="ui-qb-label" for="qbNewMobile">Mobile *</label>
-          <input class="form-control tabular-nums" id="qbNewMobile" type="tel" placeholder="10-digit mobile">
-        </div>
-        <div class="ui-qb-field">
-          <span class="ui-qb-label">Gender</span>
-          <div class="ui-qb-gender-group">
-            <label class="ui-qb-radio"><input type="radio" name="qbGender" value="1" checked> Male</label>
-            <label class="ui-qb-radio"><input type="radio" name="qbGender" value="2"> Female</label>
+          <label class="ui-qb-label" for="eventDate">Date *</label>
+          <div class="input-group">
+            <input class="form-control tabular-nums" id="eventDate" placeholder="10 Dec 2026" data-ui-date-format="display" value="${esc(store.formatDisplayDate(preDate))}">
+            <div class="input-group-append"><button type="button" class="btn btn-outline-secondary" data-ui-date-for="eventDate" aria-label="Pick appointment date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
           </div>
+        </div>
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="eventTime">Time Slot *</label>
+          <select class="form-control tabular-nums" id="eventTime">${timeSlotOptionsHtml}</select>
+        </div>
+        <div class="ui-qb-field">
+          <label class="ui-qb-label" for="eventDuration">Duration</label>
+          <select class="form-control" id="eventDuration">${durOptions}</select>
         </div>
       </div>
       <div class="ui-qb-grid-2">
@@ -3286,24 +3482,6 @@ async function routeRequest(request, env, ctx, parsedUrl) {
           <select class="form-control" id="Lname">${locOpts}</select>
         </div>
       </div>
-      <div class="ui-qb-grid-3">
-        <div class="ui-qb-field">
-          <label class="ui-qb-label" for="eventDate">Date *</label>
-          <div class="input-group">
-            <input class="form-control tabular-nums" id="eventDate" placeholder="10 Dec 2026" data-ui-date-format="display" value="${esc(store.formatDisplayDate(preDate))}">
-            <div class="input-group-append"><button type="button" class="btn btn-outline-secondary" data-ui-date-for="eventDate" aria-label="Pick appointment date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
-          </div>
-        </div>
-        <div class="ui-qb-field">
-          <label class="ui-qb-label" for="eventTime">Time *</label>
-          <input class="form-control tabular-nums" id="eventTime" placeholder="HH:MM AM/PM" value="${esc(preTime)}">
-        </div>
-        <div class="ui-qb-field">
-          <label class="ui-qb-label" for="eventDuration">Duration</label>
-          <select class="form-control" id="eventDuration">${durOptions}</select>
-        </div>
-      </div>
-      <div id="uiQbTimePickerHost" class="ui-time-picker-host" aria-label="Custom scrollable time selector"></div>
       <div class="ui-qb-field">
         <label class="ui-qb-label" for="treatment">Treatment</label>
         <input class="form-control" id="treatment" list="uiQbTreatmentList" placeholder="Consultation, RCT, Scaling..." value="${esc(ex ? (ex.treatment || 'Consultation') : 'Consultation')}">
@@ -3381,6 +3559,26 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const status = bal <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
     const rawMode = sec.clampString(body.mode || '', 60);
     const mode = paid > 0 ? (rawMode && !/pending|unpaid/i.test(rawMode) ? rawMode : 'UPI / GPay') : 'Pending';
+    const rawProcIds = body.sourceProcIds ?? body.procIds ?? [];
+    const reqProcIds = (Array.isArray(rawProcIds) ? rawProcIds : String(rawProcIds || '').split(','))
+      .map((s) => sec.clampString(String(s || '').trim(), 80))
+      .filter(Boolean)
+      .slice(0, 50);
+    if (reqProcIds.length) {
+      const alreadyBilled = await mut.getBilledProcIdsForPatient(d1, tenantId, patient.id);
+      const dupes = reqProcIds.filter((id) => alreadyBilled.has(id));
+      if (dupes.length) {
+        const dupErr = 'Selected procedure(s) have already been invoiced.';
+        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(dupErr)}</div>`, 409));
+        }
+        return finish(sendJson({ ok: false, error: dupErr, duplicateProcIds: dupes }, 409));
+      }
+    }
+    const baseNotes = sec.clampString(body.notes || '', 300);
+    const taggedNotes = reqProcIds.length
+      ? `${baseNotes}${baseNotes ? ' ' : ''}[procs:${reqProcIds.join(',')}]`
+      : baseNotes;
     const title = sec.clampString(body.title || 'Dental Procedure', 200);
     const billNo = `INV-${String(Date.now()).slice(-6)}`;
     const bill = {
@@ -3393,13 +3591,21 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       paid,
       balance: bal,
       mode,
-      notes: sec.clampString(body.notes || '', 300),
+      notes: taggedNotes,
       invoiceType: 'op',
       status
     };
     await mut.saveBill(d1, tenantId, patient.id, bill, false, env);
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+      const hxTarget = String(request.headers.get('hx-target') || '').replace(/^#/, '');
+      if (hxTarget === 'section4' || String(body.returnLedger || '') === '1') {
+        const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, {
+          doctorMeta,
+          tables: ['dental_procedures', 'patient_bills', 'bill_payments', 'patient_estimates']
+        });
+        return finish(attachKpiHeader(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildBillingHtml(pid, { createdBillId: bill.id })), kpis));
+      }
       const curCode = doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE;
       const msgHtml = `<div class="ui-alert ui-alert-success mt-2" role="status">Invoice <strong>${esc(billNo)}</strong> created — Total: <strong>${esc(store.formatMoney(amt, curCode))}</strong> · Paid: <strong>${esc(store.formatMoney(paid, curCode))}</strong> · Due: <strong>${esc(store.formatMoney(bal, curCode))}</strong> (${esc(status)}). <a href="/patient/detail?patientid=${encodeURIComponent(patient.id)}" class="ml-2">Open Patient Billing &rarr;</a></div>`;
       return finish(attachKpiHeader(sendPartialHtml(msgHtml), kpis));
@@ -3540,6 +3746,16 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     const found = await mut.activateEstimate(d1, tenantId, eid, active, patient, env);
     return finish(sendJson({ ok: true, estimateId: eid, active, estimate: found }));
+  }
+  if (pathname === '/patient/estimate/convert' && method === 'POST') {
+    const body = await parseBody(request);
+    const eid = sec.clampString(body.estimateId || body.estimateID || body.id || '', 80);
+    if (!eid) return finish(sendJson({ ok: false, error: 'Estimate ID is required.' }, 400));
+    const res = await mut.convertEstimateToBill(d1, tenantId, eid, env);
+    if (!res) return finish(sendJson({ ok: false, error: 'Estimate not found.' }, 404));
+    if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
+    return finish(attachKpiHeader(sendJson({ ok: true, message: 'Estimate converted to invoice.', ...res, kpis }), kpis));
   }
   if (pathname === '/dental/deleteestimate') {
     const body = method === 'POST' ? await parseBody(request) : {};
@@ -3722,7 +3938,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     }
     const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), {
       doctorMeta,
-      catalogs: ['remediesMasterList'],
+      catalogs: ['remediesMasterList', 'packageRemediesList'],
       tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
     });
     const items = patient ? (state.prescriptions || []) : [];
@@ -3741,7 +3957,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query) && patient) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, {
         doctorMeta,
-        catalogs: ['remediesMasterList'],
+        catalogs: ['remediesMasterList', 'packageRemediesList'],
         tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
       });
       const v = createViews(state, TOKENS_CSS, env);
@@ -3768,13 +3984,68 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, updated.patientId, {
         doctorMeta,
-        catalogs: ['remediesMasterList'],
+        catalogs: ['remediesMasterList', 'packageRemediesList'],
         tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
       });
       const v = createViews(state, TOKENS_CSS, env);
       return finish(sendPartialHtml(pathname === '/dental/editprescription' ? v.buildPrescriptionsHtml(pid) : v.buildPrescriptionPanelHtml(pid)));
     }
     return finish(sendJson({ ok: true, message: 'Prescription updated.', prescription: updated }));
+  }
+  if ((pathname === '/patient/applypackage' || pathname === '/dental/applypackage') && method === 'POST') {
+    const body = await parseBody(request);
+    const params = { ...query, ...body };
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 400));
+    const pkgId = sec.clampString(params.packageId || params.pkgId || params.id || '', 80);
+    if (!pkgId) return finish(sendJson({ ok: false, error: 'Package kit ID is required.' }, 400));
+    const pkgRow = await d1.prepare(
+      `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'packageRemediesList' AND id = ? LIMIT 1`
+    ).bind(tenantId, pkgId).first();
+    if (!pkgRow) return finish(sendJson({ ok: false, error: 'Package kit not found.' }, 404));
+    const pkg = db.safeJsonParse(pkgRow.data_json, { id: pkgRow.id });
+    const rawItems = Array.isArray(pkg.items)
+      ? pkg.items
+      : String(pkg.items || '').split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+    const today = store.getClinicTodayDDMMYYYY(env);
+    let addedCount = 0;
+    for (const rawEntry of rawItems.slice(0, 20)) {
+      const entryStr = typeof rawEntry === 'string' ? rawEntry.trim() : String((rawEntry && (rawEntry.medicine || rawEntry.name)) || '').trim();
+      if (!entryStr) continue;
+      let medicine = entryStr;
+      let dosage = '1-0-1';
+      let duration = '5 Days';
+      let instruction = 'After Food';
+      const parenMatch = entryStr.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      if (parenMatch) {
+        medicine = parenMatch[1].trim();
+        const meta = parenMatch[2].trim();
+        const parts = meta.split(/\s*[x×]\s*|\s*,\s*/i).map((x) => x.trim()).filter(Boolean);
+        if (parts[0]) dosage = parts[0];
+        if (parts[1]) duration = parts[1];
+        if (parts[2]) instruction = parts[2];
+      }
+      await mut.savePrescription(d1, tenantId, {
+        id: db.newId(),
+        patientId: patient.id,
+        medicine: sec.clampString(medicine, 160),
+        dosage: sec.clampString(dosage, 80),
+        duration: sec.clampString(duration, 60),
+        instruction: sec.clampString(instruction, 160),
+        date: today
+      });
+      addedCount++;
+    }
+    if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, {
+        doctorMeta,
+        catalogs: ['remediesMasterList', 'packageRemediesList'],
+        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+      });
+      const v = createViews(state, TOKENS_CSS, env);
+      return finish(sendPartialHtml(pathname === '/dental/applypackage' ? v.buildPrescriptionsHtml(pid) : v.buildPrescriptionPanelHtml(pid)));
+    }
+    return finish(sendJson({ ok: true, message: `Applied ${pkg.name || 'package'} (${addedCount} medicines).`, addedCount }));
   }
   if (pathname === '/patient/getaddbill' || pathname === '/patient/getaddindoorbill' || pathname === '/dermatology/getaddbill') {
     const body = method === 'POST' ? await parseBody(request) : {};
@@ -3798,6 +4069,22 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const title = sec.clampString(String(rawDesc || '').trim() || (invType === 'indoor' ? 'Indoor Care' : 'Dental Procedure'), 200);
       const rawMode = sec.clampString(params.mode || '', 60);
       const mode = paid > 0 ? (rawMode && !/pending|unpaid/i.test(rawMode) ? rawMode : 'UPI / GPay') : 'Pending';
+      const rawProcIds = params.sourceProcIds ?? params.procIds ?? [];
+      const reqProcIds = (Array.isArray(rawProcIds) ? rawProcIds : String(rawProcIds || '').split(','))
+        .map((s) => sec.clampString(String(s || '').trim(), 80))
+        .filter(Boolean)
+        .slice(0, 50);
+      if (reqProcIds.length) {
+        const alreadyBilled = await mut.getBilledProcIdsForPatient(d1, tenantId, patient.id);
+        const dupes = reqProcIds.filter((id) => alreadyBilled.has(id));
+        if (dupes.length) {
+          return finish(sendJson({ ok: false, error: 'Selected procedure(s) have already been invoiced.', duplicateProcIds: dupes }, 409));
+        }
+      }
+      const baseNotes = sec.clampString(params.notes || '', 300);
+      const taggedNotes = reqProcIds.length
+        ? `${baseNotes}${baseNotes ? ' ' : ''}[procs:${reqProcIds.join(',')}]`
+        : baseNotes;
       const bill = {
         id: db.newId(),
         billNo: `INV-${String(Date.now()).slice(-6)}`,
@@ -3808,17 +4095,20 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         paid,
         balance,
         mode,
-        notes: sec.clampString(params.notes || '', 300),
+        notes: taggedNotes,
         invoiceType: invType,
         status: balance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending')
       };
       const bills = await mut.saveBill(d1, tenantId, patient.id, bill, true, env);
-      const pending = store.roundCurrency(bills.reduce((sum, b) => sum + Math.max(0, Number(b.balance || 0)), 0));
+      const pending = store.roundCurrency(bills.reduce((sum, b) => sum + (String(b.status || '').toLowerCase() === 'voided' ? 0 : Math.max(0, Number(b.balance || 0))), 0));
       const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
       return finish(attachKpiHeader(sendJson({ ok: true, message: 'Bill saved.', bill, pending, bills, kpis }), kpis));
     }
     const rawBillPid = getRawPatientId(query, body);
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, rawBillPid, { doctorMeta, tables: ['patient_bills', 'bill_payments'] });
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, rawBillPid, {
+      doctorMeta,
+      tables: ['dental_procedures', 'patient_bills', 'bill_payments', 'patient_estimates']
+    });
     if (rawBillPid && !patient) {
       return finish(isJsonRequest(request, query)
         ? sendJson({ ok: false, error: 'Patient not found' }, 404)
@@ -4007,9 +4297,14 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const items = allFiles.filter((f) => f.kind === kind || kind === 'file');
       return finish(sendJson({ ok: true, message: 'File metadata saved.', file: savedFile, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, {}), { doctorMeta, tables: ['patient_files'] });
+    const [{ state, patient }, fileUsageBytes] = await Promise.all([
+      db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, {}), { doctorMeta, tables: ['patient_files'] }),
+      db.getTenantFileUsageBytes(d1, tenantId)
+    ]);
+    state.fileUsageBytes = fileUsageBytes;
+    state.fileQuotaBytes = TENANT_FILE_QUOTA_BYTES;
     const items = patient ? (state.patientFiles[patient.id] || []).filter((f) => (kind === 'report' ? f.kind === 'report' : f.kind !== 'report')) : [];
-    if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
+    if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items, usedBytes: fileUsageBytes, quotaBytes: TENANT_FILE_QUOTA_BYTES }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildFileReportPanelHtml(patient ? patient.id : '', kind)));
   }
   if (pathname === '/patient/deletepatientfile' && method === 'POST') {
@@ -4243,7 +4538,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         createdAt: new Date().toISOString()
       };
       const condRec = (teeth || params.conditionName) ? {
-        id: db.newId(),
+        id: `archnote_${rec.id}`,
         patientId: patient.id,
         consultationId,
         arch,
@@ -4311,6 +4606,21 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     }
     return finish(sendJson(true));
   }
+  if (pathname === '/dental/deletecondition' && method === 'POST') {
+    const body = await parseBody(request);
+    const params = { ...query, ...body };
+    const id = sec.clampString(params.id || params.conditionId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Condition ID is required.' }, 400));
+    const rawPid = getRawPatientId(query, body);
+    const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
+    const deleted = await mut.deleteDentalCondition(d1, tenantId, id, patient ? patient.id : '');
+    if (!deleted) return finish(sendJson({ ok: false, error: 'Condition not found.' }, 404));
+    if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query) && patient) {
+      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, tables: ['dental_conditions'] });
+      return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalConditionsHtml(pid)));
+    }
+    return finish(sendJson({ ok: true, deletedId: id, message: 'Condition removed.' }));
+  }
   if (pathname === '/dental/getteethimage') {
     const cleaned = db.cleanRawPid(query.patientID || query.patientid);
     const t = String(query.teethNumber || '18').replace(/[^0-9]/g, '') || '18';
@@ -4357,10 +4667,68 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       notes: sec.clampString(body.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))}`, 500)
     }, 'count');
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, tables: ['dental_procedures'] });
+      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, catalogs: ['proceduresMasterList'], tables: ['dental_procedures'] });
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildProceduresHtml(pid)));
     }
     return finish(sendJson({ ok: true, patientId: patient.id, count }));
+  }
+  if ((pathname === '/dental/updateprocedure' || pathname === '/patient/updateprocedure') && method === 'POST') {
+    const body = await parseBody(request);
+    const params = { ...query, ...body };
+    const id = sec.clampString(params.id || params.procedureId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Procedure ID is required.' }, 400));
+    const name = sec.clampString(params.name || '', 160);
+    if (!name) return finish(sendJson({ ok: false, error: 'Procedure name is required.' }, 400));
+    let cost;
+    if (params.cost !== undefined && String(params.cost).trim() !== '') {
+      const costCheck = parseStrictMoney(params.cost, 'Procedure cost', { allowZero: true });
+      if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+      cost = costCheck.value;
+    }
+    let discount;
+    if (params.discount !== undefined && String(params.discount).trim() !== '') {
+      const discCheck = parseStrictMoney(params.discount, 'Discount', { allowZero: true });
+      if (!discCheck.ok) return finish(sendJson({ ok: false, error: discCheck.error }, 400));
+      discount = discCheck.value;
+    }
+    const updated = await mut.updateProcedure(d1, tenantId, id, {
+      teeth: params.teeth !== undefined ? sec.clampString(params.teeth, 40) : undefined,
+      name,
+      cost,
+      discount,
+      notes: params.notes !== undefined ? sec.clampString(params.notes, 500) : undefined
+    });
+    if (!updated) return finish(sendJson({ ok: false, error: 'Procedure not found.' }, 404));
+    if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, updated.patientId, {
+        doctorMeta,
+        catalogs: ['proceduresMasterList'],
+        tables: ['dental_procedures']
+      });
+      const v = createViews(state, TOKENS_CSS, env);
+      return finish(sendPartialHtml(pathname === '/dental/updateprocedure' ? v.buildProceduresHtml(pid) : v.buildProcedurePanelHtml(pid)));
+    }
+    return finish(sendJson({ ok: true, message: 'Procedure updated.', procedure: updated }));
+  }
+  if ((pathname === '/dental/deleteprocedure' || pathname === '/patient/deleteprocedure') && method === 'POST') {
+    const body = await parseBody(request);
+    const params = { ...query, ...body };
+    const id = sec.clampString(params.id || params.procedureId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Procedure ID is required.' }, 400));
+    const rawPid = getRawPatientId(query, body);
+    const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
+    const deleted = await mut.deleteProcedure(d1, tenantId, id, patient ? patient.id : '');
+    if (!deleted) return finish(sendJson({ ok: false, error: 'Procedure not found.' }, 404));
+    if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query) && patient) {
+      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, {
+        doctorMeta,
+        catalogs: ['proceduresMasterList'],
+        tables: ['dental_procedures']
+      });
+      const v = createViews(state, TOKENS_CSS, env);
+      return finish(sendPartialHtml(pathname === '/dental/deleteprocedure' ? v.buildProceduresHtml(pid) : v.buildProcedurePanelHtml(pid)));
+    }
+    return finish(sendJson({ ok: true, deletedId: id, message: 'Procedure deleted.' }));
   }
   if (pathname === '/dental/addprescription') {
     const body = await parseBody(request);
@@ -4378,21 +4746,36 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       date: store.getClinicTodayDDMMYYYY(env)
     }, 'count');
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes'] });
+      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, {
+        doctorMeta,
+        catalogs: ['remediesMasterList', 'packageRemediesList'],
+        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+      });
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPrescriptionsHtml(pid)));
     }
     return finish(sendJson({ ok: true, patientId: patient.id, count }));
   }
   if (pathname === '/dental/procedures') {
-    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['dental_procedures'] });
+    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
+      doctorMeta,
+      catalogs: ['proceduresMasterList'],
+      tables: ['dental_procedures']
+    });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildProceduresHtml(pid)));
   }
   if (pathname === '/dental/prescriptionremedies') {
-    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes'] });
+    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
+      doctorMeta,
+      catalogs: ['remediesMasterList', 'packageRemediesList'],
+      tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+    });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPrescriptionsHtml(pid)));
   }
   if (pathname === '/dental/billing') {
-    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['dental_procedures'] });
+    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
+      doctorMeta,
+      tables: ['dental_procedures', 'patient_bills', 'bill_payments', 'patient_estimates']
+    });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildBillingHtml(pid)));
   }
   if (pathname === '/dental/previewandprint') {
@@ -4442,9 +4825,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       fn = sec.clampString(parts[0] || '', 80);
       ln = sec.clampString(parts.slice(1).join(' '), 80);
     }
-    const rawGender = String(body.gender || body.Gender || '1').trim().toLowerCase();
-    const gender = (rawGender === '2' || rawGender === 'female' || rawGender === 'f') ? '2' : '1';
-    const title = sec.clampString(body.title || body.Title || (gender === '2' ? 'Ms.' : 'Mr.'), 20);
+    const gender = normalizeGenderCode(body.gender !== undefined ? body.gender : body.Gender, '1');
+    const title = sec.clampString(body.title || body.Title || defaultTitleForGender(gender), 20);
     const mobile = store.normalizePhone(body.phone || body.mobile || body.CellPhone || body.cellPhone || '');
     if (!fn || mobile.length !== 10) {
       return finish(sendJson({ ok: false, error: 'Enter patient name and a valid 10-digit mobile number.' }, 400));
@@ -4453,8 +4835,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     let ageVal = undefined;
     if (rawAge !== undefined && String(rawAge).trim() !== '') {
       const parsedAge = Number(String(rawAge).trim());
-      if (!Number.isFinite(parsedAge) || parsedAge < 0 || parsedAge > 150) {
-        return finish(sendJson({ ok: false, error: 'Patient age must be a valid number between 0 and 150.' }, 400));
+      if (!Number.isFinite(parsedAge) || parsedAge < 0 || parsedAge > 120) {
+        return finish(sendJson({ ok: false, error: 'Patient age must be a valid number between 0 and 120.' }, 400));
       }
       ageVal = Math.floor(parsedAge);
     }
@@ -4534,7 +4916,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       phone: labPhone,
       email: sec.clampString(body.LabEmail || body.email || '', 120),
       city: sec.clampString(body.City || doctorMeta.city || '', 60),
-      category: 'Dental Lab'
+      category: sec.clampString(body.Category ?? body.category ?? '', 80) || 'Dental Lab'
     };
     await mut.saveSettingsEntry(d1, tenantId, 'suppliersList', partner);
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, partner }));
@@ -4568,10 +4950,11 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       phone: (body.LabContact !== undefined || body.phone !== undefined) ? labPhone : String(existingObj.phone || ''),
       email: sec.clampString(body.LabEmail ?? body.email ?? existingObj.email ?? '', 120),
       city: sec.clampString(body.City ?? body.city ?? existingObj.city ?? doctorMeta.city ?? '', 60),
-      category: existingObj.category || 'Dental Lab'
+      category: sec.clampString(body.Category ?? body.category ?? (existingObj.category || 'Dental Lab'), 80)
     };
     await d1.batch([
       d1.prepare(`UPDATE settings_items SET data_json = ? WHERE tenant_id = ? AND catalog = 'suppliersList' AND id = ?`).bind(JSON.stringify(nextEntry), tenantId, partnerId),
+      d1.prepare(`UPDATE lab_orders SET lab_name = ? WHERE tenant_id = ? AND lab_id = ?`).bind(labName, tenantId, partnerId),
       db.touchSavedAtStmt(d1, tenantId)
     ]);
     return finish(sendJson({ ok: true, partner: nextEntry }));
@@ -4627,6 +5010,14 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       status: sec.clampString(body.OrderStatus || body.status || 'New', 40),
       message: sec.clampString(body.Message || body.message || body.notes || '', 500)
     });
+    const rawDue = sec.clampString(body.dueDate || body.due_date || body.DueDate || body.expectedDeliveryDate || '', 40);
+    const normDue = rawDue ? store.normalizeDateDDMMYYYY(rawDue, env) : '';
+    savedOrder.dueDate = normDue;
+    if (normDue) {
+      try {
+        await d1.prepare(`UPDATE lab_orders SET due_date = ? WHERE tenant_id = ? AND id = ?`).bind(normDue, tenantId, String(savedOrder.id)).run();
+      } catch (_) {}
+    }
     if (fileCheck.fileIds.length && pRow) {
       const allotRes = await mut.syncLabOrderFiles(d1, tenantId, savedOrder.id, pRow.id, fileCheck.fileIds, sec.clampString(body.fileNotes || '', 500));
       if (allotRes.ok) savedOrder.allottedFiles = allotRes.allottedFiles;
@@ -4640,6 +5031,19 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     if (!orderId) return finish(sendJson({ ok: false, error: 'Order ID required' }, 400));
     const existingOrder = await d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, orderId).first();
     if (!existingOrder) return finish(sendJson({ ok: false, error: 'Lab order not found' }, 404));
+
+    const hasTitle = body.Title !== undefined || body.title !== undefined;
+    const rawTitle = body.Title !== undefined ? body.Title : body.title;
+    const nextTitle = hasTitle ? sec.clampString(rawTitle ?? '', 160) : undefined;
+    if (hasTitle && !nextTitle) {
+      return finish(sendJson({ ok: false, error: 'Lab order title is required.' }, 400));
+    }
+    let nextCost = undefined;
+    if (body.cost !== undefined) {
+      const costCheck = parseStrictMoney(body.cost, 'Lab order cost', { allowZero: true, allowEmptyZero: true });
+      if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+      nextCost = costCheck.value;
+    }
 
     const rawPatient = sec.clampString(body.PatientName || body.patientName || '', 160);
     const explicitPid = body.PatientID ?? body.patientId ?? body.patientid;
@@ -4667,13 +5071,24 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       labName: body.LabName !== undefined || body.labName !== undefined ? sec.clampString(body.LabName || body.labName || '', 120) : undefined,
       patientId: pRow ? String(pRow.id) : undefined,
       patientName: pName || undefined,
-      title: body.Title !== undefined || body.title !== undefined ? sec.clampString(body.Title || body.title || '', 160) : undefined,
+      title: nextTitle,
       tooth: (body.tooth !== undefined || body.Tooth !== undefined) ? sec.clampString(body.tooth ?? body.Tooth ?? '', 40) : undefined,
       status: body.OrderStatus !== undefined || body.status !== undefined ? sec.clampString(body.OrderStatus || body.status || '', 40) : undefined,
       message: (body.Message !== undefined || body.message !== undefined || body.notes !== undefined) ? sec.clampString(body.Message ?? body.message ?? body.notes ?? '', 500) : undefined,
-      cost: body.cost !== undefined ? sec.safeNumber(body.cost, { min: 0, max: 100000000, fallback: 0 }) : undefined
+      cost: nextCost
     });
     if (!order) return finish(sendJson({ ok: false, error: 'Lab order not found' }, 404));
+    const hasDueDate = body.dueDate !== undefined || body.due_date !== undefined || body.DueDate !== undefined || body.expectedDeliveryDate !== undefined;
+    if (hasDueDate) {
+      const rawDue = sec.clampString(body.dueDate ?? body.due_date ?? body.DueDate ?? body.expectedDeliveryDate ?? '', 40);
+      const normDue = rawDue ? store.normalizeDateDDMMYYYY(rawDue, env) : '';
+      order.dueDate = normDue;
+      try {
+        await d1.prepare(`UPDATE lab_orders SET due_date = ? WHERE tenant_id = ? AND id = ?`).bind(normDue, tenantId, String(orderId)).run();
+      } catch (_) {}
+    } else {
+      order.dueDate = String(existingOrder.due_date || '');
+    }
     if (hasFileIds) {
       const allotRes = await mut.syncLabOrderFiles(d1, tenantId, orderId, targetPatientId, fileCheck.fileIds, sec.clampString(body.fileNotes || '', 500));
       if (!allotRes.ok) return finish(sendJson({ ok: false, error: allotRes.error }, allotRes.status || 400));
@@ -4954,7 +5369,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const binds = [tenantId];
     if (statusFilter === '1') where.push('active = 1');
     else if (statusFilter === '0') where.push('active = 0');
-    if (gender === '1' || gender === '2') { where.push('gender = ?'); binds.push(gender); }
+    if (gender === '1' || gender === '2' || gender === '3') { where.push('gender = ?'); binds.push(gender); }
     if (fileLoc && fileLoc !== 'n/a' && fileLoc !== 'all') {
       where.push('(lower(location_name) LIKE ? OR location_id = ?)');
       binds.push(`%${fileLoc}%`, fileLoc);
@@ -4987,7 +5402,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       FileNumber: p.fileNumber,
       FirstName: `${p.title ? p.title + ' ' : ''}${p.firstName}`.trim(),
       LastName: p.lastName || '',
-      Gender: String(p.gender) === '2' ? 'Female' : 'Male',
+      Gender: formatGenderLabel(p.gender),
       DOB: p.dob || '',
       FileLocation: p.locationName,
       Mobile: p.mobile,
@@ -5055,11 +5470,11 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         })
       ];
     } else if (mod === 'lab') {
-      const rows = await d1.prepare(`SELECT id, date, patient_name, lab_name, title, cost, status, message FROM lab_orders WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
-      const list = (rows.results || []).filter((o) => inDateRange(o.date, range));
+      const orders = await db.listLabOrdersWithFiles(d1, tenantId);
+      const list = orders.filter((o) => inDateRange(o.date, range));
       lines = [
-        ['ID', 'Date', 'Patient', 'Lab', 'Title', 'Cost', 'Status', 'Notes'].join(','),
-        ...list.map((o) => [o.id, store.formatDisplayDate(o.date), o.patient_name, o.lab_name, o.title, o.cost || 0, o.status, o.message].map(sec.safeCsvCell).join(','))
+        ['ID', 'Date', 'Patient', 'Lab', 'Title', 'Tooth', 'Allotted X-Rays', 'Cost', 'Status', 'Notes'].join(','),
+        ...list.map((o) => [o.id, store.formatDisplayDate(o.date), o.patientName, o.labName, o.title, o.tooth || '', (o.allottedFiles || []).length, o.cost || 0, o.status, o.message].map(sec.safeCsvCell).join(','))
       ];
     } else if (mod === 'followups') {
       const rows = await d1.prepare(
@@ -5106,7 +5521,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const list = (rows.results || []).filter((p) => inDateRange(p.added_date, range));
       lines = [
         ['FileNumber', 'FullName', 'Gender', 'Mobile', 'Email', 'Location', 'AddedDate', 'Active'].join(','),
-        ...list.map((p) => [p.file_number, p.full_name, String(p.gender) === '2' ? 'Female' : 'Male', p.mobile, p.email, p.location_name, store.formatDisplayDate(p.added_date), p.active !== 0 ? 'Active' : 'Deactive'].map(sec.safeCsvCell).join(','))
+        ...list.map((p) => [p.file_number, p.full_name, formatGenderLabel(p.gender), p.mobile, p.email, p.location_name, store.formatDisplayDate(p.added_date), p.active !== 0 ? 'Active' : 'Deactive'].map(sec.safeCsvCell).join(','))
       ];
     }
     return finish(new Response('\uFEFF' + lines.join('\r\n'), {
@@ -5192,8 +5607,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         (state.patientBills[pid] = state.patientBills[pid] || []).push(bill);
       }
     } else if (mod === 'lab') {
-      const r = await d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
-      state.labOrders = (r.results || []).map(db.rowToLabOrder).filter((o) => inDateRange(o.date, range));
+      const orders = await db.listLabOrdersWithFiles(d1, tenantId);
+      await hydrateLabDueDates(d1, tenantId, orders);
+      state.labOrders = orders.filter((o) => inDateRange(o.date, range));
     } else if (mod === 'expense') {
       const r = await d1.prepare(`SELECT * FROM expenses WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
       state.expensesList = (r.results || []).map(db.rowToExpense).filter((e) => inDateRange(e.date, range));

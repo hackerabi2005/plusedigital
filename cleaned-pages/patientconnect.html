@@ -50,28 +50,6 @@
         <span class="badge ui-badge ui-badge-teal tabular-nums" id="pcAudienceBadge">0 matching recipients</span>
       </div>
 
-      <!-- SMS & WhatsApp SMS Coming Soon Banner -->
-      <div class="row mb-3">
-        <div class="col-md-6 mb-2 mb-md-0">
-          <div class="card p-3 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <strong style="font-size:14px;font-weight:600;color:var(--ui-ink);"><i class="fas fa-sms mr-2" style="color:var(--ui-teal);" aria-hidden="true"></i>SMS Gateway</strong>
-              <span class="ui-pill-quiet">Coming soon</span>
-            </div>
-            <p class="small text-muted m-0">Direct patient SMS reminders and recalls will activate once your SMS API key is connected</p>
-          </div>
-        </div>
-        <div class="col-md-6">
-          <div class="card p-3 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <strong style="font-size:14px;font-weight:600;color:var(--ui-ink);"><i class="fab fa-whatsapp mr-2" style="color:var(--ui-ok-dark);" aria-hidden="true"></i>WhatsApp SMS</strong>
-              <span class="ui-pill-quiet">Coming soon</span>
-            </div>
-            <p class="small text-muted m-0">Automated WhatsApp appointment confirmations, follow-ups, and billing alerts are coming soon</p>
-          </div>
-        </div>
-      </div>
-
       <div class="row">
         <!-- Audience Filters -->
         <div class="col-lg-4 col-md-12 mb-3">
@@ -145,26 +123,16 @@
           </div>
         </div>
 
-        <!-- Wallet + Composer -->
+        <!-- Recall Queue + Composer -->
         <div class="col-lg-8 col-md-12 mb-3">
           <div class="card p-3 mb-3">
-            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-              <h2 class="h6 m-0" style="font-weight:600;">SMS &amp; WhatsApp credits wallet</h2>
-              <span class="ui-pill-quiet">Coming soon</span>
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 pb-2 border-bottom" style="gap:8px;">
+              <h2 class="h6 m-0" style="font-weight:600;">1:1 WhatsApp Recall Queue</h2>
+              <span id="pcQueueSummary" class="small text-muted tabular-nums">Select recipients below</span>
             </div>
-            <form id="pcWalletForm" class="form-row align-items-end">
-              <div class="col-sm-4 mb-2 mb-sm-0">
-                <div class="small text-muted">Available Balance</div>
-                <div id="pcWalletBalance" class="h5 m-0 tabular-nums" style="color:var(--ui-teal);font-weight:700;">0</div>
-              </div>
-              <div class="col-sm-4 mb-2 mb-sm-0">
-                <label for="pcWalletAmount" class="small text-muted mb-1">Top-up Amount</label>
-                <input type="number" id="pcWalletAmount" min="50" step="50" class="form-control form-control-sm tabular-nums" placeholder="Amount" value="500" disabled aria-disabled="true">
-              </div>
-              <div class="col-sm-4">
-                <button type="submit" id="pcAddCreditBtn" class="btn btn-sm btn-outline-secondary btn-block" disabled aria-disabled="true" title="Wallet top-ups activate when SMS &amp; WhatsApp gateway launches">Add Credit (Coming Soon)</button>
-              </div>
-            </form>
+            <div id="pcRecallQueue" class="d-flex flex-column" style="gap:6px;max-height:220px;overflow-y:auto;">
+              <div class="small text-muted">Loading matching patients&hellip;</div>
+            </div>
           </div>
 
           <div class="card p-3">
@@ -215,7 +183,10 @@
                   Est. Cost: <strong id="pcCostEstimate">&mdash;</strong>
                   <span id="pcSkippedNotice" class="text-warning ml-2" style="display:none;" role="status"></span>
                 </div>
-                <button type="submit" id="pcSendNowBtn" class="btn btn-sm btn-outline-secondary" disabled aria-disabled="true" title="Campaign dispatch activates when SMS &amp; WhatsApp gateway launches">Save Campaign Log (Coming Soon)</button>
+                <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+                  <a id="pcWhatsAppWebBtn" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Send via WhatsApp Web</a>
+                  <button type="submit" id="pcSendNowBtn" class="btn btn-sm btn-outline-secondary" disabled aria-disabled="true" title="Automated bulk dispatch activates when SMS &amp; WhatsApp gateway launches">Bulk Campaign (Coming Soon)</button>
+                </div>
               </div>
             </form>
           </div>
@@ -235,15 +206,28 @@
         </div>
       </div>
 
-      <!-- Wallet Transactions -->
-      <div class="card p-3 mt-1">
+      <!-- Optional Future Add-ons (honest single footer card) -->
+      <section class="card p-3 mt-3" aria-labelledby="pcFutureAddonsHeading">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:8px;">
+          <h2 id="pcFutureAddonsHeading" class="h6 m-0" style="font-weight:600;">Optional Future Add-ons</h2>
+          <span class="ui-pill-quiet">Not required for 1:1 WhatsApp Web recalls</span>
+        </div>
+        <ul class="small text-muted mb-0 pl-3">
+          <li><strong>SMS Gateway</strong> — direct automated SMS reminders once an API key is connected.</li>
+          <li><strong>WhatsApp Business API</strong> — automated bulk confirmations, follow-ups, and billing alerts.</li>
+          <li><strong>Credits Wallet &amp; Billing</strong> — prepaid balance tracking when automated gateway dispatch launches.</li>
+        </ul>
+      </section>
+
+      <!-- Wallet Transactions (kept hidden until wallet launches) -->
+      <div class="card p-3 mt-3 d-none">
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
           <h2 class="h6 m-0" style="font-weight:600;">Wallet Transactions</h2>
           <span id="pcTxCount" class="small text-muted tabular-nums">0 entries</span>
         </div>
         <div id="pcTxEmpty" class="ui-empty-state" style="display:none;">
-          <p class="ui-empty-state-title mb-1">No wallet transactions recorded yet</p>
-          <p class="ui-empty-state-desc mb-0">Add local SMS credits above to log your clinic wallet activity.</p>
+          <p class="ui-empty-state-title mb-1">No wallet transactions yet</p>
+          <p class="ui-empty-state-desc mb-0">Wallet activity will appear here once automated SMS &amp; WhatsApp gateway billing launches.</p>
         </div>
         <div id="pcTxTableWrap" class="table-responsive" tabindex="0" aria-label="Wallet transactions table">
           <table class="table table-sm table-bordered mb-0 ui-responsive-cards">
@@ -337,7 +321,7 @@
         if (allPatients.length && allPatients[0] && allPatients[0].fullName) {
           return allPatients[0].fullName;
         }
-        return '{Patient Name}';
+        return 'Ravi Kumar';
       }
 
       function getClinicLabel() {
@@ -396,6 +380,58 @@
         var credits = currentCount * segments;
         credEstEl.textContent = String(credits);
         costEstEl.textContent = fmtMoney(Math.ceil(credits * 0.5));
+        var waBtn = document.getElementById('pcWhatsAppWebBtn');
+        var selectedPt = window.__pcSelectedRecallPatient || (matchingPatients.length ? matchingPatients[0] : null);
+        if (waBtn) {
+          var rawMob = selectedPt ? String(selectedPt.mobile || selectedPt.phone || '').replace(/\D/g, '') : '';
+          var waPhone = rawMob.length === 10 ? ('91' + rawMob) : rawMob;
+          var ptMsg = (rendered || raw).replace(/\{Patient Name\}|%patientname%/gi, selectedPt ? (selectedPt.fullName || 'Patient') : 'Patient');
+          waBtn.href = waPhone ? ('https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(ptMsg)) : '#';
+          waBtn.title = selectedPt
+            ? ('Open WhatsApp Web recall for ' + (selectedPt.fullName || 'patient'))
+            : 'Select a patient from the Recall Queue first';
+          waBtn.textContent = selectedPt ? ('WhatsApp ' + (selectedPt.fullName || 'Patient')) : 'Send via WhatsApp Web';
+        }
+        renderRecallQueue(raw);
+      }
+
+      function renderRecallQueue(rawTpl) {
+        var qEl = document.getElementById('pcRecallQueue');
+        var sumEl = document.getElementById('pcQueueSummary');
+        if (!qEl) return;
+        var skippedText = (skippedNoticeEl && skippedNoticeEl.textContent) ? skippedNoticeEl.textContent : '';
+        if (sumEl) {
+          sumEl.textContent = matchingPatients.length + ' ready' + (skippedText ? (' · ' + skippedText) : '');
+        }
+        if (!matchingPatients.length) {
+          qEl.innerHTML = '<div class="small text-muted py-2">No matching patients with a valid phone number.' + (skippedText ? (' (' + esc(skippedText) + ')') : '') + '</div>';
+          return;
+        }
+        var curId = window.__pcSelectedRecallPatient ? String(window.__pcSelectedRecallPatient.id) : String(matchingPatients[0].id);
+        qEl.innerHTML = matchingPatients.slice(0, 50).map(function (pt) {
+          var rawMob = String(pt.mobile || pt.phone || '').replace(/\D/g, '');
+          var waPhone = rawMob.length === 10 ? ('91' + rawMob) : rawMob;
+          var msgText = String(rawTpl || msgInput.value || '')
+            .replace(/\{Patient Name\}|%patientname%/gi, pt.fullName || 'Patient')
+            .replace(/\{Clinic Name\}/gi, getClinicLabel());
+          var isSel = String(pt.id) === curId;
+          return '<div class="d-flex flex-wrap align-items-center justify-content-between p-2 rounded border ' + (isSel ? 'border-primary bg-light' : '') + '" style="gap:8px;">' +
+            '<label class="d-flex align-items-center mb-0 small" style="gap:8px;cursor:pointer;">' +
+              '<input type="radio" name="pcRecallPick" class="js-pc-recall-pick" value="' + esc(pt.id) + '"' + (isSel ? ' checked' : '') + '>' +
+              '<span><strong>' + esc(pt.fullName || 'Patient') + '</strong> <span class="text-muted tabular-nums">' + esc(pt.mobile || pt.phone || '') + '</span></span>' +
+            '</label>' +
+            '<a href="https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(msgText) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Open</a>' +
+          '</div>';
+        }).join('');
+        qEl.querySelectorAll('.js-pc-recall-pick').forEach(function (radio) {
+          radio.addEventListener('change', function () {
+            var found = matchingPatients.find(function (p) { return String(p.id) === String(radio.value); });
+            if (found) {
+              window.__pcSelectedRecallPatient = found;
+              updatePreview();
+            }
+          });
+        });
       }
 
       function insertToken(token) {
@@ -419,12 +455,11 @@
       });
 
       langSelect.addEventListener('change', function () {
-        var lang = langSelect.value === 'ta' ? 'ta' : 'en';
+        var lang = 'en';
         applyLanguageStyling(lang);
         renderPresetChips(lang);
         if (isKnownPresetText(msgInput.value)) {
-          var first = activePresets.find(function (pr) { return pr.lang === lang; }) ||
-                      BUILTIN_PRESETS.find(function (pr) { return pr.lang === lang; });
+          var first = activePresets.find(function (pr) { return !pr.lang || pr.lang === 'en'; }) || BUILTIN_PRESETS[0];
           if (first) msgInput.value = first.text;
         }
         updatePreview();
@@ -479,7 +514,7 @@
           patientGroup: document.getElementById('pcGroupSelect').value || 'all',
           medicalCondition: document.getElementById('pcConditionSelect').value || 'all',
           locationId: document.getElementById('pcLocationSelect').value || 'all',
-          lang: langSelect.value === 'ta' ? 'ta' : 'en'
+          lang: 'en'
         };
       }
 
@@ -577,7 +612,7 @@
         badgeEl.textContent = currentCount + (currentCount === 1 ? ' matching recipient' : ' matching recipients');
         if (skippedNoticeEl) {
           if (skipped > 0) {
-            skippedNoticeEl.textContent = skipped + (skipped === 1 ? ' patient skipped: no phone number' : ' patients skipped: no phone number');
+            skippedNoticeEl.textContent = skipped + ' skipped: no phone';
             skippedNoticeEl.style.display = 'inline';
           } else {
             skippedNoticeEl.textContent = '';
@@ -659,7 +694,8 @@
       }
 
       function renderWallet(balance, transactions) {
-        document.getElementById('pcWalletBalance').textContent = fmtMoney(balance || 0);
+        var balEl = document.getElementById('pcWalletBalance');
+        if (balEl) balEl.textContent = fmtMoney(balance || 0);
         var list = Array.isArray(transactions) ? transactions : [];
         document.getElementById('pcTxCount').textContent = list.length + (list.length === 1 ? ' entry' : ' entries');
         var emptyEl = document.getElementById('pcTxEmpty');
@@ -721,7 +757,8 @@
           .catch(function () {});
       }
 
-      document.getElementById('pcWalletForm').addEventListener('submit', function (e) {
+      var walletFormEl = document.getElementById('pcWalletForm');
+      if (walletFormEl) walletFormEl.addEventListener('submit', function (e) {
         e.preventDefault();
         if (window.uiNotify) window.uiNotify('SMS & WhatsApp wallet top-ups are coming soon.', 'info');
       });
@@ -773,7 +810,7 @@
             var res = wrap.data;
             loadSmsHistory();
             var sent = (res && res.sent !== undefined) ? res.sent : currentCount;
-            if (window.uiNotify) window.uiNotify(channel + ' campaign logged locally for ' + sent + ' recipients (live gateway coming soon)', 'success');
+            if (window.uiNotify) window.uiNotify(channel + ' campaign logged for ' + sent + ' recipients (live gateway coming soon)', 'success');
             if (window.dentagramSync) window.dentagramSync.notify('communications');
             if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
           })
@@ -794,8 +831,8 @@
 
       document.getElementById('pcRefreshHistoryBtn').addEventListener('click', loadSmsHistory);
 
-      applyLanguageStyling(langSelect.value === 'ta' ? 'ta' : 'en');
-      renderPresetChips(langSelect.value === 'ta' ? 'ta' : 'en');
+      applyLanguageStyling('en');
+      renderPresetChips('en');
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hydrateInitialData);
       else hydrateInitialData();
       updateAudienceCount();
