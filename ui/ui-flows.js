@@ -451,7 +451,7 @@
           completeBtn.classList.remove('btn-primary');
           completeBtn.classList.add('btn-success');
         }
-        peakUndoEl.onclick = function () {
+        peakUndoEl._uiUndoHandler = function () {
           if (entry === _activeUndo) {
             triggerActiveUndo();
           } else if (!entry.undone && !entry.committed) {
@@ -462,6 +462,12 @@
             try { onAction(); } catch (e) {}
           }
         };
+        if (!peakUndoEl.dataset.uiUndoBound) {
+          peakUndoEl.dataset.uiUndoBound = '1';
+          peakUndoEl.addEventListener('click', function () {
+            if (typeof peakUndoEl._uiUndoHandler === 'function') peakUndoEl._uiUndoHandler();
+          });
+        }
       } else {
         var actBtn = document.createElement('button');
         actBtn.type = 'button';
@@ -2491,9 +2497,13 @@
             });
           }
 
-          titleInput.addEventListener('focus', function () { renderSuggestions((titleInput.value || '').trim()); });
+          titleInput.addEventListener('focus', function () {
+            if (isNewInput && isNewInput.value === '1') { hideSuggestions(); return; }
+            renderSuggestions((titleInput.value || '').trim());
+          });
           titleInput.addEventListener('input', function () {
             if (pidInput) pidInput.value = '';
+            if (isNewInput && isNewInput.value === '1') { hideSuggestions(); return; }
             renderSuggestions((titleInput.value || '').trim());
           });
           titleInput.addEventListener('blur', function () { setTimeout(hideSuggestions, 160); });
@@ -3582,6 +3592,14 @@
             var collectBtn = dueNum > 0
               ? ('<a href="' + escHtml(detailUrl + '#billing') + '" class="ui-btn ui-btn-secondary ui-btn-sm" tabindex="-1">Pay</a>')
               : '';
+            var rawMobDigits = String(p.mobile || '').replace(/\D/g, '');
+            var normMob = normalizePhoneDigits(p.mobile);
+            var waPhone = rawMobDigits.length >= 10
+              ? (normMob.length === 10 ? ('91' + normMob) : rawMobDigits)
+              : '';
+            var waBtn = waPhone
+              ? ('<a href="https://wa.me/' + encodeURIComponent(waPhone) + '" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary ui-btn-sm ui-cmd-wa-pill" tabindex="-1" title="Message patient on WhatsApp" aria-label="WhatsApp ' + escHtml(p.fullName || 'patient') + '">WA</a>')
+              : '';
             parts.push(
               '<div class="ui-search-item" role="option" id="' + optId + '" aria-selected="false" data-detail-url="' + escHtml(detailUrl) + '" data-consult-url="' + escHtml(consultUrl) + '" data-patient-id="' + escHtml(p.id) + '">' +
                 '<div style="min-width:0;flex:1;">' +
@@ -3592,6 +3610,7 @@
                   '<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" data-ui-cmd-checkin="' + escHtml(p.id) + '" tabindex="-1" title="Check in patient now">Check In</button>' +
                   '<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" data-ui-cmd-book="' + escHtml(p.id) + '" tabindex="-1" title="Quick book appointment">Book</button>' +
                   collectBtn +
+                  waBtn +
                   '<a href="' + escHtml(detailUrl) + '" class="ui-btn ui-btn-secondary ui-btn-sm" tabindex="-1">EMR</a>' +
                   '<a href="' + escHtml(consultUrl) + '" class="ui-btn ui-btn-primary ui-btn-sm" tabindex="-1">Consult</a>' +
                 '</div>' +
@@ -5848,7 +5867,6 @@
 
     if (form && form.hasAttribute('onsubmit')) {
       form.removeAttribute('onsubmit');
-      form.onsubmit = null;
     }
 
     if (!progressWrap) {
@@ -7932,6 +7950,7 @@
         var emsg = window.uiFormatFriendlyError ? window.uiFormatFriendlyError(err, 'Could not save.') : ((err && err.message) || 'Could not save.');
         if (fb) { fb.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3'; fb.textContent = emsg; }
         else if (window.uiNotify) window.uiNotify(emsg, 'error');
+      }).finally(function () {
         if (sb) { sb.disabled = false; sb.removeAttribute('aria-busy'); }
       });
     });
