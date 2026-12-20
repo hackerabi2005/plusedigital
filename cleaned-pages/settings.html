@@ -29,7 +29,8 @@
       background: var(--ui-line-strong, rgba(18, 33, 31, 0.22));
     }
     .settings-dot.is-ready { background: #12805C; }
-    .settings-tile { position: relative; }
+    .settings-tile {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -237,14 +238,14 @@
         var st = (p && p.state) || {};
         var doc = window.__DENTAGRAM_DOCTOR__ || {};
         var ready = {
-          users: Boolean((st.usersList && st.usersList.length) || doc.name),
+          users: Boolean((st.users && st.users.length) || doc.name),
           locations: Boolean((st.locationsList && st.locationsList.length) || (doc.locations && doc.locations.length)),
-          timings: Boolean(st.appointmentTimings && st.appointmentTimings.length),
+          timings: Boolean(st.appointmentTimingsList && st.appointmentTimingsList.length),
           fees: Boolean(st.feesList && st.feesList.length),
-          procedures: Boolean(st.proceduresList && st.proceduresList.length),
+          procedures: Boolean(st.proceduresMasterList && st.proceduresMasterList.length),
           groups: Boolean(st.groupsList && st.groupsList.length),
           conditions: Boolean(st.medicalConditionsMaster && st.medicalConditionsMaster.length),
-          remedies: Boolean(st.remediesList && st.remediesList.length),
+          remedies: Boolean(st.remediesMasterList && st.remediesMasterList.length),
           packages: Boolean(st.packageRemediesList && st.packageRemediesList.length),
           consents: Boolean(st.consentsList && st.consentsList.length),
           referrals: Boolean(st.referralsList && st.referralsList.length),

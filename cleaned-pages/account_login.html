@@ -133,7 +133,10 @@
       display: inline-flex; align-items: center; padding: 4px 2px;
     }
     .login-legal a:hover { text-decoration: underline; }
-    @media (max-width: 480px) { .login-legal a { min-height: 44px; padding: 8px 6px; } }
+    @media (max-width: 480px) {
+      .login-footer { flex-direction: column; justify-content: center; text-align: center; gap: 6px; }
+      .login-legal a { min-height: 44px; padding: 8px 6px; }
+    }
     .login-error {
       display: none; margin-bottom: 14px; padding: 10px 12px;
       border-radius: var(--ui-r-control, 8px);

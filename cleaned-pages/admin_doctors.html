@@ -27,6 +27,57 @@
       background: #fff; border: 1px solid rgba(8, 94, 51, 0.2); color: #12211F;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700;
     }
+    @media (max-width: 640px) {
+      .admin-doctors-table thead { display: none; }
+      .admin-doctors-table,
+      .admin-doctors-table tbody,
+      .admin-doctors-table tr,
+      .admin-doctors-table td { display: block; width: 100%; }
+      .admin-doctors-table tr {
+        border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+        border-radius: 8px;
+        margin-bottom: 10px;
+        padding: 8px 12px;
+        background: var(--ui-surface, #fff);
+      }
+      .admin-doctors-table tr:last-child { margin-bottom: 0; }
+      .admin-doctors-table td {
+        border: 0 !important;
+        border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.08)) !important;
+        padding: 6px 0 !important;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: right;
+        white-space: normal !important;
+      }
+      .admin-doctors-table td:last-child {
+        border-bottom: 0 !important;
+        padding-top: 10px !important;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .admin-doctors-table td::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--ui-muted, #475B58);
+        text-align: left;
+        flex-shrink: 0;
+        padding-top: 2px;
+      }
+      .admin-doctors-table td[colspan] {
+        display: block;
+        border-bottom: 0 !important;
+        text-align: center;
+      }
+      .admin-doctors-table td[colspan]::before { display: none; }
+      .admin-doctors-table td[data-label="Actions"] .btn { margin-right: 0 !important; }
+    }
   </style>
 </head>
 <body>
@@ -81,8 +132,9 @@
           <div class="col-md-3 mb-2">
             <label for="newPassword" class="small font-weight-bold mb-1">Initial Password *</label>
             <div class="input-group input-group-sm">
-              <input id="newPassword" name="password" type="text" class="form-control" placeholder="Min 8 chars" minlength="8" maxlength="128" required>
+              <input id="newPassword" name="password" type="password" class="form-control" placeholder="Min 8 chars" minlength="8" maxlength="128" required>
               <div class="input-group-append">
+                <button type="button" id="toggleNewPwBtn" class="btn btn-outline-secondary" data-ui-slash-toggle="1" aria-label="Show password" aria-pressed="false">Show</button>
                 <button type="button" id="genPwBtn" class="btn btn-outline-secondary" title="Generate strong password">Auto</button>
               </div>
             </div>
@@ -113,7 +165,7 @@
         </div>
       </div>
       <div class="table-responsive" tabindex="0">
-        <table class="table table-sm table-bordered mb-0">
+        <table class="table table-sm table-bordered mb-0 admin-doctors-table">
           <thead>
             <tr>
               <th>Login ID</th>
@@ -270,6 +322,17 @@
       var createFormEl = document.getElementById('createDoctorForm');
       if (createFormEl) createFormEl.addEventListener('input', clearAdminAlert);
 
+      var newPwInput = document.getElementById('newPassword');
+      var toggleNewPwBtn = document.getElementById('toggleNewPwBtn');
+      if (toggleNewPwBtn && newPwInput) {
+        toggleNewPwBtn.addEventListener('click', function () {
+          var show = newPwInput.type === 'password';
+          newPwInput.type = show ? 'text' : 'password';
+          toggleNewPwBtn.textContent = show ? 'Hide' : 'Show';
+          toggleNewPwBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          toggleNewPwBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        });
+      }
       document.getElementById('genPwBtn').addEventListener('click', function () {
         document.getElementById('newPassword').value = randPassword();
       });
@@ -324,13 +387,13 @@
           var totPts = Number(st.totalPatients != null ? st.totalPatients : actPts);
           var ptCell = totPts > actPts ? (esc(actPts) + ' <span class="small text-muted">(' + esc(totPts) + ' total)</span>') : esc(actPts);
           return '<tr>' +
-            '<td style="white-space:nowrap;"><strong>' + esc(d.loginId) + '</strong><div class="small text-muted">' + esc(d.email || '') + '</div></td>' +
-            '<td><strong>' + esc(d.doctorName || 'Pending setup') + '</strong><div class="small text-muted">' + esc(d.clinicName || 'Not set yet') + '</div></td>' +
-            '<td>' + statusPill + '</td>' +
-            '<td class="tabular-nums">' + ptCell + '</td>' +
-            '<td class="tabular-nums">' + esc(fmtClinicMoney(st.totalCollected || 0)) + '</td>' +
-            '<td class="small text-muted tabular-nums" style="white-space:nowrap;">' + esc(lastLogin) + '</td>' +
-            '<td style="white-space:nowrap;">' +
+            '<td data-label="Login ID" style="white-space:nowrap;"><div><strong>' + esc(d.loginId) + '</strong><div class="small text-muted">' + esc(d.email || '') + '</div></div></td>' +
+            '<td data-label="Doctor &amp; clinic"><div><strong>' + esc(d.doctorName || 'Pending setup') + '</strong><div class="small text-muted">' + esc(d.clinicName || 'Not set yet') + '</div></div></td>' +
+            '<td data-label="Status">' + statusPill + '</td>' +
+            '<td data-label="Patients" class="tabular-nums">' + ptCell + '</td>' +
+            '<td data-label="Collected" class="tabular-nums">' + esc(fmtClinicMoney(st.totalCollected || 0)) + '</td>' +
+            '<td data-label="Last login" class="small text-muted tabular-nums" style="white-space:nowrap;">' + esc(lastLogin) + '</td>' +
+            '<td data-label="Actions" style="white-space:nowrap;">' +
               '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-reset-pw" data-id="' + esc(d.id) + '" data-login="' + esc(d.loginId) + '">Reset PW</button>' +
               '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-toggle-status" data-id="' + esc(d.id) + '" data-next="' + (active ? 'Suspended' : 'Active') + '">' + (active ? 'Suspend' : 'Activate') + '</button>' +
               '<button type="button" class="btn btn-xs btn-outline-danger js-delete-doc" data-id="' + esc(d.id) + '" data-login="' + esc(d.loginId) + '">Delete</button>' +
@@ -389,6 +452,12 @@
             showCreds('New Doctor Account Created — Share These Credentials', res.doctor.loginId, res.initialPassword);
             document.getElementById('newLoginId').value = '';
             document.getElementById('newPassword').value = '';
+            if (newPwInput) newPwInput.type = 'password';
+            if (toggleNewPwBtn) {
+              toggleNewPwBtn.textContent = 'Show';
+              toggleNewPwBtn.setAttribute('aria-label', 'Show password');
+              toggleNewPwBtn.setAttribute('aria-pressed', 'false');
+            }
             document.getElementById('newDocName').value = '';
             document.getElementById('newDocEmail').value = '';
             loadDoctors();
