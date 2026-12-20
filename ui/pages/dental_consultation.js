@@ -73,7 +73,7 @@ if (!window.$) {
       var sec4 = document.getElementById('section4');
       var procCount = sec2 ? sec2.querySelectorAll('.js-proc-edit').length : 0;
       var rxCount = sec3 ? sec3.querySelectorAll('.js-rx-delete').length : 0;
-      var unbilledCount = sec4 ? sec4.querySelectorAll('.js-unbilled-proc-cb').length : 0;
+      var unbilledCount = sec4 ? sec4.querySelectorAll('.js-unbilled-proc-cb:not(:disabled)').length : 0;
 
       var procBadge = document.getElementById('dcRailProcCount');
       if (procBadge) procBadge.textContent = String(procCount);
