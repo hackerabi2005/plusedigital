@@ -267,14 +267,17 @@
             (isFinalStatus
               ? '<a href="/patient/detail?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-outline-secondary">Profile</a>'
               : ((isCheckedIn
-                  ? '<button type="button" class="btn btn-xs btn-outline-success al-btn-checkout" data-ui-self-confirm="1" data-appointmentid="' + escAttr(apptId) + '" data-checkinid="' + escAttr(checkinId) + '" data-patientid="' + escAttr(pid) + '">Check Out</button>'
-                  : '<button type="button" class="btn btn-xs btn-outline-primary al-btn-checkin" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '">Check In</button>') +
-                '<a href="/dental/consultation?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-primary">Consult</a>' +
+                  ? '<a href="/dental/consultation?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-primary">Consult</a>' +
+                    '<button type="button" class="btn btn-xs btn-outline-success al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="Completed" title="Mark visit completed">Complete</button>' +
+                    '<button type="button" class="btn btn-xs btn-outline-secondary al-btn-checkout" data-ui-self-confirm="1" data-appointmentid="' + escAttr(apptId) + '" data-checkinid="' + escAttr(checkinId) + '" data-patientid="' + escAttr(pid) + '">Check Out</button>'
+                  : '<button type="button" class="btn btn-xs btn-outline-primary al-btn-checkin" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '">Check In</button>' +
+                    '<a href="/dental/consultation?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-primary">Consult</a>' +
+                    '<button type="button" class="btn btn-xs btn-outline-secondary d-none d-lg-inline-flex al-btn-reschedule" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '" data-date="' + escAttr(meta.date || '') + '" data-time="' + escAttr(meta.time || '') + '">Reschedule</button>') +
                 '<div class="ui-row-more">' +
                   '<button type="button" class="btn btn-xs btn-outline-secondary ui-row-more-btn" data-ui-row-more-toggle="1" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ' + escAttr(patientName) + '">&#8943;</button>' +
                   '<div class="ui-row-more-menu" role="menu">' +
-                    '<button type="button" role="menuitem" class="btn btn-xs al-btn-reschedule" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '" data-date="' + escAttr(meta.date || '') + '" data-time="' + escAttr(meta.time || '') + '"><i class="far fa-clock mr-2 text-muted" aria-hidden="true"></i>Reschedule</button>' +
-                    '<button type="button" role="menuitem" class="btn btn-xs al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="Completed"><i class="fas fa-check mr-2 text-success" aria-hidden="true"></i>Mark Completed</button>' +
+                    '<button type="button" role="menuitem" class="btn btn-xs al-btn-reschedule' + (!isCheckedIn ? ' d-lg-none' : '') + '" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '" data-date="' + escAttr(meta.date || '') + '" data-time="' + escAttr(meta.time || '') + '"><i class="far fa-clock mr-2 text-muted" aria-hidden="true"></i>Reschedule</button>' +
+                    (!isCheckedIn ? '<button type="button" role="menuitem" class="btn btn-xs al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="Completed"><i class="fas fa-check mr-2 text-success" aria-hidden="true"></i>Mark Completed</button>' : '') +
                     '<button type="button" role="menuitem" class="btn btn-xs al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="No-Show"><i class="fas fa-user-slash mr-2 text-warning" aria-hidden="true"></i>No-Show</button>' +
                     '<button type="button" role="menuitem" class="btn btn-xs text-danger al-btn-cancel" data-ui-self-confirm="1" data-appointmentid="' + escAttr(apptId) + '" data-patient="' + escAttr(patientName) + '"><i class="fas fa-times mr-2" aria-hidden="true"></i>Cancel</button>' +
                   '</div>' +

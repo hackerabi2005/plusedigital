@@ -104,6 +104,11 @@
                 <input class="form-control form-control-sm tabular-nums ui-dc-follow-input" type="text" name="followDate" id="followDate" placeholder="DD/MM/YYYY" aria-label="Follow-up Date">
                 <div class="input-group-append"><button type="button" id="dcFollowPickBtn" class="btn btn-outline-secondary" data-ui-date-for="followDate" aria-label="Pick follow-up date" title="Choose follow-up date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
               </div>
+              <div class="d-inline-flex align-items-center" style="gap:3px;" role="group" aria-label="Quick follow-up date presets">
+                <button type="button" class="btn btn-xs btn-outline-secondary ui-rx-chip js-dc-fu-preset" data-fu-days="7">+1w</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary ui-rx-chip js-dc-fu-preset" data-fu-months="1">+1m</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary ui-rx-chip js-dc-fu-preset" data-fu-months="6">+6m</button>
+              </div>
               <button type="button" id="completeConsultation" class="btn btn-sm btn-primary"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Complete Consultation</button>
             </div>
           </div>
@@ -542,6 +547,40 @@
         enhanceBillingWithWasm();
       }
     }
+
+    document.addEventListener('click', function (ev) {
+      var fuChip = ev.target && ev.target.closest ? ev.target.closest('.js-dc-fu-preset') : null;
+      if (fuChip) {
+        var fInp = document.getElementById('followDate');
+        if (fInp) {
+          var istIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+          var parts = istIso.split('-').map(Number);
+          var dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+          var dAdd = Number(fuChip.getAttribute('data-fu-days') || 0);
+          var mAdd = Number(fuChip.getAttribute('data-fu-months') || 0);
+          if (dAdd) dt.setUTCDate(dt.getUTCDate() + dAdd);
+          if (mAdd) dt.setUTCMonth(dt.getUTCMonth() + mAdd);
+          fInp.value = String(dt.getUTCDate()).padStart(2, '0') + '/' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '/' + dt.getUTCFullYear();
+          fInp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+      }
+      var procChip = ev.target && ev.target.closest ? ev.target.closest('.js-proc-quick-chip') : null;
+      if (procChip) {
+        var pNameInp = document.getElementById('procName');
+        var pCostInp = document.getElementById('procCost');
+        var pToothInp = document.getElementById('procTooth');
+        if (pNameInp) pNameInp.value = procChip.getAttribute('data-proc-name') || '';
+        if (pCostInp) pCostInp.value = procChip.getAttribute('data-proc-cost') || '';
+        if (pToothInp && !pToothInp.value) {
+          var selTeeth = qsa('#desktopDentalChart .tooth[aria-pressed="true"], #mobileDentalChart .tooth[aria-pressed="true"]')
+            .map(function (el) { return el.getAttribute('data-tooth') || ''; })
+            .filter(Boolean);
+          if (selTeeth.length) pToothInp.value = Array.from(new Set(selTeeth)).join(',');
+        }
+        if (pNameInp) pNameInp.focus();
+      }
+    });
 
     document.addEventListener('DOMContentLoaded', function () {
       var workspace = document.getElementById('dcWorkspace');

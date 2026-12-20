@@ -8426,6 +8426,23 @@ a.text-danger {
   min-width: 122px;
 }
 
+.ui-cal-closed-col {
+  background: rgba(18, 33, 31, 0.045) !important;
+  color: var(--ui-muted) !important;
+}
+
+.ui-cal-closed-tag {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: rgba(18, 33, 31, 0.09);
+  color: var(--ui-ink-secondary);
+}
+
 @media (min-width: 577px) {
   .ui-cal-branch {
     min-width: 158px;

@@ -379,6 +379,43 @@
             var n = document.getElementById('calOffscreenNotice');
             if (n) { n.className = 'd-none'; n.innerHTML = ''; }
           }
+          if (typeof window.uiBuildClinicSlotsForDate === 'function' && view && view.el && view.el[0]) {
+            var root = view.el[0];
+            root.querySelectorAll('.ui-cal-closed-col').forEach(function (el) { el.classList.remove('ui-cal-closed-col'); });
+            root.querySelectorAll('.ui-cal-closed-tag').forEach(function (el) { el.remove(); });
+            var dayCols = root.querySelectorAll('th.fc-day-header');
+            var bgDays = root.querySelectorAll('.fc-bg td.fc-day');
+            var vStart = view.intervalStart ? moment(view.intervalStart) : null;
+            dayCols.forEach(function (th, idx) {
+              var iso = th.getAttribute('data-date') || '';
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) && vStart && dayCols.length === 7 && String(view.name || '').indexOf('agenda') === 0) {
+                iso = vStart.clone().add(idx, 'days').format('YYYY-MM-DD');
+              } else if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) && vStart && dayCols.length === 1 && view.name === 'agendaDay') {
+                iso = vStart.format('YYYY-MM-DD');
+              }
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+              var pp = iso.split('-');
+              var sm = window.uiBuildClinicSlotsForDate(pp[2] + '/' + pp[1] + '/' + pp[0]);
+              if (sm && sm.closed) {
+                th.classList.add('ui-cal-closed-col');
+                if (!th.querySelector('.ui-cal-closed-tag')) {
+                  var tag = document.createElement('span');
+                  tag.className = 'ui-cal-closed-tag';
+                  tag.textContent = 'Closed';
+                  th.appendChild(document.createTextNode(' '));
+                  th.appendChild(tag);
+                }
+                if (bgDays[idx]) bgDays[idx].classList.add('ui-cal-closed-col');
+              }
+            });
+            root.querySelectorAll('td.fc-day[data-date]').forEach(function (el) {
+              var iso = el.getAttribute('data-date') || '';
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+              var pp = iso.split('-');
+              var sm = window.uiBuildClinicSlotsForDate(pp[2] + '/' + pp[1] + '/' + pp[0]);
+              if (sm && sm.closed) el.classList.add('ui-cal-closed-col');
+            });
+          }
         },
         eventRender: function (event, element) {
           if (element && element[0]) {

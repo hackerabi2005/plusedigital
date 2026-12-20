@@ -196,6 +196,7 @@
               <option value="Received">Received</option>
               <option value="Delivered">Delivered</option>
             </select>
+            <button type="button" id="labOverdueOnlyBtn" class="btn btn-sm btn-outline-danger" aria-pressed="false" data-overdue-only="0" style="white-space:nowrap;">Overdue (0)</button>
             <label for="labSearchInput" class="sr-only">Search lab orders</label>
             <input id="labSearchInput" type="search" class="form-control form-control-sm" placeholder="Search patient or work">
           </div>
@@ -700,9 +701,15 @@
         var stQ = statusFilter.value;
         var q = (searchInput.value || '').trim();
 
+        var overdueOnlyBtn = document.getElementById('labOverdueOnlyBtn');
+        var overdueOnly = overdueOnlyBtn && overdueOnlyBtn.getAttribute('data-overdue-only') === '1';
+        var overdueTotal = labOrders.filter(isOrderOverdue).length;
+        if (overdueOnlyBtn) overdueOnlyBtn.textContent = 'Overdue (' + overdueTotal + ')';
+
         var baseFiltered = labOrders.filter(function (o) {
           if (labQ !== 'all' && String(o.labName || '').toLowerCase() !== labQ.toLowerCase()) return false;
           if (stQ !== 'all' && String(o.status || '').toLowerCase() !== stQ.toLowerCase()) return false;
+          if (overdueOnly && !isOrderOverdue(o)) return false;
           return true;
         });
 
@@ -784,7 +791,14 @@
             '<td data-label="Action" style="white-space:nowrap;">' +
               ((String(o.status || '').toLowerCase() !== 'received' && String(o.status || '').toLowerCase() !== 'delivered')
                 ? '<button type="button" class="btn btn-xs btn-outline-success mr-1 js-order-mark-received" data-order-id="' + esc(o.id) + '">Mark Received</button>'
-                : '') +
+                : (function () {
+                    var lp = (patients || []).find(function (pp) { return String(pp.id) === String(o.patientId); });
+                    var pdigits = String((lp && (lp.phone || lp.mobile)) || '').replace(/\D/g, '');
+                    var pwa = pdigits.length === 10 ? ('91' + pdigits) : pdigits;
+                    if (pdigits.length < 10 || String(o.status || '').toLowerCase() === 'delivered') return '';
+                    var waMsg = 'Hi ' + (o.patientName || 'Patient') + ', your ' + (o.title || 'dental appliance') + ' is ready at our clinic. Please reply to schedule your fitting visit.';
+                    return '<a href="https://wa.me/' + encodeURIComponent(pwa) + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success mr-1" title="Notify patient on WhatsApp that lab work is ready"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Ready</a>';
+                  })()) +
               '<button type="button" class="btn btn-xs btn-outline-primary mr-1 js-order-allot" data-order-id="' + esc(o.id) + '">Allot X-Rays</button>' +
               '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-order-edit" data-order-id="' + esc(o.id) + '">Edit</button>' +
               '<button type="button" class="btn btn-xs btn-outline-danger js-order-delete" data-order-id="' + esc(o.id) + '" data-order-title="' + esc(o.title) + '">Delete</button>' +
@@ -869,6 +883,7 @@
             }
             if (found) found.status = status;
             sel.setAttribute('data-prev-status', status);
+            renderOrders();
             if (window.uiNotify) window.uiNotify('Lab order status updated to ' + status);
             if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
           })
@@ -1564,6 +1579,17 @@
       });
 
       partnerFilter.addEventListener('change', renderOrders);
+      var overdueToggleEl = document.getElementById('labOverdueOnlyBtn');
+      if (overdueToggleEl) {
+        overdueToggleEl.addEventListener('click', function () {
+          var nextOn = overdueToggleEl.getAttribute('data-overdue-only') !== '1';
+          overdueToggleEl.setAttribute('data-overdue-only', nextOn ? '1' : '0');
+          overdueToggleEl.setAttribute('aria-pressed', nextOn ? 'true' : 'false');
+          overdueToggleEl.classList.toggle('btn-danger', nextOn);
+          overdueToggleEl.classList.toggle('btn-outline-danger', !nextOn);
+          renderOrders();
+        });
+      }
       statusFilter.addEventListener('change', renderOrders);
       searchInput.addEventListener('input', renderOrders);
       document.getElementById('labResetFiltersBtn').addEventListener('click', function () {

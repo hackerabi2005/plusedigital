@@ -5595,10 +5595,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
           ? d1.prepare(`SELECT b.* FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY b.rowid DESC`).bind(tenantId, locFilter)
           : d1.prepare(`SELECT b.* FROM patient_bills b WHERE b.tenant_id = ? AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1) ORDER BY b.rowid DESC`).bind(tenantId),
         locFilter
-          ? d1.prepare(`SELECT id, full_name, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
-          : d1.prepare(`SELECT id, full_name, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)
+          ? d1.prepare(`SELECT id, full_name, mobile, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
+          : d1.prepare(`SELECT id, full_name, mobile, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)
       ]);
-      state.patients = (pRes.results || []).map((r) => ({ id: String(r.id), fullName: String(r.full_name || ''), locationName: String(r.location_name || ''), active: r.active !== 0 }));
+      state.patients = (pRes.results || []).map((r) => ({ id: String(r.id), fullName: String(r.full_name || ''), mobile: String(r.mobile || ''), locationName: String(r.location_name || ''), active: r.active !== 0 }));
       for (const r of billsRes.results || []) {
         const bill = db.rowToBill(r);
         if (!inDateRange(bill.date, range)) continue;

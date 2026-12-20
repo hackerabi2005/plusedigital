@@ -1903,14 +1903,32 @@
     } else {
       dow = new Date().getDay();
     }
-    var isSun = dow === 0;
+    var DOW_MAP = { sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2, wed: 3, wednesday: 3, thu: 4, thur: 4, thurs: 4, thursday: 4, fri: 5, friday: 5, sat: 6, saturday: 6 };
+    function timingMatchesDow(dayLabel, targetDow) {
+      var raw = String(dayLabel || '').trim().toLowerCase();
+      if (!raw) return false;
+      if (raw.indexOf('all') !== -1 || raw.indexOf('daily') !== -1 || raw.indexOf('every') !== -1) return true;
+      var rangeM = raw.match(/(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*\s*(?:-|–|—|to)\s*(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*/);
+      if (rangeM) {
+        var s = DOW_MAP[rangeM[1]];
+        var e = DOW_MAP[rangeM[2]];
+        if (s !== undefined && e !== undefined) {
+          return s <= e ? (targetDow >= s && targetDow <= e) : (targetDow >= s || targetDow <= e);
+        }
+      }
+      var toks = raw.match(/\b(sun|sunday|mon|monday|tue|tues|tuesday|wed|wednesday|thu|thur|thurs|thursday|fri|friday|sat|saturday)\b/g);
+      if (toks) {
+        for (var ti = 0; ti < toks.length; ti++) {
+          if (DOW_MAP[toks[ti]] === targetDow) return true;
+        }
+      }
+      return false;
+    }
     var matched = null;
     for (var i = 0; i < list.length; i++) {
       var row = list[i];
       if (!row) continue;
-      var dayTxt = String(row.day || '').toLowerCase();
-      if (isSun && dayTxt.indexOf('sun') !== -1) { matched = row; break; }
-      if (!isSun && dayTxt.indexOf('sun') === -1) { matched = row; break; }
+      if (timingMatchesDow(row.day, dow)) { matched = row; break; }
     }
     if (!matched) matched = list[0] || DEFAULT_CLINIC_TIMINGS[0];
     var statusTxt = String(matched.status || 'Open').toLowerCase();

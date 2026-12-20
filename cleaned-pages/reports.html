@@ -619,6 +619,13 @@
           })
           .then(function (html) {
             otherSection.innerHTML = html;
+            if (mod === 'billing' && window._pendingBillingFilterFromUrl) {
+              window._pendingBillingFilterFromUrl = false;
+              var autoPendingBtn = document.getElementById('billingPendingOnlyBtn');
+              if (autoPendingBtn && autoPendingBtn.getAttribute('data-pending-only') !== '1') {
+                autoPendingBtn.click();
+              }
+            }
             otherSection.querySelectorAll('.table-responsive').forEach(function (el) {
               el.setAttribute('tabindex', '0');
               if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Report results table');
@@ -1007,7 +1014,11 @@
         switchModule();
       });
 
-      var urlModRaw = (new URLSearchParams(window.location.search).get('module') || '').trim().toLowerCase();
+      var initSearchParams = new URLSearchParams(window.location.search);
+      var urlModRaw = (initSearchParams.get('module') || '').trim().toLowerCase();
+      if (initSearchParams.get('pendingOnly') === '1' || initSearchParams.get('pendingOnly') === 'true') {
+        window._pendingBillingFilterFromUrl = true;
+      }
       var urlModAlias = {
         patient: 'patient', patients: 'patient',
         appointment: 'appointment', appointments: 'appointment',
