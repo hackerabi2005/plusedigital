@@ -8422,8 +8422,8 @@ a.text-danger {
 
 /* 2. Calendar toolbar widths so "DD MMM YYYY" and "All Clinic Branches" never clip */
 #txtGotodate {
-  width: 116px !important;
-  min-width: 112px;
+  width: 126px !important;
+  min-width: 122px;
 }
 
 @media (min-width: 577px) {

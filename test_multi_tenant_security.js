@@ -1181,10 +1181,10 @@ async function runTests() {
       const unauthRedirect = await new CookieClient(BASE_URL).req('/calendar/index');
       assert(unauthRedirect.headers.get('location').includes('returnUrl=%2Fcalendar%2Findex'), 'OBS-NEW-05: Signed-out redirect should carry returnUrl');
 
-      // Check Patient Connect Coming Soon badges & SSR recipient count (no 0 flash)
+      // Check Patient Connect Optional Future Add-ons card & disabled Bulk Campaign
       await page.goto(`${BASE_URL}/patientconnect/index`, { waitUntil: 'networkidle' });
       const pcBody = await page.textContent('main');
-      assert(pcBody.includes('SMS Gateway') && pcBody.includes('WhatsApp SMS') && /Coming soon/i.test(pcBody));
+      assert(pcBody.includes('SMS Gateway') && pcBody.includes('WhatsApp Business API') && /Optional Future Add-ons/i.test(pcBody));
 
       // Videos javascript: rejection, Search modal error cleanup, Patient Detail Overpay + Past-slot checks, Profile & Support sidebar
       await page.goto(`${BASE_URL}/home/videos`, { waitUntil: 'networkidle' });
