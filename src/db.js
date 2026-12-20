@@ -1101,8 +1101,8 @@ async function getUsageState(db, tenantId, doctorMeta = null) {
       (SELECT COUNT(*) FROM patients WHERE tenant_id = ?) AS totalPatients,
       (SELECT COUNT(*) FROM appointments WHERE tenant_id = ? AND lower(status) != 'cancelled') AS appointments,
       (SELECT COUNT(*) FROM lab_orders WHERE tenant_id = ?) AS labOrders,
-      COALESCE((SELECT SUM(b.paid) FROM patient_bills b WHERE b.tenant_id = ? AND lower(b.status) != 'voided' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1)), 0) AS totalCollected,
-      COALESCE((SELECT SUM(MAX(0, b.balance)) FROM patient_bills b WHERE b.tenant_id = ? AND lower(b.status) != 'voided' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1)), 0) AS totalPending`).bind(tid, tid, tid, tid, tid, tid),
+      COALESCE((SELECT SUM(b.paid) FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND lower(b.status) != 'voided' AND (p.id IS NULL OR p.active = 1)), 0) AS totalCollected,
+      COALESCE((SELECT SUM(MAX(0, b.balance)) FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND lower(b.status) != 'voided' AND (p.id IS NULL OR p.active = 1)), 0) AS totalPending`).bind(tid, tid, tid, tid, tid, tid),
     db.prepare(`SELECT * FROM wallet_transactions WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid)
   ]);
   const base = createBlankStateSkeleton(doctorMeta);
@@ -1193,8 +1193,8 @@ async function loadDashboardActivityOnly(db, tenantId, locationId = '', env = nu
       ? db.prepare(`SELECT c.date, c.patient_id FROM consultations c JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND p.active = 1 AND p.location_id = ?`).bind(tid, locFilter)
       : db.prepare(`SELECT c.date, c.patient_id FROM consultations c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND (p.id IS NULL OR p.active != 0)`).bind(tid),
     locFilter
-      ? db.prepare(`SELECT a.date, a.status, a.location_id FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tid, locFilter)
-      : db.prepare(`SELECT a.date, a.status, a.location_id FROM appointments a WHERE a.tenant_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tid),
+      ? db.prepare(`SELECT a.date, a.status, a.location_id FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0)`).bind(tid, locFilter)
+      : db.prepare(`SELECT a.date, a.status, a.location_id FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0)`).bind(tid),
     locFilter
       ? db.prepare(`SELECT added_date, active, location_id FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tid, locFilter)
       : db.prepare(`SELECT added_date, active, location_id FROM patients WHERE tenant_id = ? AND active = 1`).bind(tid),
@@ -1267,14 +1267,14 @@ async function loadDashboardKpisOnly(db, tenantId, todayStr = '', locationId = '
       ? db.prepare(`SELECT COUNT(*) AS cnt FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tid, locFilter)
       : db.prepare(`SELECT COUNT(*) AS cnt FROM patients WHERE tenant_id = ? AND active = 1`).bind(tid),
     locFilter
-      ? db.prepare(`SELECT COUNT(*) AS cnt FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tid, locFilter, String(todayStr || ''))
-      : db.prepare(`SELECT COUNT(*) AS cnt FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tid, String(todayStr || '')),
+      ? db.prepare(`SELECT COUNT(*) AS cnt FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0)`).bind(tid, locFilter, String(todayStr || ''))
+      : db.prepare(`SELECT COUNT(*) AS cnt FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0)`).bind(tid, String(todayStr || '')),
     locFilter
       ? db.prepare(`SELECT c.* FROM checkins c LEFT JOIN appointments a ON a.tenant_id = c.tenant_id AND a.id = c.appointment_id JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND p.active = 1 AND COALESCE(NULLIF(a.location_id, ''), p.location_id) = ? AND (? = '' OR c.checkin_date = ?) ORDER BY c.rowid ASC`).bind(tid, locFilter, String(todayStr || ''), String(todayStr || ''))
-      : db.prepare(`SELECT c.* FROM checkins c WHERE c.tenant_id = ? AND (? = '' OR c.checkin_date = ?) AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = c.tenant_id AND p.id = c.patient_id AND p.active = 0) ORDER BY c.rowid ASC`).bind(tid, String(todayStr || ''), String(todayStr || '')),
+      : db.prepare(`SELECT c.* FROM checkins c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND (? = '' OR c.checkin_date = ?) AND (p.id IS NULL OR p.active != 0) ORDER BY c.rowid ASC`).bind(tid, String(todayStr || ''), String(todayStr || '')),
     locFilter
-      ? db.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND (? = '' OR a.date = ?) AND lower(a.status) = 'checked in' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tid, locFilter, String(todayStr || ''), String(todayStr || ''))
-      : db.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND (? = '' OR a.date = ?) AND lower(a.status) = 'checked in' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tid, String(todayStr || ''), String(todayStr || '')),
+      ? db.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND (? = '' OR a.date = ?) AND lower(a.status) = 'checked in' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tid, locFilter, String(todayStr || ''), String(todayStr || ''))
+      : db.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND (? = '' OR a.date = ?) AND lower(a.status) = 'checked in' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tid, String(todayStr || ''), String(todayStr || '')),
     buildFinancialSummaryStmt(db, tid, todayStr, todayDisplay, locFilter)
   ];
   const res = await db.batch(stmts);
@@ -1402,11 +1402,11 @@ async function loadDashboardHomeState(db, tenantId, doctorMeta = null, todayStr 
       ? db.prepare(`SELECT * FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ? ORDER BY rowid DESC LIMIT 12`).bind(tid, locFilter)
       : db.prepare(`SELECT * FROM patients WHERE tenant_id = ? AND active = 1 ORDER BY rowid DESC LIMIT 12`).bind(tid),
     locFilter
-      ? db.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tid, locFilter)
-      : db.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tid),
+      ? db.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tid, locFilter)
+      : db.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tid),
     locFilter
       ? db.prepare(`SELECT c.* FROM checkins c LEFT JOIN appointments a ON a.tenant_id = c.tenant_id AND a.id = c.appointment_id JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND p.active = 1 AND COALESCE(NULLIF(a.location_id, ''), p.location_id) = ? AND (? = '' OR c.checkin_date = ?) ORDER BY c.rowid ASC`).bind(tid, locFilter, String(todayStr || ''), String(todayStr || ''))
-      : db.prepare(`SELECT c.* FROM checkins c WHERE c.tenant_id = ? AND (? = '' OR c.checkin_date = ?) AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = c.tenant_id AND p.id = c.patient_id AND p.active = 0) ORDER BY c.rowid ASC`).bind(tid, String(todayStr || ''), String(todayStr || '')),
+      : db.prepare(`SELECT c.* FROM checkins c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND (? = '' OR c.checkin_date = ?) AND (p.id IS NULL OR p.active != 0) ORDER BY c.rowid ASC`).bind(tid, String(todayStr || ''), String(todayStr || '')),
     buildFinancialSummaryStmt(db, tid, todayStr, todayDisplay, locFilter),
     db.prepare(`SELECT patient_id, condition_id, id, name, alert_level, flag FROM patient_conditions WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tid)
   ]);

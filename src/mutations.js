@@ -104,11 +104,18 @@ async function updateExpense(d1, tenantId, id, fields, returnAll = false) {
   const tid = requireTenantId(tenantId);
   const existing = await d1.prepare(`SELECT * FROM expenses WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(id)).first();
   if (!existing) return null;
-  const date = fields.date !== undefined ? String(fields.date).trim() || String(existing.date) : String(existing.date);
+  const hasExplicitEmpty = (val) => val !== undefined && String(val).trim() === '';
+  if (hasExplicitEmpty(fields.vendor) || hasExplicitEmpty(fields.date)) {
+    return { error: 'Vendor and date are required.' };
+  }
+  if (hasExplicitEmpty(fields.mode)) {
+    return { error: 'Payment mode is required.' };
+  }
+  const date = fields.date !== undefined ? String(fields.date).trim() : String(existing.date);
   const category = fields.category !== undefined ? String(fields.category).trim() : String(existing.category);
-  const vendor = fields.vendor !== undefined ? String(fields.vendor).trim() || String(existing.vendor) : String(existing.vendor);
+  const vendor = fields.vendor !== undefined ? String(fields.vendor).trim() : String(existing.vendor);
   const amount = fields.amount !== undefined ? store.roundCurrency(Math.max(0, Number(fields.amount) || 0)) : Number(existing.amount || 0);
-  const mode = fields.mode !== undefined ? String(fields.mode).trim() || String(existing.mode) : String(existing.mode);
+  const mode = fields.mode !== undefined ? String(fields.mode).trim() : String(existing.mode);
   const notes = fields.notes !== undefined ? String(fields.notes).trim() : String(existing.notes || '');
   const stmts = [
     d1.prepare(`UPDATE expenses SET date = ?, category = ?, vendor = ?, amount = ?, mode = ?, notes = ? WHERE tenant_id = ? AND id = ?`).bind(
@@ -150,7 +157,10 @@ async function updateInventory(d1, tenantId, id, fields, returnAll = false) {
   const tid = requireTenantId(tenantId);
   const existing = await d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(id)).first();
   if (!existing) return null;
-  const name = fields.name !== undefined ? String(fields.name).trim() || String(existing.name) : String(existing.name);
+  if (fields.name !== undefined && String(fields.name).trim() === '') {
+    return { error: 'Item name is required.' };
+  }
+  const name = fields.name !== undefined ? String(fields.name).trim() : String(existing.name);
   const category = fields.category !== undefined ? String(fields.category).trim() : String(existing.category);
   const unit = fields.unit !== undefined ? String(fields.unit).trim() : String(existing.unit || 'Units');
   const reorderLevel = fields.reorderLevel !== undefined ? Math.max(0, Number(fields.reorderLevel) || 0) : Number(existing.reorder_level || 5);
