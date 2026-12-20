@@ -708,8 +708,12 @@ if (!window.$) {
 
       var headerCard = document.getElementById('dcHeaderCard');
       if (headerCard) {
+        var headerScrolled = false;
         var syncHeaderScroll = function () {
-          headerCard.classList.toggle('is-scrolled', window.scrollY > 80);
+          var y = window.scrollY || 0;
+          if (!headerScrolled && y > 140) headerScrolled = true;
+          else if (headerScrolled && y < 32) headerScrolled = false;
+          headerCard.classList.toggle('is-scrolled', headerScrolled);
         };
         syncHeaderScroll();
         window.addEventListener('scroll', syncHeaderScroll, { passive: true });

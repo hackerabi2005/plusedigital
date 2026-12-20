@@ -2649,8 +2649,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     let html = readPage('dental_consultation.html');
     tabs.forEach((content, i) => {
       html = html.replace(
-        new RegExp(`<div id="section${i + 1}"[^>]*>\\s*<\\/div>`),
-        `<div id="section${i + 1}" role="tabpanel" aria-labelledby="tab${i + 1}" class="tab-pane p-3${i === 0 ? ' active show' : ' d-none'}">${content}</div>`
+        new RegExp(`(<div id="section${i + 1}"[^>]*>)\\s*<\\/div>`),
+        (_, openTag) => `${openTag}${content}</div>`
       );
     });
     return finish(sendHtml(views.customizePatientPage(html, pid), 200, activeKey, doctorMeta));
