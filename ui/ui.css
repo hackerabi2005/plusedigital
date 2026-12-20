@@ -8813,7 +8813,7 @@ a.text-danger {
   position: sticky;
   top: 56px;
   z-index: 18;
-  transition: padding 160ms ease, box-shadow 160ms ease;
+  transition: box-shadow 160ms ease;
 }
 .ui-dc-header-card.is-scrolled {
   padding: 8px 14px !important;
