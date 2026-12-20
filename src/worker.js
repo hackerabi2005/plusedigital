@@ -3132,7 +3132,21 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const doctorId = doctorMeta.userId;
     const doctorName = doctorMeta.name;
 
-    const allBlocked = await db.loadBlockedSlotsWithMeta(d1, tenantId);
+    const forceDoubleBook = body.ForceDoubleBook === true || String(body.ForceDoubleBook || '') === '1' || String(body.ForceDoubleBook || '').toLowerCase() === 'true';
+    const [allBlocked, timingsList] = await Promise.all([
+      db.loadBlockedSlotsWithMeta(d1, tenantId),
+      loadTenantTimings(d1, tenantId)
+    ]);
+    if (!forceDoubleBook && Array.isArray(timingsList) && timingsList.length) {
+      const dayPlan = buildClinicSlotsForDate(timingsList, normDate);
+      if (dayPlan && dayPlan.closed) {
+        return finish(sendJson({
+          ok: false,
+          closed: true,
+          error: `Clinic is closed on ${store.formatDisplayDate(normDate)}. Choose an open day or update Appointment Timings in Settings.`
+        }, 409));
+      }
+    }
     const blockedConflict = findBlockedSlotConflict(allBlocked, normDate, locId, startMins, newEndMins);
     if (blockedConflict) {
       return finish(sendJson({
@@ -3150,7 +3164,6 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       }, 409));
     }
 
-    const forceDoubleBook = body.ForceDoubleBook === true || String(body.ForceDoubleBook || '') === '1' || String(body.ForceDoubleBook || '').toLowerCase() === 'true';
     if (!forceDoubleBook) {
       const sameDayRes = await d1.prepare(
         `SELECT id, title, time, duration, treatment FROM appointments WHERE tenant_id = ? AND date = ? AND location_id = ? AND lower(status) NOT IN ('cancelled', 'no-show', 'no show') AND id != ?`

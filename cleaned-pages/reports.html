@@ -884,7 +884,7 @@
               var modeVal = iForm.mode.value || 'Cash';
               if (!Number.isFinite(amtVal) || amtVal <= 0) return;
               if (sb) sb.disabled = true;
-              fetch('/patient/addbillpayment', {
+              fetch('/patient/addpayment', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 credentials: 'same-origin',
