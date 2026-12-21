@@ -60,17 +60,29 @@
         <div id="desktopDentalChart" class="chart" role="region" aria-label="32-tooth permanent dental odontogram"></div>
         <div id="desktopPediatricChart" class="chart d-none" role="region" aria-label="20-tooth pediatric dental odontogram"></div>
         <div id="desktopBothDentalChart" class="chart d-none" role="region" aria-label="Mixed permanent and pediatric odontogram"></div>
+        <div id="dcOdontoLegend" class="ui-odonto-legend mt-2 pt-2 border-top" role="list" aria-label="Odontogram condition legend">
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--caries" data-cond="caries" aria-hidden="true">C</span> Caries</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--fracture" data-cond="fracture" aria-hidden="true">F</span> Fracture</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--mobility" data-cond="mobility" aria-hidden="true">M</span> Mobility</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--rootstump" data-cond="rootstump" aria-hidden="true">RS</span> Root Stump</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--missing" data-cond="missing" aria-hidden="true">X</span> Missing</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--abrasion" data-cond="abrasion" aria-hidden="true">AB</span> Abrasion</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--attrition" data-cond="attrition" aria-hidden="true">AT</span> Attrition</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--impacted" data-cond="impacted" aria-hidden="true">I</span> Impacted</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--supraerupted" data-cond="supraerupted" aria-hidden="true">SE</span> Supra Erupted</span>
+          <span class="ui-odonto-legend-item" role="listitem"><span class="ui-tooth-badge ui-tooth-badge--abscess" data-cond="abscess" aria-hidden="true">PA</span> Abscess</span>
+        </div>
       </div>
 
       <div id="dcMobileStickyCondBar" class="ui-dc-sticky-cond-bar d-lg-none mb-3" role="toolbar" aria-label="Quick apply condition">
         <span class="small font-weight-bold text-muted mr-1" id="dcStickySelCount">0 sel:</span>
-        <button type="button" class="btn btn-xs btn-outline-secondary action" data-condition-id="1" data-cond-cls="ui-tooth-caries">Caries</button>
-        <button type="button" class="btn btn-xs btn-outline-secondary action" data-condition-id="2" data-cond-cls="ui-tooth-fracture">Fracture</button>
-        <button type="button" class="btn btn-xs btn-outline-secondary action" data-condition-id="3" data-cond-cls="ui-tooth-mobility">Mobility</button>
-        <button type="button" class="btn btn-xs btn-outline-secondary action" data-condition-id="4" data-cond-cls="ui-tooth-rootstump">Root Stump</button>
-        <button type="button" class="btn btn-xs btn-outline-secondary action" data-condition-id="5" data-cond-cls="ui-tooth-missing">Missing</button>
-        <button type="button" class="btn btn-xs btn-outline-secondary action" data-condition-id="8" data-cond-cls="ui-tooth-impacted">Impacted</button>
-        <button type="button" class="btn btn-xs btn-outline-secondary action" data-condition-id="10" data-cond-cls="ui-tooth-abscess">Abscess</button>
+        <button type="button" id="dcQuickCond-1" class="btn btn-xs btn-outline-secondary action" data-condition-id="1" data-cond-code="C" data-cond-cls="ui-tooth-caries"><span class="ui-tooth-badge ui-tooth-badge--caries mr-1" data-cond="caries" aria-hidden="true">C</span>Caries</button>
+        <button type="button" id="dcQuickCond-2" class="btn btn-xs btn-outline-secondary action" data-condition-id="2" data-cond-code="F" data-cond-cls="ui-tooth-fracture"><span class="ui-tooth-badge ui-tooth-badge--fracture mr-1" data-cond="fracture" aria-hidden="true">F</span>Fracture</button>
+        <button type="button" id="dcQuickCond-3" class="btn btn-xs btn-outline-secondary action" data-condition-id="3" data-cond-code="M" data-cond-cls="ui-tooth-mobility"><span class="ui-tooth-badge ui-tooth-badge--mobility mr-1" data-cond="mobility" aria-hidden="true">M</span>Mobility</button>
+        <button type="button" id="dcQuickCond-4" class="btn btn-xs btn-outline-secondary action" data-condition-id="4" data-cond-code="RS" data-cond-cls="ui-tooth-rootstump"><span class="ui-tooth-badge ui-tooth-badge--rootstump mr-1" data-cond="rootstump" aria-hidden="true">RS</span>Root Stump</button>
+        <button type="button" id="dcQuickCond-5" class="btn btn-xs btn-outline-secondary action" data-condition-id="5" data-cond-code="X" data-cond-cls="ui-tooth-missing"><span class="ui-tooth-badge ui-tooth-badge--missing mr-1" data-cond="missing" aria-hidden="true">X</span>Missing</button>
+        <button type="button" id="dcQuickCond-8" class="btn btn-xs btn-outline-secondary action" data-condition-id="8" data-cond-code="I" data-cond-cls="ui-tooth-impacted"><span class="ui-tooth-badge ui-tooth-badge--impacted mr-1" data-cond="impacted" aria-hidden="true">I</span>Impacted</button>
+        <button type="button" id="dcQuickCond-10" class="btn btn-xs btn-outline-secondary action" data-condition-id="10" data-cond-code="PA" data-cond-cls="ui-tooth-abscess"><span class="ui-tooth-badge ui-tooth-badge--abscess mr-1" data-cond="abscess" aria-hidden="true">PA</span>Abscess</button>
       </div>
 
       <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-dc-gap-sm">
@@ -84,16 +96,16 @@
       <div class="ConditionListContainer card p-2" id="diseasebutton">
         <div class="small font-weight-bold text-muted px-2 pb-1 text-uppercase">Apply Condition</div>
         <div class="ConditionList ui-dc-cond-grid" role="group" aria-label="Dental conditions">
-          <button type="button" id="caries" class="list-group-item list-group-item-action action" data-condition-id="1" data-cond-cls="ui-tooth-caries"><span class="title">Caries</span></button>
-          <button type="button" id="fracture" class="list-group-item list-group-item-action action" data-condition-id="2" data-cond-cls="ui-tooth-fracture"><span class="title">Fracture</span></button>
-          <button type="button" id="mobility" class="list-group-item list-group-item-action action" data-condition-id="3" data-cond-cls="ui-tooth-mobility"><span class="title">Mobility</span></button>
-          <button type="button" id="rootStump" class="list-group-item list-group-item-action action" data-condition-id="4" data-cond-cls="ui-tooth-rootstump"><span class="title">Root Stump</span></button>
-          <button type="button" id="missingTooth" class="list-group-item list-group-item-action action" data-condition-id="5" data-cond-cls="ui-tooth-missing"><span class="title">Missing Tooth</span></button>
-          <button type="button" id="abrasion" class="list-group-item list-group-item-action action" data-condition-id="6" data-cond-cls="ui-tooth-dentin"><span class="title">Abrasion</span></button>
-          <button type="button" id="attrition" class="list-group-item list-group-item-action action" data-condition-id="7" data-cond-cls="ui-tooth-dentin"><span class="title">Attrition</span></button>
-          <button type="button" id="impacted" class="list-group-item list-group-item-action action" data-condition-id="8" data-cond-cls="ui-tooth-impacted"><span class="title">Impacted</span></button>
-          <button type="button" id="supraErupted" class="list-group-item list-group-item-action action" data-condition-id="9" data-cond-cls="ui-tooth-supraerupted"><span class="title">Supra Erupted</span></button>
-          <button type="button" id="periapicalAbscess" class="list-group-item list-group-item-action action" data-condition-id="10" data-cond-cls="ui-tooth-abscess"><span class="title">Periapical Abscess</span></button>
+          <button type="button" id="caries" class="list-group-item list-group-item-action action" data-condition-id="1" data-cond-code="C" data-cond-cls="ui-tooth-caries"><span class="ui-tooth-badge ui-tooth-badge--caries mr-1" data-cond="caries" aria-hidden="true">C</span><span class="title">Caries</span></button>
+          <button type="button" id="fracture" class="list-group-item list-group-item-action action" data-condition-id="2" data-cond-code="F" data-cond-cls="ui-tooth-fracture"><span class="ui-tooth-badge ui-tooth-badge--fracture mr-1" data-cond="fracture" aria-hidden="true">F</span><span class="title">Fracture</span></button>
+          <button type="button" id="mobility" class="list-group-item list-group-item-action action" data-condition-id="3" data-cond-code="M" data-cond-cls="ui-tooth-mobility"><span class="ui-tooth-badge ui-tooth-badge--mobility mr-1" data-cond="mobility" aria-hidden="true">M</span><span class="title">Mobility</span></button>
+          <button type="button" id="rootStump" class="list-group-item list-group-item-action action" data-condition-id="4" data-cond-code="RS" data-cond-cls="ui-tooth-rootstump"><span class="ui-tooth-badge ui-tooth-badge--rootstump mr-1" data-cond="rootstump" aria-hidden="true">RS</span><span class="title">Root Stump</span></button>
+          <button type="button" id="missingTooth" class="list-group-item list-group-item-action action" data-condition-id="5" data-cond-code="X" data-cond-cls="ui-tooth-missing"><span class="ui-tooth-badge ui-tooth-badge--missing mr-1" data-cond="missing" aria-hidden="true">X</span><span class="title">Missing Tooth</span></button>
+          <button type="button" id="abrasion" class="list-group-item list-group-item-action action" data-condition-id="6" data-cond-code="AB" data-cond-cls="ui-tooth-abrasion"><span class="ui-tooth-badge ui-tooth-badge--abrasion mr-1" data-cond="abrasion" aria-hidden="true">AB</span><span class="title">Abrasion</span></button>
+          <button type="button" id="attrition" class="list-group-item list-group-item-action action" data-condition-id="7" data-cond-code="AT" data-cond-cls="ui-tooth-attrition"><span class="ui-tooth-badge ui-tooth-badge--attrition mr-1" data-cond="attrition" aria-hidden="true">AT</span><span class="title">Attrition</span></button>
+          <button type="button" id="impacted" class="list-group-item list-group-item-action action" data-condition-id="8" data-cond-code="I" data-cond-cls="ui-tooth-impacted"><span class="ui-tooth-badge ui-tooth-badge--impacted mr-1" data-cond="impacted" aria-hidden="true">I</span><span class="title">Impacted</span></button>
+          <button type="button" id="supraErupted" class="list-group-item list-group-item-action action" data-condition-id="9" data-cond-code="SE" data-cond-cls="ui-tooth-supraerupted"><span class="ui-tooth-badge ui-tooth-badge--supraerupted mr-1" data-cond="supraerupted" aria-hidden="true">SE</span><span class="title">Supra Erupted</span></button>
+          <button type="button" id="periapicalAbscess" class="list-group-item list-group-item-action action" data-condition-id="10" data-cond-code="PA" data-cond-cls="ui-tooth-abscess"><span class="ui-tooth-badge ui-tooth-badge--abscess mr-1" data-cond="abscess" aria-hidden="true">PA</span><span class="title">Periapical Abscess</span></button>
         </div>
         <hr class="my-2">
         <button type="button" id="removeConditions" class="btn btn-sm btn-outline-danger btn-block action" data-condition-id="0">Remove All Conditions</button>
@@ -102,4 +114,4 @@
   </div>
 </div>
 
-<script src="/ui/pages/dc_section1.js?v=45" defer></script>
+<script src="/ui/pages/dc_section1.js" defer></script>

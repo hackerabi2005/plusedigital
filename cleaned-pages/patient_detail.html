@@ -59,13 +59,13 @@
                 </div>
               </div>
               <div class="d-flex flex-wrap align-items-center ui-pd-gap-sm">
-                <a id="ListItemStartConsultation" href="/dental/consultation" class="btn btn-sm btn-primary d-inline-flex align-items-center ui-pd-gap-sm">
+                <a id="ListItemStartConsultation" href="/dental/consultation" class="btn btn-sm btn-primary d-inline-flex align-items-center ui-pd-gap-sm" data-ui-event="start_consultation">
                   <i class="fas fa-stethoscope" aria-hidden="true"></i>
                   <span>Start Consultation</span>
                 </a>
                 <button type="button" id="pdBtnMedicalAlert" class="btn btn-sm btn-outline-secondary" title="Add allergies or medical alerts">Allergies / Alerts</button>
                 <button type="button" id="pdBtnEditProfile" class="btn btn-sm btn-outline-secondary" title="Edit patient details">Edit Info</button>
-                <button type="button" id="pdHeaderBookBtn" class="btn btn-sm btn-outline-primary" data-pd-quick="schedule"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>+ Book</button>
+                <button type="button" id="pdHeaderBookBtn" class="btn btn-sm btn-outline-primary" data-pd-quick="schedule" data-ui-event="book_slot"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>+ Book</button>
                 <button type="button" id="PatientCasePaper" class="btn btn-sm btn-outline-secondary">Print</button>
               </div>
             </div>
@@ -139,6 +139,6 @@
     </div>
   </div>
 
-  <script src="/ui/pages/patient_detail.js?v=44" defer></script>
+  <script src="/ui/pages/patient_detail.js" defer></script>
 </body>
 </html>

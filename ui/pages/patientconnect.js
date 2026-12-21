@@ -6,6 +6,12 @@
         });
       }
 
+      function getDialCode() {
+        var m = document.querySelector('meta[name="clinic-dial-code"]');
+        var v = m && m.getAttribute('content') ? String(m.getAttribute('content')).replace(/\D/g, '') : '';
+        return v || '91';
+      }
+
       var msgInput = document.getElementById('pcMessageInput');
       var previewEl = document.getElementById('pcMessagePreview');
       var counterEl = document.getElementById('pcCharCounter');
@@ -134,12 +140,15 @@
         var selectedPt = window.__pcSelectedRecallPatient || (matchingPatients.length ? matchingPatients[0] : null);
         if (waBtn) {
           var rawMob = selectedPt ? String(selectedPt.mobile || selectedPt.phone || '').replace(/\D/g, '') : '';
-          var waPhone = rawMob.length === 10 ? ('91' + rawMob) : rawMob;
+          var dial = getDialCode();
+          var waPhone = rawMob.length === 10 ? (dial + rawMob) : rawMob;
           var ptMsg = (rendered || raw).replace(/\{Patient Name\}|%patientname%/gi, selectedPt ? (selectedPt.fullName || 'Patient') : 'Patient');
           waBtn.href = waPhone ? ('https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(ptMsg)) : '#';
-          waBtn.title = selectedPt
+          waBtn.classList.toggle('disabled', !waPhone);
+          waBtn.setAttribute('aria-disabled', waPhone ? 'false' : 'true');
+          waBtn.title = selectedPt && waPhone
             ? ('Open WhatsApp Web recall for ' + (selectedPt.fullName || 'patient'))
-            : 'Select a patient from the Recall Queue first';
+            : 'Select a patient with a mobile number first';
           waBtn.textContent = selectedPt ? ('WhatsApp ' + (selectedPt.fullName || 'Patient')) : 'Send via WhatsApp Web';
         }
         renderRecallQueue(raw);
@@ -158,9 +167,10 @@
           return;
         }
         var curId = window.__pcSelectedRecallPatient ? String(window.__pcSelectedRecallPatient.id) : String(matchingPatients[0].id);
+        var dial = getDialCode();
         qEl.innerHTML = matchingPatients.slice(0, 50).map(function (pt) {
           var rawMob = String(pt.mobile || pt.phone || '').replace(/\D/g, '');
-          var waPhone = rawMob.length === 10 ? ('91' + rawMob) : rawMob;
+          var waPhone = rawMob.length === 10 ? (dial + rawMob) : rawMob;
           var msgText = String(rawTpl || msgInput.value || '')
             .replace(/\{Patient Name\}|%patientname%/gi, pt.fullName || 'Patient')
             .replace(/\{Clinic Name\}/gi, getClinicLabel());
@@ -405,7 +415,9 @@
             }
             applyAudienceSummary(res.patients || [], typeof res.skippedNoPhone === 'number' ? res.skippedNoPhone : undefined);
           })
-          .catch(function () {});
+          .catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not update audience count.', 'error');
+          });
       }
 
       ['pcDateAll', 'pcDate1m', 'pcDate3m', 'pcDate12m', 'pcGenderMale', 'pcGenderFemale', 'pcAgeMin', 'pcAgeMax', 'pcGroupSelect', 'pcConditionSelect', 'pcLocationSelect'].forEach(function (id) {
@@ -443,14 +455,14 @@
           });
       }
 
-      function renderWallet(balance, transactions) {
-        var balEl = document.getElementById('pcWalletBalance');
-        if (balEl) balEl.textContent = fmtMoney(balance || 0);
+      function renderWallet(transactions) {
         var list = Array.isArray(transactions) ? transactions : [];
-        document.getElementById('pcTxCount').textContent = list.length + (list.length === 1 ? ' entry' : ' entries');
+        var txCountEl = document.getElementById('pcTxCount');
         var emptyEl = document.getElementById('pcTxEmpty');
         var wrapEl = document.getElementById('pcTxTableWrap');
         var tbody = document.getElementById('pcTxBody');
+        if (txCountEl) txCountEl.textContent = list.length + (list.length === 1 ? ' entry' : ' entries');
+        if (!emptyEl || !wrapEl || !tbody) return;
         if (!list.length) {
           emptyEl.style.display = 'flex';
           wrapEl.style.display = 'none';
@@ -471,20 +483,42 @@
       }
 
       function hydrateInitialData() {
-        var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
-          ? window.pulseLocalStore.sync()
-          : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
-        req
-          .then(function (p) {
-            if (p && p.state) {
-              allPatients = p.state.patients || [];
-              groupsList = p.state.groupsList || [];
-              conditionsMaster = p.state.medicalConditionsMaster || [];
-              patientConditionsMap = p.state.patientConditions || {};
-              allAppointments = p.state.appointments || [];
-
-              renderWallet(p.state.walletBalance, p.state.walletTransactions);
-              var grpSel = document.getElementById('pcGroupSelect');
+        fetch('/api/patientconnect/audience?gender=all&locationId=all&dateWindow=all&ageMin=0&ageMax=120&patientGroup=all&medicalCondition=all&lang=en', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('Could not load patients (HTTP ' + r.status + ').');
+            return r.json();
+          })
+          .then(function (res) {
+            if (!res) return;
+            allPatients = Array.isArray(res.patients) ? res.patients : [];
+            var grpSeen = {};
+            groupsList = [];
+            var condSeen = {};
+            conditionsMaster = [];
+            patientConditionsMap = {};
+            allPatients.forEach(function (pt) {
+              var g = String(pt.patientGroup || '').trim();
+              if (g && !grpSeen[g.toLowerCase()]) {
+                grpSeen[g.toLowerCase()] = true;
+                groupsList.push({ id: g, name: g });
+              }
+              var cs = Array.isArray(pt.conditions) ? pt.conditions : [];
+              patientConditionsMap[pt.id] = cs.map(function (cname) { return { id: cname, name: cname }; });
+              cs.forEach(function (cname) {
+                var cleanC = String(cname || '').trim();
+                if (cleanC && !condSeen[cleanC.toLowerCase()]) {
+                  condSeen[cleanC.toLowerCase()] = true;
+                  conditionsMaster.push({ id: cleanC, name: cleanC });
+                }
+              });
+            });
+            if (Array.isArray(res.presets) && res.presets.length) {
+              activePresets = res.presets;
+              renderPresetChips('en');
+            }
+            renderWallet([]);
+            var grpSel = document.getElementById('pcGroupSelect');
+            if (grpSel) {
               grpSel.innerHTML = '<option value="all">All Groups</option>';
               groupsList.forEach(function (g) {
                 var o = document.createElement('option');
@@ -492,7 +526,9 @@
                 o.textContent = g.name;
                 grpSel.appendChild(o);
               });
-              var condSel = document.getElementById('pcConditionSelect');
+            }
+            var condSel = document.getElementById('pcConditionSelect');
+            if (condSel) {
               condSel.innerHTML = '<option value="all">All Conditions</option>';
               conditionsMaster.forEach(function (m) {
                 var o = document.createElement('option');
@@ -500,18 +536,14 @@
                 o.textContent = m.name;
                 condSel.appendChild(o);
               });
-              initialHydrated = true;
-              updateAudienceCount();
             }
+            initialHydrated = true;
+            applyAudienceSummary(allPatients, typeof res.skippedNoPhone === 'number' ? res.skippedNoPhone : undefined);
           })
-          .catch(function () {});
+          .catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load Patient Connect data.', 'error');
+          });
       }
-
-      var walletFormEl = document.getElementById('pcWalletForm');
-      if (walletFormEl) walletFormEl.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (window.uiNotify) window.uiNotify('SMS & WhatsApp wallet top-ups are coming soon.', 'info');
-      });
 
       document.getElementById('pcSmsForm').addEventListener('submit', function (e) {
         e.preventDefault();
@@ -562,7 +594,6 @@
             var sent = (res && res.sent !== undefined) ? res.sent : currentCount;
             if (window.uiNotify) window.uiNotify(channel + ' campaign logged for ' + sent + ' recipients (live gateway coming soon)', 'success');
             if (window.dentagramSync) window.dentagramSync.notify('communications');
-            if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
           })
           .catch(function (err) {
             var msg = window.uiFormatFriendlyError
@@ -585,6 +616,5 @@
       renderPresetChips('en');
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hydrateInitialData);
       else hydrateInitialData();
-      updateAudienceCount();
       loadSmsHistory();
     })();

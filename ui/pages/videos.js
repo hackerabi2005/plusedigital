@@ -123,7 +123,9 @@
             var m = u.pathname.match(/\/embed\/([^/?]+)/);
             if (m && m[1]) return m[1];
           }
-        } catch (ex) {}
+        } catch (ex) {
+          console.warn('Invalid video URL:', rawUrl, ex);
+        }
         return '';
       }
 
@@ -364,7 +366,10 @@
           editModal.setAttribute('aria-hidden', 'false');
           editModal.style.display = 'flex';
         }
-        setTimeout(function () { try { document.getElementById('editVideoTitle').focus(); } catch (err) {} }, 30);
+        setTimeout(function () {
+          var tInp = document.getElementById('editVideoTitle');
+          if (tInp && typeof tInp.focus === 'function') tInp.focus();
+        }, 30);
       }
 
       function closeEditModal() {
@@ -485,7 +490,7 @@
             closeEditModal();
             fetchVideos();
             if (window.uiNotify) window.uiNotify('Education topic saved.', 'success');
-            if (window.pulseLocalStore) window.pulseLocalStore.sync();
+            if (window.dentagramSync) window.dentagramSync.notify('videos');
           })
           .catch(function (err) {
             var msg = window.uiFormatFriendlyError
@@ -521,7 +526,7 @@
               closeEditModal();
               fetchVideos();
               if (window.uiNotify) window.uiNotify('Education topic removed.', 'success');
-              if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
+              if (window.dentagramSync) window.dentagramSync.notify('videos');
             })
             .catch(function (err) {
               var msg = window.uiFormatFriendlyError

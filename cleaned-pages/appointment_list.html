@@ -32,7 +32,7 @@
           <h1 class="ui-page-title h4 m-0">Appointments</h1>
           <p class="small text-muted mb-0">Filter by patient, mobile, doctor, or live status and manage check-ins.</p>
         </div>
-        <button type="button" id="alBookBtn" class="btn btn-sm btn-primary">+ Book Appointment</button>
+        <button type="button" id="alBookBtn" class="btn btn-sm btn-primary" data-ui-event="book_slot">+ Book Appointment</button>
       </div>
       <nav class="ui-subnav-pills mb-3" aria-label="Schedule views">
         <a href="/calendar/index" class="ui-subnav-pill"><i class="fas fa-calendar-alt mr-1" aria-hidden="true"></i>Calendar Diary</a>
@@ -73,6 +73,6 @@
     </div>
   </main>
 
-  <script src="/ui/pages/appointment_list.js?v=44" defer></script>
+  <script src="/ui/pages/appointment_list.js" defer></script>
 </body>
 </html>

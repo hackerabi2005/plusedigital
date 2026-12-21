@@ -33,7 +33,7 @@ const {
 const PORT = Number(process.env.QA10_PORT || 8794);
 const PERSIST_REL = '.wrangler/state-qa10';
 const PERSIST_ABS = path.join(__dirname, '..', PERSIST_REL);
-const LOCAL_AUTH_SECRET = 'dentagram-phase10-local-secret-key-min-32-chars';
+const LOCAL_AUTH_SECRET = process.env.TEST_AUTH_SECRET || 'local-dev-only-test-secret-do-not-use-in-prod';
 const LOCAL_ADMIN_PW = 'LocAdmin10#2026!';
 const LOCAL_DOC_ID = 'DG-P10L';
 const LOCAL_DOC_PW = 'LocDoc10#2026!';

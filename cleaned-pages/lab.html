@@ -327,7 +327,7 @@
           <div class="ui-lab-patient-picker">
             <input id="orderPatientSearch" type="search" list="orderPatientDatalist" class="form-control form-control-sm" placeholder="Type name, mobile, or file # to select patient..." aria-label="Search and select patient" autocomplete="off">
             <datalist id="orderPatientDatalist"></datalist>
-            <select id="orderPatientSelect" name="PatientName" class="form-control form-control-sm d-none" aria-hidden="true" tabindex="-1" required></select>
+            <select id="orderPatientSelect" name="PatientName" class="form-control form-control-sm d-none" aria-label="Selected patient" aria-hidden="true" tabindex="-1" required></select>
             <div id="orderPatientPill" class="small text-muted mt-1 tabular-nums" aria-live="polite"></div>
           </div>
         </div>
@@ -388,7 +388,7 @@
             <span id="orderFilesCountBadge" class="small text-muted tabular-nums">Select a patient</span>
           </div>
           <div id="orderFilesPickerList" class="ui-lab-file-picker-grid mb-2" data-xray-gallery="1"></div>
-          <div id="labInlineUploadControls" class="border-top pt-2 mt-2">
+          <div id="labInlineUploadControls" class="border-top pt-2 mt-2" data-r2-upload-gate="1">
             <div class="small font-weight-bold mb-1" style="color:var(--ui-ink-secondary);">Upload &amp; Allot New X-Ray / PDF</div>
             <div class="form-row align-items-center">
               <div class="col-sm-4 mb-1">
@@ -408,7 +408,7 @@
                 <input id="labInlineUploadTooth" type="text" class="form-control form-control-sm tabular-nums" placeholder="Tooth #" aria-label="Tooth number for upload" maxlength="40">
               </div>
               <div class="col-sm-3 mb-1">
-                <button type="button" id="labInlineUploadBtn" class="btn btn-xs btn-outline-primary btn-block">Upload &amp; Allot</button>
+                <button type="button" id="labInlineUploadBtn" class="btn btn-xs btn-outline-primary btn-block" data-ui-event="lab_upload">Upload &amp; Allot</button>
               </div>
             </div>
             <div id="labInlineUploadStatus" class="small text-muted" role="status" aria-live="polite"></div>
@@ -426,6 +426,6 @@
     </div>
   </div>
 
-  <script src="/ui/pages/lab.js?v=44" defer></script>
+  <script src="/ui/pages/lab.js" defer></script>
 </body>
 </html>

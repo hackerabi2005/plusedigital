@@ -21,12 +21,24 @@
       return pad2(h) + ':' + pad2(min || 0) + ' ' + (hr >= 12 ? 'PM' : 'AM');
     }
 
+    function isSingleKeyEnabled() {
+      try {
+        var raw = window.localStorage.getItem('dentagram_single_key_shortcuts');
+        return raw !== 'false' && raw !== '0';
+      } catch (e) {
+        console.warn('Shortcut pref read failed:', e);
+        return true;
+      }
+    }
+
     function getIstTodayDate() {
       try {
         var iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         var p = iso.split('-');
         if (p.length === 3) return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
-      } catch (_e) {}
+      } catch (_e) {
+        console.warn('IST date fallback:', _e);
+      }
       var now = new Date();
       return new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
@@ -66,8 +78,11 @@
     }
 
     function loadClosedDays() {
-      return fetch('/api/local-store', { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.json() : null; })
+      return fetch('/api/appointments', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('Could not load clinic timings (HTTP ' + r.status + ').');
+          return r.json();
+        })
         .then(function (st) {
           closedDows = {};
           var list = (st && Array.isArray(st.appointmentTimingsList)) ? st.appointmentTimingsList : [];
@@ -79,7 +94,9 @@
               if (raw.indexOf(dn) !== -1) closedDows[idx] = true;
             });
           });
-        }).catch(function () {});
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load clinic timings.', 'error');
+        });
     }
 
     function hydrateDoctorFilter(evs) {
@@ -131,7 +148,9 @@
               post(dmyOf(origDt), fmt12h(prevStart.hour, prevStart.min)).then(function () {
                 fetchAndRender();
                 if (window.dentagramSync) window.dentagramSync.notify('appointments');
-              }).catch(function () {});
+              }).catch(function (uErr) {
+                if (window.uiNotify) window.uiNotify((uErr && uErr.message) || 'Could not undo reschedule.', 'error');
+              });
             }
           });
         }
@@ -231,7 +250,156 @@
       bindGridEvents(host);
     }
 
+    var activeQuickPopover = null;
+    function closeSlotQuickPopover() {
+      if (activeQuickPopover) {
+        activeQuickPopover.remove();
+        activeQuickPopover = null;
+      }
+    }
+
+    function openSlotQuickPopover(cellEl, dtObj, hr) {
+      closeSlotQuickPopover();
+      var dateDmy = dmyOf(dtObj);
+      var time12h = fmt12h(hr, 0);
+      var locVal = (document.getElementById('LnameC') || {}).value;
+      var pop = document.createElement('div');
+      pop.className = 'card shadow p-2 ui-cal-quick-popover';
+      pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-label', 'Quick book slot');
+      pop.innerHTML =
+        '<div class="d-flex align-items-center justify-content-between mb-1">' +
+          '<strong class="small">' + esc(displayOf(dtObj) + ' · ' + time12h) + '</strong>' +
+          '<button type="button" class="ui-modal-close js-cal-pop-close" aria-label="Close">&times;</button>' +
+        '</div>' +
+        '<input type="search" class="form-control form-control-sm mb-1 js-cal-pop-q" placeholder="Search patient name or phone..." autocomplete="off" aria-label="Search patient">' +
+        '<div class="list-group list-group-flush mb-1 js-cal-pop-results" style="max-height:140px;overflow-y:auto;"></div>' +
+        '<div class="d-flex align-items-center justify-content-between mb-2" style="gap:4px;" role="group" aria-label="Duration">' +
+          '<span class="small text-muted">Duration:</span>' +
+          '<div class="btn-group btn-group-sm">' +
+            '<button type="button" class="btn btn-outline-secondary js-cal-dur" data-dur="15">15m</button>' +
+            '<button type="button" class="btn btn-primary active js-cal-dur" data-dur="30">30m</button>' +
+            '<button type="button" class="btn btn-outline-secondary js-cal-dur" data-dur="45">45m</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="d-flex align-items-center justify-content-between" style="gap:6px;">' +
+          '<button type="button" class="btn btn-xs btn-outline-secondary js-cal-pop-full">Full form</button>' +
+          '<button type="button" class="btn btn-xs btn-primary js-cal-pop-save" disabled>Book Slot</button>' +
+        '</div>';
+      pop.style.position = 'fixed';
+      pop.style.zIndex = '1060';
+      pop.style.width = '280px';
+      var rect = cellEl.getBoundingClientRect();
+      var left = Math.min(window.innerWidth - 296, Math.max(12, rect.left));
+      var top = Math.min(window.innerHeight - 280, Math.max(12, rect.bottom + 4));
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+      document.body.appendChild(pop);
+      activeQuickPopover = pop;
+
+      var selDur = 30;
+      var selPt = null;
+      var qInp = pop.querySelector('.js-cal-pop-q');
+      var resEl = pop.querySelector('.js-cal-pop-results');
+      var saveBtn = pop.querySelector('.js-cal-pop-save');
+      var searchTimer = null;
+
+      pop.querySelector('.js-cal-pop-close').addEventListener('click', closeSlotQuickPopover);
+      pop.querySelector('.js-cal-pop-full').addEventListener('click', function () {
+        closeSlotQuickPopover();
+        if (window.uiOpenQuickBook) {
+          var cfg = { date: dateDmy, time: calView === 'month' ? '' : time12h };
+          if (locVal && locVal !== 'all') cfg.locationId = locVal;
+          window.uiOpenQuickBook(cfg);
+        }
+      });
+      pop.querySelectorAll('.js-cal-dur').forEach(function (db) {
+        db.addEventListener('click', function () {
+          selDur = parseInt(db.getAttribute('data-dur'), 10) || 30;
+          pop.querySelectorAll('.js-cal-dur').forEach(function (b) {
+            var on = b === db;
+            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('active', on);
+            b.classList.toggle('btn-outline-secondary', !on);
+          });
+        });
+      });
+
+      function runLookup(q) {
+        fetch('/api/patients?active=true&q=' + encodeURIComponent(q || ''), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (d) {
+            var pts = (d && Array.isArray(d.patients) ? d.patients : []).slice(0, 6);
+            if (!pts.length) {
+              resEl.innerHTML = '<div class="small text-muted px-2 py-1">No matching patients</div>';
+              return;
+            }
+            resEl.innerHTML = pts.map(function (pt) {
+              return '<button type="button" class="list-group-item list-group-item-action py-1 px-2 small js-cal-pop-pt" data-id="' + esc(pt.id) + '" data-name="' + esc(pt.fullName || '') + '">' +
+                '<strong>' + esc(pt.fullName || 'Patient') + '</strong> <span class="text-muted tabular-nums">' + esc(pt.mobile || '') + '</span></button>';
+            }).join('');
+          })
+          .catch(function (err) {
+            resEl.innerHTML = '<div class="small text-danger px-2 py-1">' + esc((err && err.message) || 'Search failed') + '</div>';
+          });
+      }
+      qInp.addEventListener('input', function () {
+        selPt = null;
+        saveBtn.disabled = true;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () { runLookup(qInp.value.trim()); }, 160);
+      });
+      resEl.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('.js-cal-pop-pt') : null;
+        if (!b) return;
+        selPt = { id: b.getAttribute('data-id'), name: b.getAttribute('data-name') };
+        qInp.value = selPt.name;
+        saveBtn.disabled = false;
+        resEl.innerHTML = '';
+        saveBtn.focus();
+      });
+      saveBtn.addEventListener('click', function () {
+        if (!selPt || !selPt.id) return;
+        saveBtn.disabled = true;
+        fetch('/calendar/saveevent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            EventID: '0',
+            PatientID: selPt.id,
+            PatientName: selPt.name,
+            NewEventDate: dateDmy,
+            NewAppointmentTime: time12h,
+            Duration: selDur,
+            Treatment: 'Consultation',
+            DashboardLocationId: (locVal && locVal !== 'all') ? locVal : ''
+          })
+        })
+          .then(function (r) {
+            if (!r.ok) return r.text().then(function (t) { throw new Error(t || 'Could not book slot.'); });
+            return true;
+          })
+          .then(function () {
+            closeSlotQuickPopover();
+            if (window.uiNotify) window.uiNotify('Booked ' + selPt.name + ' (' + selDur + 'm).', 'success');
+            if (window.dentagramSync) window.dentagramSync.notify('appointments');
+            fetchAndRender();
+          })
+          .catch(function (err) {
+            saveBtn.disabled = false;
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not book slot.', 'error');
+          });
+      });
+      runLookup('');
+      if (typeof qInp.focus === 'function') qInp.focus();
+    }
+
     function bindGridEvents(host) {
+      var suppressNextClick = false;
       host.querySelectorAll('[data-ev-id]').forEach(function (btn) {
         var evId = btn.getAttribute('data-ev-id');
         var ev = allEvents.find(function (x) { return String(x.id) === String(evId); });
@@ -241,7 +409,40 @@
           draggedEventId = ev.id;
           if (e.dataTransfer) e.dataTransfer.setData('text/plain', String(ev.id));
         });
+        if (!ev.blocked) {
+          btn.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            var startX = e.clientX, startY = e.clientY;
+            var moved = false;
+            var lastHover = null;
+            function onMove(me) {
+              if (!moved && Math.hypot(me.clientX - startX, me.clientY - startY) > 8) moved = true;
+              if (!moved) return;
+              var under = document.elementFromPoint(me.clientX, me.clientY);
+              var cell = under && under.closest ? under.closest('.ui-cal-slot, .ui-cal-day') : null;
+              if (lastHover && lastHover !== cell) lastHover.classList.remove('is-drop-target');
+              if (cell) { cell.classList.add('is-drop-target'); lastHover = cell; }
+            }
+            function onUp(ue) {
+              document.removeEventListener('pointermove', onMove);
+              document.removeEventListener('pointerup', onUp);
+              if (lastHover) lastHover.classList.remove('is-drop-target');
+              if (!moved) return;
+              suppressNextClick = true;
+              setTimeout(function () { suppressNextClick = false; }, 120);
+              var under = document.elementFromPoint(ue.clientX, ue.clientY);
+              var cell = under && under.closest ? under.closest('.ui-cal-slot, .ui-cal-day') : null;
+              if (!cell) return;
+              var dt = parseClinicDate(cell.getAttribute('data-date'));
+              var hr = parseInt(cell.getAttribute('data-hour') || '10', 10);
+              if (dt) saveMovedEvent(ev, dt, hr);
+            }
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+          });
+        }
         btn.addEventListener('click', function (e) {
+          if (suppressNextClick) { e.preventDefault(); e.stopPropagation(); return; }
           e.stopPropagation();
           if (ev.blocked) {
             var removeBlk = function () {
@@ -288,14 +489,19 @@
           var hr = parseInt(cell.getAttribute('data-hour') || '10', 10);
           if (dt) saveMovedEvent(ev, dt, hr);
         });
+        cell.setAttribute('tabindex', '0');
         cell.addEventListener('click', function () {
           var dt = parseClinicDate(cell.getAttribute('data-date'));
-          if (!dt || !window.uiOpenQuickBook) return;
+          if (!dt) return;
           var hr = parseInt(cell.getAttribute('data-hour') || '10', 10);
-          var locVal = (document.getElementById('LnameC') || {}).value;
-          var cfg = { date: dmyOf(dt), time: calView === 'month' ? '' : fmt12h(hr, 0) };
-          if (locVal && locVal !== 'all') cfg.locationId = locVal;
-          window.uiOpenQuickBook(cfg);
+          openSlotQuickPopover(cell, dt, hr);
+        });
+        cell.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            var dt = parseClinicDate(cell.getAttribute('data-date'));
+            if (dt) openSlotQuickPopover(cell, dt, parseInt(cell.getAttribute('data-hour') || '10', 10));
+          }
         });
       });
     }
@@ -370,6 +576,25 @@
         }).catch(function (err) {
           if (errEl) { errEl.textContent = (err && err.message) || 'Error'; errEl.classList.remove('d-none'); }
         });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && activeQuickPopover) {
+          e.preventDefault();
+          closeSlotQuickPopover();
+          return;
+        }
+        var tgt = e.target;
+        if (tgt && (/^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName) || tgt.isContentEditable)) return;
+        if (e.ctrlKey || e.altKey || e.metaKey || !isSingleKeyEnabled()) return;
+        if (e.key === 't') {
+          anchorDate = getIstTodayDate();
+          renderCalendar();
+        } else if (e.key === '[') {
+          if (prevBtn) prevBtn.click();
+        } else if (e.key === ']') {
+          if (nextBtn) nextBtn.click();
+        }
       });
 
       document.addEventListener('dentagram:data-changed', function () { fetchAndRender(); });

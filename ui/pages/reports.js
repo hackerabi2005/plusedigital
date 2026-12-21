@@ -25,6 +25,21 @@
         });
       }
 
+      function getDialCode() {
+        var m = document.querySelector('meta[name="clinic-dial-code"]');
+        var v = m && m.getAttribute('content') ? String(m.getAttribute('content')).replace(/\D/g, '') : '';
+        return v || '91';
+      }
+
+      function swapHtml(el, html) {
+        if (!el) return;
+        if (typeof window.uiSwapHtml === 'function') window.uiSwapHtml(el, html);
+        else {
+          el.innerHTML = html;
+          if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(el);
+        }
+      }
+
       function renderPatientRows() {
         var q = (keywordInput.value || '').trim().replace(/#(?=\d)/g, '');
         var rows = basePatientRows;
@@ -138,7 +153,7 @@
           .then(function (r) {
             return r.text().then(function (txt) {
               var data = null;
-              try { data = JSON.parse(txt); } catch (e) {}
+              try { data = JSON.parse(txt); } catch (e) { data = null; }
               if (!r.ok) {
                 var srvMsg = (data && (data.error || data.message)) || '';
                 if (!srvMsg && txt && txt.trim() && txt.trim().length < 240 && txt.trim().charAt(0) !== '<') srvMsg = txt.trim();
@@ -346,7 +361,7 @@
             });
           })
           .then(function (html) {
-            otherSection.innerHTML = html;
+            swapHtml(otherSection, html);
             if (mod === 'billing' && window._pendingBillingFilterFromUrl) {
               window._pendingBillingFilterFromUrl = false;
               var autoPendingBtn = document.getElementById('billingPendingOnlyBtn');
@@ -354,11 +369,19 @@
                 autoPendingBtn.click();
               }
             }
+            if (mod === 'lab' && window._pendingLabOverdueFromUrl) {
+              window._pendingLabOverdueFromUrl = false;
+              otherSection.querySelectorAll('tbody tr').forEach(function (tr) {
+                var txt = (tr.textContent || '').toLowerCase();
+                if (!/overdue/.test(txt)) tr.style.display = 'none';
+              });
+            }
             otherSection.querySelectorAll('.table-responsive').forEach(function (el) {
               el.setAttribute('tabindex', '0');
               if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Report results table');
             });
             if (mod === 'followups') {
+              var dial = getDialCode();
               otherSection.querySelectorAll('tbody tr').forEach(function (tr) {
                 if (tr.querySelector('.js-fu-wa')) return;
                 var cells = tr.querySelectorAll('td');
@@ -366,7 +389,7 @@
                 var phoneCell = cells[4] || cells[cells.length - 2];
                 var digits = String((phoneCell && phoneCell.textContent) || '').replace(/\D/g, '');
                 if (digits.length < 7) return;
-                var waNum = digits.length === 10 ? ('91' + digits) : digits;
+                var waNum = digits.length === 10 ? (dial + digits) : digits;
                 var ptName = String((cells[2] && cells[2].textContent) || 'Patient').trim();
                 var link = document.createElement('a');
                 link.className = 'btn btn-xs btn-outline-success ml-1 js-fu-wa';
@@ -473,6 +496,73 @@
         b.addEventListener('click', function () { applyDatePreset(b.getAttribute('data-preset')); });
       });
 
+      function exportVisibleReportTableCsv() {
+        var host = activeModule === 'patient' ? patientSection : otherSection;
+        var table = host && host.querySelector('table');
+        if (!table) {
+          if (window.uiNotify) window.uiNotify('No report table available to export.', 'error');
+          return;
+        }
+        var lines = [];
+        table.querySelectorAll('tr').forEach(function (tr) {
+          if (tr.style.display === 'none') return;
+          var cells = Array.prototype.slice.call(tr.querySelectorAll('th, td'));
+          if (!cells.length) return;
+          var row = cells.map(function (c) {
+            var v = String(c.textContent || '').replace(/\s+/g, ' ').trim();
+            if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+            return '"' + v.replace(/"/g, '""') + '"';
+          });
+          lines.push(row.join(','));
+        });
+        if (!lines.length) {
+          if (window.uiNotify) window.uiNotify('No visible rows to export.', 'error');
+          return;
+        }
+        var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = (activeModule || 'report') + '-export.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (window.uiNotify) window.uiNotify('CSV exported.', 'success');
+      }
+
+      document.addEventListener('click', function (e) {
+        var presetBtn = e.target && e.target.closest ? e.target.closest('[data-report-preset], #reportPresetTodayCash, #reportPresetPendingDues, #reportPresetOverdueLab') : null;
+        if (presetBtn) {
+          var pKey = presetBtn.getAttribute('data-report-preset') || (presetBtn.id === 'reportPresetTodayCash' ? 'today-cash' : (presetBtn.id === 'reportPresetPendingDues' ? 'pending-dues' : (presetBtn.id === 'reportPresetOverdueLab' ? 'overdue-lab' : '')));
+          if (pKey === 'today-cash') {
+            var tIso = getClinicTodayISO();
+            var tp = tIso.split('-').map(function (n) { return parseInt(n, 10); });
+            var todayDmy = formatDDMMYYYY(new Date(tp[0], tp[1] - 1, tp[2]));
+            if (modFromEl) modFromEl.value = todayDmy;
+            if (modToEl) modToEl.value = todayDmy;
+            window._pendingBillingFilterFromUrl = false;
+            switchModule('billing');
+          } else if (pKey === 'pending-dues') {
+            if (modFromEl) modFromEl.value = '';
+            if (modToEl) modToEl.value = '';
+            window._pendingBillingFilterFromUrl = true;
+            switchModule('billing');
+          } else if (pKey === 'overdue-lab') {
+            if (modFromEl) modFromEl.value = '';
+            if (modToEl) modToEl.value = '';
+            window._pendingLabOverdueFromUrl = true;
+            switchModule('lab');
+          }
+          return;
+        }
+        var csvBtn = e.target && e.target.closest ? e.target.closest('[data-report-inline-csv]') : null;
+        if (csvBtn) {
+          e.preventDefault();
+          exportVisibleReportTableCsv();
+        }
+      });
+
       /* Billing & Ledger Actionable Cashbook Handlers */
       var invModal = document.getElementById('billingNewInvoiceModal');
       var payModal = document.getElementById('billingRecordPaymentModal');
@@ -485,7 +575,7 @@
         if (window.uiOpenModal) window.uiOpenModal(el, opener);
         else { el.setAttribute('data-ui-modal', 'open'); el.classList.add('is-open'); el.setAttribute('aria-hidden', 'false'); el.style.display = 'flex'; }
         var f = focusId && document.getElementById(focusId);
-        if (f) setTimeout(function () { try { f.focus(); } catch (_) {} }, 30);
+        if (f) setTimeout(function () { if (typeof f.focus === 'function') f.focus(); }, 30);
       }
       function closeCashbookModal(el) {
         if (!el) return;

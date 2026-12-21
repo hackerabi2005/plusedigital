@@ -33,7 +33,7 @@ const EXTERNAL_BASE_URL = process.env.BASE_URL ? process.env.BASE_URL.replace(/\
 const ISOLATED_PORT = Number(process.env.QA_GLASS_PORT || 8797);
 const ISOLATED_PERSIST_REL = path.join('.wrangler', 'state-qa-glass');
 const ISOLATED_PERSIST_ABS = path.join(ROOT_DIR, ISOLATED_PERSIST_REL);
-const EXPECTED_ASSET_VER = '45';
+const EXPECTED_ASSET_VER = '46';
 let GENERATED_UI_ASSET_HASH = '';
 try {
   GENERATED_UI_ASSET_HASH = String(require(path.join(ROOT_DIR, 'src', 'generated', 'templates.js')).UI_ASSET_HASH || '');
@@ -42,7 +42,7 @@ const EXPECTED_ASSET_VERS = GENERATED_UI_ASSET_HASH ? [GENERATED_UI_ASSET_HASH, 
 
 // Local-only ephemeral credentials for isolated test D1 (never used on remote/prod)
 const LOCAL_ADMIN_PASS = 'LocalGlassQaAdmin#2026!';
-const LOCAL_AUTH_SECRET = 'dentagram-local-glass-qa-secret-key-min-32-chars';
+const LOCAL_AUTH_SECRET = process.env.TEST_AUTH_SECRET || 'local-dev-only-test-secret-do-not-use-in-prod';
 const DOC_A = { loginId: 'DG-GLASS-A', pass: 'GlassDocA#2026!', name: 'Dr. Glass Alpha', clinic: 'Alpha Glass Dental' };
 const DOC_B = { loginId: 'DG-GLASS-B', pass: 'GlassDocB#2026!', name: 'Dr. Glass Beta', clinic: 'Beta Glass Dental' };
 
@@ -138,13 +138,17 @@ class CookieClient {
   }
 }
 
-function getClinicTodayDDMMYYYY() {
-  return new Intl.DateTimeFormat('en-GB', {
+function getNextClinicMorningDDMMYYYY() {
+  const istIso = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata',
-    day: '2-digit',
+    year: 'numeric',
     month: '2-digit',
-    year: 'numeric'
+    day: '2-digit'
   }).format(new Date());
+  const [y, m, d] = istIso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + 1));
+  while (dt.getUTCDay() === 0) dt.setUTCDate(dt.getUTCDate() + 1); // skip Sunday half-day/closed edge cases
+  return `${String(dt.getUTCDate()).padStart(2, '0')}/${String(dt.getUTCMonth() + 1).padStart(2, '0')}/${dt.getUTCFullYear()}`;
 }
 
 async function startIsolatedServer() {
@@ -229,9 +233,9 @@ async function seedIsolatedDoctors(baseUrl) {
     FirstName: 'Meera', LastName: 'Krishnan', CellPhone: '9876511102', Gender: '2', Location: 'loc-1'
   });
   const pid2 = String(await p2Res.json());
-  const today = getClinicTodayDDMMYYYY();
+  const nextMorning = getNextClinicMorningDDMMYYYY();
   await docA.postJson('/calendar/saveevent', {
-    PatientID: pid1, NewEventDate: today, NewEventTime: '11:00 AM', NewEventDuration: '30', Treatment: 'Consultation', Location: 'loc-1'
+    PatientID: pid1, NewEventDate: nextMorning, NewEventTime: '10:00 AM', NewEventDuration: '30', Treatment: 'Consultation', Location: 'loc-1'
   });
   // Add a bill so Reports / Billing / Patient Detail tables render real rows
   await docA.postJson('/patient/getaddbill', {

@@ -16,17 +16,31 @@
                 var isOk = Boolean(wrap.ok && res.ok);
                 pa.className = isOk ? 'ui-alert ui-alert-success mb-3' : 'ui-error-banner mb-3';
                 pa.setAttribute('role', isOk ? 'status' : 'alert');
-                pa.textContent = isOk ? 'Profile updated! Applying clinic branding...' : (res.error || 'Could not update profile.');
+                pa.textContent = isOk ? 'Profile updated & clinic branding applied.' : (res.error || 'Could not update profile.');
                 pa.style.display = 'block';
                 if (isOk) {
+                  var updatedDoc = res.doctor || data || {};
+                  if (window.__DENTAGRAM_DOCTOR__ && typeof window.__DENTAGRAM_DOCTOR__ === 'object') {
+                    Object.assign(window.__DENTAGRAM_DOCTOR__, updatedDoc);
+                    if (data.doctorName && !window.__DENTAGRAM_DOCTOR__.name) window.__DENTAGRAM_DOCTOR__.name = data.doctorName;
+                  }
+                  var nextDocName = updatedDoc.doctorName || updatedDoc.name || data.doctorName || '';
+                  var nextClinicName = updatedDoc.clinicName || data.clinicName || '';
+                  if (nextDocName) {
+                    document.querySelectorAll('.TsDoctorName').forEach(function (el) { el.textContent = nextDocName; });
+                  }
+                  if (nextClinicName) {
+                    document.querySelectorAll('.ui-brand-name, [data-clinic-name]').forEach(function (el) { el.textContent = nextClinicName; });
+                  }
                   if (window.dentagramSync) window.dentagramSync.notify('profile');
-                  setTimeout(function(){ window.location.reload(); }, 450);
+                  if (window.uiNotify) window.uiNotify('Profile updated.', 'success');
+                  if (btn) btn.disabled = false;
                 } else {
                   if (phoneInp && /phone/i.test(String(res.error || ''))) {
                     phoneInp.setAttribute('aria-invalid', 'true');
-                    try { phoneInp.focus(); } catch (_) {}
+                    if (typeof phoneInp.focus === 'function') phoneInp.focus();
                   }
-                  try { pa.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+                  if (typeof pa.scrollIntoView === 'function') pa.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                   if (btn) btn.disabled = false;
                 }
               }).catch(function(){
@@ -55,7 +69,7 @@
                 pwa.textContent = isOk ? 'Password updated securely.' : (res.error || 'Could not update password.');
                 pwa.style.display = 'block';
                 if (isOk) pwf.reset();
-                else try { pwa.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+                else if (typeof pwa.scrollIntoView === 'function') pwa.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
               }).catch(function(){
                 pwa.className = 'ui-error-banner mb-2';
                 pwa.setAttribute('role', 'alert');

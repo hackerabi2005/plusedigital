@@ -31,54 +31,48 @@
         }).join('');
       }
 
-      function hydrate(force) {
-        var countsEl = document.getElementById('diagCountsText');
-        fetch('/api/dashboard/kpis?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (k) {
-            if (k && countsEl) {
-              var pCount = Number(k.totalPatients || k.patients || 0);
-              var aCount = Number(k.totalAppointments || k.todayAppointments || k.appointments || 0);
-              var lCount = Number(k.pendingLabOrders || k.labOrders || 0);
-              countsEl.textContent =
-                pCount + (pCount === 1 ? ' patient' : ' patients') + ' \u00B7 ' +
-                aCount + (aCount === 1 ? ' appointment' : ' appointments') + ' \u00B7 ' +
-                lCount + (lCount === 1 ? ' lab order' : ' lab orders');
-            }
-          })
-          .catch(function () {});
+      var sessionTickets = [];
 
-        fetch('/api/local-store?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (p) {
-            if (!p) {
-              if (countsEl && /checking/i.test(countsEl.textContent || '')) {
-                countsEl.textContent = '0 patients \u00B7 0 appointments \u00B7 0 lab orders';
-              }
-              return;
-            }
-            var c = p.counts || {};
-            var pCount = Number(c.patients || 0);
-            var aCount = Number(c.appointments || 0);
-            var lCount = Number(c.labOrders || 0);
-            var vCount = p.state && p.state.videos ? p.state.videos.length : 0;
+      function hydrate() {
+        var countsEl = document.getElementById('diagCountsText');
+        Promise.all([
+          fetch('/api/dashboard/summary?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) {
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              return r.json();
+            }),
+          fetch('/api/videos?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) {
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              return r.json();
+            })
+        ])
+          .then(function (pair) {
+            var sum = pair[0] || {};
+            var vidPayload = pair[1] || {};
+            var k = sum.kpis || {};
+            var pCount = Number(k.activePatients || 0);
+            var aCount = Number(k.todayAppointments || 0);
+            var lCount = Number(sum.overdueLabCount || 0);
+            var vCount = Array.isArray(vidPayload.videos) ? vidPayload.videos.length : 0;
             if (countsEl) {
               countsEl.textContent =
                 pCount + (pCount === 1 ? ' patient' : ' patients') + ' \u00B7 ' +
-                aCount + (aCount === 1 ? ' appointment' : ' appointments') + ' \u00B7 ' +
-                lCount + (lCount === 1 ? ' lab order' : ' lab orders') + ' \u00B7 ' +
+                aCount + (aCount === 1 ? ' today appt' : ' today appts') + ' \u00B7 ' +
+                lCount + (lCount === 1 ? ' overdue lab' : ' overdue labs') + ' \u00B7 ' +
                 vCount + (vCount === 1 ? ' education topic' : ' education topics');
             }
-            if (p.state && p.state.doctor && Array.isArray(p.state.doctor.locations) && p.state.doctor.locations.length) {
+            if (sum.doctor && Array.isArray(sum.doctor.locations) && sum.doctor.locations.length) {
               var brEl = document.getElementById('diagBranchesText');
-              if (brEl) brEl.textContent = p.state.doctor.locations.map(function (loc) { return loc.name || loc; }).filter(Boolean).join(', ');
+              if (brEl) brEl.textContent = sum.doctor.locations.map(function (loc) { return loc.name || loc; }).filter(Boolean).join(', ');
             }
-            renderTickets(p.state && p.state.supportTickets);
+            renderTickets(sessionTickets);
           })
-          .catch(function () {
+          .catch(function (err) {
             if (countsEl && /checking/i.test(countsEl.textContent || '')) {
               countsEl.textContent = 'Unable to load clinic summary right now.';
             }
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load clinic summary.', 'error');
           });
       }
 
@@ -119,15 +113,25 @@
           .then(function (r) { return r.json(); })
           .then(function (res) {
             if (res && res.ok) {
+              if (res.ticket) sessionTickets.unshift(res.ticket);
               document.getElementById('supportSubject').value = '';
               document.getElementById('supportMessage').value = '';
               var fb = document.getElementById('supportFeedback');
               fb.className = 'ui-alert ui-alert-success mb-3';
               fb.textContent = 'Note saved to your isolated clinic log under ID ' + res.ticket.id + '.';
               fb.style.display = 'block';
-              hydrate(true);
-              if (window.uiNotify) window.uiNotify('Clinic note saved');
+              renderTickets(sessionTickets);
+              if (window.uiNotify) window.uiNotify('Clinic note saved', 'success');
+            } else {
+              fb.className = 'ui-alert ui-alert-error mb-3';
+              fb.textContent = (res && res.error) || 'Could not save clinic note.';
+              fb.style.display = 'block';
             }
+          })
+          .catch(function (err) {
+            fb.className = 'ui-alert ui-alert-error mb-3';
+            fb.textContent = (err && err.message) || 'Could not save clinic note.';
+            fb.style.display = 'block';
           });
       });
 

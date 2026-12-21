@@ -12,6 +12,22 @@
     function qs(sel, root) { return (root || document).querySelector(sel); }
     function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
     function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function swapHtml(el, html) {
+      if (!el) return;
+      if (typeof window.uiSwapHtml === 'function') {
+        window.uiSwapHtml(el, html);
+      } else {
+        el.innerHTML = html;
+        if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(el);
+      }
+    }
+    function openPdDrawer(title, opener) {
+      var modal = document.getElementById('pdActionModal');
+      var titleEl = document.getElementById('pdActionModalTitle');
+      if (titleEl && title) titleEl.textContent = title;
+      if (modal) modal.classList.add('ui-drawer');
+      if (window.uiOpenModal && modal) window.uiOpenModal(modal, opener);
+    }
 
     function resolvePatientId() {
       var params = new URLSearchParams(window.location.search);
@@ -133,7 +149,9 @@
             amt = window.pulseWasm.pendingBalance(d.bills);
           }
           pendingEl.textContent = formatINR(amt || 0);
-        }).catch(function () {});
+        }).catch(function (err) {
+          console.warn('Pending balance load failed:', err);
+        });
 
         fetch('/patient/getmedicalconditionlist?patientID=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : []; })
@@ -189,7 +207,9 @@
             banner.className = hasCrit ? 'ui-alert-pill-critical' : 'ui-alert-pill-high';
             banner.setAttribute('data-rx-allergies', JSON.stringify(names));
             banner.innerHTML = '<i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' + esc(names.join(', '));
-          }).catch(function () {});
+          }).catch(function (err) {
+            console.warn('Allergy conditions load failed:', err);
+          });
       }
     }
 
@@ -288,7 +308,9 @@
         .then(function (d) {
           if (d && Array.isArray(d.items)) updateFilesBadges(d.items.length);
         })
-        .catch(function () {});
+        .catch(function (err) {
+          console.warn('File count load failed:', err);
+        });
     }
 
     function loadTimelineView(mode) {
@@ -303,7 +325,7 @@
         })
           .then(function (r) { return r.text(); })
           .then(function (html) {
-            host.innerHTML = '<div class="card p-3" id="pdTimelineFilesCard"><h2 class="h6 mb-3" style="font-weight:600;color:var(--ui-ink);">Radiographs, X-Rays &amp; Files</h2>' + html + '</div>';
+            swapHtml(host, '<div class="card p-3" id="pdTimelineFilesCard"><h2 class="h6 mb-3" style="font-weight:600;color:var(--ui-ink);">Radiographs, X-Rays &amp; Files</h2>' + html + '</div>');
             loadedTimelineSource = 'files';
             if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
               window.dentagramFileUploader.initAll(host);
@@ -318,7 +340,9 @@
               });
             }
             refreshPatientFileCount(pid);
-          }).catch(function () {});
+          }).catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load patient files.', 'error');
+          });
         return;
       }
       var nextSource = viewMode === 'table' ? 'table' : (mode === 'sms' ? 'sms' : 'all');
@@ -330,10 +354,12 @@
       fetch(url, { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.text(); })
         .then(function (html) {
-          host.innerHTML = html;
+          swapHtml(host, html);
           loadedTimelineSource = nextSource;
           applyTimelineFilter();
-        }).catch(function () {});
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load timeline.', 'error');
+        });
     }
 
     function refreshAccordionsAndBilling() {
@@ -343,17 +369,18 @@
         .then(function (r) { return r.text(); })
         .then(function (html) {
           var b = document.getElementById('billingDetail');
-          if (b) b.innerHTML = html;
-        }).catch(function () {});
+          if (b) swapHtml(b, html);
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not refresh billing summary.', 'error');
+        });
       fetch('/patient/getpatientinformation?patientID=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.text(); })
         .then(function (html) {
           var acc = document.getElementById('PatientDetailsAccordions');
-          if (acc) {
-            acc.innerHTML = html;
-            if (window.htmx) window.htmx.process(acc);
-          }
-        }).catch(function () {});
+          if (acc) swapHtml(acc, html);
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not refresh patient details.', 'error');
+        });
       fetch('/api/patients?q=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : { patients: [] }; })
         .then(function (res) {
@@ -378,7 +405,7 @@
       var card = root.querySelector('[data-bill-card]');
       if (!card) return;
       card.classList.add('ui-bill-card-highlight');
-      try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+      if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       setTimeout(function () { card.classList.remove('ui-bill-card-highlight'); }, 3500);
     }
 
@@ -681,11 +708,9 @@
         return;
       }
       ensurePdModalBillingDelegation();
-      var titleEl = document.getElementById('pdActionModalTitle');
       var bodyEl = document.getElementById('pdActionModalBody');
-      if (titleEl) titleEl.textContent = title;
       if (bodyEl) bodyEl.innerHTML = '<div class="p-3 text-muted small">Loading...</div>';
-      if (window.uiOpenModal) window.uiOpenModal('#pdActionModal', opener);
+      openPdDrawer(title, opener);
 
       var fetchUrl = url + (url.indexOf('?') !== -1 ? '&' : '?') + 'patientID=' + encodeURIComponent(pid);
       function loadPanelBody(savedMessage) {
@@ -700,7 +725,7 @@
           })
           .then(function (html) {
             if (!bodyEl) return false;
-            bodyEl.innerHTML = html;
+            swapHtml(bodyEl, html);
             if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
               window.dentagramFileUploader.initAll(bodyEl);
             }
@@ -792,7 +817,7 @@
       var gEditFemale = gEditRaw === '2' || gEditRaw === 'female' || gEditRaw === 'f';
       var gEditOther = gEditRaw === '3' || gEditRaw === 'other' || gEditRaw === 'o';
       var gEditMale = !gEditFemale && !gEditOther;
-      document.getElementById('pdActionModalTitle').textContent = 'Edit Patient Information';
+      openPdDrawer('Edit Patient Information', opener);
       var bodyEl = document.getElementById('pdActionModalBody');
       bodyEl.innerHTML =
         '<form id="pdFullEditForm">' +
@@ -826,7 +851,6 @@
             '<button type="submit" class="btn btn-sm btn-primary">Save Patient Changes</button>' +
           '</div>' +
         '</form>';
-      if (window.uiOpenModal) window.uiOpenModal('#pdActionModal', opener);
 
       var form = document.getElementById('pdFullEditForm');
       if (form) form.addEventListener('submit', function (ev) {
@@ -980,7 +1004,7 @@
           .then(function (html) {
             var billWrap = document.getElementById('pdInlineBillWrap');
             if (billWrap) {
-              billWrap.innerHTML = html;
+              swapHtml(billWrap, html);
               bindInlineForms(billWrap, pdInlineReload, true);
               if (highlightBill) highlightNewestBillCard(billWrap);
             }
@@ -999,7 +1023,7 @@
         return fetch('/patient/getaddprescription?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
-            pane.innerHTML = '<div id="pdInlineRxWrap">' + html + '</div>';
+            swapHtml(pane, '<div id="pdInlineRxWrap">' + html + '</div>');
             bindInlineForms(pane, pdInlineReload, false);
             return true;
           }).catch(function () {
@@ -1014,7 +1038,7 @@
         return fetch('/patient/addpatientfile?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
-            pane.innerHTML = '<div class="card p-3" id="pdTimelineFilesCard"><h2 class="h6 mb-3 font-weight-bold">Radiographs, X-Rays &amp; Files</h2>' + html + '</div>';
+            swapHtml(pane, '<div class="card p-3" id="pdTimelineFilesCard"><h2 class="h6 mb-3 font-weight-bold">Radiographs, X-Rays &amp; Files</h2>' + html + '</div>');
             bindInlineForms(pane, pdInlineReload, false);
             refreshPatientFileCount(pid);
             return true;
@@ -1030,7 +1054,7 @@
         return fetch('/patient/addpatientlaborder?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
-            pane.innerHTML = '<div class="card p-3" id="pdInlineLabWrap"><h2 class="h6 mb-3 font-weight-bold">Lab Orders</h2>' + html + '</div>';
+            swapHtml(pane, '<div class="card p-3" id="pdInlineLabWrap"><h2 class="h6 mb-3 font-weight-bold">Lab Orders</h2>' + html + '</div>');
             bindInlineForms(pane, pdInlineReload, false);
             return true;
           }).catch(function () {
@@ -1057,14 +1081,17 @@
                 '<dl class="row small mb-3">' +
                   '<dt class="col-5 text-muted">Full Name</dt><dd class="col-7">' + esc(p.fullName || '--') + '</dd>' +
                   '<dt class="col-5 text-muted">File #</dt><dd class="col-7 tabular-nums">' + esc(p.fileNumber || '--') + '</dd>' +
-                  '<dt class="col-5 text-muted">Mobile</dt><dd class="col-7 tabular-nums">' + esc(p.mobile || '--') + '</dd>' +
-                  '<dt class="col-5 text-muted">Email</dt><dd class="col-7">' + esc(p.email || '--') + '</dd>' +
+                  '<dt class="col-5 text-muted">Mobile</dt><dd class="col-7 tabular-nums"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="mobile" data-label="Mobile" data-value="' + esc(p.mobile || '') + '" title="Click to edit">' + esc(p.mobile || 'Add mobile') + ' <i class="fas fa-pen fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
+                  '<dt class="col-5 text-muted">Email</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="email" data-label="Email" data-value="' + esc(p.email || '') + '" title="Click to edit">' + esc(p.email || 'Add email') + ' <i class="fas fa-pen fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
                   '<dt class="col-5 text-muted">DOB / Age</dt><dd class="col-7 tabular-nums">' + esc([p.dob, p.age ? (p.age + ' yrs') : ''].filter(Boolean).join(' · ') || '--') + '</dd>' +
-                  '<dt class="col-5 text-muted">Blood Group</dt><dd class="col-7">' + esc(p.bloodGroup || '--') + '</dd>' +
-                  '<dt class="col-5 text-muted">Address</dt><dd class="col-7">' + esc(p.address || '--') + '</dd>' +
-                  '<dt class="col-5 text-muted">Allergies</dt><dd class="col-7">' + esc(p.allergies || 'None recorded') + '</dd>' +
+                  '<dt class="col-5 text-muted">Blood Group</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="bloodGroup" data-label="Blood Group" data-value="' + esc(p.bloodGroup || '') + '" title="Click to edit">' + esc(p.bloodGroup || 'Add blood group') + ' <i class="fas fa-pen fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
+                  '<dt class="col-5 text-muted">Address</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="address" data-label="Address" data-value="' + esc(p.address || '') + '" title="Click to edit">' + esc(p.address || 'Add address') + ' <i class="fas fa-pen fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
+                  '<dt class="col-5 text-muted">Allergies</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="allergies" data-label="Allergies" data-value="' + esc(p.allergies || '') + '" title="Click to edit">' + esc(p.allergies || 'None recorded') + ' <i class="fas fa-pen fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
+                  '<dt class="col-5 text-muted">Notes</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="notes" data-label="Notes" data-value="' + esc(p.notes || '') + '" title="Click to edit">' + esc(p.notes || 'Add notes') + ' <i class="fas fa-pen fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
                 '</dl>' +
                 '<div class="d-flex flex-wrap ui-pd-gap-sm pt-2 border-top">' +
+                  '<button type="button" class="btn btn-xs btn-outline-secondary" data-pd-quick="vitals"><i class="fas fa-heartbeat mr-1" aria-hidden="true"></i>Vitals</button>' +
+                  '<button type="button" class="btn btn-xs btn-outline-secondary" data-pd-quick="notes"><i class="far fa-sticky-note mr-1" aria-hidden="true"></i>Clinical Notes</button>' +
                   '<button type="button" class="btn btn-xs btn-outline-secondary js-pd-open-reports"><i class="fas fa-file-medical-alt mr-1" aria-hidden="true"></i>Diagnostic Reports</button>' +
                   '<a id="ListItemPatientComm" href="/patient/patientcommunication?PatientID=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-outline-secondary"><i class="fas fa-comments mr-1" aria-hidden="true"></i>Patient Communication</a>' +
                 '</div>' +
@@ -1088,16 +1115,75 @@
         if (alBtn) alBtn.addEventListener('click', function (ev) { openMedicalAlertModal(ev.currentTarget); });
         var repBtn = pane.querySelector('.js-pd-open-reports');
         if (repBtn) repBtn.addEventListener('click', function (ev) { openPanelAction('Diagnostic Reports', '/patient/addpatientreport', ev.currentTarget); });
+        qsa('.js-pd-inline-field', pane).forEach(function (fieldBtn) {
+          fieldBtn.addEventListener('click', function () {
+            var dd = fieldBtn.closest('dd');
+            if (!dd || dd.querySelector('input')) return;
+            var key = fieldBtn.getAttribute('data-field');
+            var label = fieldBtn.getAttribute('data-label') || key;
+            var curVal = fieldBtn.getAttribute('data-value') || '';
+            var origHtml = dd.innerHTML;
+            dd.innerHTML =
+              '<div class="d-flex align-items-center" style="gap:4px;">' +
+                '<input type="text" class="form-control form-control-sm js-pd-if-input" value="' + esc(curVal) + '" aria-label="Edit ' + esc(label) + '">' +
+                '<button type="button" class="btn btn-xs btn-primary js-pd-if-save">Save</button>' +
+                '<button type="button" class="btn btn-xs btn-outline-secondary js-pd-if-cancel">Cancel</button>' +
+              '</div>';
+            var inp = dd.querySelector('.js-pd-if-input');
+            var saveB = dd.querySelector('.js-pd-if-save');
+            var cancelB = dd.querySelector('.js-pd-if-cancel');
+            if (inp && typeof inp.focus === 'function') inp.focus();
+            var restore = function () { dd.innerHTML = origHtml; loadInlineTabPanel('profile', ''); };
+            var doSave = function () {
+              var nextVal = inp.value.trim();
+              saveB.disabled = true;
+              var payload = { pk: pid, expectedVersion: p.version != null ? Number(p.version) : undefined };
+              payload[key] = nextVal;
+              fetch('/patient/editpersonalinformationpk', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(payload)
+              })
+                .then(function (r) {
+                  return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+                })
+                .then(function (wrap) {
+                  if (!wrap.ok || (wrap.data && wrap.data.ok === false)) {
+                    throw new Error((wrap.data && wrap.data.error) || 'Could not save ' + label + '.');
+                  }
+                  if (wrap.data && wrap.data.patient) hydrateHeaderSummary(wrap.data.patient);
+                  else if (currentPatient) { currentPatient[key] = nextVal; hydrateHeaderSummary(currentPatient); }
+                  if (window.dentagramSync) window.dentagramSync.notify('patient');
+                  if (window.uiNotify) window.uiNotify(label + ' updated.', 'success');
+                  loadInlineTabPanel('profile', '');
+                })
+                .catch(function (err) {
+                  saveB.disabled = false;
+                  if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not save ' + label + '.', 'error');
+                });
+            };
+            cancelB.addEventListener('click', restore);
+            saveB.addEventListener('click', doSave);
+            inp.addEventListener('keydown', function (ev2) {
+              if (ev2.key === 'Enter') { ev2.preventDefault(); doSave(); }
+              else if (ev2.key === 'Escape') { ev2.preventDefault(); restore(); }
+            });
+          });
+        });
         return fetch('/patient/editconsentlist?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
             var cWrap = document.getElementById('pdInlineConsentsWrap');
             if (cWrap) {
-              cWrap.innerHTML = html;
+              swapHtml(cWrap, html);
               bindInlineForms(cWrap, pdInlineReload, false);
             }
             return true;
-          }).catch(function () { return false; });
+          }).catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load consents.', 'error');
+            return false;
+          });
       }
       return Promise.resolve(false);
     }
@@ -1127,7 +1213,7 @@
     function openMedicalAlertModal(opener) {
       var pid = resolvePatientId();
       if (!pid) return;
-      document.getElementById('pdActionModalTitle').textContent = 'Add Allergy / Medical Condition';
+      openPdDrawer('Add Allergy / Medical Condition', opener);
       var bodyEl = document.getElementById('pdActionModalBody');
       var quickAllergies = ['Penicillin', 'Diabetes', 'Hypertension', 'Warfarin', 'Latex', 'NSAIDs', 'Pregnancy'];
       bodyEl.innerHTML =
@@ -1144,7 +1230,6 @@
           '<div id="pdAddAlertErr" class="alert alert-danger d-none py-2 px-3 mt-1 mb-2" role="alert"></div>' +
           '<div class="d-flex justify-content-end"><button type="submit" class="btn btn-sm btn-primary">Save Medical Alert</button></div>' +
         '</form>';
-      if (window.uiOpenModal) window.uiOpenModal('#pdActionModal', opener);
 
       qsa('.js-pd-allergy-chip', bodyEl).forEach(function (chip) {
         chip.addEventListener('click', function () {
@@ -1256,7 +1341,9 @@
         .then(function (res) {
           var found = ((res && res.patients) || []).find(function (p) { return String(p.id) === String(pid); });
           if (found) hydrateHeaderSummary(found);
-        }).catch(function () {});
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load patient record.', 'error');
+        });
 
       if (!qs('#divid').children.length) loadTimelineView('all');
       refreshPatientFileCount(pid);
@@ -1354,12 +1441,17 @@
           if (window.uiOpenQuickBook) window.uiOpenQuickBook({ patientId: pid, patientName: currentPatient ? currentPatient.fullName : '' });
         } else if (act === 'checkin') {
           fetch('/patient/addpatienttoqueue?patientID=' + encodeURIComponent(pid), { method: 'POST', credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+              if (!r.ok) throw new Error('Could not check in patient (HTTP ' + r.status + ').');
+              return r.json();
+            })
             .then(function (d) {
-              if (window.pulseLocalStore && window.pulseLocalStore.sync) window.pulseLocalStore.sync();
+              if (window.uiRefreshDashboardKpis) window.uiRefreshDashboardKpis();
               loadTimelineView(activeFilter || 'all');
               if (window.uiNotify) window.uiNotify((d && d.message) || 'Patient added to waiting queue.', 'success');
-            }).catch(function () {});
+            }).catch(function (err) {
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not check in patient.', 'error');
+            });
         }
       });
 
@@ -1421,7 +1513,11 @@
               headers: { 'Content-Type': 'application/json' },
               credentials: 'same-origin',
               body: JSON.stringify({ patientId: pidD, active: nextActive })
-            }).then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); return r.json(); }).then(function (res) {
+            }).then(function (r) {
+              if (!r.ok) throw new Error('Could not update patient status (HTTP ' + r.status + ').');
+              if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+              return r.json();
+            }).then(function (res) {
               var resolvedActive = (res && typeof res.active === 'boolean') ? res.active : nextActive;
               if (!currentPatient) currentPatient = { id: pidD, active: resolvedActive };
               else currentPatient.active = resolvedActive;
@@ -1437,7 +1533,9 @@
               refreshAccordionsAndBilling();
               if (window.dentagramSync) window.dentagramSync.notify('patient');
               if (window.uiNotify) window.uiNotify(resolvedActive ? 'Patient reactivated.' : 'Patient deactivated.', 'success');
-            }).catch(function () {});
+            }).catch(function (err) {
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not update patient status.', 'error');
+            });
           };
           if (typeof window.uiConfirm === 'function') {
             window.uiConfirm({

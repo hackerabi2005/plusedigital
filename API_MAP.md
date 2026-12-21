@@ -1,6 +1,6 @@
-# API Map: Pulse PMS (mydigitalclinic.net)
+# API Map: Dentagram (v46)
 
-This document provides a comprehensive mapping of all backend endpoints discovered via network captures and REA analysis.
+This document catalogs core backend endpoint shapes originating from initial network captures and REA analysis. For the current authoritative route list and POST-only enforcement, see `src/router.js`, `src/worker.js`, and `HANDOFF.md`.
 
 ---
 
@@ -47,7 +47,7 @@ This document provides a comprehensive mapping of all backend endpoints discover
   <a href="/patient/detail?patientid=...">Ms. Yalini</a>
   <div><i class="far fa-clock"></i> 10:30 AM</div>
   <div><i class="fas fa-mobile-alt"></i> 7548801024</div>
-  <div>Dr. Naveena Ramnath</div>
+  <div>Dr. Demo Clinician</div>
   <div>Treatment: Root Canal Treatment (RCT)</div>
   <a href="/dental/consultation?patientid=..." class="btn btn-sm btn-primary">Start Consultation</a>
 </div>
@@ -170,7 +170,7 @@ This document provides a comprehensive mapping of all backend endpoints discover
       "FileNo": "7241",
       "Gender": "Female",
       "Age": 28,
-      "Doctor": "Dr. Naveena Ramnath",
+      "Doctor": "Dr. Demo Clinician",
       "CreatedDate": "2026-10-24"
     }
   ]

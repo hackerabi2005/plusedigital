@@ -71,7 +71,9 @@
             var ok = document.execCommand && document.execCommand('copy');
             document.body.removeChild(ta);
             if (ok) { markCopied(); return; }
-          } catch (e) {}
+          } catch (e) {
+            console.warn('Clipboard fallback copy failed', e);
+          }
           showAlert('Could not access clipboard automatically. Please copy the credentials manually.', true);
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -196,7 +198,9 @@
             suggestNextLoginId(list);
             renderDoctorsTable();
           })
-          .catch(function () {});
+          .catch(function (err) {
+            showAlert((err && err.message) || 'Could not load doctor accounts. Please retry.', true);
+          });
       }
 
       var searchDocInp = document.getElementById('adminDocSearch');
@@ -410,7 +414,7 @@
             adminResetModal.style.display = 'flex';
           }
           setTimeout(function () {
-            try { confirmAdminResetBtn.focus(); } catch (err) {}
+            if (confirmAdminResetBtn && typeof confirmAdminResetBtn.focus === 'function') confirmAdminResetBtn.focus();
           }, 30);
           return;
         }
@@ -473,7 +477,7 @@
             adminDelModal.style.display = 'flex';
           }
           setTimeout(function () {
-            try { confirmAdminDelBtn.focus(); } catch (err) {}
+            if (confirmAdminDelBtn && typeof confirmAdminDelBtn.focus === 'function') confirmAdminDelBtn.focus();
           }, 30);
         }
       });

@@ -56,8 +56,12 @@
                   if (curBadge) curBadge.outerHTML = oobBadge.outerHTML;
                   oobBadge.remove();
                 }
-                wrap.innerHTML = tmp.innerHTML;
-                if (window.htmx) window.htmx.process(wrap);
+                if (window.uiSwapHtml) {
+                  window.uiSwapHtml(wrap, tmp.innerHTML);
+                } else {
+                  wrap.innerHTML = tmp.innerHTML;
+                  if (window.htmx) window.htmx.process(wrap);
+                }
                 if (window.uiNotify) window.uiNotify('Expense updated', 'success');
               })
               .catch(function(err){

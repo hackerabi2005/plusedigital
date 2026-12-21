@@ -33,9 +33,13 @@
         <div>
           <h1 class="ui-page-title h4 m-0">Patient Directory</h1>
           <p class="small text-muted mb-0">Live search across active and deactivated patient records by name, mobile, file #, or email.</p>
+          <nav class="ui-subnav-pills mt-2" aria-label="Patients and recalls navigation">
+            <a href="/home/search" class="ui-subnav-pill is-active" aria-current="page" data-ui-event="nav_patients"><i class="fas fa-users mr-1" aria-hidden="true"></i>Patient Directory</a>
+            <a href="/patientconnect/index" class="ui-subnav-pill" data-ui-event="nav_recalls"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Recalls &amp; Connect</a>
+          </nav>
         </div>
         <div class="ui-srch-actions">
-          <button type="button" class="btn btn-sm btn-primary d-lg-none" id="btnOpenAddPatientModal"><i class="fas fa-user-plus mr-1" aria-hidden="true"></i>New Patient</button>
+          <button type="button" class="btn btn-sm btn-primary d-lg-none" id="btnOpenAddPatientModal" data-ui-event="new_patient"><i class="fas fa-user-plus mr-1" aria-hidden="true"></i>New Patient</button>
         </div>
       </div>
 
@@ -104,6 +108,6 @@
     </div>
   </main>
 
-  <script src="/ui/pages/search.js?v=44" defer></script>
+  <script src="/ui/pages/search.js" defer></script>
 </body>
 </html>

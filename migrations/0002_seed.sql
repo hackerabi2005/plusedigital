@@ -1,6 +1,6 @@
 -- Pulse Digital Clinic — Initial Seed Data (0 patients, clinic catalogs & 18 guides)
 
-INSERT OR IGNORE INTO clinic_meta (key, value_json) VALUES ('doctor', '{"userId":"17472","name":"Dr. Naveena Ramnath","email":"drnaveenaramnath@gmail.com","locations":[{"id":"1396","name":"Band Lane, Ooty"},{"id":"1395","name":"Vaiyapuri Nagar, Kurumbpalayam"}]}');
+INSERT OR IGNORE INTO clinic_meta (key, value_json) VALUES ('doctor', '{"userId":"17472","name":"Dr. Demo Clinician","email":"clinic-admin@example.com","locations":[{"id":"1396","name":"Band Lane, Ooty"},{"id":"1395","name":"Vaiyapuri Nagar, Kurumbpalayam"}]}');
 INSERT OR IGNORE INTO clinic_meta (key, value_json) VALUES ('walletBalance', '0');
 INSERT OR IGNORE INTO clinic_meta (key, value_json) VALUES ('savedAt', 'null');
 
@@ -9,7 +9,7 @@ INSERT OR IGNORE INTO id_sequences (name, next_val) VALUES ('file_number', 1000)
 INSERT OR IGNORE INTO id_sequences (name, next_val) VALUES ('appointment_id', 900100);
 INSERT OR IGNORE INTO id_sequences (name, next_val) VALUES ('lab_order_id', 100);
 
-INSERT OR IGNORE INTO settings_items (catalog, id, sort_order, data_json) VALUES ('users', '17472', 0, '{"id":"17472","name":"Dr. Naveena Ramnath","role":"Doctor / Clinic Admin","email":"drnaveenaramnath@gmail.com","mobile":"","status":"Active"}');
+INSERT OR IGNORE INTO settings_items (catalog, id, sort_order, data_json) VALUES ('users', '17472', 0, '{"id":"17472","name":"Dr. Demo Clinician","role":"Doctor / Clinic Admin","email":"clinic-admin@example.com","mobile":"","status":"Active"}');
 INSERT OR IGNORE INTO settings_items (catalog, id, sort_order, data_json) VALUES ('locationsList', '1395', 0, '{"id":"1395","code":"LOC-01","name":"Vaiyapuri Nagar, Kurumbpalayam","city":"Coimbatore","phone":"","status":"Primary Active"}');
 INSERT OR IGNORE INTO settings_items (catalog, id, sort_order, data_json) VALUES ('locationsList', '1396', 1, '{"id":"1396","code":"LOC-02","name":"Band Lane, Ooty","city":"Ooty","phone":"","status":"Active Branch"}');
 INSERT OR IGNORE INTO settings_items (catalog, id, sort_order, data_json) VALUES ('feesList', '1', 0, '{"id":1,"name":"General Dental Consultation","code":"CON-01","amount":"₹500","tax":"0%","status":"Active"}');

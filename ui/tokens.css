@@ -44,9 +44,11 @@
   --ui-muted: #556663;
   --ui-line: rgba(18, 33, 31, 0.10);
   --ui-line-strong: rgba(18, 33, 31, 0.22);
+  --ui-border-control: rgba(18, 33, 31, 0.5);
   --ui-header-bg: rgba(255, 255, 255, 0.96);
   --ui-backdrop: rgba(18, 33, 31, 0.48);
   --ui-media-bg: #162222;
+  --ui-print-ink: #000000;
 
   /* Brand — Clinical Teal */
   --ui-teal: #0B6466;
@@ -68,30 +70,68 @@
   --ui-success-ink: #0A6E3C;
 
   --ui-saffron: #D98A1A;
+  --ui-saffron-border-strong: #B37400;
   --ui-saffron-ink: #854D0E;
+  --ui-saffron-ink-dark: #5C3C00;
   --ui-saffron-soft: #FDF3DF;
   --ui-saffron-border: rgba(133, 77, 14, 0.30);
+
+  --ui-wa-ink: #0E6245;
+  --ui-wa-ink-dark: #094D35;
+  --ui-wa-soft: #EDF8F3;
+  --ui-wa-soft-hover: #D9F2E7;
+  --ui-wa-border: rgba(14, 98, 69, 0.35);
+  --ui-wa-border-hover: rgba(9, 77, 53, 0.45);
 
   --ui-danger: #B42318;
   --ui-danger-dark: #8F1B12;
   --ui-danger-soft: #FCECEB;
   --ui-danger-border: rgba(180, 35, 24, 0.35);
 
-  /* Dental Chart Condition Tokens */
+  /* Dental Chart Condition Tokens (10 distinct clinical conditions + legacy aliases) */
   --ui-dental-enamel: #FFFFFF;
   --ui-dental-dentin: #FDF3DF;
   --ui-dental-caries: #B42318;
   --ui-dental-fracture: #C25E00;
+  --ui-dental-fracture-soft: #FFF1E6;
   --ui-dental-mobility: #6D28D9;
   --ui-dental-mobility-soft: #F3EEFF;
   --ui-dental-restoration: #0B6466;
   --ui-dental-rct: #854D0E;
+  --ui-dental-rootstump: #854D0E;
   --ui-dental-crown: #854D0E;
   --ui-dental-extraction: #3E504D;
   --ui-dental-missing: #64748B;
+  --ui-dental-abrasion: #0369A1;
+  --ui-dental-abrasion-soft: #E0F2FE;
+  --ui-dental-attrition: #0F766E;
   --ui-dental-implant: #0B6466;
+  --ui-dental-impacted: #0B6466;
+  --ui-dental-supraerupted: #4338CA;
+  --ui-dental-supraerupted-soft: #EEF2FF;
+  --ui-dental-abscess: #9F1239;
+  --ui-dental-abscess-soft: #FFE4E6;
   --ui-dental-bleeding: #B42318;
   --ui-dental-calculus: #D98A1A;
+
+  /* Darkroom X-Ray / Radiograph Lightbox Tokens */
+  --ui-dark-bg: #0B1017;
+  --ui-dark-surface: #111822;
+  --ui-dark-surface-2: #16202E;
+  --ui-dark-surface-3: #18222E;
+  --ui-dark-elevated: #1C2633;
+  --ui-dark-hover: #212E3D;
+  --ui-dark-btn-hover: #273445;
+  --ui-dark-ink: #F8FAFC;
+  --ui-dark-ink-secondary: #F1F5F9;
+  --ui-dark-ink-muted: #E2E8F0;
+  --ui-dark-ink-subtle: #CBD5E1;
+  --ui-dark-accent: #5EEAD4;
+  --ui-dark-accent-border: #2DD4BF;
+  --ui-dark-danger-bg: #3A1919;
+  --ui-dark-danger-hover: #7F1D1D;
+  --ui-dark-danger-border: #F87171;
+  --ui-dark-danger-ink: #FCA5A5;
 
   /* 3-Tier Control Height Scale */
   --ui-ctrl-xs: 28px;
@@ -99,11 +139,11 @@
   --ui-ctrl-md: 42px;
   --ui-row-action-min: 36px;
 
-  /* Typography — 1.25× Major Third (Weber's Law) */
+  /* Typography — 1.25× Major Third (Weber's Law), bundled Atkinson only */
   --ui-font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --ui-font-num: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font-num: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ui-font: var(--ui-font-sans);
-  --ui-fs-eyebrow: 11px;
+  --ui-fs-eyebrow: 12px;
   --ui-fs-xs: 12.8px;
   --ui-fs-sm: 13px;
   --ui-fs-base: 16px;

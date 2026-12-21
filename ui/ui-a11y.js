@@ -2,6 +2,12 @@
 (function (window, document) {
   'use strict';
 
+  function debugIgnore(ctx, err) {
+    if (window.__UI_DEBUG__ && window.console && typeof window.console.debug === 'function') {
+      window.console.debug('[ui-a11y]', ctx, err);
+    }
+  }
+
   var FOCUSABLE = [
     'a[href]:not([tabindex="-1"])',
     'button:not([disabled]):not([tabindex="-1"])',
@@ -14,6 +20,8 @@
   var CUSTOM_MODAL_SELECTOR = [
     '.ui-modal-backdrop[data-ui-modal="open"]',
     '.ui-modal-backdrop.is-open',
+    '.ui-drawer-backdrop.is-open',
+    '.ui-drawer.is-open',
     '.lab-modal-backdrop.is-open',
     '.vid-modal-backdrop.is-open',
     '.profile-modal-backdrop.is-open',
@@ -24,6 +32,7 @@
     '[role="dialog"]',
     '[role="alertdialog"]',
     '.ui-confirm-dialog',
+    '.ui-drawer',
     '.lab-modal',
     '.vid-modal',
     '.profile-modal',
@@ -63,7 +72,7 @@
     if (container.contains(document.activeElement) && document.activeElement !== container) return;
     var auto = container.querySelector('[autofocus]');
     if (auto && isVisible(auto) && !auto.hasAttribute('disabled')) {
-      try { auto.focus(); return; } catch (e) {}
+      try { auto.focus(); return; } catch (e) { debugIgnore('focusInto.auto', e); }
     }
     var list = visibleFocusables(container);
     var primary = list.filter(function (el) {
@@ -76,7 +85,7 @@
     if (target === container && !container.hasAttribute('tabindex')) {
       container.setAttribute('tabindex', '-1');
     }
-    try { target.focus(); } catch (e) {}
+    try { target.focus(); } catch (e) { debugIgnore('focusInto.target', e); }
   }
 
   function trapFocus(container, e) {
@@ -85,7 +94,7 @@
     if (!list.length) {
       e.preventDefault();
       if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
-      try { container.focus(); } catch (err) {}
+      try { container.focus(); } catch (err) { debugIgnore('trapFocus.container', err); }
       return;
     }
     var first = list[0];
@@ -395,7 +404,7 @@
 
       try {
         backdrop.dispatchEvent(new CustomEvent('ui:modal-close', { bubbles: true }));
-      } catch (e) {}
+      } catch (e) { debugIgnore('closeModal.event', e); }
 
       var parentEntry = modalStack.length ? modalStack[modalStack.length - 1] : null;
       if (cfg.restoreFocus !== false) {
@@ -410,7 +419,7 @@
               !restoreTarget.hasAttribute('disabled') &&
               typeof restoreTarget.focus === 'function'
             ) {
-              try { restoreTarget.focus(); return; } catch (e) {}
+              try { restoreTarget.focus(); return; } catch (e) { debugIgnore('closeModal.restoreParent', e); }
             }
             focusInto(parentDialog || parentEntry.el);
           }, 25);
@@ -421,12 +430,12 @@
           !restoreTarget.hasAttribute('disabled') &&
           typeof restoreTarget.focus === 'function'
         ) {
-          setTimeout(function () { try { restoreTarget.focus(); } catch (e) {} }, 25);
+          setTimeout(function () { try { restoreTarget.focus(); } catch (e) { debugIgnore('closeModal.restore', e); } }, 25);
         }
       }
 
       if (typeof cfg.onClosed === 'function') {
-        try { cfg.onClosed(); } catch (e) {}
+        try { cfg.onClosed(); } catch (e) { debugIgnore('closeModal.onClosed', e); }
       }
     }
 
@@ -474,9 +483,7 @@
   function closeBootstrapModal(modal) {
     if (!modal) return;
     var closeBtn = modal.querySelector('.close, [data-dismiss="modal"], .btn-close');
-    if (window.jQuery && typeof window.jQuery(modal).modal === 'function') {
-      try { window.jQuery(modal).modal('hide'); } catch (e) {}
-    } else if (closeBtn) {
+    if (closeBtn) {
       closeBtn.click();
     }
     if (isVisible(modal)) {
@@ -495,7 +502,7 @@
     lastModalTrigger = null;
     currentOpenBsModal = null;
     if (trig && document.contains(trig) && typeof trig.focus === 'function') {
-      setTimeout(function () { try { trig.focus(); } catch (e) {} }, 30);
+      setTimeout(function () { try { trig.focus(); } catch (e) { debugIgnore('restoreModalFocus', e); } }, 30);
     }
   }
 
@@ -848,7 +855,7 @@
       syncModalStackLayers();
       var custom = getActiveCustomModal();
       if (custom) {
-        var backdrop = custom.closest('.ui-modal-backdrop, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || custom;
+        var backdrop = custom.closest('.ui-modal-backdrop, .ui-drawer-backdrop, .ui-drawer, .lab-modal-backdrop, .vid-modal-backdrop, .profile-modal-backdrop, .local-modal-backdrop') || custom;
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
@@ -892,8 +899,16 @@
           document.body.classList.remove('sidebar-open', 'ui-drawer-open');
           activeDrw.classList.remove('is-open');
           var trig = document.getElementById('dekstopMenuIcon') || document.querySelector('[data-toggle="offcanvas"]');
-          if (trig) { trig.setAttribute('aria-expanded', 'false'); try { trig.focus(); } catch (err) {} }
+          if (trig) { trig.setAttribute('aria-expanded', 'false'); try { trig.focus(); } catch (err) { debugIgnore('escape.drawerFocus', err); } }
         }
+        return;
+      }
+      var openPopover = document.querySelector('#uiQuickBookPopover, #uiBookedSlotPopover, .ui-slot-popover, .ui-qb-popover');
+      if (openPopover) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        openPopover.remove();
         return;
       }
     }
@@ -937,7 +952,7 @@
           e.preventDefault();
           var targetTab = tabs[nextIdx];
           tabs.forEach(function (t, idx) { t.setAttribute('tabindex', idx === nextIdx ? '0' : '-1'); });
-          try { targetTab.focus(); } catch (err) {}
+          try { targetTab.focus(); } catch (err) { debugIgnore('tablist.focus', err); }
           targetTab.click();
           syncTablistRovingIndex(tablist);
           return;
@@ -970,11 +985,12 @@
     setTimeout(fixZingChartRegion, 600);
     setTimeout(fixZingChartRegion, 1500);
 
-    if (window.jQuery) {
-      window.jQuery(document).on('ajaxComplete.uiA11y shown.bs.modal.uiA11y hidden.bs.modal.uiA11y', function () {
-        setTimeout(enhanceA11y, 40);
-      });
-    }
+    document.addEventListener('htmx:afterRequest', function () {
+      setTimeout(enhanceA11y, 40);
+    });
+    document.addEventListener('dentagram:data-changed', function () {
+      setTimeout(enhanceA11y, 40);
+    });
 
     if (window.MutationObserver && document.body) {
       var raf = 0;

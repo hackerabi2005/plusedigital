@@ -32,6 +32,13 @@
         </div>
       </div>
 
+      <div id="reportPresetsBar" class="d-flex flex-wrap align-items-center mb-2" role="group" aria-label="Saved report presets">
+        <span class="small text-muted font-weight-bold mr-2">Presets:</span>
+        <button type="button" id="reportPresetTodayCash" class="btn btn-xs btn-outline-primary mr-1 mb-1 js-report-preset" data-report-preset="today-cash" data-ui-event="report_preset_today_cash">Today Cash</button>
+        <button type="button" id="reportPresetPendingDues" class="btn btn-xs btn-outline-primary mr-1 mb-1 js-report-preset" data-report-preset="pending-dues" data-ui-event="report_preset_pending_dues">Pending Dues</button>
+        <button type="button" id="reportPresetOverdueLab" class="btn btn-xs btn-outline-danger mb-1 js-report-preset" data-report-preset="overdue-lab" data-ui-event="report_preset_overdue_lab">Overdue Lab</button>
+      </div>
+
       <div id="reportModuleTabs" class="d-flex flex-wrap mb-3" role="tablist" aria-label="Report modules" style="gap:6px;">
         <a href="/home/expenses" class="btn btn-sm btn-outline-secondary" title="Open clinic expenses log"><i class="fas fa-receipt mr-1" aria-hidden="true"></i>Expenses Log</a>
         <button type="button" role="tab" id="reportTab_patient" class="btn btn-sm btn-primary active" data-report-module="patient" aria-selected="true" aria-controls="patientReportSection" tabindex="0">Patient</button>
@@ -196,7 +203,7 @@
         <div class="form-group mb-2">
           <label for="billingInvPatientSearch" class="small font-weight-bold mb-1">Patient *</label>
           <input id="billingInvPatientSearch" type="search" class="form-control form-control-sm mb-1" placeholder="Filter patients by name or mobile..." autocomplete="off">
-          <select id="billingInvPatientId" name="patientId" class="form-control form-control-sm" required></select>
+          <select id="billingInvPatientId" name="patientId" class="form-control form-control-sm" aria-label="Patient" required></select>
         </div>
         <div class="form-group mb-2">
           <label for="billingInvDesc" class="small font-weight-bold mb-1">Description / Procedure *</label>
@@ -270,6 +277,6 @@
     </div>
   </div>
 
-  <script src="/ui/pages/reports.js?v=44" defer></script>
+  <script src="/ui/pages/reports.js" defer></script>
 </body>
 </html>

@@ -25,7 +25,9 @@
         }
         errBanner.classList.add('is-visible');
         if (userInput && userInput.value && passInput) {
-          setTimeout(function () { try { passInput.focus(); } catch (e) {} }, 20);
+          setTimeout(function () {
+            if (typeof passInput.focus === 'function') passInput.focus();
+          }, 20);
         }
       }
 
@@ -66,6 +68,37 @@
       if (openBtn) openBtn.addEventListener('click', openModal);
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
       if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+      var copyForgotBtn = document.getElementById('copyForgotRequestBtn');
+      var copyForgotStatus = document.getElementById('copyForgotStatus');
+      if (copyForgotBtn) {
+        copyForgotBtn.addEventListener('click', function () {
+          var base = copyForgotBtn.getAttribute('data-copy-text') || 'Hi Clinic Administrator, please reset the password for my Dentagram doctor account.';
+          var loginVal = (userInput && userInput.value || '').trim();
+          var text = loginVal ? (base + ' Login ID: ' + loginVal) : base;
+          var setStatus = function (msg) {
+            if (copyForgotStatus) copyForgotStatus.textContent = msg;
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              setStatus('Reset request copied.');
+            }).catch(function () {
+              setStatus('Could not copy automatically — select and copy: ' + text);
+            });
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = Boolean(document.execCommand('copy')); } catch (err) { console.warn('Copy fallback failed:', err); }
+            document.body.removeChild(ta);
+            setStatus(ok ? 'Reset request copied.' : ('Copy manually: ' + text));
+          }
+        });
+      }
       var submitBtn = form ? form.querySelector('.login-submit') : null;
       function triggerSubmitError() {
         if (!submitBtn) return;

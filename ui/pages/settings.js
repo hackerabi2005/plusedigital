@@ -39,16 +39,26 @@
     setActiveTab(target);
     var url = '/settings/' + encodeURIComponent(key) + '/table';
     panel.setAttribute('hx-get', url);
-    if (triggerFetch) {
-      if (window.htmx && typeof window.htmx.ajax === 'function') {
-        window.htmx.ajax('GET', url, { target: panel, swap: 'innerHTML' });
-      }
-    } else if (key !== 'users' && window.htmx && typeof window.htmx.ajax === 'function') {
-      setTimeout(function () {
-        if (panel.getAttribute('data-loading-url') !== url && panel.getAttribute('data-loaded-url') !== url) {
+    if (triggerFetch || !panel.getAttribute('hx-trigger')) {
+      if (panel.getAttribute('data-loading-url') !== url && panel.getAttribute('data-loaded-url') !== url) {
+        if (window.htmx && typeof window.htmx.ajax === 'function') {
           window.htmx.ajax('GET', url, { target: panel, swap: 'innerHTML' });
+        } else {
+          fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) {
+              if (!r.ok) throw new Error('Could not load settings tab (HTTP ' + r.status + ').');
+              return r.text();
+            })
+            .then(function (html) {
+              if (typeof window.uiSwapHtml === 'function') window.uiSwapHtml(panel, html);
+              else { panel.innerHTML = html; if (window.htmx) window.htmx.process(panel); }
+              panel.setAttribute('data-loaded-url', url);
+            })
+            .catch(function (err) {
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load settings.', 'error');
+            });
         }
-      }, 0);
+      }
     }
   }
 
@@ -67,9 +77,33 @@
           : panel.querySelector('.ui-inline-edit-row');
         var firstInput = row && row.querySelector('input, select');
         if (firstInput && typeof firstInput.focus === 'function') firstInput.focus();
+      } else if (p && /\/settings\/[a-z]+\/(add|create)/.test(p)) {
+        var qaRow = panel.querySelector('.ui-settings-quick-add');
+        if (qaRow) {
+          qaRow.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])').forEach(function (inp) {
+            inp.value = '';
+          });
+          var firstQa = qaRow.querySelector('input:not([type="hidden"]), select');
+          if (firstQa && typeof firstQa.focus === 'function') firstQa.focus();
+        }
+        refreshSettingsCounts();
+      } else if (p && /\/settings\/[a-z]+\/(update|delete)/.test(p)) {
+        refreshSettingsCounts();
       }
     });
     panel.addEventListener('keydown', function (e) {
+      var qaRow = e.target && e.target.closest ? e.target.closest('.ui-settings-quick-add') : null;
+      if (qaRow && e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        var qaTag = e.target.tagName;
+        if (qaTag !== 'BUTTON' && qaTag !== 'A' && qaTag !== 'TEXTAREA') {
+          var qaSubmit = qaRow.querySelector('.js-settings-quick-add-btn, button[type="submit"], button[hx-post]');
+          if (qaSubmit) {
+            e.preventDefault();
+            qaSubmit.click();
+          }
+          return;
+        }
+      }
       var row = e.target && e.target.closest ? e.target.closest('.ui-inline-edit-row') : null;
       if (!row) return;
       if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
@@ -113,19 +147,60 @@
     });
   }
 
-  syncTabFromUrl(false);
+  function refreshSettingsCounts() {
+    fetch('/api/settings/counts', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('Could not load settings counts (HTTP ' + r.status + ').');
+        return r.json();
+      })
+      .then(function (res) {
+        if (!res || !nav) return;
+        var byTab = res.byTab || res.counts || {};
+        var byStoreKey = res.byStoreKey || res.counts || {};
+        nav.querySelectorAll('.ui-settings-tab').forEach(function (tab) {
+          var tabKey = tab.getAttribute('data-settings-key') || '';
+          var storeKey = tab.getAttribute('data-store-key') || '';
+          var count = Number(byTab[tabKey] != null ? byTab[tabKey] : (byStoreKey[storeKey] || 0));
+          var dot = tab.querySelector('.settings-dot');
+          if (dot) dot.classList.toggle('is-ready', count > 0);
+        });
+      }).catch(function (err) {
+        if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not refresh settings badges.', 'error');
+      });
+  }
+
+  function wireShortcutsPreferenceToggle() {
+    var toggles = document.querySelectorAll('#settingsSingleKeyShortcutsToggle, [data-ui-shortcuts-toggle], [data-setting-single-key-shortcuts]');
+    if (!toggles.length) return;
+    var enabled = true;
+    try {
+      var raw = window.localStorage.getItem('dentagram_single_key_shortcuts');
+      if (raw === 'false' || raw === '0') enabled = false;
+    } catch (err) {
+      console.warn('Could not read shortcut preference:', err);
+    }
+    toggles.forEach(function (el) {
+      if (el.type === 'checkbox') el.checked = enabled;
+      else el.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      el.addEventListener('change', function () {
+        var nextOn = el.type === 'checkbox' ? Boolean(el.checked) : el.getAttribute('aria-pressed') !== 'true';
+        try {
+          window.localStorage.setItem('dentagram_single_key_shortcuts', nextOn ? 'true' : 'false');
+        } catch (err) {
+          if (window.uiNotify) window.uiNotify('Could not save keyboard shortcut preference.', 'error');
+          return;
+        }
+        if (el.type !== 'checkbox') el.setAttribute('aria-pressed', nextOn ? 'true' : 'false');
+        document.dispatchEvent(new CustomEvent('dentagram:shortcuts-pref-changed', { detail: { enabled: nextOn } }));
+        if (window.uiNotify) window.uiNotify(nextOn ? 'Single-key shortcuts enabled.' : 'Single-key shortcuts disabled (Ctrl/Alt shortcuts remain active).', 'success');
+      });
+    });
+  }
+
+  syncTabFromUrl(true);
+  wireShortcutsPreferenceToggle();
   window.addEventListener('popstate', function () {
     syncTabFromUrl(true);
   });
-
-  fetch('/api/local-store', { credentials: 'same-origin' })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (s) {
-      if (!s || !nav) return;
-      nav.querySelectorAll('.ui-settings-tab').forEach(function (tab) {
-        var k = tab.getAttribute('data-store-key');
-        var dot = tab.querySelector('.settings-dot');
-        if (dot && k && Array.isArray(s[k]) && s[k].length > 0) dot.classList.add('is-ready');
-      });
-    }).catch(function () {});
+  refreshSettingsCounts();
 })();

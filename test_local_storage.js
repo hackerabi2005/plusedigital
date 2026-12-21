@@ -10,7 +10,7 @@ const PORT = 3099;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WRANGLER_BIN = path.join(__dirname, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 const TEST_PERSIST_DIR = path.join(os.tmpdir(), `pulse_d1_test_${Date.now()}`);
-const TEST_AUTH_SECRET = 'test-auth-secret-32-chars-minimum-value';
+const TEST_AUTH_SECRET = process.env.TEST_AUTH_SECRET || 'local-dev-only-test-secret-do-not-use-in-prod';
 const TEST_PASSWORD = 'test-clinic-password-2026';
 
 let sessionCookie = '';
@@ -125,7 +125,7 @@ async function main() {
     const loginRes = await request(
       '/account/login',
       'POST',
-      `UserName=${encodeURIComponent('drnaveenaramnath@gmail.com')}&Password=${encodeURIComponent(TEST_PASSWORD)}`,
+      `UserName=${encodeURIComponent('clinic-admin@example.com')}&Password=${encodeURIComponent(TEST_PASSWORD)}`,
       {},
       true
     );
@@ -188,7 +188,7 @@ async function main() {
     page.on('pageerror', (e) => errors.push(e.message));
 
     await page.goto(`${BASE}/account/login`, { waitUntil: 'networkidle' });
-    await page.fill('#UserName', 'drnaveenaramnath@gmail.com');
+    await page.fill('#UserName', 'clinic-admin@example.com');
     await page.fill('#Password', TEST_PASSWORD);
     await Promise.all([
       page.waitForURL((u) => u.pathname === '/home/index'),
