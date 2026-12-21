@@ -102,7 +102,14 @@
 
 ---
 
-## 4. Verification Status (`v45` baseline / `v46` build pending full wave merge)
+## 4. Verification Status (`v48`)
+
+- **Cloudflare Workers + D1 (`pulse-digital-clinic`):** Live with remote migrations `0001..0010` applied.
+- **Strict CSP:** `script-src 'self' 'wasm-unsafe-eval'; style-src 'self'` live (`0` inline `style=`, `0` `<style>`, `0` runtime `cssText`).
+- **Build (`scripts/build-assets.js`):** Explicit `esbuild` devDependency, `0` warnings, CSS + JS minified, legacy non-`woff2` FA webfonts pruned (`-1.58 MiB`).
+- **Suites:** `npm run verify` `37/37` PASS; `npm run test:security` Sections 1–6c + Section 7 Chromium Playwright E2E PASS (`0` page errors). Section 7b awaits R2 activation in Cloudflare Dashboard (`code: 10042`).
+- **Architecture:** `src/worker.js` (`214L`) + `13` `src/routes/*.js`, `src/db.js`/`src/mutations.js` barrels + `10` `src/data/*.js`, `lib/views.js` barrel + `9` `lib/views/*.js`, `ui/flows/` (`10` ES modules), `ui/css/` (`13` modules, `0` hex, `236` `!important`).
+- **Note:** `lib/seed.js` is actively imported by `lib/store.js:1` (keep intact). `cleaned-partials/dc_section1.html` has `0` duplicate `id=` attributes. All `0001`/`0003` pre-tenant D1 indexes were already replaced by `0004_multi_tenant.sql`.
 
 | Check / Suite | Result | Notes |
 | :--- | :---: | :--- |

@@ -406,34 +406,6 @@
     "sha256": "63e9e9c615e888c834ae8999f0e0c4fb1b62caa8b848175e6ae181135ec9d8e3"
   },
   {
-    "url": "/Content/webfonts/fa-brands-400.eot",
-    "filename": "fa-brands-400.eot",
-    "type": ".eot",
-    "size": 99704,
-    "sha256": "0ad5939ce3c21f96acd313b877b951a4b0040ae6bf8f6c5f79859e61c21ea867"
-  },
-  {
-    "url": "/Content/webfonts/fa-brands-400.svg",
-    "filename": "fa-brands-400.svg",
-    "type": ".svg",
-    "size": 512724,
-    "sha256": "2d0c0cc047e56018c4330e25a9b031c5e22d041b528a43fcfca7d8207c8a3fbc"
-  },
-  {
-    "url": "/Content/webfonts/fa-brands-400.ttf",
-    "filename": "fa-brands-400.ttf",
-    "type": ".ttf",
-    "size": 99468,
-    "sha256": "948ecf97584fc8ebf3e497029bf463b8d86425ad717e93b4a20c9101e0c6f464"
-  },
-  {
-    "url": "/Content/webfonts/fa-brands-400.woff",
-    "filename": "fa-brands-400.woff",
-    "type": ".woff",
-    "size": 64392,
-    "sha256": "3f6c8cc31ce291a577f7641ca8f5b3830d9a66534bada8feddb8abd3f04bfad9"
-  },
-  {
     "url": "/Content/webfonts/fa-brands-400.woff2",
     "filename": "fa-brands-400.woff2",
     "type": ".woff2",
@@ -441,67 +413,11 @@
     "sha256": "e8562087317b34c4b2ac60e28e272b7b33e37523aacd5f2adba7a4f108e415c6"
   },
   {
-    "url": "/Content/webfonts/fa-regular-400.eot",
-    "filename": "fa-regular-400.eot",
-    "type": ".eot",
-    "size": 30788,
-    "sha256": "6c470766c2c3e11faffead7dde6f0d9f4bd4e7ec1784332ea852cd08b7d757d0"
-  },
-  {
-    "url": "/Content/webfonts/fa-regular-400.svg",
-    "filename": "fa-regular-400.svg",
-    "type": ".svg",
-    "size": 104303,
-    "sha256": "ee89f30e521119c0d0815b1c9c491f0fa20dc576a0aee7370c7dbf3838038849"
-  },
-  {
-    "url": "/Content/webfonts/fa-regular-400.ttf",
-    "filename": "fa-regular-400.ttf",
-    "type": ".ttf",
-    "size": 30560,
-    "sha256": "1e3e40706faad20fc43669984fed7989f5b18598fa27d472966799c457409419"
-  },
-  {
-    "url": "/Content/webfonts/fa-regular-400.woff",
-    "filename": "fa-regular-400.woff",
-    "type": ".woff",
-    "size": 14672,
-    "sha256": "1cad3192ef48453e9eb2a1cf879d05f3b5cda809219b41a2393415a1eea686f1"
-  },
-  {
     "url": "/Content/webfonts/fa-regular-400.woff2",
     "filename": "fa-regular-400.woff2",
     "type": ".woff2",
     "size": 12216,
     "sha256": "d2cdb4f2ed4b585d772068df75c01d0a360d45d27294188fccf5ceb4255fdc83"
-  },
-  {
-    "url": "/Content/webfonts/fa-solid-900.eot",
-    "filename": "fa-solid-900.eot",
-    "type": ".eot",
-    "size": 115148,
-    "sha256": "500ef6619a645a0b54a6eaa11f77a71f67da7a7e0c9b73f0e43e7337670d04b8"
-  },
-  {
-    "url": "/Content/webfonts/fa-solid-900.svg",
-    "filename": "fa-solid-900.svg",
-    "type": ".svg",
-    "size": 421927,
-    "sha256": "29617e07fd6c948125bf22ffbaea0a8a574e056ad43f742a616f6dd57c6b920c"
-  },
-  {
-    "url": "/Content/webfonts/fa-solid-900.ttf",
-    "filename": "fa-solid-900.ttf",
-    "type": ".ttf",
-    "size": 114928,
-    "sha256": "06425a1af9017d02d6b7caa632c8f2e919d3e769febd94c99e23ede5b8b7d6f7"
-  },
-  {
-    "url": "/Content/webfonts/fa-solid-900.woff",
-    "filename": "fa-solid-900.woff",
-    "type": ".woff",
-    "size": 55484,
-    "sha256": "3e438f88e59404471a6ae68d46137872c41ac2ede7367b0f697bfcb6717f7d14"
   },
   {
     "url": "/Content/webfonts/fa-solid-900.woff2",
