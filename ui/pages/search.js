@@ -150,7 +150,8 @@
           html += '<li class="page-item' + (pNum === currentPage ? ' active' : '') + '"><a href="#" class="page-link" data-page="' + pNum + '">' + pNum + '</a></li>';
         }
         html += '<li class="page-item' + (currentPage >= totalPages ? ' disabled' : '') + '"><a href="#" class="page-link" data-page="' + (currentPage + 1) + '">Next</a></li>';
-        pag.innerHTML = html;
+        if (window.uiSwapHtml) window.uiSwapHtml(pag, html);
+        else { pag.innerHTML = html; if (window.htmx) window.htmx.process(pag); }
       }
     }
 

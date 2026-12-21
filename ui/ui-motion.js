@@ -3,7 +3,6 @@
   'use strict';
   var mqR = w.matchMedia ? w.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var mqF = w.matchMedia ? w.matchMedia('(hover: hover) and (pointer: fine)') : null;
-  var SR = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
   var isRM = function () { return !!(mqR && mqR.matches); };
   var isFP = function () { return mqF ? mqF.matches : false; };
   var clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
@@ -18,8 +17,7 @@
     if (!el && d.body) {
       el = d.createElement('div');
       el.id = id;
-      el.className = 'sr-only';
-      el.style.cssText = SR;
+      el.className = 'sr-only ui-sr-only';
       if (text) el.textContent = text;
       for (var k in attrs) el.setAttribute(k, attrs[k]);
       d.body.appendChild(el);

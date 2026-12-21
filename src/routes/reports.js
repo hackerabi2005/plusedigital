@@ -261,7 +261,7 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
       const [billsRes, pRes] = await d1.batch([
         locFilter
           ? d1.prepare(`SELECT b.* FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY b.rowid DESC`).bind(tenantId, locFilter)
-          : d1.prepare(`SELECT b.* FROM patient_bills b WHERE b.tenant_id = ? AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1) ORDER BY b.rowid DESC`).bind(tenantId),
+          : d1.prepare(`SELECT b.* FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY b.rowid DESC`).bind(tenantId),
         locFilter
           ? d1.prepare(`SELECT id, full_name, mobile, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
           : d1.prepare(`SELECT id, full_name, mobile, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)

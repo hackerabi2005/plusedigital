@@ -709,7 +709,7 @@
               '<p class="ui-empty-state-desc">Open Patient Search or register a patient first to launch Dental Consultation.</p>' +
               '<div class="ui-empty-state-actions">' +
                 '<a href="/home/search" class="btn btn-sm btn-primary">Open Patient Search</a>' +
-                '<a href="/home/index#quickAdd" class="btn btn-sm btn-outline-secondary">Register Patient</a>' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="new-patient">Register Patient</button>' +
               '</div>' +
             '</div>';
         }
@@ -721,7 +721,44 @@
         var el = document.getElementById(sid);
         if (el && el.children.length > 0) el.setAttribute('data-dc-ssr-fresh', '1');
       });
+      function wireRepeatLastRxButton(scope) {
+        var root = scope || document.getElementById('section3');
+        if (!root) return;
+        var medInput = root.querySelector('#rxMedConsult');
+        var form = root.querySelector('#uiAddPrescriptionForm_consult');
+        if (!medInput || !form) return;
+        var existingBtn = root.querySelector('#dcRepeatLastRxBtn');
+        var lastRow = root.querySelector('table tbody tr td');
+        var lastMedText = lastRow ? String(lastRow.textContent || '').trim() : '';
+        if (!lastMedText || /no prescriptions/i.test(lastMedText)) {
+          if (existingBtn) existingBtn.remove();
+          return;
+        }
+        if (existingBtn) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'dcRepeatLastRxBtn';
+        btn.className = 'btn btn-xs btn-outline-secondary ml-1';
+        btn.textContent = 'Repeat Last Rx';
+        btn.title = 'Copy latest prescription into the form';
+        btn.addEventListener('click', function () {
+          var row = root.querySelector('table tbody tr');
+          if (!row) return;
+          var tds = row.querySelectorAll('td');
+          if (tds[0]) medInput.value = String(tds[0].textContent || '').replace(/\s+/g, ' ').trim();
+          var dosInput = form.querySelector('[name="dosage"], #rxDosageConsult');
+          if (dosInput && tds[1]) dosInput.value = String(tds[1].textContent || '').replace(/\s+/g, ' ').trim();
+          var durInput = form.querySelector('[name="duration"], #rxDurationConsult');
+          if (durInput && tds[2]) durInput.value = String(tds[2].textContent || '').replace(/\s+/g, ' ').trim();
+          medInput.focus();
+        });
+        var submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn && submitBtn.parentNode) submitBtn.parentNode.appendChild(btn);
+        else form.appendChild(btn);
+      }
+
       hydrateProcedureCatalog();
+      wireRepeatLastRxButton(document.getElementById('section3'));
       enhanceBillingWithWasm();
       updateVisitRailSummary();
 
@@ -846,6 +883,7 @@
           refreshConsultBillingPane();
           updateVisitRailSummary();
         } else if (tid === 'section3') {
+          wireRepeatLastRxButton(evt.detail.target);
           updateVisitRailSummary();
         } else if (tid === 'section4') {
           enhanceBillingWithWasm();

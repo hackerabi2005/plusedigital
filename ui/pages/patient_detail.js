@@ -1312,7 +1312,7 @@
                   '<p class="ui-empty-state-title">No patients registered yet</p>' +
                   '<p class="ui-empty-state-desc">Register a patient first or search the directory before opening a clinical chart.</p>' +
                   '<div class="ui-empty-state-actions">' +
-                    '<a href="/home/index#quickAdd" class="btn btn-sm btn-primary">Register a Patient</a>' +
+                    '<button type="button" class="btn btn-sm btn-primary" data-ui-action="new-patient">Register a Patient</button>' +
                     '<a href="/home/search" class="btn btn-sm btn-outline-secondary">Open Search Directory</a>' +
                   '</div>' +
                 '</div>';

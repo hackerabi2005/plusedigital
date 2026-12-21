@@ -214,7 +214,8 @@
             '<div class="ui-cal-day-evs">' + items + '</div></div>';
         }
         html += '</div>';
-        host.innerHTML = html;
+        if (window.uiSwapHtml) window.uiSwapHtml(host, html);
+        else { host.innerHTML = html; if (window.htmx) window.htmx.process(host); }
       } else {
         var cols = [];
         if (calView === 'day') {

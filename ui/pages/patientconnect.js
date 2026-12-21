@@ -444,7 +444,8 @@
         fetch('/patientconnect/smshistorydetail?patientid=all', { credentials: 'same-origin' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
-            wrap.innerHTML = html;
+            if (window.uiSwapHtml) window.uiSwapHtml(wrap, html);
+            else { wrap.innerHTML = html; if (window.htmx) window.htmx.process(wrap); }
             wrap.querySelectorAll('.table-responsive').forEach(function (t) {
               t.setAttribute('tabindex', '0');
               if (!t.getAttribute('aria-label')) t.setAttribute('aria-label', 'SMS history table');
@@ -611,6 +612,25 @@
       });
 
       document.getElementById('pcRefreshHistoryBtn').addEventListener('click', loadSmsHistory);
+      document.addEventListener('keydown', function (ev) {
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        try {
+          var pref = window.localStorage.getItem('dentagram_single_key_shortcuts');
+          if (pref === 'false' || pref === '0') return;
+        } catch (err) { console.warn('Shortcut pref read failed:', err); }
+        var t = ev.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+        if (document.querySelector('.ui-drawer.is-open, .ui-modal-backdrop.is-open')) return;
+        var k = String(ev.key || '').toLowerCase();
+        var items = Array.from(document.querySelectorAll('#pcPatientCheckList > div'));
+        if ((k === 'j' || k === 'k') && items.length) {
+          ev.preventDefault();
+          var activeIdx = items.findIndex(function (el) { return el.classList.contains('border-primary'); });
+          var nextIdx = k === 'j' ? Math.min(items.length - 1, activeIdx + 1) : Math.max(0, activeIdx <= 0 ? 0 : activeIdx - 1);
+          var cb = items[nextIdx].querySelector('input[type="checkbox"]');
+          if (cb) { cb.focus(); items[nextIdx].scrollIntoView({ block: 'nearest' }); }
+        }
+      });
 
       applyLanguageStyling('en');
       renderPresetChips('en');

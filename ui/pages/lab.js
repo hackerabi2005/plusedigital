@@ -1240,6 +1240,32 @@
       });
 
       updateOrderCostCurrencyLabel();
+      document.addEventListener('keydown', function (ev) {
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        try {
+          var pref = window.localStorage.getItem('dentagram_single_key_shortcuts');
+          if (pref === 'false' || pref === '0') return;
+        } catch (err) { console.warn('Shortcut pref read failed:', err); }
+        var t = ev.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+        if (document.querySelector('.ui-drawer.is-open, .ui-modal-backdrop.is-open')) return;
+        var k = String(ev.key || '').toLowerCase();
+        var rows = Array.from(document.querySelectorAll('#labOrdersBody tr')).filter(function (r) { return r.querySelector('.js-order-edit'); });
+        var activeIdx = rows.findIndex(function (r) { return r.classList.contains('table-active'); });
+        if (k === 'j' || k === 'k') {
+          if (!rows.length) return;
+          ev.preventDefault();
+          var nextIdx = k === 'j' ? Math.min(rows.length - 1, activeIdx + 1) : Math.max(0, activeIdx <= 0 ? 0 : activeIdx - 1);
+          rows.forEach(function (r, idx) { r.classList.toggle('table-active', idx === nextIdx); });
+          rows[nextIdx].scrollIntoView({ block: 'nearest' });
+        } else if ((k === 'o' || ev.key === 'Enter') && activeIdx >= 0) {
+          var editBtn = rows[activeIdx].querySelector('.js-order-edit');
+          if (editBtn) { ev.preventDefault(); editBtn.click(); }
+        } else if (k === 'n') {
+          var addBtn = document.getElementById('openAddOrderBtn');
+          if (addBtn) { ev.preventDefault(); addBtn.click(); }
+        }
+      });
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { updateOrderCostCurrencyLabel(); hydrateData(true); });
       else hydrateData(true);
     })();

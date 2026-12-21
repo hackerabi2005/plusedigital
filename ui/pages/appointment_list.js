@@ -577,6 +577,29 @@
         if (ev && ev.detail && ev.detail.source === 'poll') return;
         reloadAppointments();
       });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        try {
+          var pref = window.localStorage.getItem('dentagram_single_key_shortcuts');
+          if (pref === 'false' || pref === '0') return;
+        } catch (err) { console.warn('Shortcut pref read failed:', err); }
+        var t = ev.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+        if (document.querySelector('.ui-drawer.is-open, .ui-modal-backdrop.is-open, #uiQuickBookPopover')) return;
+        var k = String(ev.key || '').toLowerCase();
+        var rows = Array.from(document.querySelectorAll('table tbody tr')).filter(function (r) { return r.offsetParent !== null; });
+        var activeIdx = rows.findIndex(function (r) { return r.classList.contains('table-active'); });
+        if (k === 'j' || k === 'k') {
+          if (!rows.length) return;
+          ev.preventDefault();
+          var nextIdx = k === 'j' ? Math.min(rows.length - 1, activeIdx + 1) : Math.max(0, activeIdx <= 0 ? 0 : activeIdx - 1);
+          rows.forEach(function (r, idx) { r.classList.toggle('table-active', idx === nextIdx); });
+          rows[nextIdx].scrollIntoView({ block: 'nearest' });
+        } else if (k === 'c' && activeIdx >= 0) {
+          var ciBtn = rows[activeIdx].querySelector('button[hx-post*="patientcheckin"], .js-al-checkin, button');
+          if (ciBtn && /check\s*in/i.test(ciBtn.textContent || '')) { ev.preventDefault(); ciBtn.click(); }
+        }
+      });
     });
 
     function qs(sel, root) { return (root || document).querySelector(sel); }

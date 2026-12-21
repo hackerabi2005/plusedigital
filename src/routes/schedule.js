@@ -187,8 +187,8 @@ async function loadDayStripStats(d1, tenantId, startOffset, locFilter, env, prel
   const normLoc = db.normalizeBranchFilter(locFilter || '');
   const ph = dates.map(() => '?').join(',');
   const apptStmt = normLoc
-    ? d1.prepare(`SELECT a.date, a.time, a.status FROM appointments a WHERE a.tenant_id = ? AND a.date IN (${ph}) AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tenantId, ...dates, normLoc)
-    : d1.prepare(`SELECT a.date, a.time, a.status FROM appointments a WHERE a.tenant_id = ? AND a.date IN (${ph}) AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tenantId, ...dates);
+    ? d1.prepare(`SELECT a.date, a.time, a.status FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date IN (${ph}) AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0)`).bind(tenantId, ...dates, normLoc)
+    : d1.prepare(`SELECT a.date, a.time, a.status FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date IN (${ph}) AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0)`).bind(tenantId, ...dates);
   const [apptRes, allBlocked, timingsList] = await Promise.all([
     apptStmt.all(),
     preloadedBlocked ? Promise.resolve(preloadedBlocked) : db.loadBlockedSlotsWithMeta(d1, tenantId),
@@ -296,8 +296,8 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
   if (pathname === '/home/appointmentlist' || pathname === '/appointmentlist') {
     const todayStr = store.getClinicTodayDDMMYYYY(env);
     const [apptRes, checkinRes] = await d1.batch([
-      d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId),
-      d1.prepare(`SELECT c.* FROM checkins c WHERE c.tenant_id = ? AND c.checkin_date = ? AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = c.tenant_id AND p.id = c.patient_id AND p.active = 0) ORDER BY c.rowid ASC`).bind(tenantId, todayStr)
+      d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId),
+      d1.prepare(`SELECT c.* FROM checkins c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND c.checkin_date = ? AND (p.id IS NULL OR p.active != 0) ORDER BY c.rowid ASC`).bind(tenantId, todayStr)
     ]);
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.appointments = (apptRes.results || []).map(db.rowToAppointment).sort(store.compareAppointmentsChronological);
@@ -577,8 +577,8 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     const filterByLoc = Boolean(locFilter && locFilter !== '0' && locFilter.toLowerCase() !== 'all');
     const [apptRes, blkRes, blkMetaRes] = await d1.batch([
       filterByLoc
-        ? d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter)
-        : d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId),
+        ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter)
+        : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId),
       d1.prepare(`SELECT * FROM blocked_slots WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId),
       d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'blockedSlotMeta'`).bind(tenantId)
     ]);
