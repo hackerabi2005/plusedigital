@@ -154,15 +154,17 @@ function scanTextFindings(text, label, isAppBundle = true) {
   if (todoMatches) findings.todos.push(...todoMatches.slice(0, 10));
 
   const samplePatterns = [
-    /Dr\.?\s*Naveena/gi,
+    /@gmail\.com/gi,
     /\bYalini\b/gi,
-    /mydigitalclinic\.net/gi,
     /pulse-clinic-in\.workers\.dev/gi,
     /lorem\s+ipsum/gi,
     /localhost:\d{4}/gi,
     /127\.0\.0\.1:\d{4}/gi,
     /\bDG-100[12]\b/g
   ];
+  if (process.env.QA_LEGACY_PATTERN) {
+    samplePatterns.push(new RegExp(process.env.QA_LEGACY_PATTERN, 'gi'));
+  }
   for (const re of samplePatterns) {
     const matches = text.match(re);
     if (matches) findings.sampleOrLegacyData.push(...matches.slice(0, 5));

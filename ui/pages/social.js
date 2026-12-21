@@ -108,11 +108,11 @@
                 '<img class="js-poster-img" src="' + esc(url) + '" alt="' + esc(p.title) + ' clinic poster" width="600" height="360" ' + loadingAttr + ' decoding="async">' +
               '</div>' +
               '<div class="poster-body">' +
-                '<h2 class="h6 m-0" style="font-weight:600;color:var(--ui-ink);">' + esc(p.title) + '</h2>' +
-                '<div class="d-flex flex-nowrap" style="gap:6px;">' +
-                  '<button type="button" class="btn btn-sm btn-primary flex-grow-1 px-2 js-download-png" style="white-space:nowrap;" data-url="' + esc(url) + '" data-slug="' + esc(slug) + '" title="Download 1080×1080 PNG"><i class="fas fa-image mr-1" aria-hidden="true"></i>PNG</button>' +
-                  '<a href="' + esc(url) + '" download="' + esc(slug) + '.svg" class="btn btn-sm btn-outline-secondary px-2" style="white-space:nowrap;" title="Download vector SVG"><i class="fas fa-download mr-1" aria-hidden="true"></i>SVG</a>' +
-                  '<button type="button" class="btn btn-sm btn-outline-secondary px-2 js-copy-caption" style="white-space:nowrap;" data-caption="' + esc(caption) + '" title="Copy social caption"><i class="fas fa-copy mr-1" aria-hidden="true"></i>Copy</button>' +
+                '<h2 class="h6 m-0 ui-fw-600 ui-text-ink">' + esc(p.title) + '</h2>' +
+                '<div class="d-flex flex-nowrap ui-gap-1-5">' +
+                  '<button type="button" class="btn btn-sm btn-primary flex-grow-1 px-2 js-download-png ui-nowrap" data-url="' + esc(url) + '" data-slug="' + esc(slug) + '" title="Download 1080×1080 PNG"><i class="fas fa-image mr-1" aria-hidden="true"></i>PNG</button>' +
+                  '<a href="' + esc(url) + '" download="' + esc(slug) + '.svg" class="btn btn-sm btn-outline-secondary px-2 ui-nowrap" title="Download vector SVG"><i class="fas fa-download mr-1" aria-hidden="true"></i>SVG</a>' +
+                  '<button type="button" class="btn btn-sm btn-outline-secondary px-2 js-copy-caption ui-nowrap" data-caption="' + esc(caption) + '" title="Copy social caption"><i class="fas fa-copy mr-1" aria-hidden="true"></i>Copy</button>' +
                 '</div>' +
               '</div>' +
             '</article>' +
@@ -132,9 +132,10 @@
             if (!wrap || wrap.querySelector('.js-poster-fallback')) return;
             img.style.display = 'none';
             var fb = document.createElement('div');
-            fb.className = 'js-poster-fallback d-flex flex-column align-items-center justify-content-center text-muted small p-3 text-center';
-            fb.style.cssText = 'position:absolute;inset:0;background:var(--ui-mint-soft,#F0F7F6);';
-            fb.innerHTML = '<i class="far fa-image mb-1" style="font-size:20px;" aria-hidden="true"></i><span>Preview unavailable</span>';
+            fb.className = 'js-poster-fallback d-flex flex-column align-items-center justify-content-center text-muted small p-3 text-center ui-bg-mint-soft';
+            fb.style.position = 'absolute';
+            fb.style.inset = '0';
+            fb.innerHTML = '<i class="far fa-image mb-1 ui-fs-20" aria-hidden="true"></i><span>Preview unavailable</span>';
             wrap.appendChild(fb);
           };
           if (img.complete) {

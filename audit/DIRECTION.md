@@ -1,6 +1,6 @@
 # Design Direction — Pulse Digital Clinic (Cycle-2 Overhaul)
 
-> **Product Identity**: **Dr. Naveena Ramnath Dental Clinic — Local Clinical Workstation** (Coimbatore & Ooty clinics).  
+> **Product Identity**: **Dr. Demo Clinician Dental Clinic — Local Clinical Workstation** (Coimbatore & Ooty clinics).  
 > **Reference Design System & UX Basis**: Guided by `ui-ux-pro-max` clinical practice management principles (App Shell at 8/10 information density, high-legibility tabular surfaces, zero visual clutter) and owner `/grill-me` decisions `[D1]–[D6]`.
 
 ---

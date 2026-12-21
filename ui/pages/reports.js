@@ -77,7 +77,7 @@
             : '<span class="ui-status ui-status-cancelled">Deactivated</span>';
           return '<tr>' +
             '<td data-label="File #" class="tabular-nums">' + esc(p.FileNumber) + '</td>' +
-            '<td data-label="Patient Name"><a href="/patient/detail?patientid=' + encodeURIComponent(p.PatientID) + '" class="d-inline-flex align-items-center" style="font-weight:600;min-height:28px;">' + esc(full) + '</a></td>' +
+            '<td data-label="Patient Name"><a href="/patient/detail?patientid=' + encodeURIComponent(p.PatientID) + '" class="d-inline-flex align-items-center ui-fw-600 ui-mh-28">' + esc(full) + '</a></td>' +
             '<td data-label="Gender">' + esc(p.Gender) + '</td>' +
             '<td data-label="Location">' + esc(p.FileLocation) + '</td>' +
             '<td data-label="Mobile" class="tabular-nums">' + esc(p.Mobile) + '</td>' +
@@ -679,13 +679,13 @@
             var inlineTr = document.createElement('tr');
             inlineTr.className = 'js-inline-pay-row bg-light';
             inlineTr.innerHTML = '<td colspan="' + colSpan + '" class="p-2">' +
-              '<form class="d-flex flex-wrap align-items-center js-inline-pay-form" style="gap:8px;" data-bill-id="' + esc(bid) + '">' +
+              '<form class="d-flex flex-wrap align-items-center js-inline-pay-form ui-gap-2" data-bill-id="' + esc(bid) + '">' +
                 '<span class="small font-weight-bold">Collect from ' + esc(pName) + ':</span>' +
-                '<input type="number" step="0.01" min="0.01" name="amount" class="form-control form-control-sm tabular-nums" style="width:120px;" value="' + esc(bal) + '" required>' +
-                '<select name="mode" class="form-control form-control-sm" style="width:auto;"><option value="UPI / GPay">UPI / GPay</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option></select>' +
+                '<input type="number" step="0.01" min="0.01" name="amount" class="form-control form-control-sm tabular-nums ui-w-120" value="' + esc(bal) + '" required>' +
+                '<select name="mode" class="form-control form-control-sm ui-w-auto"><option value="UPI / GPay">UPI / GPay</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option></select>' +
                 '<button type="submit" class="btn btn-xs btn-primary">Record Payment</button>' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-inline-pay-cancel">Cancel</button>' +
-                '<span class="small text-danger js-inline-pay-err" style="display:none;" role="alert"></span>' +
+                '<span class="small text-danger js-inline-pay-err ui-d-none" role="alert"></span>' +
               '</form></td>';
             tr.parentNode.insertBefore(inlineTr, tr.nextSibling);
             var amtInp = inlineTr.querySelector('input[name="amount"]');

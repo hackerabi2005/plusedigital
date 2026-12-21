@@ -190,7 +190,7 @@
             } else {
               var wrap = document.createElement('div');
               wrap.className = 'mt-1';
-              wrap.innerHTML = '<span class="' + (isCrit ? 'ui-alert-pill-critical' : 'ui-alert-pill-high') + ' ui-al-alert-badge" style="white-space:normal;line-height:1.35;text-align:left;" title="Medical / Allergy Alert: ' + escAttr(badgeText) + '"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' + escHtml(badgeText) + '</span>';
+              wrap.innerHTML = '<span class="' + (isCrit ? 'ui-alert-pill-critical' : 'ui-alert-pill-high') + ' ui-al-alert-badge ui-wrap-normal ui-leading-snug ui-text-left" title="Medical / Allergy Alert: ' + escAttr(badgeText) + '"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' + escHtml(badgeText) + '</span>';
               cellInner.appendChild(wrap);
             }
           }

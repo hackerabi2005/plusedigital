@@ -1,7 +1,7 @@
-# Stack Fingerprint & Architecture Analysis: Pulse PMS (mydigitalclinic.net)
+# Stack Fingerprint & Architecture Analysis: Dentagram
 
 ## 1. Overview
-Pulse PMS (`mydigitalclinic.net`) is an enterprise Dental Practice Management System (PMS) authored by Ashish Durve. It serves dental clinics with clinical documentation, appointment scheduling, patient check-in queues, interactive odontograms (dental charting), laboratory tracking, patient communications (SMS/Connect), and financial billing.
+Dentagram is an enterprise Dental Practice Management System (PMS). It serves dental clinics with clinical documentation, appointment scheduling, patient check-in queues, interactive odontograms (dental charting), laboratory tracking, patient communications (SMS/Connect), and financial billing.
 
 ## 2. Server & Backend Architecture
 - **Original Platform**: Microsoft ASP.NET MVC 5 running on Microsoft-IIS.
