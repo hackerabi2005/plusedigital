@@ -1091,6 +1091,52 @@
           });
         }
 
+        function recordConsultationPayment(targetPid, amt, mode) {
+          return fetch('/patient/getaddbill?patientID=' + encodeURIComponent(targetPid) + '&format=json&_ts=' + Date.now(), {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store'
+          })
+            .then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (bw) {
+              if (!bw.ok || (bw.data && bw.data.ok === false)) {
+                throw new Error((bw.data && bw.data.error) || 'Could not look up pending invoices.');
+              }
+              var bills = (bw.data && Array.isArray(bw.data.bills)) ? bw.data.bills : [];
+              var unpaid = bills.filter(function (b) {
+                if (!b || !b.id) return false;
+                if (String(b.status || '').toLowerCase() === 'voided') return false;
+                var bal = Number(b.balance != null ? b.balance : (Number(b.total || b.amount || 0) - Number(b.paid || 0)));
+                return Number.isFinite(bal) && bal > 0;
+              });
+              if (!unpaid.length) {
+                var card4 = document.getElementById('dcRailCard4');
+                if (card4) card4.open = true;
+                throw new Error('No pending invoice found. Create an invoice in Billing first.');
+              }
+              var targetBill = unpaid.find(function (b) {
+                var bal = Number(b.balance != null ? b.balance : (Number(b.total || b.amount || 0) - Number(b.paid || 0)));
+                return bal >= amt;
+              }) || unpaid[0];
+              return fetch('/patient/addpayment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ billId: targetBill.id, amount: amt, mode: mode })
+              }).then(function (pr) {
+                return pr.json().catch(function () { return {}; }).then(function (pd) { return { ok: pr.ok, data: pd }; });
+              });
+            })
+            .then(function (pw) {
+              if (!pw.ok || (pw.data && pw.data.ok === false)) {
+                throw new Error((pw.data && pw.data.error) || 'Could not record payment.');
+              }
+              return pw.data;
+            });
+        }
+
         var peakPayBtn = document.getElementById('dcPeakPayBtn');
         var peakPayAmtInp = document.getElementById('dcPeakPayAmount');
         var peakPayMethodSel = document.getElementById('dcPeakPayMethod');
@@ -1104,19 +1150,8 @@
               return;
             }
             peakPayBtn.disabled = true;
-            fetch('/patient/addpayment', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-              credentials: 'same-origin',
-              body: JSON.stringify({ patientId: pid, amount: amt, mode: mode })
-            })
-              .then(function (r) {
-                return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
-              })
-              .then(function (wrap) {
-                if (!wrap.ok || (wrap.data && wrap.data.ok === false)) {
-                  throw new Error((wrap.data && wrap.data.error) || 'Could not record payment.');
-                }
+            recordConsultationPayment(pid, amt, mode)
+              .then(function () {
                 var fDate = (document.getElementById('followDate') || {}).value || '';
                 updatePeakWaLink(fDate, amt);
                 refreshConsultBillingPane();
@@ -1270,19 +1305,8 @@
                 if (histTab && histTab.classList.contains('active')) activateTab(histTab);
               };
               if (Number.isFinite(optAmt) && optAmt > 0) {
-                fetch('/patient/addpayment', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                  credentials: 'same-origin',
-                  body: JSON.stringify({ patientId: pid, amount: optAmt, mode: optMode })
-                })
-                  .then(function (pr) {
-                    return pr.json().catch(function () { return {}; }).then(function (pd) { return { ok: pr.ok, data: pd }; });
-                  })
-                  .then(function (pw) {
-                    if (!pw.ok || (pw.data && pw.data.ok === false)) {
-                      throw new Error((pw.data && pw.data.error) || 'Could not record payment.');
-                    }
+                recordConsultationPayment(pid, optAmt, optMode)
+                  .then(function () {
                     if (railPayAmtInp) railPayAmtInp.value = '';
                     refreshConsultBillingPane();
                     if (window.dentagramSync) window.dentagramSync.notify('billing');

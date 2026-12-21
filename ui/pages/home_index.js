@@ -781,11 +781,11 @@
         return;
       }
       var steps = [
-        { done: Boolean(ob.timingsConfigured), label: 'Set clinic timings', href: '/home/settings?tab=timings', btn: 'Configure' },
-        { done: Boolean(ob.hasPatients), label: 'Add first patient', action: 'new-patient', btn: 'Add Patient' },
-        { done: Boolean(ob.hasAppointments), label: 'Book first visit', action: 'quick-book', btn: 'Book Slot' },
-        { done: Boolean(ob.hasConsultations), label: 'Complete first consult', href: '/home/search', btn: 'Open Patients' },
-        { done: Boolean(ob.hasInvoices), label: 'Create first invoice', href: '/report/reports?module=billing', btn: 'Billing' }
+        { key: 'timings', done: Boolean(ob.timingsConfigured), label: 'Set clinic timings', href: '/home/settings?tab=timings', btn: 'Configure' },
+        { key: 'patient', done: Boolean(ob.hasPatients), label: 'Add first patient', action: 'new-patient', btn: 'Add Patient' },
+        { key: 'appointment', done: Boolean(ob.hasAppointments), label: 'Book first visit', action: 'quick-book', btn: 'Book Slot' },
+        { key: 'consultation', done: Boolean(ob.hasConsultations), label: 'Complete first consult', href: '/home/search', btn: 'Open Patients' },
+        { key: 'invoice', done: Boolean(ob.hasInvoices), label: 'Create first invoice', href: '/report/reports?module=billing', btn: 'Billing' }
       ];
       var card = existing;
       if (!card) {
@@ -793,28 +793,29 @@
         var hostRow = anchor && anchor.closest ? anchor.closest('.row') : null;
         if (!hostRow || !hostRow.parentNode) return;
         card = document.createElement('section');
-        card.className = 'card p-3 mb-3 ui-getting-started';
+        card.id = 'homeGettingStartedCard';
+        card.className = 'card ui-getting-started p-3 mb-3';
         card.setAttribute('aria-label', 'Getting started checklist');
         hostRow.parentNode.insertBefore(card, hostRow);
       }
       card.classList.remove('d-none');
       card.innerHTML =
-        '<div class="d-flex flex-wrap align-items-center justify-content-between mb-2" style="gap:8px;">' +
-          '<div><strong>Getting started</strong> <span class="badge badge-light border ml-1 tabular-nums">' + escSvg(ob.completedCount || 0) + '/' + escSvg(ob.totalSteps || 5) + ' done</span></div>' +
+        '<div class="d-flex flex-wrap align-items-center justify-content-between mb-2">' +
+          '<div><strong id="gsHeading">Getting started</strong> <span class="badge badge-light border ml-1 tabular-nums">' + escSvg(ob.completedCount || 0) + '/' + escSvg(ob.totalSteps || 5) + ' done</span></div>' +
           '<button type="button" id="gsDismissBtn" class="btn btn-xs btn-outline-secondary js-gs-dismiss" aria-label="Dismiss getting started checklist">Dismiss</button>' +
         '</div>' +
-        '<div class="d-flex flex-wrap" style="gap:8px;">' +
+        '<ul class="ui-getting-started-list">' +
           steps.map(function (st) {
             var ctrl = st.done
               ? '<span class="badge badge-success">&#10003; Done</span>'
               : (st.action
                   ? '<button type="button" class="btn btn-xs btn-outline-primary" data-ui-action="' + escSvg(st.action) + '">' + escSvg(st.btn) + '</button>'
                   : '<a href="' + escSvg(st.href) + '" class="btn btn-xs btn-outline-primary">' + escSvg(st.btn) + '</a>');
-            return '<div class="border rounded px-2 py-1 d-inline-flex align-items-center" style="gap:8px;">' +
-              '<span class="small' + (st.done ? ' text-muted' : ' font-weight-bold') + '">' + escSvg(st.label) + '</span>' + ctrl +
-            '</div>';
+            return '<li class="ui-getting-started-item' + (st.done ? ' is-done' : '') + '" data-gs-step="' + escSvg(st.key) + '">' +
+              '<span class="ui-getting-started-label">' + escSvg(st.label) + '</span>' + ctrl +
+            '</li>';
           }).join('') +
-        '</div>';
+        '</ul>';
     }
 
     function renderRecallCard(recalls, dialCode) {

@@ -50,7 +50,8 @@
   var lastChartedEntries = [];
   var ALL_COND_CLASSES = [
     'ui-tooth-has-condition', 'ui-tooth-caries', 'ui-tooth-fracture', 'ui-tooth-mobility',
-    'ui-tooth-rootstump', 'ui-tooth-missing', 'ui-tooth-impacted', 'ui-tooth-supraerupted',
+    'ui-tooth-rootstump', 'ui-tooth-missing', 'ui-tooth-abrasion', 'ui-tooth-attrition',
+    'ui-tooth-impacted', 'ui-tooth-supraerupted',
     'ui-tooth-abscess', 'ui-tooth-rct', 'ui-tooth-crown', 'ui-tooth-dentin',
     'ui-tooth-extraction', 'ui-tooth-bleeding'
   ];
@@ -58,19 +59,37 @@
   function resolveConditionCssClass(rawCls, condText) {
     var rc = String(rawCls || '').toLowerCase();
     var txt = String(condText || '').toLowerCase();
-    if (rc.indexOf('ui-tooth-') === 0) return rc;
+    if (rc.indexOf('ui-tooth-') === 0 && rc !== 'ui-tooth-dentin') return rc;
     if (/abscess|periapical/.test(txt) || rc === 'cond-abscess') return 'ui-tooth-abscess';
     if (/mobility/.test(txt) || rc === 'cond-mobility') return 'ui-tooth-mobility';
     if (/root\s*stump/.test(txt) || rc === 'cond-rootstump') return 'ui-tooth-rootstump';
     if (/supra/.test(txt) || rc === 'cond-supraerupted') return 'ui-tooth-supraerupted';
+    if (/abrasion/.test(txt) || rc === 'ui-tooth-abrasion') return 'ui-tooth-abrasion';
+    if (/attrition/.test(txt) || rc === 'ui-tooth-attrition') return 'ui-tooth-attrition';
     if (rc === 'cond-caries' || /caries|decay/.test(txt)) return 'ui-tooth-caries';
     if (rc === 'cond-fracture' || /fracture/.test(txt)) return 'ui-tooth-fracture';
     if (rc === 'cond-missing' || /missing/.test(txt)) return 'ui-tooth-missing';
     if (rc === 'cond-impacted' || /impacted/.test(txt)) return 'ui-tooth-impacted';
     if (rc === 'cond-rct' || /rct|root\s*canal/.test(txt)) return 'ui-tooth-rct';
     if (rc === 'cond-crown' || rc === 'cond-implant' || /crown|implant/.test(txt)) return 'ui-tooth-crown';
-    if (rc === 'cond-filled' || /abrasion|attrition|fill/.test(txt)) return 'ui-tooth-dentin';
+    if (rc === 'cond-filled' || /fill/.test(txt)) return 'ui-tooth-dentin';
     return 'ui-tooth-caries';
+  }
+
+  function resolveConditionKey(condCls, condText) {
+    var txt = String(condText || '').toLowerCase();
+    var rc = String(condCls || '').toLowerCase();
+    if (/abscess|periapical/.test(txt) || rc === 'ui-tooth-abscess') return 'abscess';
+    if (/root\s*stump/.test(txt) || rc === 'ui-tooth-rootstump') return 'rootstump';
+    if (/supra/.test(txt) || rc === 'ui-tooth-supraerupted') return 'supraerupted';
+    if (/abrasion/.test(txt) || rc === 'ui-tooth-abrasion') return 'abrasion';
+    if (/attrition/.test(txt) || rc === 'ui-tooth-attrition') return 'attrition';
+    if (/mobility/.test(txt) || rc === 'ui-tooth-mobility') return 'mobility';
+    if (/fracture/.test(txt) || rc === 'ui-tooth-fracture') return 'fracture';
+    if (/missing/.test(txt) || rc === 'ui-tooth-missing') return 'missing';
+    if (/impacted/.test(txt) || rc === 'ui-tooth-impacted') return 'impacted';
+    if (/caries|decay/.test(txt) || rc === 'ui-tooth-caries') return 'caries';
+    return 'caries';
   }
 
   function buildChartForMode(mode) {
@@ -124,11 +143,13 @@
       var condCls = typeof entry === 'string' ? '' : (entry && entry.condCls);
       var condCode = typeof entry === 'string' ? '' : (entry && entry.condCode);
       var condLabel = typeof entry === 'string' ? '' : (entry && entry.condLabel);
+      var condKey = typeof entry === 'string' ? '' : (entry && entry.condKey);
       if (!toothNum) return;
-      if (!byTooth[toothNum]) byTooth[toothNum] = { classes: [], codes: [], labels: [] };
+      if (!byTooth[toothNum]) byTooth[toothNum] = { classes: [], codes: [], labels: [], keys: [] };
       if (condCls && byTooth[toothNum].classes.indexOf(condCls) === -1) byTooth[toothNum].classes.push(condCls);
       if (condCode && byTooth[toothNum].codes.indexOf(condCode) === -1) byTooth[toothNum].codes.push(condCode);
       if (condLabel && byTooth[toothNum].labels.indexOf(condLabel) === -1) byTooth[toothNum].labels.push(condLabel);
+      if (condKey && byTooth[toothNum].keys.indexOf(condKey) === -1) byTooth[toothNum].keys.push(condKey);
     });
     Object.keys(byTooth).forEach(function (toothNum) {
       var meta = byTooth[toothNum];
@@ -137,8 +158,10 @@
         meta.classes.forEach(function (cls) { tile.classList.add(cls); });
         if (meta.codes.length) {
           var badgeTxt = meta.codes.slice(0, 2).join('/');
+          var primaryKey = meta.keys[0] || 'caries';
           var badge = document.createElement('span');
-          badge.className = 'ui-tooth-badge';
+          badge.className = 'ui-tooth-badge ui-tooth-badge--' + primaryKey;
+          badge.setAttribute('data-cond', primaryKey);
           badge.setAttribute('aria-hidden', 'true');
           badge.textContent = badgeTxt;
           tile.appendChild(badge);
@@ -223,9 +246,10 @@
             var condText = cells[1] ? cells[1].textContent.trim() : '';
             var resolvedCls = resolveConditionCssClass(dataCondCls, condText);
             var condCode = resolveConditionBadgeCode(resolvedCls, condText);
+            var condKey = resolveConditionKey(resolvedCls, condText);
             var matches = String(toothText || '').match(/\d{2}/g) || [];
             matches.forEach(function (t) {
-              chartedEntries.push({ tooth: t, condCls: resolvedCls, condCode: condCode, condLabel: condText });
+              chartedEntries.push({ tooth: t, condCls: resolvedCls, condCode: condCode, condKey: condKey, condLabel: condText });
             });
           });
         }
