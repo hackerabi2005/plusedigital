@@ -36,6 +36,7 @@ jobs:
           targets: wasm32-unknown-unknown
 
       - name: Install dependencies
+        # Installs playwright, wrangler, and transitive esbuild used by scripts/build-assets.js
         run: npm ci
 
       - name: Build static assets & template bundle
@@ -54,6 +55,7 @@ jobs:
           node -e "
             const fs = require('fs');
             const path = require('path');
+            const zlib = require('zlib');
             function dirSize(dir) {
               let total = 0;
               for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -62,11 +64,25 @@ jobs:
               }
               return total;
             }
+            function fileStats(p) {
+              const buf = fs.readFileSync(p);
+              return { bytes: buf.length, gzipBytes: zlib.gzipSync(buf).length };
+            }
+            const uiCss = fileStats('public/ui/ui.css');
+            const uiFlows = fileStats('public/ui/ui-flows.js');
+            const tokensCss = fileStats('public/ui/tokens.css');
+            const templates = fileStats('src/generated/templates.js');
+            // ui.css budget leaves headroom for Wave 2 inline <style> consolidation (90..92-inline.css) + 70-utilities.css.
             const checks = [
-              { label: 'public/ui/ui.css', bytes: fs.statSync('public/ui/ui.css').size, maxKb: 250 },
-              { label: 'public/ui/ui-flows.js', bytes: fs.statSync('public/ui/ui-flows.js').size, maxKb: 450 },
-              { label: 'public/ui/', bytes: dirSize('public/ui'), maxKb: 1600 },
-              { label: 'src/generated/templates.js', bytes: fs.statSync('src/generated/templates.js').size, maxKb: 600 }
+              { label: 'public/ui/tokens.css', bytes: tokensCss.bytes, maxKb: 10 },
+              { label: 'public/ui/tokens.css (gzip)', bytes: tokensCss.gzipBytes, maxKb: 4 },
+              { label: 'public/ui/ui.css', bytes: uiCss.bytes, maxKb: 250 },
+              { label: 'public/ui/ui.css (gzip)', bytes: uiCss.gzipBytes, maxKb: 45 },
+              { label: 'public/ui/ui-flows.js', bytes: uiFlows.bytes, maxKb: 260 },
+              { label: 'public/ui/ui-flows.js (gzip)', bytes: uiFlows.gzipBytes, maxKb: 80 },
+              { label: 'public/ui/', bytes: dirSize('public/ui'), maxKb: 1200 },
+              { label: 'src/generated/templates.js', bytes: templates.bytes, maxKb: 400 },
+              { label: 'src/generated/templates.js (gzip)', bytes: templates.gzipBytes, maxKb: 75 }
             ];
             let failed = false;
             for (const c of checks) {
