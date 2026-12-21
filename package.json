@@ -1,7 +1,7 @@
 {
   "name": "dentagram",
   "version": "1.0.0",
-  "description": "1:1 Full-Fidelity Verified Clone of Pulse PMS (mydigitalclinic.net)",
+  "description": "Dentagram — Multi-tenant dental clinic PMS on Cloudflare Workers",
   "main": "src/worker.js",
   "scripts": {
     "build:assets": "node scripts/build-assets.js",

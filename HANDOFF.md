@@ -1,7 +1,7 @@
 # Dentagram — Complete Engineering & QA Handoff
 
 > **Repository:** `c:\Users\Abish\Desktop\REA`  
-> **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (with Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` partitioning, PBKDF2-SHA256 (`100,000` iterations) auth, strict `script-src 'self' 'wasm-unsafe-eval'` CSP, fail-closed CSRF + central `src/router.js` (`76` POST-only routes), 6-item primary rail, action-enabled `Ctrl+K` with WhatsApp pill, stacked Consultation Visit Cart (`>= 1200px` pinned + `768–1199px` tablet drawer), 4-group HTMX inline-edit Master Settings, zero legacy 2013 vendor JS (automatic `UI_ASSET_HASH = '223badbe'`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
+> **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (with Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` partitioning, PBKDF2-SHA256 (`100,000` iterations) auth, strict `script-src 'self' 'wasm-unsafe-eval'` CSP, fail-closed CSRF + central `src/router.js`, 6-item primary rail, action-enabled `Ctrl+K` with WhatsApp pill, stacked Consultation Visit Cart (`>= 1200px` pinned + `768–1199px` tablet drawer), 4-group HTMX inline-edit Master Settings, zero legacy 2013 vendor JS, automatic `UI_ASSET_HASH` rewriting + safe CSS minification, static-only PWA (`ui/manifest.webmanifest` + `ui/sw.js`), GitHub Actions CI (`.github/workflows/ci.yml`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
 > **Last Updated:** `2026-12-21 IST`  
 > **Companion Files:**  
 > - Git-ignored local passwords & IDs (**never commit**): `HANDOFF_CREDENTIALS.local.md`  
@@ -17,20 +17,26 @@
 | Resource | Status |
 | :--- | :--- |
 | **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` |
-| **Doctor Sign-In / Admin Portal** | `/account/login` (`200`, `?v=223badbe`) · `/admin/login` (`200`, `?v=223badbe`) |
-| **Active Remote Worker (`100%`)** | **`7f04a103-68de-4b36-92ac-03f5fc028e22`** (**`?v=223badbe`**, `24 ms` startup, `1212.41 KiB` / gzip `235.80 KiB`) |
-| **Remote Cloudflare D1** | `pulse-clinic-db` (`783bb76d-1773-4f28-b344-83ea7619a54d`), migrations `0001`–`0009` applied |
+| **Doctor Sign-In / Admin Portal** | `/account/login` (`200`) · `/admin/login` (`200`) |
+| **Active Remote Worker (`100%`)** | Deployed via `wrangler deploy` (internal Worker version IDs intentionally omitted from repo docs; inspect via `npx wrangler deployments list`) |
+| **Remote Cloudflare D1** | `pulse-clinic-db` (migrations `0001`–`0009` applied remotely; `0010` pending deploy) |
 | **Remote Cloudflare R2 (`CLINIC_FILES`)** | **Deferred** until R2 is enabled in Cloudflare Dashboard (`code: 10042`). `r2_buckets` commented out in `wrangler.jsonc:26–32`; Lab Add Order modal fails closed with an honest R2-disabled notice and disabled upload controls (`503` on binary upload endpoints). |
 | **Worker Secrets & Vars** | `AUTH_SECRET`, `ADMIN_PASSWORD`, `CLINIC_PASSWORD` (`REQUIRE_AUTH` dead var removed) |
-| **Previous Remote Versions** | `3bda0aba-d35f-4d6a-96af-65fefc028e22` (`?v=44`), `34b664a4-e023-47f8-b010-9a39de80a8ee` (`?v=43`), `18cf6bf2-e6f2-43f3-a0cd-69a0ee79582c` (`?v=42`) |
-| **Asset Version Lockstep** | **Automatic `UI_ASSET_HASH = '223badbe'`** computed by `scripts/build-assets.js` across `ui/` (and auto-applied by `lib/shell.js` to `/ui/*` & `/ui/pages/*.js`; fallback `'45'`). |
+| **Previous Remote Versions** | Managed via Cloudflare dashboard / `npx wrangler rollback` (internal UUIDs omitted per C2 hygiene) |
+| **Git `main` (`origin`: `plusedigital`)** | **`95af4bb`** baseline prior to `v46` (`https://github.com/hackerabi2005/plusedigital.git`) |
+| **Git Mirror (`bhu`: `hackerabi2005/bhu`)** | Default branch **`maini`** at **`5e1a580`** (exact `95af4bb^{tree}` prior to `v46`) |
+| **Asset Version Lockstep** | **Automatic `UI_ASSET_HASH`** computed by `scripts/build-assets.js` across `ui/` and automatically rewritten onto `/ui/*`, `/ui/pages/*.js`, `/Content/images/dental/*`, compiled templates, and `sw.js`. |
 
 ---
 
-## 2. Recent Releases Shipped (`v41` → `v45`)
+## 2. Recent Releases Shipped (`v41` → `v46`)
+
+### `v46` — Wave 1 Build Pipeline, Security/Seed Hygiene, CI & Static-Only PWA (In Progress)
+- **Build Pipeline (`scripts/build-assets.js`):** Auto-rewrites all `/ui/*`, `/ui/pages/*`, and `/Content/images/dental/*` `?v=` params (including dynamic dental JS concatenations) to `?v=${UI_ASSET_HASH}` across built `public/` assets and compiled `PAGES`/`PARTIALS` templates; adds safe zero-dependency CSS minification (preserving strings, `url()`, and `calc/min/max/clamp`; JS minification waits for `esbuild`); prints exact built raw/gzip asset sizes; copies `ui/manifest.webmanifest` and stamped `ui/sw.js` to both `public/ui/` and `public/` with non-immutable `_headers` rules.
+- **Hygiene (`C1`, `C2`, `C3`, `C5`):** Replaced real doctor name / personal `@gmail.com` in `migrations/0002_seed.sql`, `verify.js`, `test_local_storage.js`, `API_MAP.md`, and `audit/KNOWLEDGE.md` with synthetic RFC 2606 `@example.com` data; removed literal legacy name regexes in `test_multi_tenant_security.js`; replaced hardcoded test auth secrets across test suites with `process.env.TEST_AUTH_SECRET || 'local-dev-only-test-secret-do-not-use-in-prod'`; updated `package.json` description; omitted internal Worker version IDs from `HANDOFF.md`.
+- **Stability, CI & PWA (`D5`, `P7`):** Anchored `qa/glass-redesign.js` seeded appointment to next clinic morning (`10:00 AM IST`, skipping Sunday); added `.github/workflows/ci.yml` (`build:assets`, `node --check`, asset size budgets, `npm run verify`, `npm run test:security`); added minimal static-only `ui/manifest.webmanifest` + `ui/sw.js` (never caches HTML, API responses, auth routes, or patient data).
 
 ### `v45` — Post-Remediation Audit Fixes, Stacked Visit Cart, Inline Settings & Auto Asset Hashing
-- **Worker Version ID:** **`7f04a103-68de-4b36-92ac-03f5fc028e22`** (`24 ms` startup, `1212.41 KiB` / gzip `235.80 KiB`, `UI_ASSET_HASH = '223badbe'`)
 - **Scope:** Central `src/router.js` (`MUTATING_POST_ONLY_PATHS`, `76` routes returning `405` on `GET`), `POST /patientconnect/addcredit` `501` no-mint guard, strict `body`-only `POST /patient/sendcommunication`, `POST /dental/addprocedure` non-destructive `[catalog:<cost>]` override audit, `billingSource` (`procedures`/`manual`) in bill JSON, `completeconsultation` `nextPatient` handoff, `GET /settings/:key/row/:id/edit` inline catalog editing + 4 grouped Settings category tabs with `hx-push-url`, booked-slot popover 4-step `.ui-status-stepper`, stacked Consultation Visit Cart (`>= 1200px` pinned + `768–1199px` tablet drawer + fixed unbilled count + condition pill wrapping + header scroll hysteresis), `Ctrl+K` `WA` recall pill, `data-ui-clinical-submit` `.finally()` unlock fix, merged `dental_consultation.js`, removed remaining `.onclick=`/`.onsubmit=` assignments, `LEFT JOIN` active-patient D1 queries, BOM-free `scripts/build-wasm.js` (`cargo test --offline`, `build.ps1` deleted), automatic `UI_ASSET_HASH` auto-rewriting `/ui/pages/*.js`, `lib/views.js` `resolveProcedureDisplayDate` `state` crash fix, `src/worker.js` SSR `section1..4` class preservation, and `package.json` renamed to `dentagram`.
 
 ### `v44` — Independent Audit Remediation: Security, Strict CSP, Click-Reduction UX & Zero Legacy Vendors
@@ -78,58 +84,69 @@
 
 ---
 
-## 3. Core Workflow Click Counts (`v43`)
+## 3. Core Workflow Click Counts (`v46`)
 
 | Workflow | Clicks | Path |
 | :--- | :---: | :--- |
-| Check in / Complete appointment | **1** | Inline `Check In` / `Complete` |
-| Reschedule appointment (desktop) | **1** | Inline `Reschedule` (or drag on Calendar + `Undo`/`Ctrl+Z`) |
-| Add critical allergy alert | **1** | Quick chip (`+ Penicillin Allergy`, etc.) |
-| Set Consultation follow-up date | **1** | `+1w` / `+1m` / `+6m` chip |
-| Overdue dues from Dashboard | **1** | `Collect overdue dues →` (auto-filters `?pendingOnly=1`) |
-| Overdue lab orders / Ready WA | **1** | `Overdue (N)` pill / `WhatsApp Ready` on `Received` |
-| Collect full payment (Ledger) | **2** | Inline `Pay` → `Record Payment` (pre-filled full balance, `UPI / GPay` default) |
-| Add common procedure | **2** | Quick chip → `Add` (auto-fills tooth + tariff) |
-| New patient → open chart | **2** | `New Patient` → `Save & Open Chart` |
-| Book existing / walk-in | **3–4 / 3** | Open slot → search or `Walk-in / New` → `Book Slot` |
-| Report CSV export / WA recall | **1** | `Export CSV` / `wa.me` button |
+| Check in / In Chair / Complete | **1** | Inline progressive queue button (`Check In` → `In Chair` → `Complete`, HTMX OOB) |
+| Check in & open Consultation | **1** | Split `Check In & Consult` button on Dashboard queue row |
+| Update slot status from popover | **1** | 4-step `.ui-status-stepper` (`Confirmed`, `Checked In`, `In Chair`, `Completed`) |
+| Quick action from anywhere (`Ctrl+K`) | **1–2** | Inline `Check In`, `Book`, `Pay`, `WA`, `EMR`, `Consult` pills (`Enter` → Consult, `Shift+Enter` → EMR) |
+| Add critical allergy / follow-up date | **1** | Quick chips (`+ Penicillin Allergy`, `+1w` / `+1m` / `+6m`) |
+| Edit Master Settings row | **2** | Inline `Edit` (`GET /settings/:key/row/:id/edit`) → edit cell → `Enter` / `Save` (`Escape` cancels) |
+| Consultation chart → Rx → billing | **Single screen** | Pinned Odontogram + stacked Visit Cart (`>= 1200px`) or `Visit Cart` tablet drawer (`768–1199px`) |
+| Hand off to next waiting patient | **1** | `Next Patient: <Name> →` link in `#dcPeakEndBar` after completing visit |
+| Overdue dues / lab orders / WA recall | **1** | `Collect overdue dues →` (`?pendingOnly=1`) / `Overdue (N)` pill / `WhatsApp Ready` |
+| Collect full payment (Ledger) | **2** | Inline `Pay` → `Record Payment` (pre-filled balance, `UPI / GPay` default) |
+| New patient → open chart | **2** | `New Patient` (or mobile FAB speed dial) → `Save & Open Chart` |
 
 ---
 
-## 4. Verification Status (`v43`)
+## 4. Verification Status (`v45` baseline / `v46` build pending full wave merge)
 
 | Check / Suite | Result | Notes |
 | :--- | :---: | :--- |
-| `npm run build:assets` | **PASS** | `92` static assets, `19` pages + `9` partials, `?v=43` |
-| `npm run verify` | **PASS (`37/37`)** | Isolated Wrangler D1, `79/79` `ASSETS.json`, Rust WASM `cargo test --offline` |
-| `adversarial_full_check.js` | **PASS (`10/10`)** | Allergy dedupe, no-tooth proc→billing, `+1m` follow-up CSV, 2-click inline payment → Dashboard `₹0`, Lab `Overdue→Received→Delivered`, closed Tuesday `409`, mobile `390` checked-in row (`0px` overflow), `Mon` switch at `22:00 IST`, `0` errors/bad responses, live prod login `1440`/`390` |
-| `npm run test:security` (`v42`) | **Suites 1–6c + 7 PASS** | `0` page errors; Suite 7b expected `503` while R2 is disabled |
-| `qa/glass-redesign.js` (`v42`) | **PASS (`41/41` daytime)** | Min contrast `>= 5.16:1`, `0px` overflow, reduced-motion/transparency, touch gating, pin isolation (`40/41` after `21:49 IST` due to past-hours test booking) |
-| Live Prod Smoke Check (`v43`) | **PASS** | `/account/login` `200 ?v=43`, `/admin/login` `200 ?v=43`, `/home/index` `302`, `/api/patients/1/files` `401`, strict `HSTS`/`CSP`/`DENY`/`nosniff`/`no-store`/branded `404`/`robots.txt` |
+| `npm run build:assets` | **PASS** | `112` static assets, `19` pages + `9` partials, deterministic `UI_ASSET_HASH=223badbe` |
+| `node --check` (43 JS files) | **PASS** | `0` syntax errors across `src/`, `lib/`, `scripts/`, `ui/`, `ui/pages/` |
+| `npm run verify` | **PASS (`37/37`)** | Isolated Wrangler D1, `74/74` `ASSETS.json`, Rust WASM `cargo test --offline` |
+| `npm run test:security` | **Suites 1–6c + 7 PASS** | `0` page errors, `403` CSRF, `405` mutating GETs, strict `script-src` CSP; Suite 7b expected `503` while R2 is disabled |
+| `v45` Targeted API & UI Suite | **PASS (`22/22` + double-submit)** | All `76/76` `MUTATING_POST_ONLY_PATHS` `GET` → `405`, `addcredit(500)` → `501`, `sendcommunication` query-ignore, `inventory/update` empty `name` → `400`, `expense/update` category clear + empty `vendor`/`date` → `400`, inline Settings edit + `Escape`, `[catalog:4500]` audit tag, `billingSource`, `nextPatient`, `#uiAddProcedureForm` unlock/double-submit, `Ctrl+K` `WA` pill, 4-step popover stepper |
+| Visual / Responsive / CSP Checks | **PASS** | `1440×900` stacked Visit Cart (no mid-word condition wrap, accurate unbilled count), `1024×768` unclipped tablet drawer, `1440×900` Settings grouped tabs + inline edit, `390×844` `0px` overflow, `0` legacy vendor JS, `0` CSP/page/console errors |
+| Live Prod Smoke Check (`v45`) | **PASS** | `/account/login` `200` (`hasHash=True`, `cspStrict=True`), `/admin/login` `200`, `/home/index` `302`, `/api/patients` `401`, `/account/logoff` & `/admin/logout` `405`, `/patient/sendcommunication` & `/dental/patientdentaldetailconditions` `302`, `/ui/*.js?v=223badbe` `200`, `/robots.txt` `200`, `/nonexistent-v45-check` `404` |
 
-*(No runtime JS/console/HTTP errors, no horizontal overflow across `1440×900`, `1280×720`, `390×844`, and `0` hardcoded `₹`/`INR` leaks when switched to `USD`.)*
+*(No runtime JS/console/HTTP errors, no horizontal overflow across `1440×900`, `1024×768`, `390×844`, and `0` legacy 2013 vendor scripts remain.)*
 
 ---
 
 ## 5. Key Architecture & Engineering Invariants
 
-- **Worker & D1:** `src/worker.js`, `src/db.js`, `src/mutations.js`, `src/auth.js`, `src/security.js`, `migrations/0001`–`0009` (never edit applied migrations; add `0010_*.sql`).
-- **UI & Shell:** `lib/shell.js` (`UI_ASSET_VER = '43'`), `lib/views.js`, `lib/store.js`, `ui/tokens.css`, `ui/ui.css`, `ui/ui-motion.js`, `ui/ui-a11y.js`, `ui/ui-flows.js`, `ui/pulse-wasm.js`.
-- **Templates:** `cleaned-pages/` (`19`), `cleaned-partials/` (`9`), compiled via `scripts/build-assets.js` into `./public` and `src/generated/templates.js`.
+- **Worker & D1:** `src/worker.js`, `src/router.js` (`MUTATING_POST_ONLY_PATHS`), `src/db.js`, `src/mutations.js`, `src/auth.js`, `src/security.js`, `src/messaging.js`, `migrations/0001`–`0010` (never edit already-deployed remote migrations; add `0011_*.sql` for future schema changes).
+- **UI & Shell:** `lib/shell.js` (auto `UI_ASSET_HASH`), `lib/views.js`, `lib/store.js`, `ui/tokens.css`, `ui/ui.css`, `ui/ui-motion.js`, `ui/ui-a11y.js`, `ui/ui-flows.js`, `ui/pulse-wasm.js`, `ui/prepaint.js`, `ui/doctor-init.js`, `ui/manifest.webmanifest`, `ui/sw.js` (static-only cache), `ui/pages/*.js` (`23` files, `dental_consultation.js` merged).
+- **Templates, Build & CI:** `cleaned-pages/` (`19`), `cleaned-partials/` (`9`), compiled via `scripts/build-assets.js` into `./public` and `src/generated/templates.js` (auto `?v=${UI_ASSET_HASH}` rewriting + safe CSS minification + root PWA copies); cross-platform Rust WASM build via `npm run wasm:build` (`scripts/build-wasm.js`, runs `cargo test --offline`); GitHub Actions workflow in `.github/workflows/ci.yml`. Legacy `server.js`, `api/index.js`, `vercel.json`, and `wasm/pulse-compute/build.ps1` are deleted.
 - **Must Preserve:**
-  1. Run `npm run build:assets` before Playwright tests or deploys (`npm run deploy` runs it automatically).
-  2. Bump `UI_ASSET_VER` in lockstep across all 7 files on any `/ui/*` edit (`public/_headers` sets `immutable`).
-  3. Preserve the `15000` ms Dashboard poll in `ui/ui-flows.js` alongside `window.dentagramSync`.
-  4. Preserve multi-tenant `tenant_id` scoping, PBKDF2/HMAC auth, `safeCsvCell`, XSS escaping, `1.2s` hold-to-confirm on irreversible deletes, Undo toasts (`Ctrl+Z`), glass fallbacks (`prefers-reduced-motion` / `prefers-reduced-transparency` / mobile `backdrop-filter: none`), and per-doctor `pulse.pins.<doctorId>`.
-  5. Keep `HANDOFF_CREDENTIALS.local.md`, `local_clinic_store.json`, and `Dentagram-Doctor-Launch-Demo.mp4` out of git.
+  1. Run `npm run build:assets` before Playwright tests or deploys (`wrangler deploy` runs it automatically via `[build]`).
+  2. Never add inline `on*=` attributes or inline `<script>` blocks (breaks strict `script-src 'self' 'wasm-unsafe-eval'`).
+  3. Add any new strictly-mutating endpoint to `MUTATING_POST_ONLY_PATHS` in `src/router.js` (never add dual GET-panel/POST-save routes there).
+  4. Preserve `<!--new design start-->` / `<!--new Design End-->` markers in `cleaned-pages/settings.html` (used by `injectIntoSettingsShell`).
+  5. Preserve the `15000` ms Dashboard poll in `ui/ui-flows.js` alongside `window.dentagramSync`, multi-tenant `tenant_id` scoping, PBKDF2/HMAC auth, `safeCsvCell`, XSS escaping, `1.2s` hold-to-confirm deletes, Undo toasts (`Ctrl+Z`), glass fallbacks (`prefers-reduced-motion` / `prefers-reduced-transparency` / mobile `backdrop-filter: none`), and per-doctor `pulse.pins.<doctorId>`.
+  6. Keep `HANDOFF_CREDENTIALS.local.md`, `local_clinic_store.json`, and `Dentagram-Doctor-Launch-Demo.mp4` out of git.
+  7. On Windows, avoid inline `node -e` scripts importing `child_process` (`spawn`/`execSync`) — Windows Defender heuristically flags those command lines as Trojans; use `.js` files on disk instead.
 
 ---
 
-## 6. Remaining Operational Tasks (Optional / External Only)
+## 6. External Actions & Remaining Backlog
 
-1. **Commit `HANDOFF.md`** (and optionally push to `origin/main` and `bhu/maini`).
-2. **Rotate `ADMIN_PASSWORD`** (recommended hygiene from earlier local inspection): `npx wrangler secret put ADMIN_PASSWORD`, then update git-ignored `HANDOFF_CREDENTIALS.local.md`.
-3. **Enable Cloudflare R2 (`CLINIC_FILES`)** when ready for binary radiograph/PDF uploads: activate R2 in Cloudflare Dashboard → `npx wrangler r2 bucket create pulse-clinic-files` → uncomment `r2_buckets` in `wrangler.jsonc:26–32` → `$env:CI='true'; npm run deploy` → re-run `npm run test:security` (Suite 7b).
-4. **Optional SMS / WhatsApp Business API** keys (`SMS_API_KEY`, `WHATSAPP_API_KEY`) in `src/messaging.js` to activate automated bulk dispatch (1:1 `wa.me` recalls are already live across Patient Connect, Billing, Follow-Ups, and Lab).
-5. **Optional cleanup on `bhu`:** Remove legacy non-default branch `codex/replicate-igloo.inc-website-using-react` if no longer needed.
-6. **Note on `qa/glass-redesign.js`:** Late-night runs (`>= 20:30 IST`) can hit expected `400` on past-hours Sunday bookings; consider selecting a weekday open slot when re-running after clinic close.
+### Requires External Owner Action
+1. **Enable Cloudflare R2 (`CLINIC_FILES`):** Activate R2 in Cloudflare Dashboard → `npx wrangler r2 bucket create pulse-clinic-files` → uncomment `r2_buckets` in `wrangler.jsonc:26–32` → `$env:CI='true'; npm run deploy` → re-run `npm run test:security` (Suite 7b).
+2. **Live SMS / WhatsApp Business API Credentials:** Wire real provider keys (`SMS_API_KEY`, `WHATSAPP_API_KEY`) in `src/messaging.js` with server-computed recipient counts/costs (1:1 `wa.me` recalls are already live across `Ctrl+K`, Patient Connect, Billing, Follow-Ups, and Lab).
+3. **Git History Scrub (`C1`):** Current `migrations/0002_seed.sql`, tests, and docs are scrubbed, but older git commits still contain the removed doctor name and personal `@gmail.com` address; run `git filter-repo` (coordinated with force-push to both remotes) if repository history must be purged. Note: existing remote D1 already executed `0002_seed.sql`; update live `clinic_meta`/`settings_items` manually only if synthetic rows exist in production.
+4. **Custom SVG Tooth Artwork (`C3`):** `captured-public-assets/Content/images/dental/` still supplies the 52 odontogram tooth images until custom SVG tooth artwork replaces them. Do not delete `captured-public-assets/` before replacements land.
+5. **Repository Branch Rename (`bhu` mirror):** Rename `bhu` default branch `maini` → `main` (and remove legacy `codex/replicate-igloo.inc-website-using-react` branch if unused).
+6. **Optional `ADMIN_PASSWORD` Rotation:** Run `npx wrangler secret put ADMIN_PASSWORD`, then update `HANDOFF_CREDENTIALS.local.md`.
+7. **PWA Square App Icons (`P7`):** `ui/manifest.webmanifest` currently references the honest `894x253` logo and `favicon.ico`. Add `192x192` and `512x512` square PNG icons to unlock full Android install prompts.
+
+### Future Engineering Backlog
+1. **Wave 2 Inline-Style & CSS Burn-Down:** Decompose `src/worker.js`, `lib/views.js`, `ui/ui-flows.js`, and `ui/ui.css`; retire `bootstrap.min.css` and inline `style="..."` to drop `'unsafe-inline'` from `style-src`.
+2. **JS Bundling / Minification:** Add `esbuild` as an approved `devDependency` to minify `ui/*.js` and `ui/pages/*.js` in `scripts/build-assets.js` (currently safe CSS-only minification runs zero-dep).
+3. **Remaining C1 Artifacts Outside Wave 1 Scope:** Historical audit JSON/MD snapshots (`audit/DIRECTION.md`, `agents/agent-1.md`, `audit/screens/{before,after}/*metrics.json`) and `qa/m12_source_check.js` still contain historical strings or negative-check regexes.
+4. **Note on `POST /home/patientcheckin`:** Intentionally keeps `query.*` fallback for existing UI/test callers until all callers send JSON/form bodies. (`qa/glass-redesign.js` was anchored to next clinic morning `10:00 AM IST` in `v46` so late-night runs no longer fail.)

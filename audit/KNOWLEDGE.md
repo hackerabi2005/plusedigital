@@ -13,9 +13,9 @@
 
 ## 1. Product Summary
 
-- **What It Is**: A local-first Dental Practice Management & Electronic Medical Record (EMR) web workstation for **Dr. Naveena Ramnath Dental Clinic** (`Vaiyapuri Nagar, Kurumbpalayam, Coimbatore` and `Band Lane, Ooty`), captured from a legacy ASP.NET/Pulse front-end and progressively ported to a self-contained Node.js HTTP server + disk/browser storage (`server.js`, `lib/store.js`, `STACK.md`).
+- **What It Is**: A local-first Dental Practice Management & Electronic Medical Record (EMR) web workstation for **Demo Dental Clinic** (`Vaiyapuri Nagar, Kurumbpalayam, Coimbatore` and `Band Lane, Ooty`), captured from a legacy ASP.NET/Pulse front-end and progressively ported to a self-contained Node.js HTTP server + disk/browser storage (`server.js`, `lib/store.js`, `STACK.md`).
 - **Who Uses It**:
-  1. **Dentist / Clinician (`Dr. Naveena Ramnath`)**: Manages daily chairside patient schedule, odontogram charting, clinical examination notes, procedures, prescriptions, itemized billing, consent records, and patient education guides.
+  1. **Dentist / Clinician (`Dr. Demo Clinician`)**: Manages daily chairside patient schedule, odontogram charting, clinical examination notes, procedures, prescriptions, itemized billing, consent records, and patient education guides.
   2. **Front-Desk / Clinic Coordinator**: Registers patients, schedules/reschedules/cancels/checks-in/checks-out appointments across clinic locations, tracks dental lab orders, sends local appointment communication templates, and exports operational CSV reports.
   3. **Clinic Owner / Admin**: Configures master catalogs across 12 clinical/clinic settings modules, tracks clinic inventory & expenses, views reports, and exports/imports full JSON backups.
 - **Core Jobs To Be Done (5 Primary Flows)**:
@@ -57,7 +57,7 @@
   - `dentalConditions[]`: `{ id, patientId, consultationId, teeth (FDI csv e.g. '16, 26'), conditionId, conditionName, upperNotes, lowerNotes, date }`
   - `dentalProcedures[]`, `prescriptions[]`, `notes[]`, `patientBills[pid]`, `patientConditions[pid]`, `patientLabs[pid]` / `labOrders[]`, `patientFiles[pid]`, `patientEstimates[pid]`, `patientConsents[pid]`, `patientVitals[pid]`, `communicationsList[]`.
   - **Edge Cases**: Patient URL opened without `?patientid=` or pointing to deleted/unknown ID when store has `0` patients; multi-tooth charting with empty tooth selection; zero-cost / 100%-discount bills; negative pending math; HTML/XSS injection inside clinical notes or support tickets.
-- **Static Clinic Metadata (Preserved Across Empty Reset)**: Doctors (`Dr. Naveena Ramnath`), locations (`1395` Coimbatore, `1396` Ooty), 12 Settings catalog schemas (`SETTINGS_SCHEMAS` in `lib/views.js`), 18 video guides (`videos[]`), 23 local SVG poster definitions (`SOCIAL_POSTERS`).
+- **Static Clinic Metadata (Preserved Across Empty Reset)**: Doctors (`Dr. Demo Clinician`), locations (`1395` Coimbatore, `1396` Ooty), 12 Settings catalog schemas (`SETTINGS_SCHEMAS` in `lib/views.js`), 18 video guides (`videos[]`), 23 local SVG poster definitions (`SOCIAL_POSTERS`).
 
 ---
 

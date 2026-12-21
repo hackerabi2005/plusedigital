@@ -6,14 +6,14 @@ const { spawn, execSync } = require('child_process');
 
 const EXPLICIT_BASE_URL = process.env.BASE_URL ? process.env.BASE_URL.replace(/\/+$/, '') : '';
 const CLINIC_PASSWORD = process.env.CLINIC_PASSWORD || '';
-const CLINIC_USER = process.env.CLINIC_USER || 'drnaveenaramnath@gmail.com';
+const CLINIC_USER = process.env.CLINIC_USER || 'clinic-admin@example.com';
 
 // Isolated local-only defaults when running `npm run verify` standalone (never used on remote/prod)
 const VERIFY_PORT = Number(process.env.VERIFY_PORT || 8798);
 const VERIFY_PERSIST_REL = path.join('.wrangler', 'state-verify');
 const VERIFY_PERSIST_ABS = path.join(process.cwd(), VERIFY_PERSIST_REL);
 const LOCAL_ADMIN_PASS = 'LocalVerifyAdmin#2026!';
-const LOCAL_AUTH_SECRET = 'dentagram-local-verify-secret-key-min-32-chars';
+const LOCAL_AUTH_SECRET = process.env.TEST_AUTH_SECRET || 'local-dev-only-test-secret-do-not-use-in-prod';
 const LOCAL_DOC = { loginId: 'DG-VERIFY-1', pass: 'VerifyDoc#2026!' };
 
 let activeBaseUrl = EXPLICIT_BASE_URL || `http://127.0.0.1:${VERIFY_PORT}`;
