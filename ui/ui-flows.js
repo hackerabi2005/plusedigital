@@ -3993,7 +3993,7 @@
   var QUICK_COMMANDS = [
     { id: 'cmd-new-patient', label: '+ New Patient', subtitle: 'Register a new patient record (Alt+N)', icon: 'fas fa-user-plus', action: 'new-patient', keywords: 'add patient new patient register create patient', defaultShow: true },
     { id: 'cmd-book-appt', label: '+ Book Appointment', subtitle: 'Schedule an appointment slot (Alt+B)', icon: 'far fa-calendar-plus', action: 'book-appointment', keywords: 'book appointment schedule slot visit', defaultShow: true },
-    { id: 'cmd-new-lab', label: '+ New Lab Order', subtitle: 'Create a dental lab order', icon: 'fas fa-flask', url: '/home/lab?action=new', keywords: 'new lab order crown denture lab', defaultShow: true },
+    { id: 'cmd-new-lab', label: '+ New Lab Order', subtitle: 'Create a dental lab order', icon: 'fas fa-flask', url: '/lab/laboratory?action=new', keywords: 'new lab order crown denture lab', defaultShow: true },
     { id: 'cmd-record-payment', label: '+ Record Payment', subtitle: 'Collect patient balance inline', icon: 'currency', action: 'record-payment', keywords: 'record payment collect balance invoice cashbook pay', defaultShow: true },
     { id: 'cmd-log-expense', label: '+ Log Expense', subtitle: 'Record a clinic operating expense', icon: 'fas fa-wallet', url: '/home/expenses?action=new', keywords: 'log expense add expense spend cost', defaultShow: false },
     { id: 'cmd-recall', label: 'Patient Connect & Recalls', subtitle: 'WhatsApp recalls & follow-up outreach', icon: 'fab fa-whatsapp', url: '/patientconnect/index', keywords: 'whatsapp recall patient connect follow up message outreach', defaultShow: false },
@@ -4003,7 +4003,7 @@
     { id: 'cmd-toggle-sidebar', label: 'Toggle Sidebar', subtitle: 'Switch expanded / rail sidebar', icon: 'fas fa-columns', action: 'toggle-sidebar', keywords: 'toggle sidebar collapse expand density nav', defaultShow: false },
     { id: 'cmd-billing', label: 'Billing & Financial Reports', subtitle: 'Invoices, collections & balances', icon: 'currency', url: '/report/reports?module=billing', keywords: 'bill billing invoice payment receipt revenue finance', defaultShow: true },
     { id: 'cmd-rx', label: 'Prescriptions & Drug Catalog', subtitle: 'Manage medicines & remedy packages', icon: 'fas fa-prescription-bottle-alt', url: '/home/settings?tab=remedies', keywords: 'rx prescription medicine drug remedy package', defaultShow: false },
-    { id: 'cmd-lab', label: 'Lab Orders & Partners', subtitle: 'Track dental lab cases & partners', icon: 'fas fa-flask', url: '/home/lab', keywords: 'lab lab order crown denture partner', defaultShow: false },
+    { id: 'cmd-lab', label: 'Lab Orders & Partners', subtitle: 'Track dental lab cases & partners', icon: 'fas fa-flask', url: '/lab/laboratory', keywords: 'lab lab order crown denture partner', defaultShow: false },
     { id: 'cmd-appts', label: 'Appointments Queue', subtitle: 'Today\'s appointments & check-ins', icon: 'fas fa-calendar-check', url: '/home/appointmentlist', keywords: 'appointments queue check in schedule list', defaultShow: false },
     { id: 'cmd-calendar', label: 'Appointment Calendar', subtitle: 'Week & day scheduling diary', icon: 'far fa-calendar-alt', url: '/calendar/index', keywords: 'calendar diary week block slot', defaultShow: false },
     { id: 'cmd-fees', label: 'Procedures & Fee Schedule', subtitle: 'Master dental procedures & pricing', icon: 'fas fa-notes-medical', url: '/home/settings?tab=procedures', keywords: 'fees fee procedure price tariff master', defaultShow: false },
@@ -4179,7 +4179,7 @@
         var optSeq = 0;
 
         if (matchedCmds.length) {
-          parts.push('<div class="px-3 py-1 small font-weight-bold text-uppercase text-muted" style="font-size:11px;letter-spacing:.04em;background:var(--ui-surface-subtle,#f6f9f9);border-bottom:1px solid var(--ui-line,rgba(18,33,31,.08));">Quick Jump Actions</div>');
+          parts.push('<div class="px-3 py-1 small font-weight-bold text-uppercase text-muted" style="font-size:var(--ui-text-xs,12px);letter-spacing:.04em;background:var(--ui-surface-subtle,#f6f9f9);border-bottom:1px solid var(--ui-line,rgba(18,33,31,.08));">Quick Jump Actions</div>');
           matchedCmds.forEach(function (cmd) {
             var optId = listboxId + '-opt-' + (optSeq++);
             var attrs = cmd.action
@@ -4197,21 +4197,21 @@
                     '<div style="font-size:12px;color:var(--ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(cmd.subtitle) + '</div>' +
                   '</div>' +
                 '</div>' +
-                '<span class="badge badge-light border text-muted" style="font-size:11px;flex-shrink:0;">Jump</span>' +
+                '<span class="badge badge-light border text-muted" style="font-size:var(--ui-text-xs,12px);flex-shrink:0;">Jump</span>' +
               '</div>'
             );
           });
         }
 
         if (currentMatches.length) {
-          parts.push('<div class="px-3 py-1 small font-weight-bold text-uppercase text-muted" style="font-size:11px;letter-spacing:.04em;background:var(--ui-surface-subtle,#f6f9f9);border-bottom:1px solid var(--ui-line,rgba(18,33,31,.08));">Patients</div>');
+          parts.push('<div class="px-3 py-1 small font-weight-bold text-uppercase text-muted" style="font-size:var(--ui-text-xs,12px);letter-spacing:.04em;background:var(--ui-surface-subtle,#f6f9f9);border-bottom:1px solid var(--ui-line,rgba(18,33,31,.08));">Patients</div>');
           currentMatches.forEach(function (p) {
             var optId = listboxId + '-opt-' + (optSeq++);
             var detailUrl = '/patient/detail?patientid=' + encodeURIComponent(p.id);
             var consultUrl = '/dental/consultation?patientid=' + encodeURIComponent(p.id);
             var dueNum = Number(p.pending || 0);
             var dueHtml = dueNum > 0
-              ? (' <span class="badge badge-danger ml-1 tabular-nums" style="font-size:10px;">Due ' + escHtml(getCurrencyMeta().symbol + Math.round(dueNum).toLocaleString()) + '</span>')
+              ? (' <span class="badge badge-danger ml-1 tabular-nums" style="font-size:var(--ui-text-xs,12px);">Due ' + escHtml(getCurrencyMeta().symbol + Math.round(dueNum).toLocaleString()) + '</span>')
               : '';
             var collectBtn = dueNum > 0
               ? ('<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" data-ui-cmd-pay="' + escHtml(p.id) + '" data-patient-name="' + escHtml(p.fullName || 'Patient') + '" data-patient-mobile="' + escHtml(p.mobile || '') + '" data-due-amount="' + escHtml(dueNum) + '" title="Collect balance inline">Pay</button>')
@@ -4925,7 +4925,7 @@
       }
       if (_gChordAt && (Date.now() - _gChordAt) < 1200) {
         _gChordAt = 0;
-        var routes = { d: '/home/index', p: '/home/search', c: '/calendar/index', l: '/home/lab', r: '/report/reports' };
+        var routes = { d: '/home/index', p: '/home/search', c: '/calendar/index', l: '/lab/laboratory', r: '/report/reports' };
         if (routes[key]) { e.preventDefault(); window.location.href = routes[key]; return; }
       }
       if (key === 'n') {
