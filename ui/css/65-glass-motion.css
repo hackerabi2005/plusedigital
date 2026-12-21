@@ -1,0 +1,715 @@
+/* ui/css/65-glass-motion.css — Light frosted-glass @supports progressive enhancement, reduced-transparency fallbacks & motion micro-interactions. */
+
+/* ==========================================================================
+   13. LIGHT FROSTED-GLASS VISUAL SYSTEM & MOTION MICRO-INTERACTIONS
+   ========================================================================== */
+
+/* Ambient viewport-fixed gradient + blurred orbs (transform-only drift) */
+@keyframes ui-orb-drift {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  33%  { transform: translate3d(2.5%, -2%, 0) scale(1.04); }
+  66%  { transform: translate3d(-2%, 2.5%, 0) scale(0.97); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+}
+
+body::before {
+  inset: 0;
+  z-index: -2;
+  background: var(--ui-bg-gradient);
+}
+
+body::after {
+  inset: -12vmax;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 20%, var(--ui-orb-1) 0%, transparent 42%),
+    radial-gradient(circle at 82% 16%, var(--ui-orb-2) 0%, transparent 44%),
+    radial-gradient(circle at 52% 84%, var(--ui-orb-3) 0%, transparent 46%);
+  filter: blur(44px);
+  will-change: transform;
+  animation: ui-orb-drift 48s ease-in-out infinite;
+}
+
+/* Base solid-fallback helper for modal/overlay classes without existing rules */
+.ui-toast,
+.ui-snackbar {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-2);
+  color: var(--ui-ink);
+}
+
+.ui-dense-surface {
+  background: var(--ui-surface);
+}
+
+/* Progressive enhancement: 3-tier frosted glass surfaces */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  /* Tier 1: Shell header, sidebar/drawer, primary cards & dashboard panels */
+  header.main-header,
+  nav.navbar.fixed-top,
+  nav.navbar-fixed-top {
+    background: var(--ui-glass-bg-1) !important;
+    -webkit-backdrop-filter: blur(var(--ui-glass-blur-1));
+    backdrop-filter: blur(var(--ui-glass-blur-1));
+    border-bottom: 1px solid var(--ui-glass-border-subtle);
+    box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow-1);
+  }
+
+  #dekstopmenu,
+  aside.main-sidebar,
+  #leftSidebar,
+  .ui-sidebar {
+    background: var(--ui-glass-bg-1);
+    -webkit-backdrop-filter: blur(var(--ui-glass-blur-1));
+    backdrop-filter: blur(var(--ui-glass-blur-1));
+    border-right: 1px solid var(--ui-glass-border-subtle);
+    box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow-1);
+  }
+
+  .ui-sidebar-foot {
+    background: rgba(255, 255, 255, 0.36);
+    border-top-color: var(--ui-glass-border-subtle);
+  }
+
+  .card:not(.accordion .card),
+  .box,
+  .panel,
+  .ui-card,
+  #todayPatients,
+  #recentActivityPanel,
+  #dailyCount {
+    background: var(--ui-glass-bg-1);
+    -webkit-backdrop-filter: blur(var(--ui-glass-blur-1));
+    backdrop-filter: blur(var(--ui-glass-blur-1));
+    border: 1px solid var(--ui-glass-border);
+    box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow-1), 0 0 0 1px var(--ui-glass-border-subtle);
+  }
+
+  /* Avoid double-blur glass-inside-glass inside cards */
+  .accordion .card,
+  .card .card,
+  .card .card-header,
+  .card-header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .card .card-header,
+  .card-header {
+    background: rgba(255, 255, 255, 0.32);
+    border-bottom-color: var(--ui-glass-border-subtle);
+  }
+
+  .ui-dash-daybar,
+  .ui-sched-subheader {
+    background: rgba(255, 255, 255, 0.36);
+    border-bottom-color: var(--ui-glass-border-subtle);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Tier 2: Overlays — modals, popovers, dropdowns, toasts */
+  .ui-confirm-dialog,
+  .local-modal,
+  .ui-quickbook-dialog,
+  .ui-currency-popover,
+  .dropdown-menu,
+  .accountSettingMenuCard,
+  .accountSettingMenuCardMobile,
+  #UserdropdownMenuCard,
+  .ui-alerts-menu,
+  .ui-slot-popover,
+  .ui-qb-popover,
+  .ui-search-dropdown,
+  .modal-content,
+  .ui-toast,
+  .ui-snackbar {
+    background: var(--ui-glass-bg-2);
+    -webkit-backdrop-filter: blur(var(--ui-glass-blur-2));
+    backdrop-filter: blur(var(--ui-glass-blur-2));
+    border: 1px solid var(--ui-glass-border);
+    box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow-2), 0 0 0 1px var(--ui-glass-border-subtle);
+  }
+
+  .ui-search-dropdown {
+    background: rgba(255, 255, 255, 0.97);
+  }
+
+  .ui-confirm-dialog-actions {
+    background: rgba(246, 248, 248, 0.56);
+    border-top-color: var(--ui-glass-border-subtle);
+  }
+
+  .ui-flow-toast {
+    background: rgba(18, 33, 31, 0.88);
+    -webkit-backdrop-filter: blur(var(--ui-glass-blur-2));
+    backdrop-filter: blur(var(--ui-glass-blur-2));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: var(--ui-glass-shadow-2);
+  }
+
+  .ui-modal-backdrop {
+    background: rgba(18, 33, 31, 0.38);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  /* Tier 3: Dense data surfaces — near-opaque, NO blur */
+  table,
+  .table,
+  .ui-dense-surface,
+  .odontogram,
+  .teethchartContainer,
+  .ui-invoice-table,
+  #historyDetail table,
+  .table-responsive {
+    background: var(--ui-glass-bg-3);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .table thead th {
+    background: rgba(238, 242, 242, 0.92);
+  }
+
+  .card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not(.search_form-control):not(.searchfield):not(.searchfield1),
+  .card textarea,
+  .card select.form-control,
+  .ui-confirm-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  .ui-confirm-dialog textarea,
+  .ui-confirm-dialog select.form-control {
+    background-color: var(--ui-glass-bg-3);
+    border-color: var(--ui-border-control);
+  }
+
+  .card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not(.search_form-control):not(.searchfield):not(.searchfield1):focus,
+  .card textarea:focus,
+  .card select.form-control:focus,
+  .ui-confirm-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
+  .ui-confirm-dialog textarea:focus,
+  .ui-confirm-dialog select.form-control:focus {
+    background-color: var(--ui-surface);
+    border-color: var(--ui-teal);
+    box-shadow: var(--ui-focus);
+  }
+
+  /* Glass search pill on desktop */
+  #desktopSearch.ui-search-expand {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: var(--ui-glass-border-subtle);
+    box-shadow: var(--ui-glass-highlight), 0 2px 10px rgba(11, 100, 102, 0.06);
+  }
+}
+
+/* Reduced transparency fallback: opaque surfaces, zero backdrop blur */
+@media (prefers-reduced-transparency: reduce) {
+  header.main-header,
+  nav.navbar.fixed-top,
+  nav.navbar-fixed-top,
+  #dekstopmenu,
+  aside.main-sidebar,
+  #leftSidebar,
+  .ui-sidebar,
+  .ui-sidebar-foot,
+  .card,
+  .box,
+  .panel,
+  .ui-card,
+  .card .card-header,
+  .card-header,
+  #todayPatients,
+  #recentActivityPanel,
+  #dailyCount,
+  .ui-dash-daybar,
+  .ui-sched-subheader,
+  .ui-confirm-dialog,
+  .local-modal,
+  .ui-quickbook-dialog,
+  .ui-currency-popover,
+  .dropdown-menu,
+  .accountSettingMenuCard,
+  .accountSettingMenuCardMobile,
+  #UserdropdownMenuCard,
+  .ui-alerts-menu,
+  .ui-slot-popover,
+  .ui-qb-popover,
+  .ui-search-dropdown,
+  .modal-content,
+  .ui-toast,
+  .ui-snackbar,
+  .ui-confirm-dialog-actions,
+  table,
+  .table,
+  .ui-dense-surface,
+  .odontogram,
+  .teethchartContainer,
+  .ui-invoice-table,
+  #historyDetail table,
+  .table-responsive,
+  #desktopSearch.ui-search-expand {
+    background: var(--ui-surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .ui-flow-toast {
+    background: var(--ui-ink) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .ui-modal-backdrop {
+    background: var(--ui-backdrop) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  body::after {
+    display: none !important;
+  }
+}
+
+/* Mobile viewport (<= 768px): drop card blur, reduce header/drawer blur */
+@media (max-width: 768px) {
+  .card,
+  .box,
+  .panel,
+  .ui-card,
+  #todayPatients,
+  #recentActivityPanel,
+  #dailyCount {
+    background: var(--ui-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    header.main-header,
+    nav.navbar.fixed-top,
+    nav.navbar-fixed-top,
+    #dekstopmenu,
+    aside.main-sidebar,
+    #leftSidebar,
+    .ui-sidebar {
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   13.1 Toggle slash for password visibility
+   -------------------------------------------------------------------------- */
+.ui-slash-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ui-slash-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+  pointer-events: none;
+}
+
+.ui-slash-line {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 220ms var(--ui-ease-out-expo), opacity 180ms var(--ui-ease);
+  opacity: 1;
+}
+
+.ui-slash-toggle[aria-pressed="true"] .ui-slash-line,
+.ui-slash-toggle.is-revealed .ui-slash-line {
+  stroke-dashoffset: 26;
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   13.2 Hold to confirm destructive actions
+   -------------------------------------------------------------------------- */
+.ui-hold-btn {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ui-hold-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.28);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 180ms ease-out;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ui-hold-btn.is-holding .ui-hold-fill {
+  transform: scaleX(1);
+  transition: transform var(--ui-hold-ms, 1200ms) linear;
+}
+
+.ui-hold-label {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.ui-hold-btn.is-confirmed {
+  background-color: var(--ui-danger-dark);
+  border-color: var(--ui-danger-dark);
+}
+
+.ui-hold-btn.is-confirmed .ui-hold-fill {
+  transform: scaleX(1);
+  background: rgba(255, 255, 255, 0.36);
+}
+
+/* --------------------------------------------------------------------------
+   13.3 Magnetic primary buttons
+   -------------------------------------------------------------------------- */
+[data-ui-magnetic] {
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+  transition: transform 280ms var(--ui-spring), background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+[data-ui-magnetic].is-magnet-active {
+  transition: transform 60ms linear, background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+/* --------------------------------------------------------------------------
+   13.4 Gliding tab pill
+   -------------------------------------------------------------------------- */
+.ui-tablist-glide {
+  position: relative;
+  background: rgba(18, 33, 31, 0.05);
+  border-radius: var(--ui-r-control);
+  padding: 3px;
+  border-bottom: none;
+  isolation: isolate;
+}
+
+.ui-tab-pill {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: calc(100% - 6px);
+  border-radius: calc(var(--ui-r-control) - 2px);
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid var(--ui-teal-border);
+  box-shadow: var(--ui-glass-highlight), 0 2px 8px rgba(11, 100, 102, 0.12);
+  transform: translate3d(0, 0, 0);
+  transition: transform 280ms var(--ui-ease-out-expo), width 280ms var(--ui-ease-out-expo);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ui-tablist-glide > [role="tab"],
+.ui-tablist-glide > .nav-link,
+.ui-tablist-glide > a.nav-link,
+.ui-tablist-glide > .tsTabs,
+.ui-tablist-glide > a.tsTabs,
+.ui-tablist-glide > li > a.tsTabs,
+.ui-tablist-glide.nav-tabs .nav-link {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ui-ink-secondary);
+}
+
+.ui-tablist-glide > [role="tab"]:hover,
+.ui-tablist-glide > .nav-link:hover,
+.ui-tablist-glide > a.nav-link:hover,
+.ui-tablist-glide > .tsTabs:hover,
+.ui-tablist-glide > a.tsTabs:hover,
+.ui-tablist-glide.nav-tabs .nav-link:hover {
+  background: transparent;
+  color: var(--ui-teal-dark);
+}
+
+.ui-tablist-glide > [role="tab"][aria-selected="true"],
+.ui-tablist-glide > .nav-link.active,
+.ui-tablist-glide > a.nav-link.active,
+.ui-tablist-glide > .tsTabs.active,
+.ui-tablist-glide > a.tsTabs.active,
+.ui-tablist-glide > li.active > a.tsTabs,
+.ui-tablist-glide.nav-tabs .nav-link.active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ui-teal-dark);
+}
+
+/* --------------------------------------------------------------------------
+   13.5 Skeleton to content handoff
+   -------------------------------------------------------------------------- */
+.ui-skeleton-exit {
+  opacity: 0 !important;
+  transition: opacity 150ms ease-out !important;
+  pointer-events: none;
+}
+
+@keyframes ui-enter-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ui-enter {
+  animation: ui-enter-rise 220ms var(--ui-ease-out-expo) both;
+}
+
+/* --------------------------------------------------------------------------
+   13.6 Button to process feedback
+   -------------------------------------------------------------------------- */
+@keyframes ui-btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ui-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20%      { transform: translate3d(-6px, 0, 0); }
+  40%      { transform: translate3d(6px, 0, 0); }
+  60%      { transform: translate3d(-4px, 0, 0); }
+  80%      { transform: translate3d(4px, 0, 0); }
+}
+
+.ui-process-btn {
+  position: relative;
+  transition: background-color 180ms var(--ui-ease), border-color 180ms var(--ui-ease), color 180ms var(--ui-ease), transform 280ms var(--ui-spring);
+}
+
+.ui-process-btn.is-processing {
+  cursor: wait;
+  pointer-events: none;
+}
+
+.ui-process-btn.is-processing > * {
+  opacity: 0.28;
+}
+
+.ui-process-btn.is-processing::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: ui-btn-spin 650ms linear infinite;
+}
+
+.ui-process-btn.is-success {
+  background-color: var(--ui-ok);
+  border-color: var(--ui-ok-dark);
+  color: var(--ui-on-accent);
+}
+
+.ui-process-btn.is-success::after {
+  content: "✓";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ui-process-btn.is-success > * {
+  opacity: 0;
+}
+
+.ui-process-btn.is-error {
+  animation: ui-shake 300ms ease-in-out;
+  border-color: var(--ui-danger);
+}
+
+/* --------------------------------------------------------------------------
+   13.7 Origin-aware modal windows
+   -------------------------------------------------------------------------- */
+.ui-modal-backdrop[aria-hidden="true"]:not([data-ui-modal="open"]):not(.is-open) {
+  display: none;
+}
+
+.ui-modal-backdrop .ui-confirm-dialog,
+.ui-modal-backdrop .local-modal,
+.ui-modal-backdrop .ui-quickbook-dialog {
+  transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
+  transform: scale(0.92);
+  opacity: 0;
+  transition: transform 220ms var(--ui-ease-out-expo), opacity 180ms ease-out;
+}
+
+/* Non-origin fallback modals opened outside uiOpenModal stay visible immediately.
+ * Modals opened via uiOpenModal carry inline --origin-x and start at scale(0.92)/opacity 0
+ * until .ui-modal-origin-open is added on the next frame. */
+.ui-modal-backdrop[data-ui-modal="open"] .ui-confirm-dialog:not([style*="--origin-x"]):not(.ui-modal-origin-open):not(.ui-modal-origin-closing),
+.ui-modal-backdrop[data-ui-modal="open"] .local-modal:not([style*="--origin-x"]):not(.ui-modal-origin-open):not(.ui-modal-origin-closing),
+.ui-modal-backdrop[data-ui-modal="open"] .ui-quickbook-dialog:not([style*="--origin-x"]):not(.ui-modal-origin-open):not(.ui-modal-origin-closing),
+.ui-modal-backdrop.is-open .ui-confirm-dialog:not([style*="--origin-x"]):not(.ui-modal-origin-open):not(.ui-modal-origin-closing),
+.ui-modal-backdrop.is-open .local-modal:not([style*="--origin-x"]):not(.ui-modal-origin-open):not(.ui-modal-origin-closing),
+.ui-modal-backdrop.is-open .ui-quickbook-dialog:not([style*="--origin-x"]):not(.ui-modal-origin-open):not(.ui-modal-origin-closing) {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.ui-modal-backdrop .ui-modal-origin-open,
+.ui-modal-backdrop[data-ui-modal="open"] .ui-modal-origin-open,
+.ui-modal-backdrop.is-open .ui-modal-origin-open {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.ui-modal-backdrop .ui-modal-origin-closing,
+.ui-modal-backdrop[data-ui-modal="open"] .ui-modal-origin-closing,
+.ui-modal-backdrop.is-open .ui-modal-origin-closing {
+  transform: scale(0.92);
+  opacity: 0;
+  transition: transform 180ms ease-in, opacity 150ms ease-in;
+}
+
+/* --------------------------------------------------------------------------
+   13.8 Expanding header search (desktop)
+   -------------------------------------------------------------------------- */
+@media (min-width: 992px) {
+  .ui-search-expand,
+  #desktopSearch.ui-search-expand {
+    flex: 0 1 220px;
+    width: 220px;
+    min-width: 180px;
+    max-width: 220px;
+    border-radius: var(--ui-r-pill);
+    transition: flex-basis 240ms var(--ui-ease-out-expo),
+                width 240ms var(--ui-ease-out-expo),
+                max-width 240ms var(--ui-ease-out-expo),
+                border-color 180ms var(--ui-ease),
+                box-shadow 180ms var(--ui-ease),
+                background-color 180ms var(--ui-ease);
+  }
+
+  #desktopSearch.ui-search-expand .search_form-control,
+  #desktopSearch.ui-search-expand #dashboardGlobalSearch {
+    background: transparent;
+    border-radius: var(--ui-r-pill);
+    padding: 0 14px 0 36px !important;
+    text-overflow: ellipsis;
+  }
+
+  .ui-search-expand:focus-within,
+  .ui-search-expand.has-value,
+  #desktopSearch.ui-search-expand:focus-within,
+  #desktopSearch.ui-search-expand.has-value {
+    flex-basis: 360px;
+    width: 360px;
+    max-width: min(360px, 42vw);
+    border-color: var(--ui-teal);
+    box-shadow: var(--ui-focus), var(--ui-glass-shadow-1);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   13.9 Velocity tilt tiles
+   -------------------------------------------------------------------------- */
+.ui-tilt-tile,
+#appointmentDayScroll .DayScrollItem.ui-tilt-tile,
+#AppointmentTimingsdiv .AppointmentTime.ui-tilt-tile {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 320ms var(--ui-spring), background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+  will-change: transform;
+}
+
+.ui-tilt-tile.is-tilting,
+#appointmentDayScroll .DayScrollItem.ui-tilt-tile.is-tilting,
+#AppointmentTimingsdiv .AppointmentTime.ui-tilt-tile.is-tilting {
+  transition: transform 45ms linear, background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+
+/* --------------------------------------------------------------------------
+   13.10 Liquid heart patient pin
+   -------------------------------------------------------------------------- */
+@keyframes ui-heart-wave {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(-12px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.ui-heart-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ui-r-pill);
+  background: transparent;
+  color: var(--ui-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), transform 220ms var(--ui-spring);
+}
+
+@media (max-width: 991px) {
+  .ui-heart-btn {
+    width: var(--ui-tap);
+    height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+  }
+}
+
+.ui-heart-btn:hover {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+}
+
+.ui-heart-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ui-heart-btn .ui-heart-liquid {
+  fill: var(--ui-danger);
+  transform: translate3d(0, 24px, 0);
+  transition: transform 520ms var(--ui-ease-out-expo);
+}
+
+.ui-heart-btn.is-pinned {
+  color: var(--ui-danger);
+}
+
+.ui-heart-btn.is-pinned .ui-heart-liquid {
+  transform: translate3d(0, 0, 0);
+  animation: ui-heart-wave 600ms ease-in-out 1;
+}

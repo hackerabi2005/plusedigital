@@ -1,0 +1,761 @@
+/* ui/css/30-consultation.css — Odontogram, 10 clinical condition cues, compact chips, split consultation & v45 Visit Cart rail. */
+
+/* ==========================================================================
+   10. ODONTOGRAM (--ui-dental-* TOKENS), CONDITION CHIPS & CONSULTATION TABS
+   ========================================================================== */
+.teethchartContainer {
+  background: var(--ui-dental-enamel);
+  border-radius: var(--ui-r-control);
+}
+
+.tooth {
+  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 44px;
+  padding: var(--ui-s1) 2px;
+  margin: 2px 1px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid transparent;
+  background: var(--ui-dental-enamel);
+  user-select: none;
+  touch-action: manipulation;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+.tooth:hover {
+  background: var(--ui-dental-dentin);
+  border-color: var(--ui-teal-border);
+}
+
+.tooth.selected {
+  background: var(--ui-ok-soft);
+  border: 2px solid var(--ui-dental-restoration);
+  box-shadow: 0 0 0 2px var(--ui-teal-ring);
+}
+
+.tooth.ui-tooth-has-condition {
+  border-width: 2px;
+}
+
+/* 10 clinical conditions — distinct border style + surface tint + subtle pattern (never color alone) */
+.tooth.ui-tooth-caries {
+  background-color: var(--ui-danger-soft);
+  background-image: repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(180, 35, 24, 0.09) 5px, rgba(180, 35, 24, 0.09) 8px);
+  border: 2px solid var(--ui-dental-caries);
+}
+
+.tooth.ui-tooth-fracture {
+  background-color: var(--ui-dental-fracture-soft);
+  background-image: linear-gradient(135deg, transparent 46%, rgba(194, 94, 0, 0.16) 46%, rgba(194, 94, 0, 0.16) 54%, transparent 54%);
+  border: 2px dashed var(--ui-dental-fracture);
+}
+
+.tooth.ui-tooth-mobility {
+  background-color: var(--ui-dental-mobility-soft);
+  border: 2px dotted var(--ui-dental-mobility);
+  box-shadow: inset 0 -3px 0 var(--ui-dental-mobility);
+}
+
+.tooth.ui-tooth-rootstump,
+.tooth.ui-tooth-rct {
+  background-color: var(--ui-saffron-soft);
+  background-image: linear-gradient(to top, rgba(133, 77, 14, 0.18) 0 28%, transparent 28%);
+  border: 3px double var(--ui-dental-rootstump);
+}
+
+.tooth.ui-tooth-missing,
+.tooth.ui-tooth-extraction {
+  background-color: var(--ui-surface-subtle);
+  background-image:
+    linear-gradient(45deg, transparent 47%, rgba(100, 116, 139, 0.25) 47%, rgba(100, 116, 139, 0.25) 53%, transparent 53%),
+    linear-gradient(-45deg, transparent 47%, rgba(100, 116, 139, 0.25) 47%, rgba(100, 116, 139, 0.25) 53%, transparent 53%);
+  border: 2px dashed var(--ui-dental-missing);
+}
+
+.tooth.ui-tooth-missing img,
+.tooth.ui-tooth-missing svg,
+.tooth.ui-tooth-extraction img,
+.tooth.ui-tooth-extraction svg {
+  opacity: 0.4;
+}
+
+.tooth.ui-tooth-abrasion {
+  background-color: var(--ui-dental-abrasion-soft);
+  background-image: linear-gradient(to bottom, transparent 58%, rgba(3, 105, 161, 0.18) 58%, rgba(3, 105, 161, 0.18) 72%, transparent 72%);
+  border: 2px solid var(--ui-dental-abrasion);
+}
+
+.tooth.ui-tooth-attrition {
+  background-color: var(--ui-mint-soft);
+  background-image: linear-gradient(to bottom, rgba(15, 118, 110, 0.18) 0 18%, transparent 18%);
+  border: 2px dotted var(--ui-dental-attrition);
+}
+
+.tooth.ui-tooth-impacted,
+.tooth.ui-tooth-implant {
+  background-color: var(--ui-mint);
+  background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(11, 100, 102, 0.10) 5px, rgba(11, 100, 102, 0.10) 8px);
+  border: 3px double var(--ui-dental-impacted);
+}
+
+.tooth.ui-tooth-supraerupted,
+.tooth.ui-tooth-crown {
+  background-color: var(--ui-dental-supraerupted-soft);
+  border: 2px solid var(--ui-dental-supraerupted);
+  box-shadow: inset 0 3px 0 var(--ui-dental-supraerupted);
+}
+
+.tooth.ui-tooth-abscess,
+.tooth.ui-tooth-bleeding {
+  background-color: var(--ui-dental-abscess-soft);
+  background-image: radial-gradient(circle at 50% 82%, rgba(159, 18, 57, 0.24) 0 5px, transparent 6px);
+  border: 3px double var(--ui-dental-abscess);
+  box-shadow: inset 0 0 0 1px var(--ui-dental-abscess);
+}
+
+.ui-tooth-enamel { background: var(--ui-dental-enamel); border-color: var(--ui-line); }
+.ui-tooth-dentin { background: var(--ui-dental-dentin); border: 2px dashed var(--ui-saffron-ink); }
+.ui-tooth-restoration { border: 2px solid var(--ui-dental-restoration); background: var(--ui-mint-soft); }
+.ui-tooth-calculus { border: 2px dotted var(--ui-dental-calculus); background: var(--ui-saffron-soft); }
+
+/* Short clinical condition badges (C, F, M, RS, X, AB, AT, I, SE, PA) */
+.ui-tooth-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px solid var(--ui-border-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-num);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+}
+
+.tooth .ui-tooth-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 3px;
+  font-size: var(--ui-text-xs);
+  box-shadow: 0 1px 2px rgba(18, 33, 31, 0.14);
+}
+
+.ui-tooth-badge--caries,
+.ui-tooth-badge[data-cond="caries"] { background: var(--ui-danger-soft); border-color: var(--ui-dental-caries); color: var(--ui-dental-caries); border-style: solid; }
+.ui-tooth-badge--fracture,
+.ui-tooth-badge[data-cond="fracture"] { background: var(--ui-dental-fracture-soft); border-color: var(--ui-dental-fracture); color: var(--ui-dental-fracture); border-style: dashed; }
+.ui-tooth-badge--mobility,
+.ui-tooth-badge[data-cond="mobility"] { background: var(--ui-dental-mobility-soft); border-color: var(--ui-dental-mobility); color: var(--ui-dental-mobility); border-style: dotted; }
+.ui-tooth-badge--rootstump,
+.ui-tooth-badge[data-cond="rootstump"] { background: var(--ui-saffron-soft); border-color: var(--ui-dental-rootstump); color: var(--ui-dental-rootstump); border-style: double; border-width: 2px; }
+.ui-tooth-badge--missing,
+.ui-tooth-badge[data-cond="missing"] { background: var(--ui-surface-subtle); border-color: var(--ui-dental-missing); color: var(--ui-ink-secondary); border-style: dashed; }
+.ui-tooth-badge--abrasion,
+.ui-tooth-badge[data-cond="abrasion"] { background: var(--ui-dental-abrasion-soft); border-color: var(--ui-dental-abrasion); color: var(--ui-dental-abrasion); border-style: solid; }
+.ui-tooth-badge--attrition,
+.ui-tooth-badge[data-cond="attrition"] { background: var(--ui-mint-soft); border-color: var(--ui-dental-attrition); color: var(--ui-dental-attrition); border-style: dotted; }
+.ui-tooth-badge--impacted,
+.ui-tooth-badge[data-cond="impacted"] { background: var(--ui-mint); border-color: var(--ui-dental-impacted); color: var(--ui-teal-dark); border-style: double; border-width: 2px; }
+.ui-tooth-badge--supraerupted,
+.ui-tooth-badge[data-cond="supraerupted"] { background: var(--ui-dental-supraerupted-soft); border-color: var(--ui-dental-supraerupted); color: var(--ui-dental-supraerupted); border-style: solid; }
+.ui-tooth-badge--abscess,
+.ui-tooth-badge[data-cond="abscess"] { background: var(--ui-dental-abscess-soft); border-color: var(--ui-dental-abscess); color: var(--ui-dental-abscess); border-style: double; border-width: 2px; }
+
+/* Odontogram clinical legend bar beside/under the chart */
+.ui-odonto-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  margin-top: var(--ui-s2);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface-subtle);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-odonto-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-weight: var(--ui-weight-medium);
+}
+
+.ui-odonto-legend-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-family: var(--ui-font-num);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+  line-height: 1;
+}
+
+.tooth img {
+  display: block;
+  pointer-events: none;
+}
+
+.tooth:not(:has(.ui-dc-tooth-art)) img {
+  max-width: 100%;
+  height: auto;
+}
+
+.ConditionListContainer {
+  background: var(--ui-surface);
+  border-left: 1px solid var(--ui-line);
+}
+
+/* Clean Condition Chips — Indicator border style + color EXACTLY match matching .tooth.ui-tooth-* */
+.ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+.ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]) {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  padding: 6px 10px;
+  margin: 0 0 6px 0;
+  border: 1px solid var(--ui-line-strong);
+  border-left: 4px var(--ui-dental-style, solid) var(--ui-dental-accent, var(--ui-teal));
+  border-radius: var(--ui-r-control);
+  background: var(--ui-dental-bg, var(--ui-surface));
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-medium);
+  min-height: 36px;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+#caries { --ui-dental-accent: var(--ui-dental-caries); --ui-dental-bg: var(--ui-danger-soft); --ui-dental-style: solid; }
+#fracture { --ui-dental-accent: var(--ui-dental-fracture); --ui-dental-bg: var(--ui-dental-fracture-soft); --ui-dental-style: dashed; }
+#mobility { --ui-dental-accent: var(--ui-dental-mobility); --ui-dental-bg: var(--ui-dental-mobility-soft); --ui-dental-style: dotted; }
+#rootStump { --ui-dental-accent: var(--ui-dental-rootstump); --ui-dental-bg: var(--ui-saffron-soft); --ui-dental-style: double; }
+#missingTooth { --ui-dental-accent: var(--ui-dental-missing); --ui-dental-bg: var(--ui-surface-subtle); --ui-dental-style: dashed; }
+#abrasion { --ui-dental-accent: var(--ui-dental-abrasion); --ui-dental-bg: var(--ui-dental-abrasion-soft); --ui-dental-style: solid; }
+#attrition { --ui-dental-accent: var(--ui-dental-attrition); --ui-dental-bg: var(--ui-mint-soft); --ui-dental-style: dotted; }
+#impacted { --ui-dental-accent: var(--ui-dental-impacted); --ui-dental-bg: var(--ui-mint); --ui-dental-style: double; }
+#supraErupted { --ui-dental-accent: var(--ui-dental-supraerupted); --ui-dental-bg: var(--ui-dental-supraerupted-soft); --ui-dental-style: solid; }
+#periapicalAbscess { --ui-dental-accent: var(--ui-dental-abscess); --ui-dental-bg: var(--ui-dental-abscess-soft); --ui-dental-style: double; }
+
+.ConditionList .list-group-item:hover,
+.ConditionList .list-group-item-action:hover,
+.ConditionList .list-group-item.active {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+}
+
+.ConditionList .list-group-item img,
+.ConditionList .list-group-item-action img {
+  width: 20px;
+  height: 20px;
+  max-width: 20px;
+  max-height: 20px;
+  margin: 0;
+  float: none;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+#diseasebutton .ConditionList .list-group-item .title,
+.ConditionList .list-group-item .title,
+.ConditionList .list-group-item-action .title {
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+#tabs1 {
+  border-color: var(--ui-line);
+  background: var(--ui-surface);
+}
+
+#section1 .conditionBtnGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) 0;
+  margin: 0;
+}
+
+#section1 .conditionBtnGroup .btnMobileHide {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+}
+
+#section1 .conditionBtnGroup .conditionMenuButton {
+  margin: 0;
+}
+
+#consultationNotes1,
+#consultationadvice1,
+#consultationonexamination1 {
+  padding: 0;
+  margin-top: var(--ui-s3);
+  margin-bottom: var(--ui-s3);
+}
+
+@media (min-width: 992px) {
+  .ConditionList .list-group-item,
+  .ConditionList .list-group-item-action {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .ConditionList .list-group-item .title,
+  .ConditionList .list-group-item-action .title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
+/* Compact 2-column dental condition chips inside Consultation panel */
+.ui-dc-cond-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ui-dc-cond-grid .action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  text-align: left;
+  white-space: normal;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid var(--ui-line-strong);
+  border-left: 4px var(--ui-dental-style, solid) var(--ui-dental-accent, var(--ui-teal));
+  border-radius: 8px;
+  background: var(--ui-dental-bg, var(--ui-surface));
+  color: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
+}
+
+#diseasebutton .ConditionList.ui-dc-cond-grid .list-group-item .title,
+.ui-dc-cond-grid .action .title {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.25;
+}
+
+.ui-dc-cond-grid .action:hover,
+.ui-dc-cond-grid .action:focus-visible {
+  border-color: var(--ui-dental-accent, var(--ui-teal));
+  box-shadow: 0 0 0 2px var(--ui-teal-ring);
+  outline: none;
+}
+
+/* Exact 1:1 indicator match between condition buttons and .tooth.ui-tooth-* styles */
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-caries"],
+.ui-dc-cond-grid .action#caries {
+  --ui-dental-accent: var(--ui-dental-caries);
+  --ui-dental-bg: var(--ui-danger-soft);
+  --ui-dental-style: solid;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-fracture"],
+.ui-dc-cond-grid .action#fracture {
+  --ui-dental-accent: var(--ui-dental-fracture);
+  --ui-dental-bg: var(--ui-dental-fracture-soft);
+  --ui-dental-style: dashed;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-mobility"],
+.ui-dc-cond-grid .action#mobility {
+  --ui-dental-accent: var(--ui-dental-mobility);
+  --ui-dental-bg: var(--ui-dental-mobility-soft);
+  --ui-dental-style: dotted;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-rootstump"],
+.ui-dc-cond-grid .action#rootStump {
+  --ui-dental-accent: var(--ui-dental-rootstump);
+  --ui-dental-bg: var(--ui-saffron-soft);
+  --ui-dental-style: double;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-missing"],
+.ui-dc-cond-grid .action#missingTooth {
+  --ui-dental-accent: var(--ui-dental-missing);
+  --ui-dental-bg: var(--ui-surface-subtle);
+  --ui-dental-style: dashed;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-abrasion"],
+.ui-dc-cond-grid .action#abrasion {
+  --ui-dental-accent: var(--ui-dental-abrasion);
+  --ui-dental-bg: var(--ui-dental-abrasion-soft);
+  --ui-dental-style: solid;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-attrition"],
+.ui-dc-cond-grid .action#attrition {
+  --ui-dental-accent: var(--ui-dental-attrition);
+  --ui-dental-bg: var(--ui-mint-soft);
+  --ui-dental-style: dotted;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-dentin"] {
+  --ui-dental-accent: var(--ui-saffron-ink);
+  --ui-dental-bg: var(--ui-dental-dentin);
+  --ui-dental-style: dashed;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-impacted"],
+.ui-dc-cond-grid .action#impacted {
+  --ui-dental-accent: var(--ui-dental-impacted);
+  --ui-dental-bg: var(--ui-mint);
+  --ui-dental-style: double;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-supraerupted"],
+.ui-dc-cond-grid .action#supraErupted {
+  --ui-dental-accent: var(--ui-dental-supraerupted);
+  --ui-dental-bg: var(--ui-dental-supraerupted-soft);
+  --ui-dental-style: solid;
+}
+
+.ui-dc-cond-grid .action[data-cond-cls="ui-tooth-abscess"],
+.ui-dc-cond-grid .action#periapicalAbscess {
+  --ui-dental-accent: var(--ui-dental-abscess);
+  --ui-dental-bg: var(--ui-dental-abscess-soft);
+  --ui-dental-style: double;
+}
+
+/* Mobile sticky condition bar buttons share the same matching accents */
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-caries"] { border: 2px solid var(--ui-dental-caries); background: var(--ui-danger-soft); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-fracture"] { border: 2px dashed var(--ui-dental-fracture); background: var(--ui-dental-fracture-soft); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-mobility"] { border: 2px dotted var(--ui-dental-mobility); background: var(--ui-dental-mobility-soft); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-rootstump"] { border: 2px double var(--ui-dental-rootstump); background: var(--ui-saffron-soft); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-missing"] { border: 2px dashed var(--ui-dental-missing); background: var(--ui-surface-subtle); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-abrasion"] { border: 2px solid var(--ui-dental-abrasion); background: var(--ui-dental-abrasion-soft); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-attrition"] { border: 2px dotted var(--ui-dental-attrition); background: var(--ui-mint-soft); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-impacted"] { border: 2px double var(--ui-dental-impacted); background: var(--ui-mint); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-supraerupted"] { border: 2px solid var(--ui-dental-supraerupted); background: var(--ui-dental-supraerupted-soft); color: var(--ui-ink); }
+#dcMobileStickyCondBar .action[data-cond-cls="ui-tooth-abscess"] { border: 2px double var(--ui-dental-abscess); background: var(--ui-dental-abscess-soft); color: var(--ui-ink); }
+
+/* Persistent Two-Pane Consultation Workspace on wide desktop */
+@media (min-width: 1200px) {
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(360px, 1fr);
+    align-items: start;
+    gap: 0;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart {
+    border-right: 1px solid var(--ui-line, rgba(18, 33, 31, 0.1));
+    position: sticky;
+    top: 158px;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-rail {
+    min-width: 0;
+    max-height: calc(100vh - 170px);
+    overflow-y: auto;
+  }
+  #dcSplitLayout.ui-dc-split.is-full-mode {
+    display: block;
+  }
+}
+
+/* v45: Consultation compact scrolled sticky header */
+.ui-dc-header-card {
+  position: sticky;
+  top: 56px;
+  z-index: 18;
+  transition: box-shadow 160ms ease;
+}
+.ui-dc-header-card.is-scrolled {
+  padding: 8px 14px !important;
+  box-shadow: 0 6px 18px rgba(18, 33, 31, 0.12);
+}
+.ui-dc-header-card.is-scrolled .ui-dc-header-top { padding-bottom: 6px !important; }
+.ui-dc-header-card.is-scrolled .ui-dc-header-actions { padding-top: 6px !important; }
+.ui-dc-header-card.is-scrolled .ui-dc-avatar { width: 32px; height: 32px; font-size: 13px; }
+
+/* v45: Stacked Live Visit Cart (#dcVisitRail) */
+.ui-rail-head,
+.ui-rail-toggle-btn,
+.ui-rail-backdrop { display: none; }
+.ui-rail-card { border: 0; margin: 0; background: transparent; }
+.ui-rail-card-summary { display: none; }
+.ui-rail-card-summary::-webkit-details-marker { display: none; }
+.ui-rail-footer { display: none; }
+.ui-rail-summary { font-size: 12px; font-weight: 600; color: var(--ui-ink-secondary); }
+.ui-rail-footer-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ui-rail-card .tab-pane > .card {
+  border: 0;
+  box-shadow: none;
+  padding: 0 !important;
+  background: transparent;
+}
+
+/* Mobile (<768px): clean single-pane tab layout with 0px overflow + A3 iOS auto-zoom fix (16px inputs) */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="range"]),
+  input.form-control,
+  input.form-control-sm,
+  #desktopSearch .search_form-control,
+  #mobSearch .searchfield1,
+  select,
+  select.form-control,
+  select.form-control-sm,
+  select.ui-select,
+  textarea,
+  textarea.form-control,
+  .ui-input,
+  .ui-input-sm,
+  .ui-textarea {
+    font-size: 16px;
+  }
+  .ui-dc-workspace-card,
+  #dcVisitRail,
+  .ui-rail-card,
+  .ui-rail-card .tab-pane { max-width: 100%; overflow-x: clip; }
+}
+
+/* Desktop (>=1025px): hide duplicate left-canvas tabs whose panes live in #dcVisitRail */
+@media (min-width: 1025px) {
+  #tabs1 .dc-tab-rail-dup,
+  .dc-tab-rail-dup {
+    display: none;
+  }
+  .ui-dc-workspace-card.is-full-mode #tabs1 .dc-tab-rail-dup,
+  .ui-dc-workspace-card.is-full-mode .dc-tab-rail-dup {
+    display: inline-flex;
+  }
+}
+
+/* Tablet (768px-1199px): Odontogram full width + off-canvas slide-over Visit Cart drawer */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ui-dc-workspace-card {
+    background: var(--ui-surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .ui-rail-toggle-btn {
+    position: fixed;
+    right: 16px;
+    bottom: 76px;
+    z-index: 1030;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--ui-teal);
+    background: var(--ui-teal);
+    color: var(--ui-on-accent);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(11, 100, 102, 0.28);
+    cursor: pointer;
+  }
+  .ui-rail-toggle-btn:hover,
+  .ui-rail-toggle-btn:focus-visible { background: var(--ui-teal-dark); }
+  .ui-rail-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1044;
+    background: rgba(18, 33, 31, 0.36);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  .ui-rail-backdrop.is-open { opacity: 1; pointer-events: auto; }
+  #dcVisitRail.ui-dc-split-rail {
+    position: fixed;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    width: min(440px, 92vw);
+    max-width: 100vw;
+    z-index: 1045;
+    display: flex;
+    flex-direction: column;
+    background: var(--ui-surface-subtle);
+    border-left: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
+    box-shadow: -10px 0 32px rgba(18, 33, 31, 0.18);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 220ms linear;
+  }
+  #dcVisitRail.ui-dc-split-rail.is-open { transform: translateX(0); visibility: visible; }
+  .ui-rail-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+  }
+  .ui-rail-title { font-weight: 700; font-size: 14px; color: var(--ui-ink); }
+  .ui-rail-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ui-rail-card {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+    border-radius: 10px;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+  .ui-rail-card-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ui-ink);
+    background: var(--ui-surface-subtle);
+    list-style: none;
+    user-select: none;
+  }
+  .ui-rail-card[open] > .ui-rail-card-summary { border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.1)); }
+  .ui-rail-footer {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--ui-surface);
+    border-top: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
+  }
+}
+
+/* Desktop (>=1200px): Odontogram pinned left + stacked collapsible Visit Cart cards right */
+@media (min-width: 1200px) {
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) {
+    grid-template-columns: minmax(0, 1.38fr) minmax(380px, 1fr);
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .row > .col-lg-9,
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .row > .col-lg-3 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .row > .col-lg-9 {
+    margin-bottom: 12px !important;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .ui-dc-cond-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart .ui-dc-cond-grid .action {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 36px;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-chart #removeConditions {
+    white-space: normal;
+    width: 100%;
+  }
+  #dcSplitLayout.ui-dc-split:not(.is-full-mode) > .ui-dc-split-rail {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 166px);
+    overflow: hidden;
+    background: var(--ui-surface-subtle);
+  }
+  .ui-rail-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ui-rail-card {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+    border-radius: 10px;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+  .ui-rail-card-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ui-ink);
+    background: var(--ui-surface-subtle);
+    list-style: none;
+    user-select: none;
+  }
+  .ui-rail-card-summary:hover { background: var(--ui-mint-soft); }
+  .ui-rail-card[open] > .ui-rail-card-summary { border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.1)); }
+  .ui-rail-footer {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--ui-surface);
+    border-top: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+}

@@ -1,0 +1,369 @@
+/* ui/css/40-calendar.css — Calendar grid, toolbar widths, FullCalendar compatibility, booked-slot status stepper & quick popover. */
+
+/* FullCalendar — Teal Contrast (>= 4.5:1), Surface Tokens & Comfortable Row Height */
+.fc-unthemed th,
+.fc-unthemed td,
+.fc-unthemed thead,
+.fc-unthemed tbody,
+.fc-unthemed .fc-divider,
+.fc-unthemed .fc-row,
+.fc-unthemed .fc-content,
+.fc-unthemed .fc-popover,
+.fc-unthemed .fc-list-view,
+.fc-unthemed .fc-list-heading td {
+  border-color: rgba(18, 33, 31, 0.065);
+}
+
+.fc-unthemed th.fc-day-header {
+  padding: 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-ink-secondary);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.fc-unthemed th.fc-day-header.fc-today {
+  color: var(--ui-teal);
+  font-weight: 700;
+  background: rgba(11, 100, 102, 0.07);
+}
+
+.fc-time-grid .fc-slats .fc-minor td {
+  border-top-style: dotted;
+  border-top-color: rgba(18, 33, 31, 0.05);
+}
+
+.fc-unthemed td.fc-today,
+.fc-today {
+  background: rgba(11, 100, 102, 0.04);
+}
+
+.fc-unthemed .fc-popover {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-control);
+  box-shadow: var(--ui-shadow-2);
+}
+
+.fc-time-grid .fc-slats td {
+  height: 15px;
+}
+
+.fc-scroller,
+.fc-time-grid-container {
+  height: auto;
+  max-height: none;
+}
+
+.fc-month-view .fc-day-grid-container {
+  min-height: 520px;
+}
+
+.fc-month-view .fc-row.fc-week {
+  min-height: 92px;
+}
+
+.fc-month-view .fc-day-grid-event {
+  margin: 2px 3px;
+}
+
+.ui-chip-danger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+  border: 1px solid var(--ui-danger-border);
+}
+
+.fc-event,
+.fc-time-grid-event {
+  background: var(--ui-mint-soft);
+  border: 1px solid var(--ui-teal-border);
+  border-left: 3px solid var(--ui-teal);
+  color: var(--ui-ink);
+  border-radius: 6px;
+  padding: 3px 6px;
+  min-height: 26px;
+  font-weight: var(--ui-weight-semibold);
+  font-size: var(--ui-text-xs);
+  line-height: 1.2;
+  overflow: hidden;
+}
+
+.fc-day-grid-event .fc-content {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fc-day-grid-event .fc-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc-time-grid-event .fc-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+.fc-time-grid-event .fc-time {
+  flex: 0 0 auto;
+  font-size: var(--ui-text-xs);
+  line-height: 1.2;
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-teal-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.fc-time-grid-event .fc-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  font-weight: var(--ui-weight-medium);
+}
+
+.fc-event .fc-title,
+.fc-event .fc-time {
+  color: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  line-height: 1.25;
+}
+
+.fc-more {
+  color: var(--ui-teal);
+  font-size: var(--ui-text-xs);
+}
+
+.fc-button,
+.fc-state-default,
+button.fc-button,
+.fc-toolbar .fc-button {
+  background-color: var(--ui-surface);
+  background-image: none;
+  border: 1px solid var(--ui-line-strong);
+  color: var(--ui-ink);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.fc-button:hover,
+.fc-state-hover {
+  background-color: var(--ui-mint-soft);
+  background-image: none;
+  color: var(--ui-teal-dark);
+  border-color: var(--ui-teal);
+}
+
+.fc-button-active,
+.fc-state-active,
+button.fc-button.fc-state-active,
+.fc-toolbar .fc-state-active {
+  background-color: var(--ui-teal);
+  background-image: none;
+  color: var(--ui-on-accent);
+  border-color: var(--ui-teal);
+}
+
+/* 2. Calendar toolbar widths so "DD MMM YYYY" and "All Clinic Branches" never clip */
+#txtGotodate {
+  width: 126px !important;
+  min-width: 122px;
+}
+
+.ui-cal-closed-col {
+  background: rgba(18, 33, 31, 0.045) !important;
+  color: var(--ui-muted) !important;
+}
+
+.ui-cal-closed-tag {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: var(--ui-text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  background: rgba(18, 33, 31, 0.09);
+  color: var(--ui-ink-secondary);
+}
+
+@media (min-width: 577px) {
+  .ui-cal-branch {
+    min-width: 158px;
+    max-width: 192px;
+    flex: 0 1 174px;
+  }
+  .ui-cal-branch select.form-control-sm {
+    padding-left: 8px;
+    padding-right: 24px;
+  }
+}
+
+@media (min-width: 992px) {
+  .ui-cal-toolbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .ui-cal-controls {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .ui-cal-controls .btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+
+@media (max-width: 576px) {
+  .ui-cal-controls {
+    width: 100%;
+    gap: 6px;
+  }
+  .ui-cal-branch {
+    min-width: 140px;
+    max-width: 100%;
+    flex: 1 1 calc(50% - 4px);
+  }
+  #gotoDateInlineForm {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #txtGotodate {
+    width: 118px !important;
+    min-width: 118px;
+    flex: 1 1 auto;
+  }
+  #btnBlockTimeCal,
+  #btnBookApptCal {
+    flex: 1 1 calc(50% - 4px);
+    justify-content: center;
+  }
+}
+
+/* Vanilla CSS-Grid Calendar (replaces jQuery 1.9 + Moment + FullCalendar v3) */
+.ui-cal-host { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ui-cal-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(108px, 1fr));
+  border-top: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+  border-left: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+}
+.ui-cal-timegrid {
+  display: grid;
+  grid-template-columns: 62px repeat(7, minmax(112px, 1fr));
+  border-top: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+  border-left: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
+}
+.ui-cal-timegrid.is-day {
+  grid-template-columns: 62px minmax(220px, 1fr);
+}
+.ui-cal-corner, .ui-cal-head, .ui-cal-hour, .ui-cal-slot, .ui-cal-day {
+  border-right: 1px solid var(--ui-line, rgba(18, 33, 31, 0.1));
+  border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.1));
+}
+.ui-cal-head {
+  padding: 7px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ui-ink);
+  background: var(--ui-surface-subtle);
+}
+.ui-cal-head.is-today { background: var(--ui-mint); color: var(--ui-teal); }
+.ui-cal-hour {
+  padding: 4px 6px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  text-align: right;
+  background: var(--ui-surface-subtle);
+}
+.ui-cal-day { min-height: 92px; padding: 5px; background: var(--ui-surface); cursor: pointer; }
+.ui-cal-day.is-other { background: var(--ui-enamel); color: var(--ui-muted); }
+.ui-cal-day.is-today, .ui-cal-slot.is-today { background: rgba(224, 240, 238, 0.35); }
+.ui-cal-slot { min-height: 46px; padding: 3px; background: var(--ui-surface); cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.ui-cal-slot:hover, .ui-cal-day:hover { background: var(--ui-mint-soft); }
+.ui-cal-slot.is-drop-target, .ui-cal-day.is-drop-target { outline: 2px dashed var(--ui-teal); outline-offset: -2px; background: var(--ui-mint); }
+.ui-cal-closed { background: repeating-linear-gradient(-45deg, rgba(18,33,31,0.03), rgba(18,33,31,0.03) 6px, rgba(18,33,31,0.06) 6px, rgba(18,33,31,0.06) 12px) !important; }
+.ui-cal-closed-tag { display: inline-block; font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .04em; color: var(--ui-danger); margin-top: 2px; }
+.ui-cal-day-num { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.ui-cal-day-evs { display: flex; flex-direction: column; gap: 3px; }
+.ui-cal-ev {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: var(--ui-text-xs);
+  line-height: 1.25;
+  color: var(--ui-on-accent);
+  background: var(--ui-teal);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-cal-ev.is-blocked { background: var(--ui-danger); }
+.ui-cal-ev-time { font-weight: 700; opacity: 0.92; }
+
+/* v45: Booked-slot popover inline status stepper */
+.ui-status-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 4px;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+}
+.ui-status-stepper > .ui-status-step {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+.ui-status-stepper > .ui-status-step:hover {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
+}
+.ui-status-stepper > .ui-status-step.is-active,
+.ui-status-stepper > .ui-status-step[aria-pressed="true"],
+.ui-status-stepper > .ui-status-step[aria-current="step"] {
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  border-color: var(--ui-teal);
+}
+
+/* Quick-book inline popover anchored to a calendar slot */
+.ui-cal-quick-popover {
+  position: fixed;
+  z-index: 1060;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-2);
+  color: var(--ui-ink);
+}

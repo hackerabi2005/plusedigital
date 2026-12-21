@@ -1,0 +1,631 @@
+/* ui/css/80-mobile.css — Cross-domain responsive @media rules, @media print, coarse pointer 44px touch targets & final reduced-motion/transparency fallbacks. */
+
+@media (max-width: 991px) {
+  #desktopDentalChart,
+  #ConditionDesktopView {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: var(--ui-s3) 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--ui-s2);
+  }
+
+  #desktopDentalChart > div,
+  #desktopDentalChart .row {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  #desktopDentalChart .col-md-12 > div {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--ui-s1);
+    width: max-content;
+  }
+
+  #desktopDentalChart span.tooth,
+  #desktopPediatricChart span.tooth,
+  .teethchartContainer span.tooth {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: var(--ui-tap);
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+    padding: var(--ui-s1);
+    justify-content: center;
+    align-items: center;
+  }
+
+  .teethchartContainer button.tooth {
+    min-width: 48px;
+    min-height: 124px;
+  }
+
+  .ConditionListContainer,
+  .ConditionListContainer.col-sm-4,
+  .ConditionListContainer.col-lg-2 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--ui-line);
+    padding: var(--ui-s3) 0 0 0;
+    margin-top: var(--ui-s3);
+  }
+
+  .desktopConditionbutton,
+  #diseasebutton {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: var(--ui-s2) 0;
+  }
+
+  .ConditionList {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--ui-s2);
+    width: 100%;
+  }
+
+  .ConditionList .list-group-item:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]),
+  .ConditionList .list-group-item-action:not([aria-hidden="true"]):not(.d-none):not([style*="display:none"]):not([style*="display: none"]) {
+    flex: 0 1 auto;
+    width: auto !important;
+    max-width: 100%;
+    min-height: var(--ui-tap);
+    margin: 0 !important;
+    padding: var(--ui-s2) var(--ui-s3) !important;
+    border-radius: var(--ui-r-control) !important;
+    white-space: nowrap;
+  }
+
+  #DesktopCompleteConsultationDiv > div:not(.input-group),
+  #consultationCompleteContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ui-s2);
+    margin: var(--ui-s2) 0 0 0;
+    padding: 0;
+  }
+
+  #DesktopCompleteConsultationDiv > .ui-dc-follow-group {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    width: auto;
+    flex: 1 1 auto;
+  }
+
+  #DesktopCompleteConsultationDiv > .ui-dc-follow-group > #followDate {
+    flex: 1 1 auto !important;
+    width: 1% !important;
+    min-width: 112px;
+  }
+
+  #followupdateMobile,
+  #mobileCompleteConsultation {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+    padding: 0;
+  }
+
+  #followupdateMobile input,
+  #DesktopCompleteConsultationDiv input#followDate {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 120px;
+    min-height: var(--ui-tap);
+  }
+
+  #mobileCompleteConsultation .pull-right,
+  #completeConsultation {
+    float: none;
+    width: 100%;
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .SelectConsultationDate .input-group,
+  .teethchartContainer .input-group {
+    flex-wrap: wrap;
+  }
+
+  /* Patient Detail EMR Columns Stack Cleanly Below 992px */
+  .ui-pd-grid {
+    flex-direction: column;
+  }
+
+  .ui-pd-workspace {
+    order: 1;
+    width: 100%;
+  }
+
+  .ui-pd-rail {
+    order: 2;
+    width: 100%;
+  }
+
+  #pdActionRail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  #AccordianContainer,
+  #AccordianContainer.fixedColumnSize-24,
+  .fixedColumnSize-24 {
+    display: block !important;
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    right: auto;
+    margin-top: var(--ui-s4);
+  }
+
+  #patienDetailContentMainContainer,
+  #patienDetailContentMainContainer .col-lg-8,
+  #patienDetailContentMainContainer .col-lg-4,
+  #patienDetailContentMainContainer .col-sm-8,
+  #patienDetailContentMainContainer .col-sm-4 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .fixedColumnSize-15 {
+    position: static !important;
+    height: auto !important;
+    width: 100% !important;
+    max-width: 100%;
+    margin-bottom: var(--ui-s3);
+  }
+
+  .pd-action-rail-card .innerListviewLinkGroup {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item {
+    width: auto;
+    flex: 0 1 auto;
+    min-height: 40px;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+
+  .ui-pd-grid,
+  .ui-pd-workspace,
+  .ui-pd-rail,
+  #HideShowMenu {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mobileTimelineFilter {
+    margin: var(--ui-s3) 0;
+    border-top: 1px solid var(--ui-line);
+    border-bottom: 1px solid var(--ui-line);
+    border-radius: var(--ui-r-control);
+    background: var(--ui-surface);
+    padding: var(--ui-s2) var(--ui-s3);
+  }
+}
+
+/* Mobile & Tablet Touch Targets (<= 768px): >= 44px Controls & Scrollable Single-Row Consultation Tabs */
+@media (max-width: 768px) {
+  #tabs1,
+  .ui-dc-tabs.nav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: var(--ui-s2) !important;
+    max-width: 100%;
+  }
+
+  #tabs1::-webkit-scrollbar,
+  .ui-dc-tabs.nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  #tabs1 .tsTabs,
+  #tabs1 .nav-link {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: none;
+    white-space: nowrap;
+    text-align: center;
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: var(--ui-r-control);
+    border: 1px solid var(--ui-line);
+  }
+
+  .ui-tap,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.form-control-sm),
+  select:not(.form-control-sm),
+  .form-control:not(.form-control-sm),
+  .ui-input:not(.ui-input-sm),
+  .ui-select:not(.ui-select-sm),
+  .AppointmentTime,
+  .fc-button,
+  .dayScrollLeft,
+  .dayScrollRight,
+  .sidebar-menu > li > a {
+    min-height: var(--ui-tap);
+  }
+
+  input.form-control-sm:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select.form-control-sm,
+  .btn-sm,
+  .ui-btn-sm {
+    min-height: var(--ui-ctrl-sm);
+    height: auto;
+  }
+
+  table.ui-responsive-cards .btn-xs,
+  table .btn-xs,
+  .ui-card-actions .btn-xs {
+    min-height: var(--ui-ctrl-sm);
+    height: auto;
+    padding: 6px 10px;
+  }
+
+  label:has(> input[type="radio"]),
+  label:has(> input[type="checkbox"]),
+  .form-check-label {
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  input[type="radio"],
+  input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    flex-shrink: 0;
+  }
+
+  .ui-pill-rail,
+  .ui-filter-pills,
+  .ui-report-tabs,
+  .ui-pd-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+
+  .ui-pill-rail::-webkit-scrollbar,
+  .ui-filter-pills::-webkit-scrollbar,
+  .ui-report-tabs::-webkit-scrollbar,
+  .ui-pd-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ui-pill-rail > *,
+  .ui-filter-pills > *,
+  .ui-report-tabs > *,
+  .ui-pd-tabs > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .dayScrollLeft,
+  .dayScrollRight,
+  .navbarMenuItem,
+  #dekstopMenuIcon,
+  .TabStyleButtonSplitDownArrow {
+    min-width: var(--ui-tap);
+  }
+
+  #topbuttonGroup,
+  .btn-group {
+    flex-wrap: wrap;
+    gap: var(--ui-s2);
+    max-width: 100%;
+  }
+
+  #appointmentDayScroll .DayScrollItem {
+    min-width: 60px;
+    height: auto;
+    min-height: 82px;
+    padding: 8px 6px;
+    line-height: 1.2;
+  }
+
+  #appointmentDayScroll .DayScrollItem .dateSpan,
+  #appointmentDayScroll .DayScrollItem.active .dateSpan,
+  #appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    font-size: 15px;
+  }
+
+  .AppointmentTimeContainer {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #content > .col-lg-2,
+  #content > .col-lg-10 {
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .fc-toolbar,
+  .fc-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-s2);
+    align-items: center;
+  }
+
+  #calendar .fc-event,
+  .fc-time-grid-event {
+    margin-bottom: 2px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ui-pd-rail .list-group-item,
+  .fixedColumnSize-15 .list-group-item {
+    padding: 6px 8px;
+    gap: 6px;
+    font-size: 12px;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .ui-pd-rail .list-group-item .listItemtxt,
+  .fixedColumnSize-15 .list-group-item .listItemtxt {
+    font-size: 12px;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  #appointmentDayScroll .DayScrollContainer {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    gap: 6px;
+    padding-bottom: var(--ui-s1);
+  }
+
+  #appointmentDayScroll .DayScrollContainer::-webkit-scrollbar {
+    display: none;
+  }
+
+  #appointmentDayScroll .DayScrollItem {
+    flex: 0 0 calc((100% - 18px) / 3.2);
+    min-width: 0;
+  }
+
+  .AppointmentTimeContainer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .AppointmentTime {
+    min-height: 44px;
+  }
+}
+
+/* Reduced-transparency overrides for new redesign surfaces */
+@media (prefers-reduced-transparency: reduce) {
+  .ui-kpi-cell,
+  .ui-branch-group,
+  .ui-kpi-cell-action {
+    background: var(--ui-surface) !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   13.11 Global reduced-motion safeguards for glass & micro-interactions
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+
+  [data-ui-magnetic],
+  .ui-tilt-tile,
+  #appointmentDayScroll .DayScrollItem.ui-tilt-tile,
+  #AppointmentTimingsdiv .AppointmentTime.ui-tilt-tile {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .ui-tab-pill,
+  .ui-slash-line,
+  .ui-hold-fill,
+  .ui-skeleton-exit,
+  .ui-modal-backdrop .ui-confirm-dialog,
+  .ui-modal-backdrop .local-modal,
+  .ui-modal-backdrop .ui-quickbook-dialog,
+  .ui-search-expand,
+  #desktopSearch.ui-search-expand,
+  .ui-heart-btn .ui-heart-liquid {
+    transition: none !important;
+  }
+
+  .ui-enter,
+  .ui-process-btn.is-processing::after,
+  .ui-process-btn.is-error,
+  .ui-heart-btn.is-pinned .ui-heart-liquid {
+    animation: none !important;
+  }
+}
+
+@media print {
+  body::before,
+  body::after {
+    display: none !important;
+  }
+  .main-sidebar,
+  .main-header,
+  .ui-topbar,
+  .ui-sidebar,
+  .ui-pd-rail,
+  .ui-print-hide,
+  .nav-tabs,
+  #toastContainer,
+  .ui-modal-backdrop,
+  nav,
+  aside,
+  footer,
+  button.btn,
+  a.btn {
+    display: none !important;
+  }
+  .content-wrapper,
+  main#main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: var(--ui-surface) !important;
+  }
+  body.ui-print-modal-active main#main-content {
+    display: none !important;
+  }
+  body.ui-print-modal-active #pdActionModal.ui-modal-backdrop {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    background: var(--ui-surface) !important;
+    overflow: visible !important;
+  }
+  body.ui-print-modal-active #pdActionModal .ui-confirm-dialog {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  body.ui-print-modal-active #pdActionModal .ui-confirm-dialog-header {
+    display: none !important;
+  }
+  body.ui-print-modal-active #pdActionModal .ui-pd-modal-body {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .card,
+  .ui-print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+  body {
+    background: var(--ui-surface) !important;
+    color: var(--ui-print-ink) !important;
+    font-size: 12pt !important;
+  }
+}
+
+/* Chairside tablet & touch target ergonomics (WCAG 2.5.8 / A7 >= 44px) */
+@media (pointer: coarse) {
+  button,
+  .btn,
+  .ui-btn,
+  .btn-xs,
+  .btn-sm,
+  .ui-btn-xs,
+  .ui-btn-sm,
+  .ui-sched-btn,
+  .ui-recent-pill,
+  .ui-status-stepper > .ui-status-step,
+  .ui-settings-cat,
+  .ui-rx-chip,
+  .ui-qb-slot-chip,
+  .ui-slot-pill,
+  .ui-proc-chip,
+  .ui-dc-cond-grid .action,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),
+  .ui-input,
+  .ui-input-sm,
+  input.form-control-sm,
+  select,
+  .ui-select,
+  select.form-control-sm {
+    min-height: var(--ui-tap);
+  }
+  .btn-xs,
+  .ui-btn-xs {
+    height: auto;
+    padding-left: 10px;
+    padding-right: 10px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .btn-sm,
+  .ui-btn-sm,
+  .input-group-sm .btn,
+  select.form-control-sm,
+  select.ui-srch-size,
+  .input-group-sm > select.form-control,
+  input.form-control-sm:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  .input-group-sm > input.form-control,
+  .ui-input-sm {
+    height: auto;
+  }
+  .ui-modal-close {
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+  }
+}
+
+/* v45: Reduced motion & reduced transparency fallbacks */
+@media (prefers-reduced-motion: reduce) {
+  .ui-dc-header-card,
+  .ui-rail-backdrop,
+  #dcVisitRail.ui-dc-split-rail,
+  .ui-settings-cat,
+  .ui-drawer,
+  .ui-drawer-backdrop {
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ui-dc-header-card,
+  .ui-dc-workspace-card,
+  #dcVisitRail.ui-dc-split-rail,
+  .ui-rail-card,
+  .ui-rail-footer {
+    background: var(--ui-surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
