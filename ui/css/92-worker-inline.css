@@ -1,0 +1,136 @@
+/* ui/css/92-worker-inline.css — Styles moved out of src/worker.js / src/routes/*.js */
+
+/* Standalone legal pages (/privacy, /terms) */
+body.ui-legal-page {
+  margin: 0;
+  font-family: var(--ui-font-sans);
+  background: var(--ui-enamel);
+  color: var(--ui-ink);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+.ui-legal-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  padding: 10px 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ui-legal-skip:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 10;
+  border-radius: 6px;
+}
+
+.ui-legal-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.ui-legal-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ui-legal-brand {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ui-teal);
+  letter-spacing: -0.01em;
+}
+
+.ui-legal-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--ui-teal);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.ui-legal-nav-link:hover,
+.ui-legal-nav-link:focus-visible {
+  background: var(--ui-mint);
+  text-decoration: underline;
+  outline: 2px solid var(--ui-teal);
+  outline-offset: 2px;
+}
+
+.ui-legal-main {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  padding: 24px 20px;
+  box-shadow: var(--ui-shadow-1);
+  overflow-wrap: anywhere;
+}
+
+.ui-legal-main h1 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--ui-ink);
+}
+
+.ui-legal-meta {
+  margin: 0 0 20px;
+  font-size: 0.875rem;
+  color: var(--ui-muted);
+}
+
+.ui-legal-main h2 {
+  margin: 20px 0 6px;
+  font-size: 1.0625rem;
+  color: var(--ui-teal);
+}
+
+.ui-legal-main p,
+.ui-legal-main li {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  color: var(--ui-ink-secondary);
+}
+
+.ui-legal-main ul {
+  padding-left: 20px;
+  margin: 0 0 12px;
+}
+
+.ui-legal-footer {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: var(--ui-muted);
+}
+
+/* Dental tooth image condition highlight (/dental/getteethimage) */
+.ui-tooth-flagged {
+  filter: drop-shadow(0 0 4px var(--ui-danger)) sepia(0.6);
+}
+
+/* Patient Connect template preset chips (/patientconnect/templates) */
+.ui-preset-chip-en {
+  font-family: var(--ui-font);
+}
+
+.ui-preset-chip-ta {
+  font-family: var(--ui-font-sans);
+}

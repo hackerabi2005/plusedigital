@@ -1,0 +1,304 @@
+const store = require('../../lib/store');
+const sec = require('../security');
+const db = require('../db');
+const {
+  TOKENS_CSS,
+  REPORT_MODULE_ROUTES,
+  createViews,
+  readPartial,
+  sendPartialHtml,
+  sendJson,
+  sendPlain,
+  parseBody,
+  parseReportDateFilter,
+  inDateRange,
+  formatGenderLabel
+} = require('./shared');
+const { hydrateLabDueDates } = require('./lab');
+
+async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, finish }) {
+  if (pathname === '/report/patientreportresult' || pathname === '/report/patientreportresult1') {
+    const params = method === 'POST' ? await parseBody(request) : query;
+    const draw = parseInt(params.draw || '1', 10) || 1;
+    const start = Math.max(0, parseInt(params.start || '0', 10) || 0);
+    const length = parseInt(params.length || '50', 10);
+    const gender = String(params.Gender || '0').trim();
+    const fileLoc = String(params.fileLocation || params.FileLocation || 'N/A').trim().toLowerCase();
+    const statusFilter = String(params.patient ?? '1').trim();
+    const searchVal = String(params['search[value]'] || params.search || '').trim().toLowerCase();
+    const range = parseReportDateFilter(params);
+    if (range.invalid) {
+      return finish(sendJson({ ok: false, error: 'Start date cannot be after end date.' }, 400));
+    }
+    const fromDt = range.fromDt;
+    const toDt = range.toDt;
+
+    const where = ['tenant_id = ?'];
+    const binds = [tenantId];
+    if (statusFilter === '1') where.push('active = 1');
+    else if (statusFilter === '0') where.push('active = 0');
+    if (gender === '1' || gender === '2' || gender === '3') { where.push('gender = ?'); binds.push(gender); }
+    if (fileLoc && fileLoc !== 'n/a' && fileLoc !== 'all') {
+      where.push('(lower(location_name) LIKE ? OR location_id = ?)');
+      binds.push(`%${fileLoc}%`, fileLoc);
+    }
+    if (searchVal) {
+      const like = `%${searchVal}%`;
+      where.push('(lower(file_number) LIKE ? OR lower(full_name) LIKE ? OR mobile LIKE ? OR lower(email) LIKE ? OR lower(location_name) LIKE ?)');
+      binds.push(like, like, like, like, like);
+    }
+
+    const selectSql = `SELECT * FROM patients WHERE ${where.join(' AND ')} ORDER BY rowid DESC`;
+    const [totalRes, rowsRes] = await d1.batch([
+      d1.prepare(`SELECT COUNT(*) AS cnt FROM patients WHERE tenant_id = ?`).bind(tenantId),
+      d1.prepare(selectSql).bind(...binds)
+    ]);
+    const recordsTotal = Number((totalRes.results && totalRes.results[0] && totalRes.results[0].cnt) || 0);
+    let filtered = (rowsRes.results || []).map(db.rowToPatient);
+    if (fromDt || toDt) {
+      filtered = filtered.filter((p) => {
+        const added = store.parseDDMMYYYY(p.addedDate);
+        if (fromDt && added < fromDt) return false;
+        if (toDt && added > toDt) return false;
+        return true;
+      });
+    }
+
+    const sliced = length > 0 ? filtered.slice(start, start + length) : filtered;
+    const data = sliced.map((p) => ({
+      PatientID: p.id,
+      FileNumber: p.fileNumber,
+      FirstName: `${p.title ? p.title + ' ' : ''}${p.firstName}`.trim(),
+      LastName: p.lastName || '',
+      Gender: formatGenderLabel(p.gender),
+      DOB: p.dob || '',
+      FileLocation: p.locationName,
+      Mobile: p.mobile,
+      Email: p.email || '',
+      CreatedDate: store.formatDisplayDate(p.addedDate),
+      Active: p.active !== false
+    }));
+
+    return finish(sendJson({
+      draw,
+      recordsTotal,
+      recordsFiltered: filtered.length,
+      data
+    }));
+  }
+
+  if (pathname === '/report/export.csv') {
+    const rawMod = String(query.module || 'patients').toLowerCase().replace(/[^a-z]/g, '') || 'patients';
+    const modAlias = {
+      patient: 'patients',
+      patients: 'patients',
+      appointment: 'appointments',
+      appointments: 'appointments',
+      billing: 'billing',
+      financial: 'billing',
+      payment: 'billing',
+      lab: 'lab',
+      followup: 'followups',
+      followups: 'followups',
+      expense: 'expense',
+      expenses: 'expense',
+      inventory: 'inventory',
+      consultation: 'consultation',
+      consultations: 'consultation'
+    };
+    const mod = modAlias[rawMod];
+    if (!mod) return finish(sendPlain(`Unsupported report module: ${rawMod}.`, 400));
+    const range = parseReportDateFilter(query);
+    if (range.invalid) return finish(sendPlain('Start date cannot be after end date.', 400));
+    let lines = [];
+    if (mod === 'appointments') {
+      const rows = await d1.prepare(`SELECT id, date, time, title, mobile, location_name, treatment, status FROM appointments WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId).all();
+      const list = (rows.results || []).filter((a) => inDateRange(a.date, range)).sort(store.compareAppointmentsChronological);
+      lines = [
+        ['ID', 'Date', 'Time', 'Patient', 'Mobile', 'Branch', 'Treatment', 'Status'].join(','),
+        ...list.map((a) => [a.id, store.formatDisplayDate(a.date), a.time, a.title, a.mobile, a.location_name, a.treatment, a.status].map(sec.safeCsvCell).join(','))
+      ];
+    } else if (mod === 'billing') {
+      const rows = await d1.prepare(
+        `SELECT b.date, COALESCE(p.full_name, b.patient_id) AS patient_name, b.title, b.amount, b.paid, b.balance, b.mode, b.status
+         FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
+         WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1)
+         ORDER BY b.rowid DESC`
+      ).bind(tenantId).all();
+      const list = (rows.results || []).filter((b) => inDateRange(b.date, range));
+      lines = [
+        ['Date', 'Patient', 'Title', 'Amount', 'Paid', 'Balance', 'Mode', 'Status'].join(','),
+        ...list.map((b) => {
+          const isVoided = String(b.status || '').toLowerCase() === 'voided';
+          const amt = isVoided ? 0 : b.amount;
+          const paid = isVoided ? 0 : b.paid;
+          const bal = isVoided ? 0 : b.balance;
+          const mode = isVoided ? 'Voided' : (b.mode || 'Pending');
+          return [store.formatDisplayDate(b.date), b.patient_name, b.title, amt, paid, bal, mode, b.status || ''].map(sec.safeCsvCell).join(',');
+        })
+      ];
+    } else if (mod === 'lab') {
+      const orders = await db.listLabOrdersWithFiles(d1, tenantId);
+      const list = orders.filter((o) => inDateRange(o.date, range));
+      lines = [
+        ['ID', 'Date', 'Patient', 'Lab', 'Title', 'Tooth', 'Allotted X-Rays', 'Cost', 'Status', 'Notes'].join(','),
+        ...list.map((o) => [o.id, store.formatDisplayDate(o.date), o.patientName, o.labName, o.title, o.tooth || '', (o.allottedFiles || []).length, o.cost || 0, o.status, o.message].map(sec.safeCsvCell).join(','))
+      ];
+    } else if (mod === 'followups') {
+      const rows = await d1.prepare(
+        `SELECT c.*, COALESCE(p.mobile, '') AS patient_mobile, COALESCE(p.location_name, '') AS location_name
+         FROM consultations c
+         LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
+         WHERE c.tenant_id = ? AND trim(c.followup_date) != '' AND (p.id IS NULL OR p.active != 0)
+         ORDER BY c.rowid DESC`
+      ).bind(tenantId).all();
+      const list = (rows.results || [])
+        .map((c) => ({ ...db.rowToConsultation(c), followupDate: store.normalizeDateDDMMYYYY(c.followup_date, env), mobile: c.patient_mobile || '', locationName: c.location_name || '' }))
+        .filter((c) => inDateRange(c.followupDate, range))
+        .sort((a, b) => store.compareAppointmentsChronological({ date: a.followupDate, time: '' }, { date: b.followupDate, time: '' }));
+      lines = [
+        ['ID', 'FollowUpDate', 'ConsultationDate', 'Patient', 'Mobile', 'Branch', 'Chart', 'Status'].join(','),
+        ...list.map((c) => [c.id, store.formatDisplayDate(c.followupDate), store.formatDisplayDate(c.date), c.patientName, c.mobile, c.locationName, c.selectChart, c.status].map(sec.safeCsvCell).join(','))
+      ];
+    } else if (mod === 'expense') {
+      const rows = await d1.prepare(`SELECT date, category, vendor, amount, mode, notes FROM expenses WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
+      const list = (rows.results || []).filter((e) => inDateRange(e.date, range));
+      lines = [
+        ['Date', 'Category', 'Vendor', 'Amount', 'Mode', 'Notes'].join(','),
+        ...list.map((e) => [store.formatDisplayDate(e.date), e.category, e.vendor, e.amount, e.mode, e.notes].map(sec.safeCsvCell).join(','))
+      ];
+    } else if (mod === 'inventory') {
+      const rows = await d1.prepare(`SELECT sku, name, category, stock, unit, reorder_level, status FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
+      lines = [
+        ['SKU', 'Item', 'Category', 'Stock', 'Unit', 'ReorderLevel', 'Status'].join(','),
+        ...(rows.results || []).map((it) => [it.sku || '', it.name || '', it.category || '', Number(it.stock || 0), it.unit || '', Number(it.reorder_level || 5), it.status || ''].map(sec.safeCsvCell).join(','))
+      ];
+    } else if (mod === 'consultation') {
+      const rows = await d1.prepare(
+        `SELECT COALESCE(p.full_name, dp.patient_id) AS patient_name, dp.teeth, dp.name, dp.cost, dp.discount, dp.total, dp.notes
+         FROM dental_procedures dp LEFT JOIN patients p ON p.tenant_id = dp.tenant_id AND p.id = dp.patient_id
+         WHERE dp.tenant_id = ?
+         ORDER BY dp.rowid DESC`
+      ).bind(tenantId).all();
+      lines = [
+        ['Patient', 'Tooth', 'Procedure', 'Cost', 'Discount', 'Net', 'Notes'].join(','),
+        ...(rows.results || []).map((r) => [r.patient_name, r.teeth || '', r.name || '', Number(r.cost || 0), Number(r.discount || 0), Number(r.total || 0), r.notes || ''].map(sec.safeCsvCell).join(','))
+      ];
+    } else {
+      const rows = await d1.prepare(`SELECT file_number, full_name, gender, mobile, email, location_name, added_date, active FROM patients WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
+      const list = (rows.results || []).filter((p) => inDateRange(p.added_date, range));
+      lines = [
+        ['FileNumber', 'FullName', 'Gender', 'Mobile', 'Email', 'Location', 'AddedDate', 'Active'].join(','),
+        ...list.map((p) => [p.file_number, p.full_name, formatGenderLabel(p.gender), p.mobile, p.email, p.location_name, store.formatDisplayDate(p.added_date), p.active !== 0 ? 'Active' : 'Deactive'].map(sec.safeCsvCell).join(','))
+      ];
+    }
+    return finish(new Response('\uFEFF' + lines.join('\r\n'), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${mod}-report.csv"`,
+        'Cache-Control': 'no-store'
+      }
+    }), { isHtml: false });
+  }
+
+  if (REPORT_MODULE_ROUTES[pathname]) {
+    const mod = REPORT_MODULE_ROUTES[pathname];
+    const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
+    const range = parseReportDateFilter(query);
+    if (range.invalid) {
+      return finish(sendPartialHtml(`<div class="ui-alert ui-alert-error m-3" role="alert">Start date cannot be after end date. Please choose a valid date range.</div>`, 400));
+    }
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    if (mod === 'patient') {
+      return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildReportModuleHtml(mod, readPartial, range)));
+    }
+    if (mod === 'appointment') {
+      const [apptRes, checkinRes] = await d1.batch([
+        locFilter
+          ? d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND location_id = ? ORDER BY rowid ASC`).bind(tenantId, locFilter)
+          : d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId),
+        d1.prepare(`SELECT * FROM checkins WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId)
+      ]);
+      state.appointments = (apptRes.results || []).map(db.rowToAppointment)
+        .filter((a) => inDateRange(a.date, range))
+        .sort(store.compareAppointmentsChronological);
+      state.checkins = (checkinRes.results || []).map(db.rowToCheckin);
+    } else if (mod === 'followups') {
+      const [consRes, pRes, apptRes, checkinRes] = await d1.batch([
+        locFilter
+          ? d1.prepare(`SELECT c.* FROM consultations c JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND trim(c.followup_date) != '' AND p.active = 1 AND p.location_id = ? ORDER BY c.rowid DESC`).bind(tenantId, locFilter)
+          : d1.prepare(`SELECT c.* FROM consultations c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND trim(c.followup_date) != '' AND (p.id IS NULL OR p.active != 0) ORDER BY c.rowid DESC`).bind(tenantId),
+        locFilter
+          ? d1.prepare(`SELECT * FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ? ORDER BY rowid DESC`).bind(tenantId, locFilter)
+          : d1.prepare(`SELECT * FROM patients WHERE tenant_id = ? AND active = 1 ORDER BY rowid DESC`).bind(tenantId),
+        locFilter
+          ? d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND location_id = ? ORDER BY rowid ASC`).bind(tenantId, locFilter)
+          : d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId),
+        d1.prepare(`SELECT * FROM checkins WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId)
+      ]);
+      state.patients = (pRes.results || []).map(db.rowToPatient);
+      const pMap = new Map(state.patients.map((p) => [String(p.id), p]));
+      state.consultations = (consRes.results || [])
+        .map(db.rowToConsultation)
+        .map((co) => {
+          const pat = pMap.get(String(co.patientId));
+          const normFollow = store.normalizeDateDDMMYYYY(co.followupDate, env);
+          return {
+            ...co,
+            followupDate: normFollow,
+            mobile: pat ? pat.mobile : '',
+            locationName: pat ? pat.locationName : ''
+          };
+        })
+        .filter((co) => Boolean(co.followupDate) && inDateRange(co.followupDate, range))
+        .sort((a, b) => store.compareAppointmentsChronological({ date: a.followupDate, time: '' }, { date: b.followupDate, time: '' }));
+      state.appointments = (apptRes.results || []).map(db.rowToAppointment)
+        .filter((a) => inDateRange(a.date, range))
+        .sort(store.compareAppointmentsChronological);
+      state.checkins = (checkinRes.results || []).map(db.rowToCheckin);
+    } else if (mod === 'billing' || mod === 'financial' || mod === 'payment') {
+      const [billsRes, pRes] = await d1.batch([
+        locFilter
+          ? d1.prepare(`SELECT b.* FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY b.rowid DESC`).bind(tenantId, locFilter)
+          : d1.prepare(`SELECT b.* FROM patient_bills b WHERE b.tenant_id = ? AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = b.tenant_id AND p.id = b.patient_id AND p.active != 1) ORDER BY b.rowid DESC`).bind(tenantId),
+        locFilter
+          ? d1.prepare(`SELECT id, full_name, mobile, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
+          : d1.prepare(`SELECT id, full_name, mobile, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)
+      ]);
+      state.patients = (pRes.results || []).map((r) => ({ id: String(r.id), fullName: String(r.full_name || ''), mobile: String(r.mobile || ''), locationName: String(r.location_name || ''), active: r.active !== 0 }));
+      for (const r of billsRes.results || []) {
+        const bill = db.rowToBill(r);
+        if (!inDateRange(bill.date, range)) continue;
+        const pid = String(r.patient_id || '');
+        if (!pid) continue;
+        (state.patientBills[pid] = state.patientBills[pid] || []).push(bill);
+      }
+    } else if (mod === 'lab') {
+      const orders = await db.listLabOrdersWithFiles(d1, tenantId);
+      await hydrateLabDueDates(d1, tenantId, orders);
+      state.labOrders = orders.filter((o) => inDateRange(o.date, range));
+    } else if (mod === 'expense') {
+      const r = await d1.prepare(`SELECT * FROM expenses WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
+      state.expensesList = (r.results || []).map(db.rowToExpense).filter((e) => inDateRange(e.date, range));
+    } else if (mod === 'inventory') {
+      const r = await d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
+      state.inventoryList = (r.results || []).map(db.rowToInventory);
+    } else if (mod === 'checkin') {
+      const r = await d1.prepare(`SELECT * FROM checkins WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId).all();
+      state.checkins = (r.results || []).map(db.rowToCheckin);
+    } else {
+      const [procRes, pRes] = await d1.batch([
+        d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId),
+        d1.prepare(`SELECT id, full_name FROM patients WHERE tenant_id = ?`).bind(tenantId)
+      ]);
+      state.dentalProcedures = (procRes.results || []).map(db.rowToDentalProcedure);
+      state.patients = (pRes.results || []).map((r) => ({ id: String(r.id), fullName: String(r.full_name || '') }));
+    }
+    return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildReportModuleHtml(mod, readPartial, range)));
+  }
+
+  return null;
+}
+
+module.exports = { handleReportRoutes };

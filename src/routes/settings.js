@@ -1,0 +1,270 @@
+const store = require('../../lib/store');
+const sec = require('../security');
+const db = require('../db');
+const {
+  TOKENS_CSS,
+  SETTINGS_SCHEMAS,
+  SETTINGS_ROUTES,
+  esc,
+  createViews,
+  readPage,
+  sendHtml,
+  sendPartialHtml,
+  sendJson,
+  parseBody
+} = require('./shared');
+const mut = require('../mutations');
+
+const SETTINGS_TAB_CAT = {
+  users: 'clinic', locations: 'clinic', timings: 'clinic',
+  fees: 'tariffs', procedures: 'tariffs', groups: 'tariffs',
+  medical: 'formulary', remedies: 'formulary', packageremedies: 'formulary', consents: 'formulary',
+  suppliers: 'labs', referral: 'labs'
+};
+
+const SETTINGS_REQUIRED = {
+  users: ['name', 'role'],
+  locations: ['name'],
+  fees: ['code', 'name', 'amount'],
+  timings: ['day', 'slot1'],
+  consents: ['code', 'title'],
+  groups: ['name'],
+  procedures: ['code', 'name', 'cost'],
+  medical: ['name'],
+  suppliers: ['name'],
+  remedies: ['name'],
+  packageremedies: ['name'],
+  referral: ['name']
+};
+
+async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
+  if (pathname === '/api/settings/counts' && method === 'GET') {
+    const [cntRes, savedRow] = await d1.batch([
+      d1.prepare(`SELECT catalog, COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? GROUP BY catalog`).bind(tenantId),
+      d1.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'savedAt' LIMIT 1`).bind(tenantId)
+    ]);
+    const catMap = {};
+    for (const r of (cntRes.results || [])) {
+      catMap[String(r.catalog)] = Number(r.cnt || 0);
+    }
+    const byTab = {};
+    const byStoreKey = {};
+    const counts = {};
+    let total = 0;
+    for (const [tabKey, schema] of Object.entries(SETTINGS_SCHEMAS)) {
+      const n = Number(catMap[schema.stateKey] || 0);
+      byTab[tabKey] = n;
+      byStoreKey[schema.stateKey] = n;
+      counts[tabKey] = n;
+      counts[schema.stateKey] = n;
+      total += n;
+    }
+    const savedAt = savedRow.results && savedRow.results[0] ? db.safeJsonParse(savedRow.results[0].value_json, null) : null;
+    return finish(sendJson({ ok: true, counts, byTab, byStoreKey, total, updatedAt: savedAt }));
+  }
+
+  if ((pathname === '/home/settings' || pathname === '/settings') && method === 'GET') {
+    const reqTab = String(query.tab || '').trim().toLowerCase();
+    const initKey = SETTINGS_SCHEMAS[reqTab] ? reqTab : 'users';
+    const schema = SETTINGS_SCHEMAS[initKey];
+    const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    const views = createViews(state, TOKENS_CSS, env);
+    const panelHtml = views.buildSettingsTabPanelHtml ? views.buildSettingsTabPanelHtml(initKey) : views.buildSettingsTableFragment(initKey);
+    const initCat = SETTINGS_TAB_CAT[initKey] || 'clinic';
+    let html = readPage('settings.html');
+    html = html
+      .replace(/<button\b([^>]*class="ui-settings-cat[^"]*"[^>]*)>/gi, (full, attrs) => {
+        const cm = attrs.match(/data-settings-cat="([^"]+)"/i);
+        if (!cm) return full;
+        const active = cm[1].toLowerCase() === initCat;
+        let next = attrs.replace(/\bis-active\b/g, '').replace(/\s+aria-selected="(?:true|false)"/gi, '').replace(/\s{2,}/g, ' ').trim();
+        next = next.replace(/class="([^"]*)"/, (_, c) => `class="${c.trim()}${active ? ' is-active' : ''}"`);
+        return `<button ${next} aria-selected="${active ? 'true' : 'false'}">`;
+      })
+      .replace(/<button\b([^>]*class="ui-settings-tab[^"]*"[^>]*)>/gi, (full, attrs) => {
+        const km = attrs.match(/data-settings-key="([^"]+)"/i);
+        const cm = attrs.match(/data-settings-cat="([^"]+)"/i);
+        if (!km) return full;
+        const active = km[1].toLowerCase() === initKey;
+        const inCat = cm && cm[1].toLowerCase() === initCat;
+        let next = attrs
+          .replace(/\bis-active\b/g, '')
+          .replace(/\s+aria-selected="(?:true|false)"/gi, '')
+          .replace(/\s+hidden(?=\s|$)/gi, '')
+          .replace(/\s{2,}/g, ' ').trim();
+        next = next.replace(/class="([^"]*)"/, (_, c) => `class="${c.trim()}${active ? ' is-active' : ''}"`);
+        return `<button ${next} aria-selected="${active ? 'true' : 'false'}"${inCat ? '' : ' hidden'}>`;
+      })
+      .replace(/(<div id="settingsWorkspacePanel"[^>]*>)[\s\S]*?(<\/div>\s*<\/div>\s*<\/div>\s*<!--new Design End-->)/i, (_, openTag, closeTail) => {
+        const updatedOpen = openTag
+          .replace(/hx-get="[^"]*"/i, `hx-get="/settings/${encodeURIComponent(initKey)}/table"`)
+          .replace(/\s+data-initial-tab="[^"]*"/i, '')
+          .replace(/>$/, ` data-initial-tab="${esc(initKey)}">`);
+        return `${updatedOpen}${panelHtml}${closeTail}`;
+      });
+    return finish(sendHtml(html, 200, activeKey, doctorMeta));
+  }
+
+  if (SETTINGS_ROUTES[pathname]) {
+    const key = SETTINGS_ROUTES[pathname];
+    const schema = SETTINGS_SCHEMAS[key] || SETTINGS_SCHEMAS.fees;
+    const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    const views = createViews(state, TOKENS_CSS, env);
+    return finish(sendHtml(views.renderSettingsSubPage(key, readPage), 200, activeKey, doctorMeta));
+  }
+
+  const settingsTableMatch = pathname.match(/^\/settings\/([a-z]+)\/table$/);
+  if (settingsTableMatch && method === 'GET') {
+    const key = settingsTableMatch[1];
+    const schema = SETTINGS_SCHEMAS[key];
+    if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
+    const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    const views = createViews(state, TOKENS_CSS, env);
+    return finish(sendPartialHtml(views.buildSettingsTabPanelHtml ? views.buildSettingsTabPanelHtml(key) : views.buildSettingsTableFragment(key)));
+  }
+
+  const settingsRowEditMatch = parsedUrl.pathname.replace(/\/+$/, '').match(/^\/settings\/([a-z]+)\/row\/([^/]+)\/edit$/i);
+  if (settingsRowEditMatch && method === 'GET') {
+    const key = settingsRowEditMatch[1].toLowerCase();
+    let rowId = settingsRowEditMatch[2];
+    try { rowId = decodeURIComponent(rowId); } catch {}
+    const schema = SETTINGS_SCHEMAS[key];
+    if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
+    const row = await d1.prepare(
+      `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`
+    ).bind(tenantId, schema.stateKey, String(rowId)).first();
+    if (!row) return finish(sendJson({ error: 'Settings entry not found' }, 404));
+    const parsed = db.safeJsonParse(row.data_json, { id: String(row.id) });
+    if (parsed && parsed.id === undefined) parsed.id = String(row.id);
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[schema.stateKey] = [parsed];
+    const views = createViews(state, TOKENS_CSS, env);
+    if (typeof views.buildSettingsInlineEditRowHtml !== 'function') {
+      return finish(sendJson({ error: 'Inline editor unavailable' }, 404));
+    }
+    return finish(sendPartialHtml(views.buildSettingsInlineEditRowHtml(key, String(row.id))));
+  }
+
+  const settingsRowMatch = parsedUrl.pathname.replace(/\/+$/, '').match(/^\/settings\/([a-z]+)\/row\/([^/]+)$/i);
+  if (settingsRowMatch && method === 'GET') {
+    const key = settingsRowMatch[1].toLowerCase();
+    let rowId = settingsRowMatch[2];
+    try { rowId = decodeURIComponent(rowId); } catch {}
+    const schema = SETTINGS_SCHEMAS[key];
+    if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
+    const row = await d1.prepare(
+      `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`
+    ).bind(tenantId, schema.stateKey, String(rowId)).first();
+    if (!row) return finish(sendJson({ error: 'Settings entry not found' }, 404));
+    const parsed = db.safeJsonParse(row.data_json, { id: String(row.id) });
+    if (parsed && parsed.id === undefined) parsed.id = String(row.id);
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[schema.stateKey] = [parsed];
+    const views = createViews(state, TOKENS_CSS, env);
+    if (typeof views.buildSettingsReadOnlyRowHtml === 'function') {
+      return finish(sendPartialHtml(views.buildSettingsReadOnlyRowHtml(key, String(row.id))));
+    }
+    const tableHtml = views.buildSettingsTableFragment(key);
+    const tbodyMatch = tableHtml.match(/<tbody>\s*(<tr[\s\S]*?<\/tr>)\s*<\/tbody>/i);
+    if (!tbodyMatch) return finish(sendJson({ error: 'Row renderer unavailable' }, 500));
+    return finish(sendPartialHtml(tbodyMatch[1]));
+  }
+
+  // Settings CRUD endpoints (strictly tenant-scoped)
+  const settingsMatch = pathname.match(/^\/settings\/([a-z]+)\/(add|update|delete)$/);
+  if (settingsMatch && method === 'POST') {
+    const [, key, action] = settingsMatch;
+    const schema = SETTINGS_SCHEMAS[key];
+    if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
+    const body = await parseBody(request);
+    const catalog = schema.stateKey;
+    const wantsJson = (request.headers.get('accept') || '').includes('application/json') && !request.headers.get('hx-request');
+    let list = [];
+
+    const requiredFields = SETTINGS_REQUIRED[key] || [schema.cols[0][1]];
+    const fieldLabel = (f) => {
+      const col = schema.cols.find(([, field]) => field === f);
+      return col ? col[0] : f;
+    };
+    const sendSettingsErr = async (msg) => {
+      if (wantsJson) return finish(sendJson({ ok: false, error: msg }, 400));
+      const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, catalog).all();
+      const state = db.createBlankStateSkeleton(doctorMeta);
+      state[catalog] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+      const views = createViews(state, TOKENS_CSS, env);
+      return finish(sendPartialHtml(`<div class="ui-alert ui-alert-error mb-2" role="alert">${esc(msg)}</div>${views.buildSettingsTableFragment(key)}`, 400));
+    };
+
+    if (action === 'add') {
+      const entry = { id: db.newId() };
+      for (const [, field] of schema.cols) {
+        entry[field] = sec.clampString(body[field] ?? '', 240);
+      }
+      for (const reqField of requiredFields) {
+        if (!entry[reqField]) return sendSettingsErr(`${fieldLabel(reqField)} is required.`);
+      }
+      if (key === 'fees' || key === 'procedures') {
+        const moneyField = key === 'fees' ? 'amount' : 'cost';
+        const rawMoney = String(entry[moneyField] || '').replace(/[₹$€£¥﷼,\s]|(?:A\$|C\$|S\$|NZ\$|CHF|RM|د\.إ|R)/gi, '');
+        const num = Number(rawMoney);
+        if (!rawMoney || !Number.isFinite(num) || num < 0) {
+          return sendSettingsErr(`${fieldLabel(moneyField)} must be a valid non-negative amount.`);
+        }
+        if (key === 'fees') entry[moneyField] = store.formatMoney(store.roundForCurrency(num, doctorMeta.currencyCode), doctorMeta.currencyCode);
+      }
+      if (!entry.status && schema.cols.some(([, f]) => f === 'status')) entry.status = 'Active';
+      list = await mut.saveSettingsEntry(d1, tenantId, catalog, entry, true);
+    } else if (action === 'update') {
+      const targetId = sec.clampString(body.id ?? '', 80);
+      for (const reqField of requiredFields) {
+        if (body[reqField] !== undefined && !String(body[reqField]).trim()) {
+          return sendSettingsErr(`${fieldLabel(reqField)} cannot be blank.`);
+        }
+      }
+      if (key === 'fees' || key === 'procedures') {
+        const moneyField = key === 'fees' ? 'amount' : 'cost';
+        if (body[moneyField] !== undefined) {
+          const rawMoney = String(body[moneyField] || '').replace(/[₹$€£¥﷼,\s]|(?:A\$|C\$|S\$|NZ\$|CHF|RM|د\.إ|R)/gi, '');
+          const num = Number(rawMoney);
+          if (!rawMoney || !Number.isFinite(num) || num < 0) {
+            return sendSettingsErr(`${fieldLabel(moneyField)} must be a valid non-negative amount.`);
+          }
+          if (key === 'fees') body[moneyField] = store.formatMoney(store.roundForCurrency(num, doctorMeta.currencyCode), doctorMeta.currencyCode);
+        }
+      }
+      const res = await mut.updateSettingsEntry(d1, tenantId, catalog, targetId, schema.cols, body, true);
+      list = res.list;
+    } else if (action === 'delete') {
+      const targetId = sec.clampString(body.id ?? '', 80);
+      const res = await mut.deleteSettingsEntry(d1, tenantId, catalog, targetId, { protectLastAdmin: key === 'users', returnList: true });
+      if (res.blocked) {
+        if (wantsJson) return finish(sendJson({ error: 'Cannot delete the last clinic administrator.' }, 400));
+        const state = db.createBlankStateSkeleton(doctorMeta);
+        state[catalog] = res.list;
+        const views = createViews(state, TOKENS_CSS, env);
+        return finish(sendPartialHtml(`<div class="ui-alert ui-alert-error mb-2" role="alert">Cannot delete the last clinic administrator.</div>${views.buildSettingsTableFragment(key)}`));
+      }
+      list = res.list;
+    }
+
+    if (catalog === 'locationsList') {
+      await db.updateDoctorProfile(d1, tenantId, { branches: list });
+    }
+
+    if (wantsJson) return finish(sendJson({ ok: true, count: list.length, items: list }));
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[catalog] = list;
+    const views = createViews(state, TOKENS_CSS, env);
+    return finish(sendPartialHtml(views.buildSettingsTableFragment(key)));
+  }
+
+  return null;
+}
+
+module.exports = { handleSettingsRoutes };
