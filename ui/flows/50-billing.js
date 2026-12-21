@@ -1,0 +1,313 @@
+/* ui/flows/50-billing.js — Quick-Collect payment modal, invoice selection & WhatsApp receipt actions */
+
+import { coreState, escHtml, fetchPatientsList, formatFriendlyError, recordUiWarning, scorePatientWasm, showToast, uiBuildWaUrl, uiFetch, uiSwapHtml, uiTrack } from './00-core.js';
+import { applyDashboardKpisToDom, formatMoney, getCurrencyMeta, notifyDataChanged, refreshDashboardKpis } from './10-sync.js';
+
+export function openQuickCollectModal(opts) {
+  var cfg = (opts && typeof opts === 'object') ? opts : {};
+  var opener = cfg.opener || document.activeElement;
+  var prevModal = document.getElementById('uiQuickCollectBackdrop');
+  if (prevModal) prevModal.remove();
+
+  var state = {
+    patientId: String(cfg.patientId || ''),
+    patientName: String(cfg.patientName || ''),
+    mobile: String(cfg.mobile || ''),
+    dueAmount: Number(cfg.dueAmount || 0),
+    billId: String(cfg.billId || ''),
+    bills: []
+  };
+  var savedMode = 'UPI / GPay';
+  try {
+    savedMode = (window.localStorage && window.localStorage.getItem('pulse.lastPayMode')) || 'UPI / GPay';
+  } catch (err) { recordUiWarning('quickCollect.lastMode', err); }
+
+  var backdrop = document.createElement('div');
+  backdrop.id = 'uiQuickCollectBackdrop';
+  backdrop.className = 'ui-modal-backdrop';
+  backdrop.setAttribute('data-ui-modal', 'open');
+
+  var dialog = document.createElement('div');
+  dialog.className = 'ui-confirm-dialog ui-quick-collect';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'uiQuickCollectTitle');
+  backdrop.appendChild(dialog);
+  document.body.appendChild(backdrop);
+
+  var closed = false;
+  function closeQc() {
+    if (closed) return;
+    closed = true;
+    if (typeof window.uiCloseModal === 'function') {
+      window.uiCloseModal(backdrop, { openerEl: opener, onClosed: function () { backdrop.remove(); } });
+    } else {
+      backdrop.remove();
+    }
+  }
+
+  function renderForm() {
+    var curSym = getCurrencyMeta().symbol;
+    var hasPatient = Boolean(state.patientId);
+    var patientSection = hasPatient
+      ? ('<div class="d-flex align-items-center justify-content-between mb-3 p-2 ui-bg-subtle ui-rounded">' +
+          '<div>' +
+            '<div class="font-weight-semibold">' + escHtml(state.patientName || 'Patient') + '</div>' +
+            (state.mobile ? '<div class="small text-muted tabular-nums">' + escHtml(state.mobile) + '</div>' : '') +
+          '</div>' +
+          '<span class="badge badge-danger tabular-nums" id="qcDueBadge">' + (state.dueAmount > 0 ? ('Due ' + escHtml(formatMoney(state.dueAmount))) : 'Checking dues...') + '</span>' +
+        '</div>')
+      : ('<div class="mb-3 ui-relative">' +
+          '<label class="ui-qb-label" for="qcPatientSearch">Select Patient</label>' +
+          '<input id="qcPatientSearch" class="form-control form-control-sm" type="text" autocomplete="off" placeholder="Search patient name or mobile...">' +
+          '<div id="qcPatientSug" class="ui-qb-suggestions ui-d-none" role="listbox"></div>' +
+        '</div>');
+
+    var billOptionsHtml = state.bills.map(function (b) {
+      return '<option value="' + escHtml(b.id) + '"' + (String(b.id) === String(state.billId) ? ' selected' : '') + ' data-balance="' + escHtml(b.balance) + '">' +
+        escHtml(b.label) + ' — Due ' + escHtml(formatMoney(b.balance)) +
+      '</option>';
+    }).join('');
+
+    var modeOpts = ['UPI / GPay', 'Cash', 'Card', 'Bank Transfer', 'Cheque'].map(function (m) {
+      return '<option value="' + escHtml(m) + '"' + (m === savedMode ? ' selected' : '') + '>' + escHtml(m) + '</option>';
+    }).join('');
+
+    uiSwapHtml(dialog,
+      '<div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">' +
+        '<span id="uiQuickCollectTitle">Quick Collect Payment</span>' +
+        '<button type="button" class="ui-modal-close" data-qc-close="1" aria-label="Close collect payment">&times;</button>' +
+      '</div>' +
+      '<form id="uiQuickCollectForm" class="ui-confirm-dialog-body" novalidate>' +
+        patientSection +
+        '<div id="qcInvoiceStatus" class="small text-muted mb-2' + (hasPatient ? '' : ' ui-d-none') + '">Loading pending invoices...</div>' +
+        '<div id="qcBillWrap" class="mb-2 ui-d-none">' +
+          '<label class="ui-qb-label" for="qcBillSelect">Invoice</label>' +
+          '<select id="qcBillSelect" class="form-control form-control-sm">' + billOptionsHtml + '</select>' +
+        '</div>' +
+        '<div class="form-row">' +
+          '<div class="col-6 mb-2">' +
+            '<label class="ui-qb-label" for="qcAmount">Amount (' + escHtml(curSym) + ')</label>' +
+            '<input id="qcAmount" class="form-control form-control-sm tabular-nums" type="number" step="0.01" min="0.01" value="' + (state.dueAmount > 0 ? escHtml(state.dueAmount) : '') + '" placeholder="0.00">' +
+          '</div>' +
+          '<div class="col-6 mb-2">' +
+            '<label class="ui-qb-label" for="qcMode">Mode</label>' +
+            '<select id="qcMode" class="form-control form-control-sm">' + modeOpts + '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mb-2">' +
+          '<label class="ui-qb-label" for="qcNotes">Notes (optional)</label>' +
+          '<input id="qcNotes" class="form-control form-control-sm" type="text" maxlength="240" placeholder="Receipt reference or note">' +
+        '</div>' +
+        '<div id="qcError" class="ui-field-error ui-d-none" role="alert"></div>' +
+        '<div class="ui-confirm-dialog-actions mt-3">' +
+          '<button type="button" class="ui-btn ui-btn-secondary" data-qc-close="1">Cancel</button>' +
+          '<button type="submit" class="ui-btn ui-btn-primary" id="qcSubmitBtn"' + (hasPatient ? '' : ' disabled') + '>Collect Payment</button>' +
+        '</div>' +
+      '</form>');
+
+    dialog.querySelectorAll('[data-qc-close]').forEach(function (b) { b.addEventListener('click', closeQc); });
+
+    var psEl = dialog.querySelector('#qcPatientSearch');
+    var psSug = dialog.querySelector('#qcPatientSug');
+    if (psEl && psSug) {
+      function renderPatSug(q) {
+        fetchPatientsList().then(function (list) {
+          if (!document.contains(backdrop)) return;
+          var filtered = list.filter(function (p) {
+            return !q || scorePatientWasm(q, (p.fullName || '') + ' ' + (p.mobile || '') + ' ' + (p.fileNumber || '')) > 0;
+          }).sort(function (a, b) { return Number(b.pending || 0) - Number(a.pending || 0); }).slice(0, 6);
+          if (!filtered.length) {
+            uiSwapHtml(psSug, '<div class="ui-qb-sug-empty"><span>No matching patients.</span></div>');
+            psSug.classList.remove('ui-d-none');
+            return;
+          }
+          uiSwapHtml(psSug, filtered.map(function (p) {
+            var pend = Number(p.pending || 0);
+            return '<button type="button" class="ui-qb-sug-item" role="option" data-pid="' + escHtml(p.id || '') + '" data-name="' + escHtml(p.fullName || '') + '" data-mobile="' + escHtml(p.mobile || '') + '" data-due="' + escHtml(pend) + '">' +
+              '<span class="ui-qb-sug-name">' + escHtml(p.fullName || 'Patient') + '</span>' +
+              '<span class="ui-qb-sug-meta tabular-nums">' + escHtml(p.mobile || '') + (pend > 0 ? ' · Due ' + escHtml(formatMoney(pend)) : '') + '</span>' +
+            '</button>';
+          }).join(''));
+          psSug.querySelectorAll('.ui-qb-sug-item').forEach(function (btn) {
+            btn.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+            btn.addEventListener('click', function () {
+              state.patientId = btn.getAttribute('data-pid') || '';
+              state.patientName = btn.getAttribute('data-name') || '';
+              state.mobile = btn.getAttribute('data-mobile') || '';
+              state.dueAmount = Number(btn.getAttribute('data-due') || 0);
+              state.billId = '';
+              state.bills = [];
+              renderForm();
+              loadPendingBills();
+            });
+          });
+          psSug.classList.remove('ui-d-none');
+        });
+      }
+      psEl.addEventListener('focus', function () { renderPatSug(psEl.value.trim()); });
+      psEl.addEventListener('input', function () { renderPatSug(psEl.value.trim()); });
+      psEl.addEventListener('blur', function () { setTimeout(function () { if (psSug) psSug.classList.add('ui-d-none'); }, 160); });
+    }
+
+    var billSel = dialog.querySelector('#qcBillSelect');
+    var amtEl = dialog.querySelector('#qcAmount');
+    var modeEl = dialog.querySelector('#qcMode');
+    if (billSel && amtEl) {
+      billSel.addEventListener('change', function () {
+        var opt = billSel.options[billSel.selectedIndex];
+        var bal = Number(opt && opt.getAttribute('data-balance') || 0);
+        state.billId = billSel.value;
+        if (bal > 0) amtEl.value = String(bal);
+      });
+    }
+
+    var form = dialog.querySelector('#uiQuickCollectForm');
+    if (form) {
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var errEl = dialog.querySelector('#qcError');
+        var submitBtn = dialog.querySelector('#qcSubmitBtn');
+        if (errEl) { errEl.classList.add('ui-d-none'); errEl.textContent = ''; }
+        var chosenBill = (billSel && billSel.value) || state.billId;
+        var amtVal = Number(amtEl && amtEl.value);
+        var modeVal = (modeEl && modeEl.value) || 'UPI / GPay';
+        var notesVal = String((dialog.querySelector('#qcNotes') && dialog.querySelector('#qcNotes').value) || '').trim();
+        if (!chosenBill) {
+          if (errEl) { errEl.textContent = 'No pending invoice found for this patient.'; errEl.classList.remove('ui-d-none'); }
+          return;
+        }
+        if (!Number.isFinite(amtVal) || amtVal <= 0) {
+          if (errEl) { errEl.textContent = 'Enter a payment amount greater than zero.'; errEl.classList.remove('ui-d-none'); }
+          if (amtEl) amtEl.focus();
+          return;
+        }
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving...'; }
+        try { if (window.localStorage) window.localStorage.setItem('pulse.lastPayMode', modeVal); } catch (e) { recordUiWarning('quickCollect.saveMode', e); }
+        uiFetch('/patient/addpayment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ billId: chosenBill, amount: amtVal, mode: modeVal, notes: notesVal }),
+          silent: true,
+          parseJson: true
+        }).then(function (data) {
+          if (!data || data.ok === false) throw new Error((data && data.error) || 'Could not record payment.');
+          coreState.patientsCache = null;
+          coreState.patientsCacheAt = 0;
+          if (data.pending !== undefined && data.pending !== null) {
+            var pendHdr = document.getElementById('pdHeaderPending');
+            if (pendHdr) pendHdr.textContent = formatMoney(Number(data.pending) || 0);
+          }
+          if (data.kpis) applyDashboardKpisToDom(data.kpis);
+          else refreshDashboardKpis();
+          notifyDataChanged('billing', { kpisFresh: Boolean(data.kpis) });
+          uiTrack('quick_collect_saved');
+          var clinicName = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'our clinic';
+          var remDue = data.pending !== undefined ? Number(data.pending) : Math.max(0, state.dueAmount - amtVal);
+          var rcptText = 'Receipt from ' + clinicName + ': Payment of ' + formatMoney(amtVal) + ' via ' + modeVal + ' received for ' + (state.patientName || 'Patient') + (remDue > 0 ? ('. Balance due: ' + formatMoney(remDue) + '.') : '. Balance settled. Thank you!');
+          var waUrl = uiBuildWaUrl(state.mobile, rcptText);
+          uiSwapHtml(dialog,
+            '<div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">' +
+              '<span id="uiQuickCollectTitle">Payment Recorded</span>' +
+              '<button type="button" class="ui-modal-close" data-qc-close="1" aria-label="Close">&times;</button>' +
+            '</div>' +
+            '<div class="ui-confirm-dialog-body">' +
+              '<div class="ui-alert ui-alert-success mb-3">Collected <strong>' + escHtml(formatMoney(amtVal)) + '</strong> via ' + escHtml(modeVal) + ' from <strong>' + escHtml(state.patientName || 'Patient') + '</strong>.' + (remDue > 0 ? (' Remaining due: <strong>' + escHtml(formatMoney(remDue)) + '</strong>.') : ' Account settled.') + '</div>' +
+              '<div class="d-flex flex-wrap ui-gap-2">' +
+                (waUrl ? '<a href="' + escHtml(waUrl) + '" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-primary"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Send receipt on WhatsApp</a>' : '<span class="small text-muted align-self-center">Add a valid patient mobile to send WhatsApp receipts.</span>') +
+                (state.patientId ? '<a href="/patient/detail?patientid=' + encodeURIComponent(state.patientId) + '#billing" class="ui-btn ui-btn-secondary">Open Billing</a>' : '') +
+                '<button type="button" class="ui-btn ui-btn-ghost" data-qc-close="1">Done</button>' +
+              '</div>' +
+            '</div>');
+          dialog.querySelectorAll('[data-qc-close]').forEach(function (b) { b.addEventListener('click', closeQc); });
+          showToast('Payment of ' + formatMoney(amtVal) + ' recorded.', {
+            type: 'success',
+            actions: waUrl ? [{ label: 'Send receipt on WhatsApp', href: waUrl, target: '_blank' }] : []
+          });
+        }).catch(function (err) {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Collect Payment'; }
+          var msg = formatFriendlyError(err, 'Could not record payment.');
+          if (errEl) { errEl.textContent = msg; errEl.classList.remove('ui-d-none'); }
+          showToast(msg, 'error');
+        });
+      });
+    }
+  }
+
+  function loadPendingBills() {
+    if (!state.patientId) return;
+    var statusEl = dialog.querySelector('#qcInvoiceStatus');
+    var billWrap = dialog.querySelector('#qcBillWrap');
+    var billSel = dialog.querySelector('#qcBillSelect');
+    var amtEl = dialog.querySelector('#qcAmount');
+    var badgeEl = dialog.querySelector('#qcDueBadge');
+    var submitBtn = dialog.querySelector('#qcSubmitBtn');
+    Promise.all([
+      uiFetch('/api/patients/' + encodeURIComponent(state.patientId) + '/summary', { silent: true, parseJson: true }).catch(function (err) { recordUiWarning('qc.summary', err); return null; }),
+      uiFetch('/patient/getaddbill?patientID=' + encodeURIComponent(state.patientId) + '&_ts=' + Date.now(), { silent: true }).then(function (r) { return r.text(); }).catch(function (err) { recordUiWarning('qc.billsHtml', err); return ''; })
+    ]).then(function (pair) {
+      if (!document.contains(backdrop)) return;
+      var summary = pair[0];
+      var html = pair[1] || '';
+      if (summary && summary.patient) {
+        state.patientName = summary.patient.fullName || state.patientName;
+        state.mobile = summary.patient.mobile || state.mobile;
+        if (summary.dueAmount !== undefined && summary.dueAmount !== null) state.dueAmount = Number(summary.dueAmount) || 0;
+      }
+      var bills = [];
+      if (html) {
+        var tmp = document.createElement('div');
+        uiSwapHtml(tmp, html);
+        tmp.querySelectorAll('.js-bill-pay-row[data-bill-id]').forEach(function (row) {
+          var bid = row.getAttribute('data-bill-id') || '';
+          var card = row.closest('[data-bill-card]');
+          var pr = card ? card.querySelector('.js-bill-print-receipt') : null;
+          var amtIn = row.querySelector('.js-bill-pay-amt');
+          var bal = Number((amtIn && (amtIn.value || amtIn.getAttribute('max'))) || (pr && pr.getAttribute('data-bill-balance')) || 0);
+          var title = (pr && pr.getAttribute('data-bill-title')) || 'Invoice';
+          var bNo = (pr && pr.getAttribute('data-bill-no')) || bid.slice(-6);
+          if (!state.mobile && pr && pr.getAttribute('data-patient-mobile')) state.mobile = pr.getAttribute('data-patient-mobile');
+          if (bid && bal > 0) bills.push({ id: bid, balance: bal, label: title + ' #' + bNo });
+        });
+      }
+      state.bills = bills;
+      if (badgeEl) badgeEl.textContent = state.dueAmount > 0 ? ('Due ' + formatMoney(state.dueAmount)) : 'No dues';
+      if (bills.length) {
+        if (!state.billId || !bills.some(function (b) { return b.id === state.billId; })) state.billId = bills[0].id;
+        if (billSel) {
+          uiSwapHtml(billSel, bills.map(function (b) {
+            return '<option value="' + escHtml(b.id) + '"' + (b.id === state.billId ? ' selected' : '') + ' data-balance="' + escHtml(b.balance) + '">' +
+              escHtml(b.label) + ' — Due ' + escHtml(formatMoney(b.balance)) +
+            '</option>';
+          }).join(''));
+        }
+        if (billWrap) billWrap.classList.toggle('ui-d-none', bills.length <= 1);
+        var chosen = bills.find(function (b) { return b.id === state.billId; }) || bills[0];
+        if (amtEl && (!amtEl.value || Number(amtEl.value) <= 0 || Number(amtEl.value) > chosen.balance)) {
+          amtEl.value = String(chosen.balance);
+        }
+        if (statusEl) {
+          statusEl.textContent = 'Invoice: ' + chosen.label + ' · Balance ' + formatMoney(chosen.balance);
+        }
+        if (submitBtn) submitBtn.disabled = false;
+      } else if (state.billId) {
+        if (statusEl) statusEl.textContent = 'Ready to collect payment.';
+        if (submitBtn) submitBtn.disabled = false;
+      } else {
+        if (statusEl) {
+          uiSwapHtml(statusEl, 'No pending invoices found. <a href="/patient/detail?patientid=' + encodeURIComponent(state.patientId) + '#billing">Create an invoice in Billing</a>.');
+        }
+        if (submitBtn) submitBtn.disabled = true;
+      }
+    });
+  }
+
+  backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeQc(); });
+  backdrop.addEventListener('ui:escape-modal', function (ev) { ev.preventDefault(); closeQc(); });
+  backdrop.addEventListener('ui:modal-close', closeQc);
+
+  renderForm();
+  if (typeof window.uiOpenModal === 'function') window.uiOpenModal(backdrop, opener);
+  if (state.patientId) loadPendingBills();
+}
+
