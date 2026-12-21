@@ -325,7 +325,7 @@
         })
           .then(function (r) { return r.text(); })
           .then(function (html) {
-            swapHtml(host, '<div class="card p-3" id="pdTimelineFilesCard"><h2 class="h6 mb-3" style="font-weight:600;color:var(--ui-ink);">Radiographs, X-Rays &amp; Files</h2>' + html + '</div>');
+            swapHtml(host, '<div class="card p-3" id="pdTimelineFilesCard"><h2 class="h6 mb-3 ui-fw-600 ui-text-ink">Radiographs, X-Rays &amp; Files</h2>' + html + '</div>');
             loadedTimelineSource = 'files';
             if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
               window.dentagramFileUploader.initAll(host);
@@ -479,14 +479,14 @@
           }).join('');
           edHost.style.display = 'block';
           edHost.innerHTML =
-            '<div class="p-2 rounded border" style="background:var(--ui-surface-subtle);">' +
+            '<div class="p-2 rounded border ui-bg-subtle">' +
               '<div class="small font-weight-bold mb-2">Edit Payment</div>' +
               '<div class="form-row">' +
                 '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Amount (' + esc(getCurSymbol()) + ')</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-amt" value="' + esc(curAmt) + '"></div>' +
                 '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Mode</label><select class="form-control form-control-sm js-ep-mode">' + modeOpts + '</select></div>' +
                 '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Date</label><input type="text" class="form-control form-control-sm tabular-nums js-ep-date" placeholder="DD/MM/YYYY" value="' + esc(curDate) + '"></div>' +
               '</div>' +
-              '<div class="d-flex justify-content-end mt-1" style="gap:6px;">' +
+              '<div class="d-flex justify-content-end mt-1 ui-gap-1-5">' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-ed-cancel">Cancel</button>' +
                 '<button type="button" class="btn btn-xs btn-primary js-ep-save">Save Payment</button>' +
               '</div>' +
@@ -520,14 +520,14 @@
           var curNotes = editBillBtn.getAttribute('data-bill-notes') || '';
           bHost.style.display = 'block';
           bHost.innerHTML =
-            '<div class="p-2 rounded border" style="background:var(--ui-surface-subtle);">' +
+            '<div class="p-2 rounded border ui-bg-subtle">' +
               '<div class="small font-weight-bold mb-2">Edit Invoice</div>' +
               '<div class="form-row">' +
                 '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Description</label><input type="text" class="form-control form-control-sm js-eb-title" value="' + esc(curTitle) + '"></div>' +
                 '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Total (' + esc(getCurSymbol()) + ')</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-eb-amt" value="' + esc(curBillAmt) + '"></div>' +
                 '<div class="col-12 mb-2"><label class="small mb-1">Notes</label><input type="text" class="form-control form-control-sm js-eb-notes" value="' + esc(curNotes) + '"></div>' +
               '</div>' +
-              '<div class="d-flex justify-content-end mt-1" style="gap:6px;">' +
+              '<div class="d-flex justify-content-end mt-1 ui-gap-1-5">' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-ed-cancel">Cancel</button>' +
                 '<button type="button" class="btn btn-xs btn-primary js-eb-save">Save Invoice</button>' +
               '</div>' +
@@ -559,9 +559,9 @@
           var vBillId = voidBtn.getAttribute('data-bill-id') || '';
           vHost.style.display = 'block';
           vHost.innerHTML =
-            '<div class="p-2 rounded border border-warning" style="background:var(--ui-saffron-soft);">' +
+            '<div class="p-2 rounded border border-warning ui-bg-saffron">' +
               '<div class="small font-weight-bold mb-1">Void Invoice (Preserves Audit Trail)</div>' +
-              '<div class="d-flex flex-wrap align-items-center" style="gap:6px;">' +
+              '<div class="d-flex flex-wrap align-items-center ui-gap-1-5">' +
                 '<input type="text" class="form-control form-control-sm flex-fill js-vb-reason" placeholder="Reason for voiding (e.g. Duplicate charge / Revised plan)" value="Revised treatment plan">' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-ed-cancel">Cancel</button>' +
                 '<button type="button" class="btn btn-xs btn-danger js-vb-confirm">Confirm Void</button>' +
@@ -649,7 +649,7 @@
               '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Duration</label><input type="text" class="form-control form-control-sm js-erx-dur" value="' + esc(eDur) + '"></div>' +
               '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Instruction</label><input type="text" class="form-control form-control-sm js-erx-inst" value="' + esc(eInst) + '"></div>' +
             '</div>' +
-            '<div class="d-flex justify-content-end mt-1" style="gap:6px;">' +
+            '<div class="d-flex justify-content-end mt-1 ui-gap-1-5">' +
               '<button type="button" class="btn btn-xs btn-outline-secondary js-erx-cancel">Cancel</button>' +
               '<button type="button" class="btn btn-xs btn-primary js-erx-save">Save Changes</button>' +
             '</div>';
@@ -846,7 +846,7 @@
             '<div class="col-md-4 mb-2"><label for="edBlood" class="small mb-1">Blood Group</label><input id="edBlood" name="bloodGroup" class="form-control form-control-sm" value="' + esc(p.bloodGroup || '') + '"></div>' +
           '</div>' +
           '<div id="pdFullEditErr" class="alert alert-danger d-none py-2 px-3 mt-1" role="alert"></div>' +
-          '<div class="d-flex justify-content-end mt-2" style="gap:8px;">' +
+          '<div class="d-flex justify-content-end mt-2 ui-gap-2">' +
             '<button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Cancel</button>' +
             '<button type="submit" class="btn btn-sm btn-primary">Save Patient Changes</button>' +
           '</div>' +
@@ -1124,7 +1124,7 @@
             var curVal = fieldBtn.getAttribute('data-value') || '';
             var origHtml = dd.innerHTML;
             dd.innerHTML =
-              '<div class="d-flex align-items-center" style="gap:4px;">' +
+              '<div class="d-flex align-items-center ui-gap-1">' +
                 '<input type="text" class="form-control form-control-sm js-pd-if-input" value="' + esc(curVal) + '" aria-label="Edit ' + esc(label) + '">' +
                 '<button type="button" class="btn btn-xs btn-primary js-pd-if-save">Save</button>' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-pd-if-cancel">Cancel</button>' +
@@ -1220,7 +1220,7 @@
         '<form id="pdAddAlertForm">' +
           '<div class="mb-2">' +
             '<div class="small text-muted mb-1">Quick pick:</div>' +
-            '<div class="d-flex flex-wrap" style="gap:6px;">' +
+            '<div class="d-flex flex-wrap ui-gap-1-5">' +
               quickAllergies.map(function (lbl) {
                 return '<button type="button" class="btn btn-xs btn-outline-secondary js-pd-allergy-chip" data-allergy="' + esc(lbl) + '">' + esc(lbl) + '</button>';
               }).join('') +

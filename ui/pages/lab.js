@@ -204,7 +204,7 @@
             '<label class="ui-lab-file-pick-label">' +
               '<input type="checkbox" name="allottedFileIds" value="' + esc(idStr) + '"' + checked + '>' +
               '<span class="ui-lab-file-pick-thumb">' + thumbHtml + '</span>' +
-              '<span class="small" style="min-width:0;flex:1 1 auto;">' +
+              '<span class="small ui-min-w-0 ui-flex-auto">' +
                 '<strong class="d-block text-truncate">' + esc(f.title || f.fileName || 'Untitled') + '</strong>' +
                 '<span class="text-muted">' + esc(cat) + (toothTxt ? ' · <span class="tabular-nums">' + esc(toothTxt) + '</span>' : '') + '</span>' +
               '</span>' +
@@ -258,7 +258,7 @@
             '<td data-label="Phone" class="tabular-nums">' + esc(l.phone || '\u2014') + '</td>' +
             '<td data-label="City">' + esc(l.city || '\u2014') + '</td>' +
             '<td data-label="Category">' + esc(l.category || 'Dental Lab') + '</td>' +
-            '<td data-label="Action" style="white-space:nowrap;">' +
+            '<td data-label="Action" class="ui-nowrap">' +
               '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-partner-edit" data-partner-id="' + esc(l.id) + '">Edit</button>' +
               '<button type="button" class="btn btn-xs btn-outline-danger js-partner-delete" data-ui-self-confirm="1" data-partner-id="' + esc(l.id) + '" data-partner-name="' + esc(l.name) + '">Delete</button>' +
             '</td>' +
@@ -352,7 +352,7 @@
           var workCell = '<span class="ui-lab-work-wrap">' + esc(o.title) + (o.tooth ? ' <span class="badge ui-badge ui-badge-teal tabular-nums">#' + esc(o.tooth) + '</span>' : '') + '</span>';
           var afList = Array.isArray(o.allottedFiles) ? o.allottedFiles : [];
           var xraysCell = afList.length
-            ? '<div class="d-flex flex-wrap" style="gap:4px;" data-xray-gallery="1">' + afList.map(function (af) {
+            ? '<div class="d-flex flex-wrap ui-gap-1" data-xray-gallery="1">' + afList.map(function (af) {
                 var cat = af.category || 'X-Ray';
                 var label = cat + (af.tooth ? (' #' + af.tooth) : '');
                 var contentUrl = af.contentUrl || ('/api/files/' + encodeURIComponent(af.id) + '/content');
@@ -370,7 +370,7 @@
             { label: 'Fitted', status: 'Delivered' }
           ];
           var curStLow = String(o.status || '').toLowerCase();
-          var stepperHtml = '<div class="ui-status-stepper d-flex flex-wrap mb-1" style="gap:3px;" role="group" aria-label="Status steps">' +
+          var stepperHtml = '<div class="ui-status-stepper d-flex flex-wrap mb-1 ui-gap-0-5" role="group" aria-label="Status steps">' +
             stepDefs.map(function (stDef) {
               var on = curStLow === stDef.status.toLowerCase();
               return '<button type="button" class="btn btn-xs ' + (on ? 'btn-primary' : 'btn-outline-secondary') + ' js-order-step" data-order-id="' + esc(o.id) + '" data-step-status="' + esc(stDef.status) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + stDef.label + '</button>';
@@ -384,7 +384,7 @@
             '<td data-label="X-Rays">' + xraysCell + '</td>' +
             '<td data-label="Notes" class="small text-muted">' + esc(notesDisplay) + '</td>' +
             '<td data-label="Status">' + stepperHtml + '<select class="form-control form-control-sm js-order-status" data-order-id="' + esc(o.id) + '" data-prev-status="' + esc(o.status) + '" aria-label="Status for ' + esc(o.title) + '">' + opts + '</select></td>' +
-            '<td data-label="Action" style="white-space:nowrap;">' +
+            '<td data-label="Action" class="ui-nowrap">' +
               ((curStLow !== 'received' && curStLow !== 'delivered')
                 ? '<button type="button" class="btn btn-xs btn-outline-success mr-1 js-order-mark-received" data-order-id="' + esc(o.id) + '">Mark Received</button>'
                 : (function () {

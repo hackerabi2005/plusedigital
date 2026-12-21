@@ -8,22 +8,6 @@
   <link rel="icon" href="/Content/images/favicon.ico">
   <link rel="stylesheet" href="/Content/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
-  <style>
-    .ui-srch-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .ui-srch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
-    .ui-srch-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .ui-srch-input-wrap { position: relative; flex: 1 1 280px; min-width: 220px; }
-    .ui-srch-input-wrap .fa-search { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ui-muted, #556663); pointer-events: none; font-size: 13px; }
-    .ui-srch-input-wrap input { padding-left: 34px; }
-    .ui-srch-size-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; white-space: nowrap; }
-    select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px; flex: 0 0 auto; }
-    .ui-srch-avatar { width: 30px; height: 30px; border-radius: 999px; background: var(--ui-mint-soft, #F0F7F6); color: var(--ui-teal, #0B6466); border: 1px solid var(--ui-teal-border, rgba(11,100,102,.28)); font-size: 12px; font-weight: 700; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; margin-right: 8px; }
-    .ui-srch-name-link { font-weight: 600; color: var(--ui-teal, #0B6466); min-height: 28px; display: inline-flex; align-items: center; word-break: break-word; }
-    .ui-srch-row-actions { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; white-space: nowrap; }
-    @media (max-width: 768px) { .ui-srch-row-actions { flex-wrap: wrap; white-space: normal; justify-content: flex-end; } }
-    .ui-srch-row-actions .btn,
-    #searchPagination .page-link { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; }
-  </style>
 </head>
 <body>
   <!-- UI_CLINIC_CHROME:active=patients -->
@@ -52,7 +36,7 @@
               <input type="search" class="form-control form-control-sm" id="firstName" name="firstName" placeholder="Search name, mobile, or file #..." autocomplete="off">
             </div>
             <label for="searchBranchFilter" class="sr-only">Filter by branch</label>
-            <select id="searchBranchFilter" class="form-control form-control-sm" data-clinic-locations="all" aria-label="Filter by clinic branch" style="width:auto;min-width:160px;">
+            <select id="searchBranchFilter" class="form-control form-control-sm ui-filter-select-160" data-clinic-locations="all" aria-label="Filter by clinic branch">
               <option value="all">All Branches</option>
             </select>
             <div id="searchStatusPills" class="btn-group btn-group-sm" role="tablist" aria-label="Filter patients by status">

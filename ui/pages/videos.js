@@ -169,7 +169,7 @@
           ? '<tspan x="34" dy="0">' + esc(line1) + '</tspan><tspan x="34" dy="30">' + esc(line2) + '</tspan>'
           : '<tspan x="34" dy="0">' + esc(line1) + '</tspan>';
         var subtitleY = line2 ? 248 : 222;
-        return '<svg class="vid-poster-svg" viewBox="0 0 600 338" width="100%" height="100%" role="img" aria-label="' + titleAria + ' category graphic" style="display:block;width:100%;height:100%;">' +
+        return '<svg class="vid-poster-svg ui-d-block ui-w-100p ui-h-100p" viewBox="0 0 600 338" width="100%" height="100%" role="img" aria-label="' + titleAria + ' category graphic">' +
           '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + bg1 + '"/><stop offset="100%" stop-color="' + bg2 + '"/></linearGradient></defs>' +
           '<rect width="600" height="338" fill="url(#' + uid + ')"/>' +
           '<circle cx="510" cy="60" r="110" fill="#ffffff" fill-opacity="0.06"/>' +
@@ -187,7 +187,7 @@
         if (ytId) {
           var ytThumb = 'https://i.ytimg.com/vi/' + encodeURIComponent(ytId) + '/hqdefault.jpg';
           return '<img src="' + esc(ytThumb) + '" alt="' + esc(v.title) + ' video thumbnail" width="600" height="338" loading="lazy" data-ui-hide-on-error="1">' +
-            '<div style="display:none;width:100%;height:100%;">' + renderCategoryPosterSvg(v) + '</div>';
+            '<div class="ui-d-none ui-w-100p ui-h-100p">' + renderCategoryPosterSvg(v) + '</div>';
         }
         return renderCategoryPosterSvg(v);
       }
@@ -244,7 +244,7 @@
             : '';
           var hasYtThumb = Boolean(extractYoutubeId(v && v.embedUrl));
           var cardHeadingHtml = hasYtThumb
-            ? '<h2 class="h6 mb-1" style="font-weight:600;color:var(--ui-ink);">' + esc(v.title) + '</h2>'
+            ? '<h2 class="h6 mb-1 ui-fw-600 ui-text-ink">' + esc(v.title) + '</h2>'
             : '<h2 class="sr-only">' + esc(v.title) + '</h2>';
           return '<div class="col-xl-4 col-md-6 col-12 mb-3">' +
             '<article class="card vid-card" data-video-id="' + esc(v.id) + '">' +
@@ -254,14 +254,14 @@
               '</div>' +
               '<div class="p-3 d-flex flex-column justify-content-between flex-grow-1">' +
                 '<div>' +
-                  '<div class="d-flex justify-content-between align-items-center mb-2" style="gap:6px;">' +
+                  '<div class="d-flex justify-content-between align-items-center mb-2 ui-gap-1-5">' +
                     '<span class="badge ui-badge ui-badge-teal">' + esc(v.category || 'Dental Care') + '</span>' +
-                    '<span class="small" style="color:' + (hasLink ? '#085E33' : '#475B58') + ';font-weight:600;">' + (hasLink ? 'Hosted Video' : 'Chairside Guide') + '</span>' +
+                    '<span class="small ui-fw-600 ' + (hasLink ? 'ui-text-ok' : 'ui-text-muted-strong') + '">' + (hasLink ? 'Hosted Video' : 'Chairside Guide') + '</span>' +
                   '</div>' +
                   cardHeadingHtml +
                   '<p class="small text-muted mb-3">' + esc(v.summary || 'Chairside patient education summary.') + '</p>' +
                 '</div>' +
-                '<div class="d-flex flex-wrap pt-2 border-top" style="gap:8px;">' +
+                '<div class="d-flex flex-wrap pt-2 border-top ui-gap-2">' +
                   '<button type="button" class="btn btn-sm btn-primary flex-grow-1 js-open-guide" data-id="' + esc(v.id) + '">' + (hasLink ? 'Open &amp; Play' : 'Open Guide') + '</button>' +
                   '<button type="button" class="btn btn-sm btn-outline-secondary js-edit-video" data-id="' + esc(v.id) + '">Edit Link</button>' +
                 '</div>' +
@@ -304,8 +304,8 @@
         var hasLink = Boolean(v.embedUrl && String(v.embedUrl).trim());
         if (hasLink) {
           mediaArea.innerHTML =
-            '<div class="p-3 rounded border text-center" style="background:var(--ui-surface-subtle,#F2F6F5);">' +
-              '<div class="rounded overflow-hidden mb-3" style="max-height:220px;aspect-ratio:16/9;margin:0 auto;">' + renderThumbMediaHtml(v) + '</div>' +
+            '<div class="p-3 rounded border text-center ui-bg-subtle">' +
+              '<div class="rounded overflow-hidden mb-3 ui-max-h-220 ui-aspect-16-9 ui-mx-auto">' + renderThumbMediaHtml(v) + '</div>' +
               '<p class="small text-muted mb-2">An external video embed URL is attached. It stays unloaded until you click below.</p>' +
               '<button type="button" id="loadExternalEmbedBtn" class="btn btn-sm btn-primary"><i class="fas fa-play mr-1" aria-hidden="true"></i>Load External Video</button>' +
             '</div>';
@@ -322,7 +322,7 @@
           }
         } else {
           mediaArea.innerHTML =
-            '<div class="rounded border overflow-hidden" style="aspect-ratio:16/9;">' + renderCategoryPosterSvg(v) + '</div>';
+            '<div class="rounded border overflow-hidden ui-aspect-16-9">' + renderCategoryPosterSvg(v) + '</div>';
         }
         if (window.uiOpenModal) {
           window.uiOpenModal(guideModal, openerEl);

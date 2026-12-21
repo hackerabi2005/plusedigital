@@ -733,7 +733,7 @@ async function runTests() {
       // Admin login & create a fresh doctor via UI
       await page.goto(`${BASE_URL}/admin/login`, { waitUntil: 'networkidle' });
       await page.fill('#adminPassword', ADMIN_PASS);
-      await Promise.all([page.waitForURL('**/admin/doctors'), page.click('button[type="submit"]')]);
+      await Promise.all([page.waitForURL('**/admin/doctors'), page.click('form[action="/admin/login"] button[type="submit"]')]);
       await page.waitForSelector('#doctorsTbody');
 
       await page.fill('#newLoginId', 'DG-BROWSER-1');
@@ -759,7 +759,7 @@ async function runTests() {
       await page.goto(`${BASE_URL}/account/login`, { waitUntil: 'networkidle' });
       await page.fill('#UserName', 'DG-BROWSER-1');
       await page.fill('#Password', 'BrowserDoc#2026');
-      await Promise.all([page.waitForURL('**/onboarding/profile'), page.click('button[type="submit"]')]);
+      await Promise.all([page.waitForURL('**/onboarding/profile'), page.click('#loginForm button[type="submit"]')]);
 
       await page.fill('#doctorName', 'Dr. Meera Iyer');
       await page.fill('#clinicName', 'Lumina Studio — Indiranagar');
@@ -770,7 +770,7 @@ async function runTests() {
       await page.fill('#branch2Name', 'HSR Extension');
       await page.fill('#address', '42 80 Feet Road, Koramangala');
       await page.fill('#city', 'Bengaluru');
-      await Promise.all([page.waitForURL('**/home/index'), page.click('button[type="submit"]')]);
+      await Promise.all([page.waitForURL('**/home/index'), page.click('#onboardingForm button[type="submit"]')]);
 
       // A-12: Clinic name with em-dash must not duplicate in document.title
       const dashTitle = await page.title();

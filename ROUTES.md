@@ -1,4 +1,4 @@
-# Route Manifest: Pulse PMS (mydigitalclinic.net)
+# Route Manifest: Dentagram
 
 ## 1. Primary Page Routes (Status 200 OK)
 

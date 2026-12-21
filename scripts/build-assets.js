@@ -3,15 +3,18 @@
  * Keeps `captured-public-assets/`, `ui/`, `cleaned-pages/`, and `cleaned-partials/` as single sources of truth.
  *
  * Build steps:
- * - Computes deterministic 8-char SHA-256 `UI_ASSET_HASH` over `ui/`.
+ * - Computes deterministic 8-char SHA-256 `UI_ASSET_HASH` over all files under `ui/` (including `ui/css/*`, `ui/flows/*`,
+ *   `ui/pages/*`, `ui/tokens.css`, etc.).
  * - Rewrites all `/ui/*`, `/ui/pages/*`, and `/Content/images/dental/*` `?v=...` params to `?v=${uiAssetHash}`
- *   across built `public/` HTML/JS assets and compiled `PAGES` / `PARTIALS` templates.
- * - Runs a lightweight, zero-dependency, safe CSS minifier (preserves strings, `url(...)`, and `calc/min/max/clamp`).
- *   Note: `esbuild` / `lightningcss` are not installed in this repo; JS minification intentionally waits for
- *   `esbuild` rather than using risky regex stripping that could corrupt regex literals or template strings.
- * - Copies `ui/manifest.webmanifest` and `ui/sw.js` (with `__UI_ASSET_HASH__` stamped) to both `public/ui/` and
- *   `public/` (root scope `/`), with non-immutable Cache-Control rules in `public/_headers`.
- * - Prints an exact built asset size summary (raw & gzip for key bundles).
+ *   across built `public/` HTML/JS assets (before minification) and compiled `PAGES` / `PARTIALS` templates.
+ * - Uses `esbuild` (installed via `npm ci`) to concatenate & minify `ui/css/*.css` -> `public/ui/ui.css`,
+ *   bundle & minify `ui/flows/index.js` -> `public/ui/ui-flows.js` (IIFE, `es2020`), and minify `ui/tokens.css`
+ *   plus all non-`.min.js` UI scripts. Falls back cleanly to `minifyCssSafe` (and unminified JS) when `esbuild`
+ *   is unavailable, and falls back to `ui/ui.css` / `ui/ui-flows.js` if split directories are not yet present.
+ * - Copies `ui/htmx.min.js` directly without re-minifying, and copies `ui/manifest.webmanifest` and `ui/sw.js`
+ *   (unminified, with `__UI_ASSET_HASH__` stamped) to both `public/ui/` and `public/` (root scope `/`),
+ *   with non-immutable Cache-Control rules in `public/_headers`.
+ * - Verifies balanced CSS braces and zero `esbuild` warnings, and prints raw/minified/gzip size metrics.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -180,7 +183,114 @@ function rewriteAssetVersions(content, uiAssetHash) {
   return out;
 }
 
-function copyDirRecursive(src, dest, { stripSourceMaps = false, minifyCss = false, uiAssetHash = '', stats = null } = {}) {
+function loadEsbuild() {
+  try {
+    return require('esbuild');
+  } catch (err) {
+    if (err && err.code === 'MODULE_NOT_FOUND' && /['"]esbuild['"]/.test(String(err.message))) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Verifies balanced `{` / `}` braces outside CSS comments, strings, and url(...).
+ */
+function checkBalancedCss(css, label) {
+  let depth = 0;
+  let quote = '';
+  let inUrl = false;
+  let urlDepth = 0;
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    const next = i + 1 < css.length ? css[i + 1] : '';
+    if (quote) {
+      if (ch === '\\' && next) { i++; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (inUrl) {
+      if (ch === '"' || ch === "'") { quote = ch; continue; }
+      if (ch === '(') urlDepth++;
+      else if (ch === ')') {
+        urlDepth--;
+        if (urlDepth <= 0) inUrl = false;
+      }
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < css.length && !(css[i] === '*' && css[i + 1] === '/')) i++;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if ((ch === 'u' || ch === 'U') && css.slice(i, i + 4).toLowerCase() === 'url(') {
+      inUrl = true;
+      urlDepth = 1;
+      i += 3;
+      continue;
+    }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth < 0) throw new Error(`Unbalanced CSS (unexpected "}") in ${label}`);
+    }
+  }
+  if (depth !== 0) throw new Error(`Unbalanced CSS (unclosed "{", depth=${depth}) in ${label}`);
+}
+
+function recordWarnings(warnings, label, list) {
+  if (!list || !list.length) return;
+  for (const w of list) warnings.push({ label, text: w.text || String(w), location: w.location || null });
+}
+
+function minifyCss(raw, label, esbuild, warnings) {
+  const src = stripSourceMappingDirectives(raw);
+  let out;
+  if (esbuild) {
+    const res = esbuild.transformSync(src, {
+      loader: 'css',
+      minify: true,
+      legalComments: 'none',
+      sourcefile: label
+    });
+    recordWarnings(warnings, label, res.warnings);
+    out = res.code;
+  } else {
+    out = minifyCssSafe(src);
+  }
+  checkBalancedCss(out, label);
+  return out;
+}
+
+function minifyJs(raw, label, esbuild, warnings) {
+  const src = stripSourceMappingDirectives(raw);
+  if (!esbuild) return src;
+  const res = esbuild.transformSync(src, {
+    loader: 'js',
+    minify: true,
+    target: ['es2020'],
+    legalComments: 'none',
+    sourcefile: label
+  });
+  recordWarnings(warnings, label, res.warnings);
+  return res.code;
+}
+
+function copyDirRecursive(src, dest, {
+  stripSourceMaps = false,
+  minifyCssAssets = false,
+  minifyJsAssets = false,
+  uiAssetHash = '',
+  esbuild = null,
+  warnings = [],
+  skipRelPaths = null,
+  skipRelPrefixes = [],
+  baseSrc = src,
+  stats = null
+} = {}) {
   if (!fs.existsSync(src)) return 0;
   fs.mkdirSync(dest, { recursive: true });
   let count = 0;
@@ -188,21 +298,52 @@ function copyDirRecursive(src, dest, { stripSourceMaps = false, minifyCss = fals
     if (/notosanstamil/i.test(entry.name)) continue;
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, entry.name);
+    const rel = path.relative(baseSrc, srcPath).replace(/\\/g, '/');
+    if (skipRelPaths && skipRelPaths.has(rel)) continue;
+    if (skipRelPrefixes.some((p) => rel === p || rel.startsWith(`${p}/`))) continue;
     if (entry.isDirectory()) {
-      count += copyDirRecursive(srcPath, destPath, { stripSourceMaps, minifyCss, uiAssetHash, stats });
+      count += copyDirRecursive(srcPath, destPath, {
+        stripSourceMaps,
+        minifyCssAssets,
+        minifyJsAssets,
+        uiAssetHash,
+        esbuild,
+        warnings,
+        skipRelPaths,
+        skipRelPrefixes,
+        baseSrc,
+        stats
+      });
     } else if (entry.isFile()) {
       const lower = entry.name.toLowerCase();
       if (lower.endsWith('.css')) {
         const raw = fs.readFileSync(srcPath, 'utf8');
-        const processed = minifyCss && !lower.endsWith('.min.css')
-          ? minifyCssSafe(raw)
+        const processed = minifyCssAssets && !lower.endsWith('.min.css')
+          ? minifyCss(raw, rel, esbuild, warnings)
           : (stripSourceMaps ? stripSourceMappingDirectives(raw) : raw);
         fs.writeFileSync(destPath, processed, 'utf8');
         if (stats) {
           stats.cssRawBytes += Buffer.byteLength(raw, 'utf8');
           stats.cssOutBytes += Buffer.byteLength(processed, 'utf8');
         }
-      } else if (lower.endsWith('.js') || lower.endsWith('.html')) {
+      } else if (lower.endsWith('.min.js')) {
+        fs.copyFileSync(srcPath, destPath);
+        if (stats) {
+          const size = fs.statSync(srcPath).size;
+          stats.jsHtmlOutBytes += size;
+        }
+      } else if (lower.endsWith('.js')) {
+        const raw = fs.readFileSync(srcPath, 'utf8');
+        let prepared = stripSourceMaps ? stripSourceMappingDirectives(raw) : raw;
+        if (uiAssetHash) prepared = rewriteAssetVersions(prepared, uiAssetHash);
+        const processed = minifyJsAssets ? minifyJs(prepared, rel, esbuild, warnings) : prepared;
+        fs.writeFileSync(destPath, processed, 'utf8');
+        if (stats) {
+          stats.jsRawBytes += Buffer.byteLength(raw, 'utf8');
+          stats.jsOutBytes += Buffer.byteLength(processed, 'utf8');
+          stats.jsHtmlOutBytes += Buffer.byteLength(processed, 'utf8');
+        }
+      } else if (lower.endsWith('.html')) {
         const raw = fs.readFileSync(srcPath, 'utf8');
         let processed = stripSourceMaps ? stripSourceMappingDirectives(raw) : raw;
         if (uiAssetHash) processed = rewriteAssetVersions(processed, uiAssetHash);
@@ -285,29 +426,160 @@ function formatKiB(bytes) {
   return `${(bytes / 1024).toFixed(2)} KiB`;
 }
 
-function main() {
+function collectCssInputs(uiDir) {
+  const cssDir = path.join(uiDir, 'css');
+  const cssModules = collectFilesSorted(cssDir).filter((f) => f.rel.toLowerCase().endsWith('.css'));
+  const hasBaseModules = cssModules.some((f) => !/^9\d-/.test(path.posix.basename(f.rel)));
+  const legacyUiCss = path.join(uiDir, 'ui.css');
+  if (hasBaseModules) {
+    return cssModules.map((f) => ({ rel: `css/${f.rel}`, full: f.full }));
+  }
+  const inputs = [];
+  if (fs.existsSync(legacyUiCss)) {
+    inputs.push({ rel: 'ui.css', full: legacyUiCss });
+  }
+  for (const f of cssModules) {
+    inputs.push({ rel: `css/${f.rel}`, full: f.full });
+  }
+  return inputs;
+}
+
+function buildUiCssBundle(uiDir, esbuild, warnings) {
+  const inputs = collectCssInputs(uiDir);
+  if (!inputs.length) return { code: '', rawBytes: 0, fileCount: 0, files: [] };
+  const parts = inputs.map((f) => stripSourceMappingDirectives(fs.readFileSync(f.full, 'utf8')));
+  const concatRaw = parts.join('\n');
+  const rawBytes = Buffer.byteLength(concatRaw, 'utf8');
+  const code = minifyCss(concatRaw, 'ui/ui.css', esbuild, warnings);
+  return { code, rawBytes, fileCount: inputs.length, files: inputs.map((f) => f.rel) };
+}
+
+async function buildUiFlowsBundle(uiDir, uiAssetHash, esbuild, warnings) {
+  const flowsDir = path.join(uiDir, 'flows');
+  const flowsEntry = path.join(flowsDir, 'index.js');
+  const legacyFlowsPath = path.join(uiDir, 'ui-flows.js');
+  if (fs.existsSync(flowsEntry)) {
+    if (!esbuild) {
+      throw new Error('esbuild is required to bundle ui/flows/index.js (run npm ci)');
+    }
+    const flowFiles = collectFilesSorted(flowsDir).filter((f) => f.rel.toLowerCase().endsWith('.js'));
+    const rawBytes = flowFiles.reduce((sum, f) => sum + fs.statSync(f.full).size, 0);
+    const uiDirResolved = path.resolve(uiDir) + path.sep;
+    const rewritePlugin = {
+      name: 'dentagram-rewrite-asset-versions',
+      setup(build) {
+        build.onLoad({ filter: /\.js$/ }, (args) => {
+          const resolved = path.resolve(args.path);
+          if (!resolved.startsWith(uiDirResolved)) return null;
+          const raw = fs.readFileSync(resolved, 'utf8');
+          return {
+            contents: rewriteAssetVersions(stripSourceMappingDirectives(raw), uiAssetHash),
+            loader: 'js',
+            resolveDir: path.dirname(resolved)
+          };
+        });
+      }
+    };
+    const res = await esbuild.build({
+      entryPoints: [flowsEntry],
+      bundle: true,
+      write: false,
+      format: 'iife',
+      minify: true,
+      target: ['es2020'],
+      legalComments: 'none',
+      platform: 'browser',
+      logLevel: 'silent',
+      plugins: [rewritePlugin]
+    });
+    recordWarnings(warnings, 'ui/flows/index.js', res.warnings);
+    return {
+      code: res.outputFiles[0].text,
+      rawBytes,
+      mode: `bundled+minified via esbuild iife (${flowFiles.length} modules)`
+    };
+  }
+  if (fs.existsSync(legacyFlowsPath)) {
+    const raw = fs.readFileSync(legacyFlowsPath, 'utf8');
+    const rawBytes = Buffer.byteLength(raw, 'utf8');
+    const prepared = rewriteAssetVersions(stripSourceMappingDirectives(raw), uiAssetHash);
+    const code = minifyJs(prepared, 'ui/ui-flows.js', esbuild, warnings);
+    return {
+      code,
+      rawBytes,
+      mode: esbuild ? 'minified via esbuild (legacy ui/ui-flows.js)' : 'unminified (esbuild unavailable)'
+    };
+  }
+  throw new Error('Missing both ui/flows/index.js and ui/ui-flows.js');
+}
+
+async function main() {
   fs.rmSync(PUBLIC_DIR, { recursive: true, force: true });
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
   fs.mkdirSync(GEN_DIR, { recursive: true });
 
+  const esbuild = loadEsbuild();
+  const warnings = [];
   const uiDir = path.join(ROOT, 'ui');
+  const publicUiDir = path.join(PUBLIC_DIR, 'ui');
   const uiAssetHash = computeUiAssetHash(uiDir);
-  const stats = { cssRawBytes: 0, cssOutBytes: 0, jsHtmlOutBytes: 0 };
+  const stats = { cssRawBytes: 0, cssOutBytes: 0, jsRawBytes: 0, jsOutBytes: 0, jsHtmlOutBytes: 0 };
 
   const capturedCount = copyDirRecursive(path.join(ROOT, 'captured-public-assets'), PUBLIC_DIR, {
     stripSourceMaps: true,
-    minifyCss: true,
+    minifyCssAssets: true,
+    minifyJsAssets: true,
     uiAssetHash,
+    esbuild,
+    warnings,
     stats
   });
-  const uiCount = copyDirRecursive(uiDir, path.join(PUBLIC_DIR, 'ui'), {
+  let uiCount = copyDirRecursive(uiDir, publicUiDir, {
     stripSourceMaps: true,
-    minifyCss: true,
+    minifyCssAssets: true,
+    minifyJsAssets: true,
     uiAssetHash,
+    esbuild,
+    warnings,
+    skipRelPaths: new Set(['ui.css', 'ui-flows.js', 'tokens.css', 'sw.js']),
+    skipRelPrefixes: ['css', 'flows'],
     stats
   });
 
-  // Also copy manifest.webmanifest and stamped sw.js to public/ root for `/` SW scope
+  // Concatenate & minify ui/css/*.css (or fallback ui/ui.css) -> public/ui/ui.css
+  const uiCssBundle = buildUiCssBundle(uiDir, esbuild, warnings);
+  const uiCssBuf = Buffer.from(uiCssBundle.code, 'utf8');
+  fs.writeFileSync(path.join(publicUiDir, 'ui.css'), uiCssBuf);
+  stats.cssRawBytes += uiCssBundle.rawBytes;
+  stats.cssOutBytes += uiCssBuf.length;
+  uiCount++;
+
+  // Bundle & minify ui/flows/index.js (or fallback ui/ui-flows.js) -> public/ui/ui-flows.js
+  const uiFlowsBundle = await buildUiFlowsBundle(uiDir, uiAssetHash, esbuild, warnings);
+  const uiFlowsBuf = Buffer.from(uiFlowsBundle.code, 'utf8');
+  fs.writeFileSync(path.join(publicUiDir, 'ui-flows.js'), uiFlowsBuf);
+  stats.jsRawBytes += uiFlowsBundle.rawBytes;
+  stats.jsOutBytes += uiFlowsBuf.length;
+  stats.jsHtmlOutBytes += uiFlowsBuf.length;
+  uiCount++;
+
+  // Minify ui/tokens.css once and reuse for both public/ui/tokens.css and templates.js
+  const tokensCssPath = path.join(uiDir, 'tokens.css');
+  let tokensCss = '';
+  let tokensRawBytes = 0;
+  let tokensCssBuf = Buffer.alloc(0);
+  if (fs.existsSync(tokensCssPath)) {
+    const tokensRaw = fs.readFileSync(tokensCssPath, 'utf8');
+    tokensRawBytes = Buffer.byteLength(tokensRaw, 'utf8');
+    tokensCss = minifyCss(tokensRaw, 'ui/tokens.css', esbuild, warnings);
+    tokensCssBuf = Buffer.from(tokensCss, 'utf8');
+    fs.writeFileSync(path.join(publicUiDir, 'tokens.css'), tokensCssBuf);
+    stats.cssRawBytes += tokensRawBytes;
+    stats.cssOutBytes += tokensCssBuf.length;
+    uiCount++;
+  }
+
+  // Stamp ui/sw.js without minifying; copy manifest.webmanifest and stamped sw.js to both public/ui/ and public/ root
   let pwaRootCount = 0;
   const manifestSrc = path.join(uiDir, 'manifest.webmanifest');
   if (fs.existsSync(manifestSrc)) {
@@ -317,8 +589,18 @@ function main() {
   const swSrc = path.join(uiDir, 'sw.js');
   if (fs.existsSync(swSrc)) {
     const swOut = rewriteAssetVersions(stripSourceMappingDirectives(fs.readFileSync(swSrc, 'utf8')), uiAssetHash);
+    fs.writeFileSync(path.join(publicUiDir, 'sw.js'), swOut, 'utf8');
     fs.writeFileSync(path.join(PUBLIC_DIR, 'sw.js'), swOut, 'utf8');
+    uiCount++;
     pwaRootCount++;
+  }
+
+  if (warnings.length) {
+    for (const w of warnings) {
+      const loc = w.location ? ` (${w.location.file}:${w.location.line}:${w.location.column})` : '';
+      console.error(`esbuild warning [${w.label}]${loc}: ${w.text}`);
+    }
+    throw new Error(`Build produced ${warnings.length} esbuild warning(s)`);
   }
 
   // Long-lived immutable caching for versioned UI bundles, WASM, fonts, vendor libraries, and odontogram SVGs;
@@ -371,8 +653,6 @@ function main() {
 
   const pages = readFilesMap(path.join(ROOT, 'cleaned-pages'), uiAssetHash);
   const partials = readFilesMap(path.join(ROOT, 'cleaned-partials'), uiAssetHash);
-  const tokensCssPath = path.join(uiDir, 'tokens.css');
-  const tokensCss = fs.existsSync(tokensCssPath) ? minifyCssSafe(fs.readFileSync(tokensCssPath, 'utf8')) : '';
   const staticBasenameMap = buildStaticIndex(path.join(ROOT, 'captured-public-assets'));
 
   const bundleSource = [
@@ -391,36 +671,35 @@ function main() {
 
   // Exact built asset size summary
   const publicTotalBytes = sumDirBytes(PUBLIC_DIR);
-  const publicUiBytes = sumDirBytes(path.join(PUBLIC_DIR, 'ui'));
-  const publicUiPagesBytes = sumDirBytes(path.join(PUBLIC_DIR, 'ui', 'pages'));
+  const publicUiBytes = sumDirBytes(publicUiDir);
+  const publicUiPagesBytes = sumDirBytes(path.join(publicUiDir, 'pages'));
   const templatesBytes = Buffer.byteLength(bundleSource, 'utf8');
-  const uiCssBuf = fs.existsSync(path.join(PUBLIC_DIR, 'ui', 'ui.css'))
-    ? fs.readFileSync(path.join(PUBLIC_DIR, 'ui', 'ui.css'))
-    : Buffer.alloc(0);
-  const tokensCssBuf = fs.existsSync(path.join(PUBLIC_DIR, 'ui', 'tokens.css'))
-    ? fs.readFileSync(path.join(PUBLIC_DIR, 'ui', 'tokens.css'))
-    : Buffer.alloc(0);
-  const uiFlowsBuf = fs.existsSync(path.join(PUBLIC_DIR, 'ui', 'ui-flows.js'))
-    ? fs.readFileSync(path.join(PUBLIC_DIR, 'ui', 'ui-flows.js'))
-    : Buffer.alloc(0);
   const cssSavedBytes = Math.max(0, stats.cssRawBytes - stats.cssOutBytes);
   const cssSavedPct = stats.cssRawBytes > 0 ? ((cssSavedBytes / stats.cssRawBytes) * 100).toFixed(1) : '0.0';
+  const jsSavedBytes = Math.max(0, stats.jsRawBytes - stats.jsOutBytes);
+  const jsSavedPct = stats.jsRawBytes > 0 ? ((jsSavedBytes / stats.jsRawBytes) * 100).toFixed(1) : '0.0';
 
   console.log(
     `Built ${capturedCount + uiCount + pwaRootCount} static assets into public/ ` +
     `(${capturedCount} captured, ${uiCount} ui/, ${pwaRootCount} root PWA) ` +
     `and ${Object.keys(pages).length} pages + ${Object.keys(partials).length} partials ` +
-    `into src/generated/templates.js (UI_ASSET_HASH=${uiAssetHash})`
+    `into src/generated/templates.js (UI_ASSET_HASH=${uiAssetHash}, ` +
+    `minifier=${esbuild ? `esbuild ${esbuild.version}` : 'fallback'})`
   );
   console.log('--- Built Asset Size Summary ---');
   console.log(`  public/ total            : ${formatKiB(publicTotalBytes)}`);
   console.log(`  public/ui/ total         : ${formatKiB(publicUiBytes)}`);
   console.log(`  public/ui/pages/ total   : ${formatKiB(publicUiPagesBytes)}`);
-  console.log(`  public/ui/tokens.css     : ${formatKiB(tokensCssBuf.length)} (gzip ${formatKiB(zlib.gzipSync(tokensCssBuf).length)})`);
-  console.log(`  public/ui/ui.css         : ${formatKiB(uiCssBuf.length)} (gzip ${formatKiB(zlib.gzipSync(uiCssBuf).length)})`);
-  console.log(`  public/ui/ui-flows.js    : ${formatKiB(uiFlowsBuf.length)} (gzip ${formatKiB(zlib.gzipSync(uiFlowsBuf).length)}, unminified — awaits esbuild)`);
+  console.log(`  public/ui/tokens.css     : ${formatKiB(tokensRawBytes)} -> ${formatKiB(tokensCssBuf.length)} (gzip ${formatKiB(zlib.gzipSync(tokensCssBuf).length)})`);
+  console.log(`  public/ui/ui.css         : ${formatKiB(uiCssBundle.rawBytes)} -> ${formatKiB(uiCssBuf.length)} (gzip ${formatKiB(zlib.gzipSync(uiCssBuf).length)}, ${uiCssBundle.fileCount} file(s))`);
+  console.log(`  public/ui/ui-flows.js    : ${formatKiB(uiFlowsBundle.rawBytes)} -> ${formatKiB(uiFlowsBuf.length)} (gzip ${formatKiB(zlib.gzipSync(uiFlowsBuf).length)}, ${uiFlowsBundle.mode})`);
   console.log(`  CSS minification savings : ${formatKiB(stats.cssRawBytes)} -> ${formatKiB(stats.cssOutBytes)} (-${formatKiB(cssSavedBytes)}, -${cssSavedPct}%)`);
+  console.log(`  JS minification savings  : ${formatKiB(stats.jsRawBytes)} -> ${formatKiB(stats.jsOutBytes)} (-${formatKiB(jsSavedBytes)}, -${jsSavedPct}%)`);
   console.log(`  src/generated/templates  : ${formatKiB(templatesBytes)} (gzip ${formatKiB(zlib.gzipSync(bundleSource).length)})`);
+  console.log(`  esbuild warnings         : ${warnings.length}`);
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,0 +1,3267 @@
+/* ui/css/60-pages.css — Dashboard, Patient Detail, wordmark/KPI strip, R2 dropzone, darkroom lightbox, Lab, reports/form polish, sub-nav, FAB, SVG chart, Getting Started & Recall. */
+
+/* ==========================================================================
+   8. DASHBOARD DAY SCROLLER, UNCLIPPED SLOTS, LEGEND & RECENT PATIENTS
+   ========================================================================== */
+#appointmentDayScroll,
+#appointmentDayScroll > div,
+#appointmentDayScroll .d-flex {
+  height: auto;
+  max-height: none;
+}
+
+#appointmentDayScroll .appointmentDays,
+#appointmentDayScroll .DayScrollContainer {
+  display: flex;
+  align-items: stretch;
+  gap: var(--ui-s2);
+  overflow-x: auto;
+  overflow-y: visible;
+  height: auto;
+  max-height: none;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 2px 10px;
+  scrollbar-width: thin;
+}
+
+#appointmentDayScroll .DayScrollItem {
+  position: relative;
+  flex: 1 0 76px;
+  min-width: 72px;
+  min-height: 98px;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  overflow: visible;
+  padding: 12px 6px 8px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  scroll-snap-align: center;
+  transition: transform var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+#appointmentDayScroll .DayScrollItem .ui-day-today {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: var(--ui-r-pill);
+  font-size: var(--ui-fs-eyebrow);
+  font-weight: var(--ui-weight-bold);
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+  background: var(--ui-mint);
+  color: var(--ui-teal-dark);
+  border: 1px solid var(--ui-teal-border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  z-index: 2;
+}
+
+#appointmentDayScroll .DayScrollItem .ui-day-count {
+  font-size: var(--ui-text-xs);
+  letter-spacing: -0.01em;
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-ink-secondary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  margin-top: 2px;
+}
+
+#appointmentDayScroll .DayScrollItem .ui-day-count.is-empty {
+  opacity: 0.85;
+}
+
+#appointmentDayScroll .DayScrollItem .ui-day-closed {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--ui-r-pill);
+  font-size: var(--ui-fs-eyebrow);
+  font-weight: var(--ui-weight-bold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  margin-top: 2px;
+}
+
+#appointmentDayScroll .DayScrollItem .ui-day-bar {
+  width: 100%;
+  max-width: 48px;
+  height: 3px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-surface-subtle);
+  overflow: hidden;
+  margin-top: auto;
+}
+
+#appointmentDayScroll .DayScrollItem .ui-day-bar.is-empty,
+#appointmentDayScroll .DayScrollItem .ui-day-bar.ui-day-bar-closed {
+  background: transparent;
+}
+
+#appointmentDayScroll .DayScrollItem .ui-day-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-teal);
+  transition: width var(--ui-med) var(--ui-ease);
+}
+
+#appointmentDayScroll .DayScrollItem.is-closed {
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+}
+
+#appointmentDayScroll .DayScrollItem.active .ui-day-today,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .ui-day-today {
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ui-teal-dark);
+  border-color: var(--ui-teal-border);
+}
+
+#appointmentDayScroll .DayScrollItem.active .ui-day-count,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .ui-day-count {
+  color: var(--ui-on-accent-muted);
+}
+
+#appointmentDayScroll .DayScrollItem.active .ui-day-closed,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .ui-day-closed {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--ui-on-accent);
+}
+
+#appointmentDayScroll .DayScrollItem.active .ui-day-bar,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .ui-day-bar {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+#appointmentDayScroll .DayScrollItem.active .ui-day-bar.is-empty,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .ui-day-bar.is-empty {
+  background: transparent;
+}
+
+#appointmentDayScroll .DayScrollItem.active .ui-day-bar-fill,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .ui-day-bar-fill {
+  background: var(--ui-on-accent);
+}
+
+#appointmentDayScroll .DayScrollItem .daySpan,
+#appointmentDayScroll .DayScrollItem .monthSpan {
+  display: block;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+}
+
+#appointmentDayScroll .DayScrollItem .monthSpan {
+  font-weight: var(--ui-weight-medium);
+}
+
+#appointmentDayScroll .DayScrollItem .dateSpan,
+#appointmentDayScroll .DayScrollItem .dateSpan.BaToday,
+#appointmentDayScroll .DayScrollItem .dateSpan.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  margin: 2px auto;
+  line-height: 1;
+  font-size: var(--ui-text-md);
+  font-weight: var(--ui-weight-bold);
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--ui-r-pill);
+  border: none;
+  background: transparent;
+  color: var(--ui-ink);
+}
+
+#appointmentDayScroll .DayScrollItem:not(.active):not(.selectedDayScrollItem) .daySpan,
+#appointmentDayScroll .DayScrollItem:not(.active):not(.selectedDayScrollItem) .monthSpan {
+  color: var(--ui-ink-secondary);
+}
+
+#appointmentDayScroll .DayScrollItem:hover {
+  transform: translateY(-1px);
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+}
+
+#appointmentDayScroll .DayScrollItem.active,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem {
+  background: var(--ui-teal);
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent);
+  box-shadow: 0 4px 12px var(--ui-teal-shadow);
+}
+
+#appointmentDayScroll .DayScrollItem.active .daySpan,
+#appointmentDayScroll .DayScrollItem.active .monthSpan,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .daySpan,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .monthSpan {
+  color: var(--ui-on-accent-muted);
+}
+
+#appointmentDayScroll .DayScrollItem.active .dateSpan,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan,
+#appointmentDayScroll .DayScrollItem.active .dateSpan.BaToday,
+#appointmentDayScroll .DayScrollItem.selectedDayScrollItem .dateSpan.BaToday {
+  background: var(--ui-on-accent);
+  color: var(--ui-teal);
+}
+
+/* Dashboard Appointment Slots — Open Flow Bands & Pill Swatches (No 310px Scroll Trap) */
+#AppointmentTimingsdiv {
+  margin: 0;
+  padding: var(--ui-s3);
+  width: 100%;
+}
+
+.ui-slots-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3);
+}
+
+.ui-slots-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+  padding-bottom: var(--ui-s2);
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.ui-slots-filters {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--ui-surface-subtle);
+  padding: 3px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-line);
+}
+
+.ui-slot-filter {
+  border: none;
+  background: transparent;
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  padding: 5px 10px;
+  min-height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-slot-filter:hover {
+  color: var(--ui-teal);
+  background: transparent;
+}
+
+.ui-slot-filter:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ui-teal-ring);
+}
+
+.ui-slot-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-slot-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.ui-slot-swatch,
+.ui-slot-dot {
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  border-radius: var(--ui-r-pill);
+  flex-shrink: 0;
+}
+
+.ui-slot-swatch-open,
+.ui-slot-dot-open {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+}
+
+.ui-slot-swatch-booked,
+.ui-slot-dot-booked {
+  background: var(--ui-mint);
+  border: 1.5px solid var(--ui-teal);
+}
+
+.ui-slot-swatch-blocked,
+.ui-slot-dot-blocked {
+  background: var(--ui-surface-subtle);
+  border: 1px dashed var(--ui-line-strong);
+}
+
+.ui-slot-swatch-past,
+.ui-slot-dot-past {
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  opacity: 0.7;
+}
+
+.ui-slots-scroll,
+.ui-slots-bands {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3);
+}
+
+.ui-slot-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s2);
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.ui-slot-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  padding: 4px 2px 6px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--ui-line);
+  border-radius: 0;
+}
+
+.ui-slot-section-title {
+  font-size: var(--ui-fs-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-teal-dark);
+}
+
+.ui-slot-range {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-regular);
+  color: var(--ui-muted);
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-slot-section-meta {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-ink-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-slot-break {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+  margin: var(--ui-s2) 0;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.ui-slot-break::before,
+.ui-slot-break::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  border-top: 1px dashed var(--ui-line-strong);
+}
+
+.ui-slot-break > span {
+  white-space: nowrap;
+  padding: 2px 10px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-ink-secondary);
+}
+
+.AppointmentTimeContainer {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.AppointmentTime {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 96px;
+  min-height: var(--ui-row-action-min);
+  padding: 6px 10px;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: var(--ui-fs-sm);
+  font-weight: var(--ui-weight-semibold);
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: var(--ui-r-control);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+.AppointmentTime .AppointmentDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-teal);
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.AppointmentTime.NoAppointment {
+  background: var(--ui-glass-bg-3) !important;
+  color: var(--ui-ink) !important;
+  border: 1px solid var(--ui-line);
+}
+
+.AppointmentTime.NoAppointment:hover {
+  background: var(--ui-mint-soft) !important;
+  color: var(--ui-teal-dark) !important;
+  border-color: var(--ui-teal-border);
+}
+
+.AppointmentTime[data-next-open-slot="true"] {
+  background: var(--ui-mint-soft) !important;
+  color: var(--ui-teal-dark) !important;
+  border: 1.5px solid var(--ui-teal) !important;
+  box-shadow: 0 0 0 2px var(--ui-teal-ring);
+}
+
+.ui-slot-seg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 2px 4px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-slot-seg-title {
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-slot-seg-title .tabular-nums,
+.ui-slot-range {
+  white-space: nowrap;
+}
+
+.ui-slot-seg-open {
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-teal-dark);
+  white-space: nowrap;
+}
+
+.AppointmentTime.is-blocked,
+.AppointmentTime.BlockedSlot,
+.AppointmentTime[aria-disabled="true"] {
+  background: var(--ui-surface-subtle) !important;
+  color: var(--ui-muted) !important;
+  border: 1px dashed var(--ui-line-strong) !important;
+  cursor: not-allowed !important;
+  opacity: 0.78;
+}
+
+.AppointmentTime.is-past,
+.AppointmentTime[data-past="true"] {
+  opacity: 0.55;
+}
+
+.AppointmentTime:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ui-teal-ring);
+}
+
+.AppointmentTime.HasAppointment,
+.AppointmentTime[data-booked="true"] {
+  background: var(--ui-mint) !important;
+  color: var(--ui-teal-dark) !important;
+  border: 1.5px solid var(--ui-teal);
+}
+
+.AppointmentTime.HasAppointment:hover,
+.AppointmentTime[data-booked="true"]:hover {
+  background: var(--ui-teal) !important;
+  color: var(--ui-on-accent) !important;
+  border-color: var(--ui-teal-dark);
+}
+
+.AppointmentTime.HasAppointment:hover .AppointmentDot {
+  background: var(--ui-on-accent);
+}
+
+.ui-slot-popover {
+  position: fixed;
+  z-index: calc(var(--ui-z-modal) + 10);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-2);
+  max-width: calc(100vw - 24px);
+}
+
+/* Today's Schedule Cards */
+.ui-today-schedule {
+  width: 100%;
+  overflow: hidden;
+}
+
+.ui-sched-subheader {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface-subtle);
+}
+
+.ui-sched-subheader .cardHeadingText {
+  font-size: var(--ui-text-sm);
+}
+
+.ui-sched-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ui-sched-table td.ui-sched-cell {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.ui-sched-card,
+.ui-checkin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  transition: background-color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-sched-card:hover,
+.ui-checkin-card:hover {
+  background: var(--ui-mint-soft);
+}
+
+.ui-checkin-card:last-child,
+.ui-sched-table tr:last-child .ui-sched-card {
+  border-bottom: none;
+}
+
+.ui-sched-top,
+.ui-checkin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ui-sched-time {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-teal-dark);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-sched-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ui-sched-name {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+  text-decoration: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-sched-name:hover {
+  color: var(--ui-teal);
+}
+
+.ui-sched-meta,
+.ui-checkin-mobile {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  line-height: 1.35;
+}
+
+.ui-checkin-time {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-ink-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ui-checkin-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ui-sched-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.ui-sched-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ui-sched-btn-icon {
+  width: 32px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+/* Dashboard Recently Added Patients */
+#recentActivity,
+#recentActivityTable {
+  height: auto;
+  max-height: none;
+  overflow-x: hidden;
+}
+
+#recentActivityTable .table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+#recentActivityTable td {
+  padding: var(--ui-s2) var(--ui-s3);
+  white-space: normal;
+}
+
+#recentActivityTable .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  margin: 0;
+  gap: var(--ui-s2);
+  width: 100%;
+}
+
+#recentActivityTable .w-75 {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#recentActivityTable .recentPatientName {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#recentActivityTable .w-25 {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0;
+}
+
+#recentActivityTable #RAPButtons,
+#recentActivityTable .btn-toolbar,
+#recentActivityTable .btn-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ui-s1);
+  margin: 0;
+}
+
+#recentActivityTable .btn-group > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 2px;
+}
+
+.IconButtons {
+  width: 28px;
+  height: 28px;
+  padding: var(--ui-s1);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.IconButtons:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+}
+
+#btnSave,
+#quickAdd .CustomButton {
+  width: auto !important;
+  min-width: 120px;
+  padding: var(--ui-s2) var(--ui-s4) !important;
+  white-space: nowrap;
+}
+
+/* Patient Detail Timeline — Clean Left Rail & Zero Badge Overlap (P1-10) */
+#divid {
+  margin-top: var(--ui-s2);
+}
+
+#divid ul.timeline,
+ul.timeline {
+  position: relative;
+  list-style: none;
+  padding-left: 52px;
+  margin: 0;
+}
+
+#divid ul.timeline::before,
+ul.timeline::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--ui-line);
+}
+
+ul.timeline > li {
+  position: relative;
+  margin-bottom: var(--ui-s5);
+  padding: 0;
+}
+
+ul.timeline > li > .timeline-badge {
+  position: absolute;
+  top: 0;
+  left: -52px;
+  margin: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-surface);
+  border: 2px solid var(--ui-teal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  box-shadow: var(--ui-shadow-1);
+}
+
+ul.timeline > li > .timeline-date {
+  position: static;
+  margin: 0 0 var(--ui-s2) 0;
+  padding: 0;
+  font-size: var(--ui-text-lg);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1.3;
+  color: var(--ui-teal);
+}
+
+ul.timeline > li > .timeline-panel {
+  position: static;
+  top: auto;
+  left: auto;
+  float: none;
+  width: 100%;
+  margin: 0;
+}
+
+.timeline-panel,
+.accordion .card {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-1);
+}
+
+/* Patient Detail Left Clinical Actions Rail — Uniform Horizontal Row Alignment */
+.fixedColumnSize-15 .list-group-item,
+.pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ui-s2);
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+}
+
+.fixedColumnSize-15 .list-group-item i,
+.pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item i {
+  flex: 0 0 18px;
+  width: 18px;
+  text-align: center;
+  margin: 0;
+  font-size: 14px;
+}
+
+.fixedColumnSize-15 .list-group-item .listItemtxt,
+.pd-action-rail-card .innerListviewLinkGroup .sidebar-list-item .listItemtxt {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.3;
+  text-align: left;
+  font-size: var(--ui-text-sm);
+}
+
+.PDpatientName {
+  font-size: var(--ui-text-lg);
+}
+
+.desktopTimelineFilter {
+  max-width: 100%;
+  overflow: visible;
+}
+
+.desktopTimelineFilter .TabStyleButton-group {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 4px;
+}
+
+.desktopTimelineFilter .splitBtnGroup {
+  display: inline-flex;
+  flex-wrap: nowrap;
+}
+
+#patienDetailContentMainContainer,
+#HideShowMenu,
+.PatientDetailtitlerow,
+#AccordianContainer,
+.fixedColumnSize-24 {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+#patienDetailContentMainContainer > .container-fluid {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ==========================================================================
+   14. DENTAGRAM UNIFIED WORDMARK & UNSLOP SURFACE REFINEMENTS
+   ========================================================================== */
+.ui-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  min-width: 0;
+  color: var(--ui-ink);
+}
+
+.ui-brand-wordmark {
+  display: block;
+  height: 38px;
+  width: auto;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.ui-brand-wordmark-lg {
+  display: block;
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+}
+
+.ui-brand-wordmark-sm {
+  display: block;
+  height: 30px;
+  width: auto;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.ui-brand-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--ui-line-strong);
+  flex-shrink: 0;
+}
+
+.ui-brand-clinic {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+
+/* Unified Dashboard Metric Strip (unclipped focus rings, Weber's Law hierarchy, action-only accent bar) */
+.ui-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  margin-bottom: var(--ui-s4);
+  overflow: visible;
+  position: relative;
+}
+
+.ui-kpi-cell {
+  padding: 16px 20px;
+  border-right: 1px solid var(--ui-line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  position: relative;
+  text-decoration: none;
+  color: inherit;
+  transition: background-color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-kpi-cell:first-child {
+  border-top-left-radius: var(--ui-r-card);
+  border-bottom-left-radius: var(--ui-r-card);
+}
+
+.ui-kpi-cell:last-child {
+  border-right: none;
+  border-top-right-radius: var(--ui-r-card);
+  border-bottom-right-radius: var(--ui-r-card);
+}
+
+a.ui-kpi-cell:hover,
+button.ui-kpi-cell:hover {
+  background: var(--ui-mint-soft);
+  text-decoration: none;
+}
+
+.ui-kpi-cell:focus-visible {
+  outline: none;
+  z-index: 2;
+  box-shadow: var(--ui-focus);
+}
+
+.ui-kpi-cell-action,
+.ui-kpi-cell.is-actionable {
+  box-shadow: inset 3px 0 0 var(--ui-saffron);
+}
+
+.ui-kpi-cell-action:focus-visible,
+.ui-kpi-cell.is-actionable:focus-visible {
+  box-shadow: inset 3px 0 0 var(--ui-saffron), var(--ui-focus);
+}
+
+.ui-kpi-label {
+  font-size: var(--ui-fs-eyebrow);
+  font-weight: var(--ui-weight-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.tabular-nums,
+.ui-kpi-value,
+.ui-kpi-val,
+.ui-kpi-sub,
+.badge,
+.ui-slot-btn,
+.ui-slot-chip,
+.ui-qb-slot-chip,
+.ui-money,
+.ui-currency {
+  font-family: var(--ui-font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-kpi-value {
+  font-size: var(--ui-fs-xl);
+  font-weight: var(--ui-weight-bold);
+  line-height: 1.15;
+  color: var(--ui-ink);
+  font-family: var(--ui-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 1200px) {
+  .ui-kpi-value {
+    font-size: var(--ui-fs-2xl);
+  }
+}
+
+.ui-kpi-value-ok {
+  color: var(--ui-ok-dark);
+}
+
+.ui-kpi-value-warn {
+  color: var(--ui-saffron-ink);
+}
+
+.ui-kpi-sub {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+.ui-kpi-sub a {
+  color: var(--ui-teal);
+  font-weight: var(--ui-weight-semibold);
+  text-decoration: none;
+}
+
+.ui-kpi-sub a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 991px) {
+  .ui-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ui-kpi-cell:nth-child(2n) {
+    border-right: none;
+  }
+  .ui-kpi-cell:nth-child(1),
+  .ui-kpi-cell:nth-child(2) {
+    border-bottom: 1px solid var(--ui-line);
+  }
+}
+
+@media (max-width: 480px) {
+  .ui-kpi-cell {
+    padding: 12px 14px;
+  }
+  .ui-kpi-value {
+    font-size: var(--ui-fs-lg);
+  }
+}
+
+@media (max-width: 576px) {
+  #HideShowMenu,
+  #HideShowMenu .d-flex,
+  #HideShowMenu .d-flex > div,
+  #divpatienttitle,
+  #divpatienttitle > div,
+  #dcWorkspace > .card,
+  #dcWorkspace > .card .d-flex,
+  #dcWorkspace > .card .d-flex > div,
+  .ui-pd-meta,
+  .ui-dc-gap-sm {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  h1.ui-page-title,
+  .ui-page-title,
+  .ui-page-title a,
+  .ui-pd-meta > span,
+  .ui-dc-gap-sm > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .ui-alert-pill-critical,
+  .ui-alert-pill-high,
+  .ui-alert-pill-clear {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    flex-wrap: wrap;
+  }
+
+  .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .nav-tabs .nav-link {
+    max-width: 100%;
+    white-space: normal;
+    min-height: var(--ui-tap);
+  }
+}
+
+@media (max-width: 480px) {
+  .login-password-wrap .login-input,
+  .admin-pw-wrap .admin-input {
+    padding-right: 76px;
+  }
+
+  #togglePasswordBtn,
+  .login-toggle-pw,
+  #toggleAdminPw,
+  .admin-toggle-pw {
+    right: 0;
+    min-height: 44px;
+    height: 44px;
+    min-width: 56px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .login-footer a,
+  .admin-back a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 6px;
+  }
+
+  .ui-kpi-sub a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 0;
+  }
+
+  #recentActivityTable a.recentPatientName,
+  #recentActivity a[href*="/patient/detail"],
+  tr.dashboardPatientDetail a,
+  table td a[href*="/patient/detail"],
+  .table td a[href*="/patient/detail"],
+  table a[href*="/patient/detail"],
+  .table a[href*="/patient/detail"],
+  #AppointmentListTable td a[href*="/patient/detail"],
+  #AppointmentListTable a[href*="/patient/detail"],
+  #AppointmentListContainer a[href*="/patient/detail"],
+  #patientReportTable td a[href*="/patient/detail"],
+  #reportContent a[href*="/patient/detail"],
+  #reportResult a[href*="/patient/detail"] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 2px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  table a.btn[href*="/patient/detail"],
+  .table a.btn[href*="/patient/detail"] {
+    padding: 8px 12px;
+  }
+
+  #searchPagination,
+  .pagination {
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 100%;
+  }
+
+  #searchPagination .page-link,
+  .pagination .page-link {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #calendar .fc-event,
+  .fc-time-grid-event,
+  .fc-day-grid-event {
+    min-height: 44px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 360px) {
+  #headerIcons > header.main-header {
+    padding: 0 var(--ui-s2);
+  }
+
+  #MobileNavbarMenuSearchCol #mobileNavMenu > ul {
+    gap: var(--ui-s1);
+  }
+
+  .ui-brand-wordmark-sm {
+    max-width: 96px;
+    height: auto;
+  }
+}
+
+@media (max-width: 575px) {
+  .ui-kpi-cell {
+    padding: 12px 14px;
+  }
+  .ui-kpi-value {
+    font-size: 20px;
+  }
+}
+
+/* Quiet Hairline Status Pills (no bright yellow/neon slop badges) */
+.ui-pill-quiet,
+.ui-pill-ok,
+.ui-pill-warn,
+.ui-pill-danger {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-pill-ok {
+  background: var(--ui-ok-soft);
+  border-color: var(--ui-ok-border);
+  color: var(--ui-ok-dark);
+}
+
+.ui-pill-warn {
+  background: var(--ui-saffron-soft);
+  border-color: var(--ui-saffron-border);
+  color: var(--ui-saffron-ink);
+}
+
+.ui-pill-danger {
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger);
+}
+
+.ui-page-title {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.AppointmentTime.is-past {
+  opacity: 0.45;
+  cursor: not-allowed !important;
+  pointer-events: none;
+  background: var(--ui-surface-subtle) !important;
+  color: var(--ui-muted) !important;
+  text-decoration: line-through;
+}
+
+/* ==========================================================================
+   15. R2 RADIOGRAPH UPLOADER, DARKROOM LIGHTBOX VIEWER & LAB ALLOTMENT
+   ========================================================================== */
+.ui-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-s2);
+  padding: var(--ui-s4);
+  border: 2px dashed var(--ui-teal-border);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-mint-soft);
+  color: var(--ui-ink);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
+}
+
+.ui-dropzone:hover {
+  border-color: var(--ui-teal);
+  background: var(--ui-mint);
+}
+
+.ui-dropzone.is-dragover {
+  border-color: var(--ui-teal);
+  background: var(--ui-mint);
+  box-shadow: 0 0 0 4px var(--ui-teal-ring);
+}
+
+.ui-dropzone.is-disabled,
+.ui-dropzone-disabled {
+  opacity: 0.65;
+  pointer-events: none;
+  cursor: not-allowed;
+  border-color: var(--ui-line-strong);
+  background: var(--ui-surface-subtle);
+}
+
+.ui-dropzone:focus-visible {
+  outline: 2px solid var(--ui-teal) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--ui-teal-ring) !important;
+}
+
+.ui-dropzone-icon {
+  font-size: 22px;
+  color: var(--ui-teal);
+}
+
+.ui-dropzone-title {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+}
+
+.ui-dropzone-hint,
+.ui-dropzone-meta {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-dropzone-browse,
+.ui-dropzone button,
+.ui-dropzone label.btn {
+  min-height: var(--ui-tap);
+  min-width: var(--ui-tap);
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ui-dropzone-selected {
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+  margin-top: var(--ui-s2);
+  padding: 6px 10px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-teal-border);
+  border-radius: var(--ui-r-control);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink);
+  max-width: 100%;
+}
+
+.ui-dropzone-file-name {
+  font-weight: var(--ui-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.ui-dropzone-file-size {
+  color: var(--ui-muted);
+}
+
+.ui-upload-progress {
+  width: 100%;
+  height: 10px;
+  margin-top: var(--ui-s2);
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-pill);
+  overflow: hidden;
+}
+
+.ui-upload-progress-bar {
+  width: 0%;
+  height: 100%;
+  background: var(--ui-teal);
+  border-radius: var(--ui-r-pill);
+  transition: width 150ms linear;
+}
+
+.ui-upload-status {
+  margin-top: var(--ui-s1);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+  min-height: 18px;
+}
+
+/* Radiograph & File Gallery Grid */
+.ui-xray-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--ui-s3);
+  width: 100%;
+  min-width: 0;
+}
+
+.ui-xray-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: var(--ui-shadow-1);
+  overflow: hidden;
+}
+
+.ui-xray-thumb-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: none;
+  background: var(--ui-dark-bg);
+  color: var(--ui-on-accent);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.ui-xray-thumb-box:hover img {
+  transform: scale(1.03);
+}
+
+.ui-xray-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--ui-fast) var(--ui-ease);
+}
+
+.ui-xray-thumb-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--ui-s2);
+  color: var(--ui-dark-ink-muted);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+}
+
+.ui-xray-thumb-placeholder i {
+  font-size: 24px;
+  color: var(--ui-dark-accent);
+}
+
+.ui-xray-thumb-pdf i {
+  color: var(--ui-dark-danger-ink);
+}
+
+.ui-xray-modality {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--ui-r-pill);
+  background: rgba(11, 16, 23, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: var(--ui-on-accent);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  letter-spacing: 0.02em;
+}
+
+.ui-xray-tooth-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+}
+
+.ui-xray-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 4px;
+  padding: var(--ui-s3);
+  min-width: 0;
+}
+
+.ui-xray-card-title {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-xray-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+
+.ui-xray-card-notes {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ui-xray-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--ui-s2);
+}
+
+/* Dental Darkroom X-Ray / OPG / PDF Lightbox */
+.ui-xray-lightbox.ui-modal-backdrop {
+  padding: 0;
+  background: var(--ui-dark-bg);
+  overflow: hidden;
+}
+
+.ui-xray-lightbox-dialog {
+  width: 100%;
+  height: 100%;
+  max-width: 100vw;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-dark-bg);
+  color: var(--ui-on-accent);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.ui-xray-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  background: var(--ui-dark-surface);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-xray-toolbar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.ui-xray-lb-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-on-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-xray-lb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ui-dark-ink-muted);
+}
+
+.ui-xray-lb-cat,
+.ui-xray-lb-tooth,
+.ui-xray-lb-counter {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--ui-r-pill);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+}
+
+.ui-xray-lb-cat {
+  background: var(--ui-dark-elevated);
+  color: var(--ui-on-accent);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.ui-xray-lb-tooth {
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  border: 1px solid var(--ui-dark-accent-border);
+}
+
+.ui-xray-lb-counter {
+  background: var(--ui-dark-surface-3);
+  color: var(--ui-dark-ink);
+}
+
+.ui-xray-lb-meta {
+  color: var(--ui-dark-ink-subtle);
+}
+
+.ui-xray-toolbar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-xray-controls {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 0;
+}
+
+.ui-xray-ctrl-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-xray-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: var(--ui-dark-elevated);
+  color: var(--ui-on-accent);
+  font-size: 13px;
+  font-weight: var(--ui-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-xray-btn:hover:not(:disabled) {
+  background: var(--ui-dark-btn-hover);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--ui-on-accent);
+}
+
+.ui-xray-btn:focus-visible {
+  outline: 2px solid var(--ui-dark-accent) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.28) !important;
+}
+
+.ui-xray-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ui-xray-btn.is-active,
+.ui-xray-btn-accent {
+  background: var(--ui-teal);
+  border-color: var(--ui-dark-accent-border);
+  color: var(--ui-on-accent);
+}
+
+.ui-xray-btn-close {
+  background: var(--ui-dark-danger-bg);
+  border-color: var(--ui-dark-danger-border);
+}
+
+.ui-xray-btn-close:hover:not(:disabled) {
+  background: var(--ui-dark-danger-hover);
+}
+
+.ui-xray-zoom-readout {
+  min-width: 48px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-on-accent);
+}
+
+.ui-xray-sliders {
+  flex: 1 1 280px;
+  gap: 12px;
+}
+
+.ui-xray-mobile-adjust-btn {
+  display: none;
+}
+
+.ui-xray-slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-dark-ink-secondary);
+  min-width: 0;
+}
+
+.ui-xray-slider-label input[type="range"] {
+  width: 100px;
+  min-width: 72px;
+  accent-color: var(--ui-dark-accent-border);
+  cursor: pointer;
+}
+
+.ui-xray-pdf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--ui-dark-surface-2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--ui-dark-ink-secondary);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.ui-xray-pdf-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ui-xray-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--ui-dark-bg);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.ui-xray-stage.is-panning {
+  cursor: grabbing;
+}
+
+.ui-xray-stage-img {
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+  transform-origin: center center;
+  will-change: transform, filter;
+  image-rendering: high-quality;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ui-xray-stage-img.is-native {
+  max-width: none;
+  max-height: none;
+  flex-shrink: 0;
+}
+
+.ui-xray-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ui-dark-ink-subtle);
+  font-size: var(--ui-text-sm);
+  pointer-events: none;
+}
+
+.ui-xray-pdf-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--ui-surface);
+}
+
+.ui-xray-empty-stage {
+  max-width: 420px;
+  margin: 16px;
+  padding: 20px;
+  border-radius: var(--ui-r-card);
+  background: var(--ui-dark-surface);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--ui-dark-ink-secondary);
+  text-align: center;
+}
+
+.ui-xray-notes-bar {
+  padding: 6px 14px;
+  background: var(--ui-dark-surface);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ui-dark-ink-muted);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.ui-xray-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 14px;
+  background: var(--ui-dark-surface);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+
+.ui-xray-strip-item {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 185px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: var(--ui-dark-surface-3);
+  color: var(--ui-dark-ink-secondary);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-xray-strip-item:hover {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: var(--ui-dark-hover);
+}
+
+.ui-xray-strip-item.is-active {
+  border-color: var(--ui-dark-accent-border);
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+}
+
+.ui-xray-strip-img {
+  width: 38px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--ui-dark-bg);
+  flex-shrink: 0;
+}
+
+.ui-xray-strip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--ui-dark-bg);
+  color: var(--ui-dark-accent);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+  flex-shrink: 0;
+}
+
+.ui-xray-strip-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ui-xray-strip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--ui-weight-semibold);
+}
+
+.ui-xray-strip-tooth {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-dark-ink-subtle);
+}
+
+/* Lab Patient Picker & Radiograph Allotment Chips */
+.ui-lab-patient-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-lab-patient-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ui-lab-patient-picker-row > select,
+.ui-lab-patient-picker-row > input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ui-lab-file-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+.ui-lab-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-line-strong);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-lab-file-chip:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+}
+
+.ui-lab-file-chip.is-selected,
+.ui-lab-file-chip[aria-pressed="true"],
+.ui-lab-file-chip:has(input:checked) {
+  background: var(--ui-mint);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+  font-weight: var(--ui-weight-semibold);
+  box-shadow: inset 0 0 0 1px var(--ui-teal);
+}
+
+.ui-lab-file-chip-thumb {
+  width: 28px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--ui-dark-bg);
+  flex-shrink: 0;
+}
+
+.ui-lab-file-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ui-lab-allotted-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ui-lab-work-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+#divLab .js-partner-delete {
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger);
+  box-shadow: none;
+}
+
+#divLab .js-partner-delete:hover {
+  background: var(--ui-danger);
+  border-color: var(--ui-danger-dark);
+  color: var(--ui-on-accent);
+}
+
+#divLab .js-partner-edit {
+  background: var(--ui-surface);
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink);
+  box-shadow: none;
+}
+
+#divLab .js-partner-edit:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal);
+}
+
+@media (max-width: 640px) {
+  .ui-xray-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-xray-card-actions .btn,
+  .ui-xray-card-actions button,
+  .ui-xray-card-actions a {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ui-xray-toolbar {
+    padding: 8px 10px;
+    gap: 6px;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+
+  .ui-xray-toolbar-info {
+    flex: 1 1 100%;
+  }
+
+  .ui-xray-toolbar-nav,
+  .ui-xray-controls,
+  .ui-xray-ctrl-group {
+    width: 100%;
+    gap: 5px;
+  }
+
+  .ui-xray-controls {
+    padding-top: 6px;
+  }
+
+  .ui-xray-btn {
+    min-height: var(--ui-tap);
+    min-width: 40px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .ui-xray-mobile-adjust-btn {
+    display: inline-flex;
+  }
+
+  .ui-xray-sliders {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 4px;
+  }
+
+  .ui-xray-sliders.is-open {
+    display: flex;
+  }
+
+  .ui-xray-slider-label {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ui-xray-slider-label input[type="range"] {
+    flex: 1 1 auto;
+    width: auto;
+    min-height: 36px;
+  }
+
+  .ui-xray-strip {
+    padding: 6px 10px;
+  }
+
+  .ui-lab-file-picker-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-lab-file-chip,
+  .ui-lab-patient-picker button,
+  .ui-lab-patient-picker select,
+  .ui-lab-patient-picker input,
+  #openAddLabBtn,
+  #openAddOrderBtn,
+  #labPartnerFilter,
+  #labStatusFilter,
+  #labSearchInput,
+  #labResetFiltersBtn,
+  #labEmptyAddOrderBtn,
+  #divLabOrder .js-order-status,
+  #divLabOrder .js-order-allot,
+  #divLabOrder .js-order-edit,
+  #divLabOrder .js-order-delete,
+  #divLab .js-partner-edit,
+  #divLab .js-partner-delete {
+    min-height: var(--ui-tap);
+  }
+
+  #divLabOrder .js-order-allot,
+  #divLabOrder .js-order-edit,
+  #divLabOrder .js-order-delete,
+  #divLab .js-partner-edit,
+  #divLab .js-partner-delete {
+    min-width: 0;
+    padding: 6px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #divLabOrder td[data-label="Action"],
+  #divLab td[data-label="Action"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  #divLabOrder td[data-label="Action"]::before,
+  #divLab td[data-label="Action"]::before {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+
+  #divLabOrder td[data-label="Action"] .btn,
+  #divLab td[data-label="Action"] .btn {
+    width: 100%;
+    margin-right: 0 !important;
+    justify-content: center;
+  }
+
+  table.ui-responsive-cards td .ui-lab-work-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+
+  table.ui-responsive-cards td .badge,
+  table.ui-responsive-cards td .ui-badge,
+  table.ui-responsive-cards td .ui-pill-quiet,
+  table.ui-responsive-cards td .ui-pill-ok,
+  table.ui-responsive-cards td .ui-pill-warn,
+  table.ui-responsive-cards td .ui-pill-danger,
+  table.ui-responsive-cards td .ui-xray-tooth-badge,
+  table.ui-responsive-cards td .ui-status {
+    width: auto;
+    flex: 0 0 auto;
+    justify-self: start;
+  }
+}
+
+/* ==========================================================================
+   16. V35 CLINICAL WORKSPACE COMPONENTS (PD TABS, ROW MORE, QUADRANT GRID, RX CHIPS)
+   ========================================================================== */
+
+/* Patient Detail Inline Workspace Tabs */
+.ui-pd-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 2px;
+  margin-bottom: var(--ui-s4);
+  border-bottom: 1px solid var(--ui-line);
+  scrollbar-width: none;
+}
+
+.ui-pd-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-pd-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: var(--ui-ctrl-sm);
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-r-control);
+  background: transparent;
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-pd-tab:hover {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
+  text-decoration: none;
+}
+
+.ui-pd-tab.is-active,
+.ui-pd-tab[aria-selected="true"] {
+  background: var(--ui-mint);
+  border-color: var(--ui-teal-border);
+  color: var(--ui-teal-dark);
+}
+
+.ui-pd-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-surface);
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+}
+
+.ui-pd-tab.is-active .ui-pd-tab-count,
+.ui-pd-tab[aria-selected="true"] .ui-pd-tab-count {
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+}
+
+/* Appointments & Table Row More ▾ Dropdown Menu */
+.ui-row-more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ui-row-more-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 164px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-control);
+  box-shadow: var(--ui-shadow-2);
+  padding: 4px;
+  z-index: calc(var(--ui-z-sticky) + 20);
+  display: none;
+}
+
+.ui-row-more.is-open .ui-row-more-menu,
+.ui-row-more-menu.is-open {
+  display: block;
+}
+
+.ui-row-more-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ui-row-more-item:hover,
+.ui-row-more-item:focus-visible {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal-dark);
+  text-decoration: none;
+}
+
+.ui-row-more-item-danger {
+  color: var(--ui-danger);
+}
+
+.ui-row-more-item-danger:hover,
+.ui-row-more-item-danger:focus-visible {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger-dark);
+}
+
+/* Odontogram Mobile 2x8 Quadrant Grid & Sticky Condition Bar */
+.ui-dc-sticky-cond-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 4px;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-line);
+  position: sticky;
+  top: var(--ui-header-h);
+  z-index: var(--ui-z-sticky);
+  scrollbar-width: none;
+}
+
+.ui-dc-sticky-cond-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-dc-sticky-cond-bar > button,
+.ui-dc-sticky-cond-bar > a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+#dcStickySelCount {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  #desktopDentalChart.ui-dc-quadrant-mode,
+  .ui-dc-quadrant-mode {
+    overflow-x: visible !important;
+    max-width: 100%;
+  }
+
+  #desktopDentalChart.ui-dc-quadrant-mode > div,
+  #desktopDentalChart.ui-dc-quadrant-mode .row,
+  #desktopDentalChart.ui-dc-quadrant-mode .col-md-12 > div {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  #desktopDentalChart.ui-dc-quadrant-mode span.tooth,
+  .ui-dc-quadrant-mode span.tooth {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0;
+    padding: 4px 1px;
+  }
+
+  #desktopDentalChart.ui-dc-quadrant-mode .ui-dc-tooth-art,
+  .ui-dc-quadrant-mode .ui-dc-tooth-art {
+    width: 100%;
+    max-width: 34px;
+    margin: 0 auto;
+  }
+}
+
+/* Unified Billing & Rx Cards + 1-Tap Dosage/Duration Chips */
+.ui-rx-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.ui-rx-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ui-ctrl-xs);
+  height: var(--ui-ctrl-xs);
+  padding: 2px 6px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-surface);
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+
+.ui-rx-chip:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+}
+
+.ui-rx-chip.is-active {
+  background: var(--ui-mint);
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+}
+
+.ui-bill-card {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  padding: var(--ui-s3);
+  margin-bottom: var(--ui-s3);
+  transition: border-color var(--ui-med) var(--ui-ease), box-shadow var(--ui-med) var(--ui-ease);
+}
+
+.ui-bill-card-highlight {
+  border-color: var(--ui-teal);
+  box-shadow: 0 0 0 3px var(--ui-teal-ring);
+  background: var(--ui-mint-soft);
+}
+
+.ui-bill-unbilled-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--ui-s3);
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  margin-bottom: var(--ui-s3);
+}
+
+/* ==========================================================================
+   14. Complete UX Redesign Pass (Interaction, Cognitive, Gestalt & Clarity)
+   ========================================================================== */
+
+/* Topbar Primary CTA & cleaner avatar ring */
+.ui-topbar-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-weight: var(--ui-weight-semibold);
+  white-space: nowrap;
+  border-radius: var(--ui-r-control);
+  box-shadow: 0 2px 8px rgba(11, 100, 102, 0.18);
+  color: var(--ui-on-accent);
+}
+#topNewPatientBtn i,
+.ui-topbar-cta i {
+  color: var(--ui-on-accent);
+}
+.ui-topbar-label {
+  font-size: var(--ui-fs-sm);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+#UserdropdownMenuButton,
+#UserdropdownMenuButtonMobile,
+button.ui-avatar-btn {
+  border-width: 1px;
+  border-color: transparent;
+  background: transparent;
+  padding: 2px;
+}
+#UserdropdownMenuButton:hover,
+#UserdropdownMenuButtonMobile:hover,
+button.ui-avatar-btn:hover {
+  border-color: var(--ui-teal-border);
+  background: var(--ui-mint-soft);
+}
+
+/* Dashboard Header: Law of Proximity for Branch & 1-tap Mobile Quick Actions */
+.ui-dash-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ui-dash-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.ui-branch-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  background: var(--ui-glass-bg-2);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  padding: 3px 4px 3px 10px;
+}
+.ui-branch-label {
+  font-size: 12px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+select.ui-branch-select,
+select.form-control.ui-branch-select,
+.ui-branch-select {
+  border: none;
+  background-color: transparent;
+  box-shadow: none;
+  min-width: 138px;
+  width: auto;
+  height: 30px;
+  min-height: 30px;
+  padding: 2px 26px 2px 6px;
+  font-size: 13px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+}
+select.ui-branch-select:focus,
+.ui-branch-select:focus {
+  box-shadow: var(--ui-focus);
+}
+.ui-mob-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 576px) {
+  .ui-dash-title-row {
+    align-items: center;
+    gap: 8px;
+  }
+  .ui-branch-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .ui-branch-select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+.ui-mob-quick-actions .btn {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-semibold);
+  padding: 6px 8px;
+  white-space: nowrap;
+  border-radius: var(--ui-r-control);
+}
+
+/* Full-Card Clickable KPI Strip (Fitts's Law + Similarity + Weber's Law) */
+.ui-kpi-strip {
+  gap: 12px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: var(--ui-s4);
+}
+.ui-kpi-cell {
+  background: var(--ui-glass-bg-2);
+  border: 1px solid var(--ui-glass-border-subtle);
+  border-radius: var(--ui-r-card);
+  padding: 14px 16px;
+  gap: 6px;
+  box-shadow: var(--ui-glass-shadow-1);
+  transition: transform var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
+}
+a.ui-kpi-cell:hover,
+button.ui-kpi-cell:hover {
+  background: var(--ui-surface);
+  border-color: var(--ui-teal-border);
+  box-shadow: 0 8px 22px rgba(11, 100, 102, 0.10), 0 1px 3px rgba(18, 33, 31, 0.06);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+.ui-kpi-cell-action {
+  box-shadow: var(--ui-glass-shadow-1);
+  background: linear-gradient(180deg, rgba(253, 243, 223, 0.72) 0%, rgba(255, 255, 255, 0.94) 100%);
+  border-color: var(--ui-saffron-border);
+}
+a.ui-kpi-cell-action:hover {
+  border-color: var(--ui-saffron);
+}
+.ui-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ui-kpi-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.ui-kpi-ico-ok {
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok-dark);
+}
+.ui-kpi-ico-warn {
+  background: var(--ui-saffron-soft);
+  color: var(--ui-saffron-ink);
+}
+.ui-kpi-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-teal);
+  margin-top: 2px;
+}
+.ui-kpi-cell-action .ui-kpi-sub {
+  color: var(--ui-saffron-ink);
+}
+.ui-kpi-arrow {
+  transition: transform var(--ui-fast) var(--ui-ease);
+}
+a.ui-kpi-cell:hover .ui-kpi-arrow {
+  transform: translateX(3px);
+}
+@media (max-width: 991px) {
+  .ui-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ui-kpi-cell:nth-child(1),
+  .ui-kpi-cell:nth-child(2) {
+    border-bottom: 1px solid var(--ui-glass-border-subtle) !important;
+  }
+}
+
+/* Doctor Chip Toggle inside Today's Queue header */
+.ui-doc-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: var(--ui-r-pill);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-ink-secondary);
+  font-size: 12px;
+  font-weight: var(--ui-weight-semibold);
+  cursor: pointer;
+  transition: border-color var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
+}
+.ui-doc-chip-btn:hover {
+  border-color: var(--ui-teal-border);
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal-dark);
+}
+.ui-doc-chip-btn i {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.ui-doc-drawer {
+  background: var(--ui-surface-subtle);
+}
+
+/* Next Open Day Banner when current date has 0 open slots */
+.ui-slots-empty-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--ui-r-control);
+  background: var(--ui-mint-soft);
+  border: 1px solid var(--ui-teal-border);
+  color: var(--ui-ink);
+  font-size: 13px;
+}
+.ui-slots-empty-banner strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ui-teal-dark);
+}
+.ui-slots-empty-sub {
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+
+/* Slot Legend Dots (moved from inline styles) */
+.ui-slot-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.ui-slot-dot-open {
+  background: var(--ui-surface);
+  border: 1.5px solid var(--ui-line-strong);
+}
+.ui-slot-dot-booked {
+  background: var(--ui-teal);
+  border: 1.5px solid var(--ui-teal);
+}
+.ui-slot-dot-blocked {
+  background: var(--ui-danger-soft);
+  border: 1.5px solid var(--ui-danger);
+}
+.ui-slot-dot-past {
+  background: var(--ui-surface-subtle);
+  border: 1.5px solid var(--ui-line);
+}
+
+/* De-emphasize Past Slots so Open Slots pop immediately (Von Restorff Effect) */
+#AppointmentTimingsdiv .AppointmentTime.is-past {
+  opacity: 0.55;
+  border-style: solid !important;
+  border-color: var(--ui-line) !important;
+  background: var(--ui-surface-subtle) !important;
+  color: var(--ui-muted) !important;
+  text-decoration: line-through;
+}
+
+/* Recently Added Patients — Clear Avatars + Labeled Low-Click Action Pills */
+.ui-recent-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 8px;
+}
+.ui-recent-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ui-recent-avatar {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: var(--ui-r-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-mint);
+  color: var(--ui-teal-dark);
+  font-size: 12px;
+  font-weight: var(--ui-weight-bold);
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+.ui-recent-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ui-recent-meta .recentPatientName {
+  display: block;
+  padding: 0 !important;
+  font-size: 14px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-recent-meta .recentPatientName:hover {
+  color: var(--ui-teal);
+  text-decoration: none;
+}
+.ui-recent-meta .RecentPatientMobileNumber {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+.ui-recent-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ui-recent-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+.ui-recent-pill i {
+  font-size: 12px;
+}
+.ui-recent-pill:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal-border);
+  color: var(--ui-teal-dark);
+}
+.ui-recent-pill-primary {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal-border);
+  color: var(--ui-teal-dark);
+}
+.ui-recent-pill-primary:hover {
+  background: var(--ui-teal);
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent);
+}
+@media (max-width: 991px) {
+  .ui-recent-pill {
+    min-height: 38px;
+    font-size: 12px;
+  }
+}
+
+/* Register New Patient Modal — Single-row Gender Pills & Calm Split Footer */
+.ui-gender-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.ui-gender-pill {
+  justify-content: center;
+  padding: 6px 8px;
+  white-space: nowrap;
+  min-height: 38px;
+}
+.ui-helper-oneline {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--ui-text-xs);
+}
+.ui-quickadd-more {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface-subtle);
+  padding: 8px 12px;
+}
+.ui-quickadd-more-summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink-secondary);
+  list-style: none;
+}
+.ui-quickadd-more-summary::-webkit-details-marker {
+  display: none;
+}
+.ui-modal-actions-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line);
+}
+.ui-modal-actions-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.ui-modal-secondary-actions {
+  gap: var(--ui-s2);
+  font-size: var(--ui-fs-sm);
+  color: var(--ui-ink-secondary);
+}
+.ui-modal-cancel-link {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: var(--ui-weight-medium);
+  padding: 6px 8px;
+  text-decoration: none;
+}
+.ui-modal-cancel-link:hover {
+  color: var(--ui-ink);
+}
+.ui-modal-tertiary-link {
+  color: var(--ui-teal);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-semibold);
+  padding: 6px 8px;
+  text-decoration: none;
+}
+.ui-modal-tertiary-link:hover {
+  text-decoration: underline;
+}
+
+/* Collapsed rail: show only centered expand chevron */
+html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
+  display: none !important;
+}
+
+/* 3. Reports & Lab mobile tab bars stay in a clean horizontal row */
+@media (max-width: 768px) {
+  #reportModuleTabs,
+  #labSectionTabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  #reportModuleTabs::-webkit-scrollbar,
+  #labSectionTabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  #reportModuleTabs > [role="tab"],
+  #labSectionTabs > [role="tab"],
+  #labSectionTabs > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* 4. Constrain "Create Invoice" submit button width on desktop */
+@media (min-width: 768px) {
+  .ui-billing-ledger form button[type="submit"].btn-block {
+    display: inline-flex;
+    width: auto;
+    min-width: 148px;
+    justify-content: center;
+  }
+}
+
+/* 5. Quick Add Patient modal: align Gender & Allergies / Medical Alerts row tops */
+#quickAddPatientModal .control-label {
+  display: block;
+  line-height: 1.4;
+  min-height: 20px;
+}
+
+#quickAddPatientModal .ui-gender-pills {
+  min-height: 38px;
+  align-items: center;
+}
+
+/* 6. Doctor Profile: soften nested form card borders to avoid heavy box-inside-box framing */
+.card > #doctorProfileForm.card,
+.card > #doctorPasswordForm.card {
+  border-color: var(--ui-line);
+  box-shadow: none;
+  background: var(--ui-surface-subtle);
+}
+
+/* ===== v44 UX Redesign: Sub-nav pills, FAB speed dial, Split Consult, SVG Chart, Vanilla Calendar ===== */
+.ui-subnav-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.ui-subnav-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ui-ink-secondary);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ui-subnav-pill:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal-border, rgba(11, 100, 102, 0.35));
+  color: var(--ui-ink);
+}
+.ui-subnav-pill.is-active {
+  background: var(--ui-teal);
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent);
+  font-weight: 600;
+}
+
+.ui-fab-sheet {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 76px;
+  z-index: 1055;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.16));
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(18, 33, 31, 0.18);
+}
+
+/* Inline SVG 15-day Dashboard Chart */
+.ui-svg-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--ui-ink-secondary);
+}
+.ui-svg-chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ui-svg-chart-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.ui-svg-chart { display: block; width: 100%; max-height: 320px; }
+
+/* ==========================================================================
+   17. WAVE 1 COMPONENTS (Onboarding, Recall, Quick-Add, Drawer, Chips, Utils)
+   ========================================================================== */
+
+/* U6: Dismissible Getting Started Checklist Card */
+.ui-getting-started {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-teal-border);
+  border-radius: var(--ui-r-card);
+  padding: var(--ui-s4);
+  margin-bottom: var(--ui-s4);
+  box-shadow: var(--ui-shadow-1);
+}
+.ui-getting-started-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  margin-bottom: var(--ui-s3);
+}
+.ui-getting-started-title {
+  margin: 0;
+  font-size: var(--ui-text-md);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-ink);
+}
+.ui-getting-started-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-surface-subtle);
+  overflow: hidden;
+  margin-bottom: var(--ui-s3);
+}
+.ui-getting-started-progress-bar {
+  height: 100%;
+  background: var(--ui-teal);
+  border-radius: var(--ui-r-pill);
+  transition: width var(--ui-med) var(--ui-ease);
+}
+.ui-getting-started-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--ui-s2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ui-getting-started-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) var(--ui-s3);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-enamel);
+  font-size: var(--ui-text-sm);
+  color: var(--ui-ink);
+}
+.ui-getting-started-item.is-done {
+  background: var(--ui-ok-soft);
+  border-color: var(--ui-ok-border);
+  color: var(--ui-ok-dark);
+}
+.ui-getting-started-item.is-done .ui-getting-started-label {
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+/* U8: Patients Due for Recall Card */
+.ui-recall-card {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  padding: var(--ui-s4);
+  margin-bottom: var(--ui-s4);
+  box-shadow: var(--ui-shadow-1);
+}
+.ui-recall-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  margin-bottom: var(--ui-s3);
+}
+.ui-recall-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-recall-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) var(--ui-s3);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-enamel);
+}
+.ui-recall-meta {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.ui-recall-name {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+}
+.ui-recall-sub {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}

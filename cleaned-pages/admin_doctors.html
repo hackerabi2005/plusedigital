@@ -7,87 +7,15 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    body {
-      margin: 0; min-height: 100vh;
-      background: var(--ui-enamel, #F6F8F8); color: var(--ui-ink, #12211F);
-      font-family: var(--ui-font, "Atkinson Hyperlegible Next", system-ui, sans-serif);
-    }
-    .admin-topbar {
-      background: var(--ui-surface, #fff); border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
-      padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .admin-main { max-width: 1280px; margin: 24px auto; padding: 0 16px 48px; }
-    .cred-box {
-      background: #E6F4EC; border: 1px solid #B8DFC9; border-radius: 10px;
-      padding: 16px 18px; color: #085E33;
-    }
-    .cred-code {
-      display: inline-block; padding: 2px 8px; border-radius: 6px;
-      background: #fff; border: 1px solid rgba(8, 94, 51, 0.2); color: #12211F;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700;
-    }
-    @media (max-width: 640px) {
-      .admin-doctors-table thead { display: none; }
-      .admin-doctors-table,
-      .admin-doctors-table tbody,
-      .admin-doctors-table tr,
-      .admin-doctors-table td { display: block; width: 100%; }
-      .admin-doctors-table tr {
-        border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
-        border-radius: 8px;
-        margin-bottom: 10px;
-        padding: 8px 12px;
-        background: var(--ui-surface, #fff);
-      }
-      .admin-doctors-table tr:last-child { margin-bottom: 0; }
-      .admin-doctors-table td {
-        border: 0 !important;
-        border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.08)) !important;
-        padding: 6px 0 !important;
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        text-align: right;
-        white-space: normal !important;
-      }
-      .admin-doctors-table td:last-child {
-        border-bottom: 0 !important;
-        padding-top: 10px !important;
-        justify-content: flex-end;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .admin-doctors-table td::before {
-        content: attr(data-label);
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: var(--ui-muted, #475B58);
-        text-align: left;
-        flex-shrink: 0;
-        padding-top: 2px;
-      }
-      .admin-doctors-table td[colspan] {
-        display: block;
-        border-bottom: 0 !important;
-        text-align: center;
-      }
-      .admin-doctors-table td[colspan]::before { display: none; }
-      .admin-doctors-table td[data-label="Actions"] .btn { margin-right: 0 !important; }
-    }
-  </style>
 </head>
-<body>
+<body class="ui-page-admin-doctors">
   <header class="admin-topbar">
-    <div class="ui-brand-lockup" style="gap:12px;">
+    <div class="ui-brand-lockup ui-gap-3">
       <img src="/ui/dentagram-logo.png" alt="Dentagram" class="ui-brand-wordmark" width="100" height="28">
       <span class="ui-brand-sep" aria-hidden="true"></span>
       <span class="ui-brand-clinic">Doctor provisioning</span>
     </div>
-    <div class="d-flex align-items-center" style="gap:8px;">
+    <div class="d-flex align-items-center ui-gap-2">
       <a href="/account/login" class="btn btn-sm btn-outline-secondary">Doctor sign-in</a>
       <form method="post" action="/admin/logout" class="m-0 d-inline"><button type="submit" class="btn btn-sm btn-outline-danger">Sign out</button></form>
     </div>
@@ -101,8 +29,8 @@
       <div class="ui-kpi-cell"><span class="ui-kpi-label">Total collected</span><span id="kpiCollected" class="ui-kpi-value">&mdash;</span></div>
     </section>
 
-    <div id="credBanner" class="cred-box mb-3" style="display:none;" role="status">
-      <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap:12px;">
+    <div id="credBanner" class="cred-box mb-3 ui-d-none" role="status">
+      <div class="d-flex flex-wrap justify-content-between align-items-start ui-gap-3">
         <div>
           <div class="font-weight-bold mb-1" id="credBannerTitle">Doctor Login Ready to Share</div>
           <div class="small mb-1">Login URL: <span class="cred-code" id="credUrl"></span></div>
@@ -110,7 +38,7 @@
           <div class="small text-warning font-weight-bold mb-1"><i class="fas fa-exclamation-circle mr-1" aria-hidden="true"></i>Shown once &mdash; save securely before closing this banner.</div>
           <div class="small">When this doctor signs in for the first time, Dentagram will open their personal <strong>Clinic Profile Setup</strong> page automatically.</div>
         </div>
-        <div class="d-flex align-items-center" style="gap:6px;">
+        <div class="d-flex align-items-center ui-gap-1-5">
           <button type="button" id="copyCredsBtn" class="btn btn-sm btn-success">Copy Credentials</button>
           <button type="button" id="dismissCredBannerBtn" class="btn btn-sm btn-outline-secondary" aria-label="Dismiss credentials card">&times;</button>
         </div>
@@ -156,11 +84,11 @@
 
     <!-- Doctors Table -->
     <section class="card p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:8px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-2">
         <h2 class="h6 font-weight-bold m-0">Provisioned Doctor Accounts</h2>
-        <div class="d-flex align-items-center" style="gap:8px;">
+        <div class="d-flex align-items-center ui-gap-2">
           <label for="adminDocSearch" class="sr-only">Filter doctors</label>
-          <input id="adminDocSearch" type="search" class="form-control form-control-sm" style="width:220px;" placeholder="Filter by Login ID, doctor, clinic...">
+          <input id="adminDocSearch" type="search" class="form-control form-control-sm ui-w-220" placeholder="Filter by Login ID, doctor, clinic...">
           <button type="button" id="refreshDoctorsBtn" class="btn btn-sm btn-outline-secondary">Refresh</button>
         </div>
       </div>
@@ -185,8 +113,8 @@
     </section>
   </main>
 
-  <div id="adminResetPwModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true" style="display:none;">
-    <div class="ui-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="adminResetTitle" style="max-width:460px;">
+  <div id="adminResetPwModal" class="ui-modal-backdrop ui-d-none" data-ui-modal="closed" aria-hidden="true">
+    <div class="ui-confirm-dialog ui-max-w-460" role="alertdialog" aria-modal="true" aria-labelledby="adminResetTitle">
       <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
         <span id="adminResetTitle">Confirm Password Reset</span>
         <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close password reset confirmation">&times;</button>
@@ -202,8 +130,8 @@
     </div>
   </div>
 
-  <div id="adminDeleteModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true" style="display:none;">
-    <div class="ui-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="adminDelTitle" style="max-width:460px;">
+  <div id="adminDeleteModal" class="ui-modal-backdrop ui-d-none" data-ui-modal="closed" aria-hidden="true">
+    <div class="ui-confirm-dialog ui-max-w-460" role="alertdialog" aria-modal="true" aria-labelledby="adminDelTitle">
       <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
         <span id="adminDelTitle">Confirm Permanent Deletion</span>
         <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close delete confirmation">&times;</button>
@@ -215,7 +143,7 @@
       </div>
       <div class="ui-confirm-dialog-actions">
         <button type="button" id="cancelAdminDeleteBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="cancel">Cancel</button>
-        <button type="button" id="confirmAdminDeleteBtn" class="btn btn-sm btn-danger" style="position:relative;overflow:hidden;">Hold to Delete (1.2s)</button>
+        <button type="button" id="confirmAdminDeleteBtn" class="btn btn-sm btn-danger ui-hold-btn">Hold to Delete (1.2s)</button>
       </div>
     </div>
   </div>

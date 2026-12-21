@@ -8,30 +8,13 @@
   <link rel="icon" href="/Content/images/favicon.ico">
   <link rel="stylesheet" href="/Content/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
-  <style>
-    .ui-cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-    .ui-cal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
-    .ui-cal-branch { min-width: 145px; max-width: 165px; flex: 0 1 155px; }
-    .ui-cal-controls .btn { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
-    #gotoDateInlineForm { display: inline-flex; align-items: center; gap: 4px; margin: 0; max-width: 100%; }
-    #txtGotodate { width: 126px; min-width: 118px; max-width: 100%; border-radius: 999px; padding-left: 10px; padding-right: 10px; }
-    .ui-cal-modal-dialog,
-    .ui-confirm-dialog.ui-cal-modal-dialog { width: 100%; max-width: 540px; }
-    #blockSlotModal select.form-control,
-    #blockSlotModal select.form-control-sm { padding-right: 2.25rem !important; text-overflow: ellipsis; }
-    @media (max-width: 576px) {
-      .ui-cal-branch { min-width: 100%; flex: 1 1 100%; }
-      #gotoDateInlineForm { flex: 1 1 auto; min-width: 0; }
-      #txtGotodate { flex: 1 1 auto; width: 120px; }
-    }
-  </style>
 </head>
 <body>
   <!-- UI_CLINIC_CHROME:active=calendar -->
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid py-3">
       <div class="ui-cal-toolbar mb-2">
-        <div class="d-flex flex-wrap align-items-center" style="gap:10px;">
+        <div class="d-flex flex-wrap align-items-center ui-gap-2-5">
           <h1 class="ui-page-title h4 m-0">Schedule</h1>
           <nav class="ui-subnav-pills" aria-label="Schedule views">
             <a href="/calendar/index" class="ui-subnav-pill is-active" aria-current="page"><i class="fas fa-calendar-alt mr-1" aria-hidden="true"></i>Calendar Diary</a>
@@ -55,7 +38,7 @@
           <form id="gotoDateInlineForm" class="d-inline-flex align-items-center m-0">
             <label for="txtGotodate" class="sr-only">Jump to date</label>
             <input id="txtGotodate" type="text" class="form-control form-control-sm tabular-nums" placeholder="DD MMM YYYY" title="Jump to date (e.g. 10 Dec 2026, 10/12/2026, or YYYY-MM-DD)" autocomplete="off">
-            <button type="submit" id="btnGoSubmit" class="btn btn-sm btn-outline-secondary" style="border-radius:999px;">Go</button>
+            <button type="submit" id="btnGoSubmit" class="btn btn-sm btn-outline-secondary ui-rounded-pill">Go</button>
           </form>
           <button type="button" id="btnBlockTimeCal" class="btn btn-sm btn-outline-secondary">Block Slot</button>
           <button type="button" id="btnBookApptCal" class="btn btn-sm btn-primary" title="Book Appointment" aria-label="Book Appointment" data-ui-event="book_slot">+ Book</button>
@@ -64,12 +47,12 @@
 
       <div class="card p-3">
         <div id="calOffscreenNotice" class="d-none"></div>
-        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap:8px;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 ui-gap-2">
           <div class="btn-group btn-group-sm" role="group" aria-label="Calendar period navigation">
             <button type="button" id="calPrevBtn" class="btn btn-outline-secondary" aria-label="Previous period">&larr;</button>
             <button type="button" id="calNextBtn" class="btn btn-outline-secondary" aria-label="Next period">&rarr;</button>
           </div>
-          <h2 id="calPeriodTitle" class="h6 m-0 font-weight-bold" style="color:var(--ui-ink);">Calendar</h2>
+          <h2 id="calPeriodTitle" class="h6 m-0 font-weight-bold ui-text-ink">Calendar</h2>
           <div class="btn-group btn-group-sm" role="group" aria-label="Calendar view switcher">
             <button type="button" class="btn btn-outline-secondary js-cal-view" data-view="month">Month</button>
             <button type="button" class="btn btn-primary js-cal-view active" data-view="week">Week</button>

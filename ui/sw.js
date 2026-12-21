@@ -45,7 +45,7 @@ function isCacheableStaticAsset(request, url) {
   if (p.indexOf('/ui/') === 0) {
     if (p.indexOf('/ui/fonts/') === 0) return true;
     if (p === '/ui/dentagram-logo.png') return true;
-    return url.searchParams.has('v');
+    return Boolean(url.searchParams.get('v'));
   }
   if (p.indexOf('/Content/webfonts/') === 0) return true;
   if (p.indexOf('/Content/images/dental/') === 0) return true;

@@ -9,48 +9,6 @@
   <link rel="stylesheet" href="/Content/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
   <link rel="stylesheet" href="/Content/ui/print.css" media="print">
-  <style>
-    .ui-dc-gap-sm { gap: 8px; }
-    .ui-dc-avatar { width: 40px; height: 40px; border-radius: 999px; background: var(--ui-mint, #E0F0EE); color: var(--ui-teal, #0B6466); border: 1px solid var(--ui-teal-border, rgba(11,100,102,.28)); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
-    .ui-dc-follow-input { width: 124px; min-height: 36px; }
-    .ui-dc-follow-group { width: auto; flex-wrap: nowrap; }
-    .ui-dc-follow-group > .form-control.ui-dc-follow-input { width: 118px !important; flex: 0 0 auto; }
-    .ui-dc-select-auto { width: auto; min-width: 170px; }
-    .ui-dc-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--ui-line, rgba(18,33,31,.1)); }
-    .ui-dc-tabs .nav-link { white-space: nowrap; flex: 0 0 auto; border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--ui-ink-secondary, #3E504D); min-height: 38px; display: inline-flex; align-items: center; }
-    .ui-dc-tabs .nav-link.active { background: var(--ui-teal, #0B6466); color: var(--ui-on-accent, #fff); font-weight: 600; }
-    .ui-dc-tooth-row { display: grid; grid-auto-flow: column; grid-auto-columns: 52px; gap: 6px; overflow-x: auto; padding: 8px 4px; -webkit-overflow-scrolling: touch; }
-    .ui-dc-tooth-row + .ui-dc-tooth-row { border-top: 1px dashed var(--ui-line, rgba(18,33,31,.12)); margin-top: 6px; padding-top: 10px; }
-    @media (min-width: 992px) {
-      .ui-dc-tooth-row { grid-auto-flow: row; grid-template-columns: repeat(16, minmax(0, 1fr)); overflow-x: visible; gap: 5px; }
-      .ui-dc-tooth-row.ui-dc-tooth-row-ped { grid-template-columns: repeat(10, minmax(48px, 68px)); justify-content: center; gap: 8px; }
-    }
-    .ui-dc-tooth-row .tooth { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; min-width: 44px; min-height: 118px; margin: 0; padding: 6px 2px 6px; border-radius: 8px; border: 1.5px solid var(--ui-line, rgba(18,33,31,.14)); background: var(--ui-dental-enamel, #fcfdfd); cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease; }
-    .ui-dc-tooth-row .tooth:hover { border-color: var(--ui-teal-border, rgba(11,100,102,.45)); background: var(--ui-mint-soft, #F0F7F6); }
-    .ui-dc-tooth-row .tooth.selected { border-color: var(--ui-teal, #0B6466); background: var(--ui-mint, #E0F0EE); box-shadow: 0 0 0 2px rgba(11,100,102,.2); }
-    .ui-dc-tooth-row .tooth.selected::after { content: "✓"; position: absolute; top: 3px; right: 4px; width: 16px; height: 16px; border-radius: 999px; background: var(--ui-teal, #0B6466); color: var(--ui-on-accent, #fff); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; line-height: 1; pointer-events: none; }
-    .ui-dc-tooth-row .tooth.ui-dc-mid-left { margin-right: 4px; }
-    #desktopBothDentalChart .tooth { min-height: 100px; }
-    #desktopBothDentalChart .ui-dc-tooth-art { height: 68px; }
-    .ui-dc-tooth-art { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 82px; margin-top: 2px; overflow: hidden; pointer-events: none; flex-shrink: 0; }
-    .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { display: block; width: 38px; height: 80px; max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
-    .ui-dc-tooth-num { font-family: var(--ui-font-num, system-ui, sans-serif); font-size: 12px; color: var(--ui-ink, #12211F); font-weight: 700; line-height: 1.1; margin-top: 4px; }
-    .ui-dc-exam-textarea { resize: none; overflow: hidden; min-height: 44px; line-height: 1.4; }
-    .ui-dc-modal-dialog { width: 100%; max-width: 680px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
-    .ui-dc-modal-body { overflow-y: auto; padding: 16px; }
-    #dcChartFocusWrap.border-danger { border-color: var(--ui-danger, #B42318) !important; box-shadow: 0 0 0 2px rgba(180,35,24,.18); }
-    #section4 [data-billing-badges] { max-width: 100%; flex-wrap: wrap; gap: 6px; }
-    #section4 .badge { white-space: normal; text-align: left; }
-    @media (max-width: 1024px) {
-      .ui-dc-quadrant-mode .ui-dc-tooth-row { display: grid; grid-auto-flow: row; grid-template-columns: repeat(8, minmax(0, 1fr)); overflow-x: visible; gap: 4px; padding: 6px 2px; }
-      .ui-dc-quadrant-mode .ui-dc-tooth-row.ui-dc-tooth-row-ped { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-      .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth { min-width: 0; min-height: 88px; padding: 4px 1px 4px; }
-      .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth.ui-dc-mid-left { margin-right: 0; }
-      .ui-dc-quadrant-mode .ui-dc-tooth-art { width: 28px; height: 54px; margin-top: 2px; }
-      .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { width: 26px; height: 52px; }
-      .ui-dc-quadrant-mode .ui-dc-tooth-num { font-size: 11px; }
-    }
-  </style>
   <script src="/ui/pages/dental_consultation.js"></script>
 </head>
 <body>
@@ -87,7 +45,7 @@
                 <input class="form-control form-control-sm tabular-nums ui-dc-follow-input" type="text" name="followDate" id="followDate" placeholder="DD/MM/YYYY" aria-label="Follow-up Date">
                 <div class="input-group-append"><button type="button" id="dcFollowPickBtn" class="btn btn-outline-secondary" data-ui-date-for="followDate" aria-label="Pick follow-up date" title="Choose follow-up date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
               </div>
-              <div class="d-inline-flex align-items-center" style="gap:3px;" role="group" aria-label="Quick follow-up date presets">
+              <div class="d-inline-flex align-items-center ui-gap-0-5" role="group" aria-label="Quick follow-up date presets">
                 <button type="button" class="btn btn-xs btn-outline-secondary ui-rx-chip js-dc-fu-preset" data-fu-days="7">+1w</button>
                 <button type="button" class="btn btn-xs btn-outline-secondary ui-rx-chip js-dc-fu-preset" data-fu-months="1">+1m</button>
                 <button type="button" class="btn btn-xs btn-outline-secondary ui-rx-chip js-dc-fu-preset" data-fu-months="6">+6m</button>
@@ -115,9 +73,9 @@
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section6" id="tab6" href="#section6" data-dc-url="/dental/consultationhistory" title="Alt+6">History</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section7" id="tab7" href="#section7" data-dc-url="/patient/addpatientfile" title="Alt+7">X-Rays &amp; Files</a>
           </nav>
-          <div id="dcPeakEndBar" class="d-none px-3 py-2 border-bottom bg-light flex-wrap align-items-center justify-content-between" style="gap:8px;" role="status" aria-live="polite">
+          <div id="dcPeakEndBar" class="d-none px-3 py-2 border-bottom bg-light flex-wrap align-items-center justify-content-between ui-gap-2" role="status" aria-live="polite">
             <span class="small font-weight-bold text-success"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Consultation completed &amp; cloud synced</span>
-            <div class="d-flex flex-wrap align-items-center" style="gap:6px;">
+            <div class="d-flex flex-wrap align-items-center ui-gap-1-5">
               <button type="button" id="dcPeakPrintRx" class="btn btn-xs btn-primary"><i class="fas fa-print mr-1" aria-hidden="true"></i>Print Rx</button>
               <button type="button" id="dcPeakReceipt" class="btn btn-xs btn-outline-primary"><i class="fas fa-receipt mr-1" aria-hidden="true"></i>Receipt</button>
               <button type="button" id="dcPeakBookRecall" class="btn btn-xs btn-outline-secondary"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Book 1w Recall</button>

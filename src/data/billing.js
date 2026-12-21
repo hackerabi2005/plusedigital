@@ -1,0 +1,579 @@
+const store = require('../../lib/store');
+const {
+  RESOLVED_PID_SQL,
+  requireTenantId,
+  newId,
+  cleanRawPid,
+  touchSavedAtStmt
+} = require('./core');
+const {
+  rowToBill,
+  rowToBillPayment,
+  attachPaymentsToBills,
+  rowToEstimate,
+  rowToPaymentRequest
+} = require('./mappers');
+
+async function getBillsWithPaymentsForPatient(d1, tenantId, patientId) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(patientId);
+  const res = await d1.batch([
+    d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, pid),
+    d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, pid)
+  ]);
+  const bills = (res[0].results || []).map(rowToBill);
+  return attachPaymentsToBills(bills, res[1].results || []);
+}
+
+async function recomputeBillFromPayments(d1, tenantId, billId) {
+  const tid = requireTenantId(tenantId);
+  const bid = String(billId || '').trim();
+  if (!bid) return null;
+  const [billRes, payRes] = await d1.batch([
+    d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, bid),
+    d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND bill_id = ? ORDER BY rowid DESC`).bind(tid, bid)
+  ]);
+  const row = billRes.results && billRes.results[0];
+  if (!row) return null;
+  const payments = (payRes.results || []).map(rowToBillPayment);
+  if (String(row.status || '').toLowerCase() === 'voided') {
+    const pendRes = await d1.prepare(`SELECT COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`).bind(tid, String(row.patient_id)).first();
+    return {
+      patientId: String(row.patient_id),
+      bill: { ...rowToBill(row), payments },
+      payments,
+      pending: store.roundCurrency(pendRes ? pendRes.pending : 0)
+    };
+  }
+  const amount = store.roundCurrency(Math.max(0, Number(row.amount || 0)));
+  const paidRaw = payments.reduce((sum, p) => sum + store.roundCurrency(Math.max(0, p.amount)), 0);
+  const paid = store.roundCurrency(Math.min(amount, paidRaw));
+  const balance = store.roundCurrency(Math.max(0, amount - paid));
+  const status = balance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
+  const latestMode = (payments[0] && payments[0].mode) || (balance > 0 ? 'Pending' : (row.mode || 'UPI / GPay'));
+
+  const upd = await d1.batch([
+    d1.prepare(`UPDATE patient_bills SET paid = ?, balance = ?, status = ?, mode = ? WHERE tenant_id = ? AND id = ?`).bind(paid, balance, status, latestMode, tid, bid),
+    touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`).bind(tid, String(row.patient_id))
+  ]);
+  const pendRow = upd[2].results && upd[2].results[0];
+  const updatedBill = { ...rowToBill({ ...row, amount, paid, balance, status, mode: latestMode }), payments };
+  return {
+    patientId: String(row.patient_id),
+    bill: updatedBill,
+    payments,
+    pending: store.roundCurrency(pendRow ? pendRow.pending : 0)
+  };
+}
+
+async function saveBill(d1, tenantId, patientId, bill, returnList = false, env = null) {
+  const tid = requireTenantId(tenantId);
+  const rawAmt = Number(bill.amount || 0);
+  const rawPaid = Number(bill.paid || 0);
+  if (!Number.isFinite(rawAmt) || rawAmt <= 0) {
+    throw new Error('Invoice total must be greater than zero.');
+  }
+  if (!Number.isFinite(rawPaid) || rawPaid < 0) {
+    throw new Error('Paid amount cannot be negative.');
+  }
+  const amount = store.roundCurrency(rawAmt);
+  const paid = store.roundCurrency(rawPaid);
+  if (paid > amount) {
+    throw new Error('Paid amount cannot exceed invoice total.');
+  }
+  const balance = store.roundCurrency(Math.max(0, amount - paid));
+  const status = balance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
+  const payDate = store.getClinicTodayDDMMYYYY(env);
+  const stmts = [
+    d1.prepare(
+      `INSERT INTO patient_bills (tenant_id, id, patient_id, bill_no, date, title, description, amount, paid, balance, mode, notes, invoice_type, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      tid, String(bill.id), String(patientId), String(bill.billNo || ''), String(bill.date), String(bill.title),
+      String(bill.description || bill.title), amount, paid,
+      balance, String(bill.mode || ''), String(bill.notes || ''),
+      String(bill.invoiceType || 'op'), status
+    )
+  ];
+  if (paid > 0) {
+    stmts.push(
+      d1.prepare(
+        `INSERT INTO bill_payments (tenant_id, id, bill_id, patient_id, date, amount, mode, notes, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        tid, `pay-${newId()}`, String(bill.id), String(patientId), payDate, paid,
+        String(bill.mode || 'UPI / GPay'), 'Initial payment', new Date().toISOString()
+      )
+    );
+  }
+  stmts.push(touchSavedAtStmt(d1, tid));
+  await d1.batch(stmts);
+  if (returnList) {
+    return getBillsWithPaymentsForPatient(d1, tid, patientId);
+  }
+  return null;
+}
+
+async function addBillPayment(d1, tenantId, billId, { amount, mode = 'UPI / GPay', notes = '', date = '' } = {}, env = null) {
+  const tid = requireTenantId(tenantId);
+  const bid = String(billId || '').trim();
+  const billRow = await d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND (id = ? OR bill_no = ?) LIMIT 1`).bind(tid, bid, bid).first();
+  if (!billRow) return null;
+  if (String(billRow.status || '').toLowerCase() === 'voided') {
+    return { error: 'Cannot record a payment against a voided invoice.' };
+  }
+
+  const rawAmt = Number(amount);
+  if (!Number.isFinite(rawAmt) || rawAmt <= 0) {
+    return { error: 'Payment amount must be greater than zero.' };
+  }
+  const payAmt = store.roundCurrency(rawAmt);
+  if (payAmt <= 0) return { error: 'Payment amount must be greater than zero.' };
+
+  const maxAllowed = store.roundCurrency(Math.max(0, Number(billRow.balance || 0)));
+  if (maxAllowed <= 0) return { error: 'This invoice is already fully paid.' };
+  if (payAmt > maxAllowed) {
+    return { error: `Payment amount (${payAmt}) exceeds remaining invoice balance (${maxAllowed}).` };
+  }
+
+  const existingPays = await d1.prepare(`SELECT COUNT(*) AS cnt FROM bill_payments WHERE tenant_id = ? AND bill_id = ?`).bind(tid, String(billRow.id)).first();
+  const hasPayRows = Number((existingPays && existingPays.cnt) || 0) > 0;
+  const stmts = [];
+
+  // Backfill legacy bill's pre-existing paid amount into bill_payments atomically once if no rows exist yet
+  if (!hasPayRows && Number(billRow.paid || 0) > 0) {
+    stmts.push(
+      d1.prepare(
+        `INSERT INTO bill_payments (tenant_id, id, bill_id, patient_id, date, amount, mode, notes, created_at)
+         SELECT ?, ?, b.id, b.patient_id, ?, ?, ?, ?, ?
+         FROM patient_bills b
+         WHERE b.tenant_id = ? AND b.id = ?
+           AND NOT EXISTS (SELECT 1 FROM bill_payments bp WHERE bp.tenant_id = b.tenant_id AND bp.bill_id = b.id)`
+      ).bind(
+        tid, `pay-legacy-${newId()}`,
+        String(billRow.date || store.getClinicTodayDDMMYYYY(env)),
+        store.roundCurrency(billRow.paid), String(billRow.mode || 'UPI / GPay'), 'Previous payment', new Date().toISOString(),
+        tid, String(billRow.id)
+      )
+    );
+  }
+
+  const payId = `pay-${newId()}`;
+  const payDate = date ? store.normalizeDateDDMMYYYY(date, env) : store.getClinicTodayDDMMYYYY(env);
+  const payStmtIdx = stmts.length;
+  stmts.push(
+    d1.prepare(
+      `INSERT INTO bill_payments (tenant_id, id, bill_id, patient_id, date, amount, mode, notes, created_at)
+       SELECT ?, ?, b.id, b.patient_id, ?, ?, ?, ?, ?
+       FROM patient_bills b
+       WHERE b.tenant_id = ? AND b.id = ? AND lower(b.status) != 'voided'
+         AND ROUND(b.balance, 2) >= ROUND(?, 2)`
+    ).bind(
+      tid, payId, payDate, payAmt, String(mode || 'UPI / GPay'), String(notes || ''), new Date().toISOString(),
+      tid, String(billRow.id), payAmt
+    )
+  );
+  stmts.push(
+    d1.prepare(
+      `UPDATE patient_bills
+       SET paid = ROUND(paid + ?, 2),
+           balance = ROUND(MAX(0, balance - ?), 2),
+           status = CASE WHEN ROUND(MAX(0, balance - ?), 2) <= 0 THEN 'Paid' ELSE 'Partial' END
+       WHERE tenant_id = ? AND id = ? AND lower(status) != 'voided'
+         AND ROUND(balance, 2) >= ROUND(?, 2)`
+    ).bind(payAmt, payAmt, payAmt, tid, String(billRow.id), payAmt)
+  );
+  const batchRes = await d1.batch(stmts);
+  const inserted = Number((batchRes[payStmtIdx] && batchRes[payStmtIdx].meta && batchRes[payStmtIdx].meta.changes) || 0);
+  if (inserted === 0) {
+    return { error: 'Payment exceeds remaining invoice balance or invoice was already settled.' };
+  }
+  await d1.batch([touchSavedAtStmt(d1, tid)]);
+  const recomputed = await recomputeBillFromPayments(d1, tid, billRow.id);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, billRow.patient_id);
+  return { ...recomputed, paymentId: payId, bills };
+}
+
+async function editBillPayment(d1, tenantId, paymentId, { amount, mode, notes, date } = {}, env = null) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(paymentId || '').trim();
+  if (!pid) return null;
+  const row = await d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, pid).first();
+  if (!row) return null;
+  const billRow = await d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(row.bill_id)).first();
+  if (!billRow) return null;
+  if (String(billRow.status || '').toLowerCase() === 'voided') {
+    return { error: 'Payments on voided invoices cannot be edited.' };
+  }
+  let nextAmt = store.roundCurrency(row.amount);
+  if (amount !== undefined) {
+    const rawNext = Number(amount);
+    if (!Number.isFinite(rawNext) || rawNext <= 0) {
+      return { error: 'Payment amount must be greater than zero.' };
+    }
+    nextAmt = store.roundCurrency(rawNext);
+    const otherRes = await d1.prepare(
+      `SELECT COALESCE(SUM(amount), 0) AS other_paid FROM bill_payments WHERE tenant_id = ? AND bill_id = ? AND id != ?`
+    ).bind(tid, String(row.bill_id), pid).first();
+    const otherPaid = store.roundCurrency(Number((otherRes && otherRes.other_paid) || 0));
+    const maxAllowed = store.roundCurrency(Math.max(0, Number(billRow.amount || 0) - otherPaid));
+    if (nextAmt > maxAllowed) {
+      return { error: `Edited payment (${nextAmt}) exceeds remaining invoice allowance (${maxAllowed}).` };
+    }
+  }
+  const nextMode = mode !== undefined ? String(mode || row.mode) : String(row.mode);
+  const nextNotes = notes !== undefined ? String(notes || '') : String(row.notes || '');
+  const nextDate = date !== undefined && String(date).trim() ? store.normalizeDateDDMMYYYY(date, env) : String(row.date || '');
+  await d1.batch([
+    d1.prepare(`UPDATE bill_payments SET amount = ?, mode = ?, notes = ?, date = ? WHERE tenant_id = ? AND id = ?`).bind(nextAmt, nextMode, nextNotes, nextDate, tid, pid),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const recomputed = await recomputeBillFromPayments(d1, tid, row.bill_id);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, row.patient_id);
+  return { ...recomputed, paymentId: pid, bills };
+}
+
+async function editBill(d1, tenantId, billId, { title, amount, notes } = {}) {
+  const tid = requireTenantId(tenantId);
+  const bid = String(billId || '').trim();
+  if (!bid) return null;
+  const row = await d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND (id = ? OR bill_no = ?) LIMIT 1`).bind(tid, bid, bid).first();
+  if (!row) return null;
+  if (String(row.status || '').toLowerCase() === 'voided') {
+    return { error: 'Voided invoices cannot be edited.' };
+  }
+  const nextTitle = title !== undefined ? String(title).trim() || String(row.title) : String(row.title);
+  let nextAmount = store.roundCurrency(Number(row.amount || 0));
+  if (amount !== undefined) {
+    const rawNextAmt = Number(amount);
+    if (!Number.isFinite(rawNextAmt) || rawNextAmt <= 0) {
+      return { error: 'Invoice total must be greater than zero.' };
+    }
+    nextAmount = store.roundCurrency(rawNextAmt);
+  }
+  const existingTagMatch = String(row.notes || '').match(/\s*\[procs:[^\]]+\]/);
+  const preservedTag = existingTagMatch ? existingTagMatch[0] : '';
+  const cleanedNextNotes = notes !== undefined ? String(notes).replace(/\s*\[procs:[^\]]+\]/g, '').trim() : String(row.notes || '').replace(/\s*\[procs:[^\]]+\]/g, '').trim();
+  const nextNotes = preservedTag ? `${cleanedNextNotes}${cleanedNextNotes ? ' ' : ''}${preservedTag.trim()}` : cleanedNextNotes;
+  const payRes = await d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND bill_id = ? ORDER BY rowid DESC`).bind(tid, String(row.id)).all();
+  const payments = (payRes.results || []).map(rowToBillPayment);
+  const paidBase = store.roundCurrency(payments.length
+    ? payments.reduce((sum, p) => sum + store.roundCurrency(Math.max(0, p.amount)), 0)
+    : store.roundCurrency(Math.max(0, Number(row.paid || 0))));
+  if (nextAmount < paidBase) {
+    return { error: `Invoice total cannot be less than already collected amount (${paidBase}).` };
+  }
+  const nextPaid = paidBase;
+  const nextBalance = store.roundCurrency(Math.max(0, nextAmount - nextPaid));
+  const nextStatus = nextBalance <= 0 ? 'Paid' : (nextPaid > 0 ? 'Partial' : 'Pending');
+
+  await d1.batch([
+    d1.prepare(`UPDATE patient_bills SET title = ?, description = ?, amount = ?, paid = ?, balance = ?, status = ?, notes = ? WHERE tenant_id = ? AND id = ?`).bind(
+      nextTitle, nextTitle, nextAmount, nextPaid, nextBalance, nextStatus, nextNotes, tid, String(row.id)
+    ),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, row.patient_id);
+  const pending = store.roundCurrency(bills.filter((b) => String(b.status || '').toLowerCase() !== 'voided').reduce((s, b) => s + Math.max(0, Number(b.balance || 0)), 0));
+  const updated = bills.find((b) => String(b.id) === String(row.id)) || rowToBill({ ...row, title: nextTitle, description: nextTitle, amount: nextAmount, paid: nextPaid, balance: nextBalance, status: nextStatus, notes: nextNotes });
+  return { patientId: String(row.patient_id), bill: updated, bills, pending };
+}
+
+async function voidBill(d1, tenantId, billId, reason = '') {
+  const tid = requireTenantId(tenantId);
+  const bid = String(billId || '').trim();
+  if (!bid) return null;
+  const row = await d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND (id = ? OR bill_no = ?) LIMIT 1`).bind(tid, bid, bid).first();
+  if (!row) return null;
+  const voidReason = String(reason || '').trim() || 'Voided by clinic';
+  const voidedAt = new Date().toISOString();
+  await d1.batch([
+    d1.prepare(`UPDATE patient_bills SET status = 'Voided', balance = 0, void_reason = ?, voided_at = ? WHERE tenant_id = ? AND id = ?`).bind(
+      voidReason, voidedAt, tid, String(row.id)
+    ),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, row.patient_id);
+  const pending = store.roundCurrency(bills.filter((b) => String(b.status || '').toLowerCase() !== 'voided').reduce((s, b) => s + Math.max(0, Number(b.balance || 0)), 0));
+  const updated = bills.find((b) => String(b.id) === String(row.id)) || rowToBill({ ...row, status: 'Voided', balance: 0, void_reason: voidReason, voided_at: voidedAt });
+  return { patientId: String(row.patient_id), bill: updated, bills, pending };
+}
+
+async function deleteBillPayment(d1, tenantId, paymentId) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(paymentId || '').trim();
+  if (!pid) return null;
+  const row = await d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, pid).first();
+  if (!row) return null;
+  await d1.batch([
+    d1.prepare(`DELETE FROM bill_payments WHERE tenant_id = ? AND id = ?`).bind(tid, pid),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const recomputed = await recomputeBillFromPayments(d1, tid, row.bill_id);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, row.patient_id);
+  return { ...recomputed, deletedPaymentId: pid, bills };
+}
+
+async function deleteBill(d1, tenantId, billId) {
+  const tid = requireTenantId(tenantId);
+  const bid = String(billId || '').trim();
+  if (!bid) return null;
+  const row = await d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND (id = ? OR bill_no = ?) LIMIT 1`).bind(tid, bid, bid).first();
+  if (!row) return null;
+  await d1.batch([
+    d1.prepare(`DELETE FROM bill_payments WHERE tenant_id = ? AND bill_id = ?`).bind(tid, String(row.id)),
+    d1.prepare(`DELETE FROM patient_bills WHERE tenant_id = ? AND id = ?`).bind(tid, String(row.id)),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, row.patient_id);
+  const pending = store.roundCurrency(bills.filter((b) => String(b.status || '').toLowerCase() !== 'voided').reduce((s, b) => s + Math.max(0, Number(b.balance || 0)), 0));
+  return { patientId: String(row.patient_id), deletedBillId: String(row.id), bills, pending };
+}
+
+async function updateBillRecord(d1, tenantId, billId, rawOwnerPid, params, env = null) {
+  const tid = requireTenantId(tenantId);
+  const cleanedPid = cleanRawPid(rawOwnerPid);
+  let row = null;
+  if (cleanedPid && billId) {
+    row = await d1.prepare(
+      `SELECT * FROM patient_bills WHERE tenant_id = ? AND patient_id = ${RESOLVED_PID_SQL} AND (id = ? OR bill_no = ?) LIMIT 1`
+    ).bind(tid, tid, cleanedPid, cleanedPid, billId, billId).first();
+  } else if (cleanedPid) {
+    row = await d1.prepare(
+      `SELECT * FROM patient_bills WHERE tenant_id = ? AND patient_id = ${RESOLVED_PID_SQL} ORDER BY rowid DESC LIMIT 1`
+    ).bind(tid, tid, cleanedPid, cleanedPid).first();
+  } else if (billId) {
+    row = await d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND (id = ? OR bill_no = ?) LIMIT 1`).bind(tid, billId, billId).first();
+  } else {
+    row = await d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? ORDER BY rowid DESC LIMIT 1`).bind(tid).first();
+  }
+  if (!row) return null;
+
+  let amount = store.roundCurrency(Number(row.amount || 0));
+  let paid = store.roundCurrency(Number(row.paid || 0));
+  const prevPaid = paid;
+  const other = Number(params.otherAmount ?? 0) || 0;
+  const deduct = Number(params.deduct ?? 0) || 0;
+  if (params.amount !== undefined || params.total !== undefined) {
+    const rawNewAmt = Number(params.amount ?? params.total);
+    if (!Number.isFinite(rawNewAmt) || rawNewAmt <= 0) return { error: 'Invoice total must be greater than zero.' };
+    amount = store.roundCurrency(rawNewAmt);
+  } else if (other !== 0) {
+    amount = store.roundCurrency(Math.max(0, amount + other));
+  }
+  if (params.paid !== undefined) {
+    const rawNewPaid = Number(params.paid);
+    if (!Number.isFinite(rawNewPaid) || rawNewPaid < 0) return { error: 'Paid amount cannot be negative.' };
+    paid = store.roundCurrency(rawNewPaid);
+  } else if (deduct !== 0) {
+    paid = store.roundCurrency(Math.max(0, paid + deduct));
+  }
+  if (paid > amount) return { error: 'Paid amount cannot exceed invoice total.' };
+  const balance = store.roundCurrency(Math.max(0, amount - paid));
+  const status = String(params.status || '').toLowerCase() === 'voided'
+    ? 'Voided'
+    : (balance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending'));
+  const title = params.title !== undefined || params.description !== undefined
+    ? String(params.title ?? params.description).trim() || String(row.title)
+    : String(row.title);
+  const mode = params.mode !== undefined ? String(params.mode).trim() || String(row.mode) : String(row.mode);
+
+  const stmts = [
+    d1.prepare(`UPDATE patient_bills SET title = ?, description = ?, amount = ?, paid = ?, balance = ?, mode = ?, status = ? WHERE tenant_id = ? AND id = ?`).bind(title, title, amount, paid, balance, mode, status, tid, String(row.id))
+  ];
+  const deltaPaid = store.roundCurrency(paid - prevPaid);
+  if (deltaPaid > 0) {
+    const existingPays = await d1.prepare(`SELECT COUNT(*) AS cnt FROM bill_payments WHERE tenant_id = ? AND bill_id = ?`).bind(tid, String(row.id)).first();
+    if (Number((existingPays && existingPays.cnt) || 0) === 0 && prevPaid > 0) {
+      stmts.push(
+        d1.prepare(`INSERT INTO bill_payments (tenant_id, id, bill_id, patient_id, date, amount, mode, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+          tid, `pay-legacy-${newId()}`, String(row.id), String(row.patient_id), String(row.date || store.getClinicTodayDDMMYYYY(env)), prevPaid, String(row.mode || 'UPI / GPay'), 'Previous payment', new Date().toISOString()
+        )
+      );
+    }
+    stmts.push(
+      d1.prepare(`INSERT INTO bill_payments (tenant_id, id, bill_id, patient_id, date, amount, mode, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+        tid, `pay-${newId()}`, String(row.id), String(row.patient_id), store.getClinicTodayDDMMYYYY(env), deltaPaid, mode || 'UPI / GPay', 'Payment update', new Date().toISOString()
+      )
+    );
+  }
+  stmts.push(
+    touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`).bind(tid, String(row.patient_id))
+  );
+  const res = await d1.batch(stmts);
+  const updated = rowToBill({ ...row, title, description: title, amount, paid, balance, mode, status });
+  const pendRes = res[res.length - 1];
+  const pendRow = pendRes.results && pendRes.results[0];
+  return { patientId: String(row.patient_id), bill: updated, pending: store.roundCurrency(pendRow ? pendRow.pending : 0) };
+}
+
+async function payPatientBills(d1, tenantId, rawPid, amt, mode = 'UPI / GPay', env = null) {
+  const tid = requireTenantId(tenantId);
+  const cleanedPid = cleanRawPid(rawPid);
+  const payTotal = store.roundCurrency(Math.max(0, Number(amt || 0)));
+  if (!cleanedPid || payTotal <= 0) return;
+  const rows = await d1.prepare(
+    `SELECT id, patient_id, date, paid, balance, mode FROM patient_bills WHERE tenant_id = ? AND patient_id = ${RESOLVED_PID_SQL} AND balance > 0 AND lower(status) != 'voided' ORDER BY rowid ASC`
+  ).bind(tid, tid, cleanedPid, cleanedPid).all();
+  let rem = payTotal;
+  const payDate = store.getClinicTodayDDMMYYYY(env);
+  const stmts = [];
+  for (const r of rows.results || []) {
+    if (rem <= 0) break;
+    const bal = store.roundCurrency(Number(r.balance || 0));
+    const take = store.roundCurrency(Math.min(bal, rem));
+    const nextBal = store.roundCurrency(Math.max(0, bal - take));
+    const nextPaid = store.roundCurrency(Number(r.paid || 0) + take);
+    const status = nextBal <= 0 ? 'Paid' : 'Partial';
+    rem = store.roundCurrency(rem - take);
+    stmts.push(d1.prepare(`UPDATE patient_bills SET paid = ?, balance = ?, status = ? WHERE tenant_id = ? AND id = ?`).bind(nextPaid, nextBal, status, tid, String(r.id)));
+    stmts.push(
+      d1.prepare(`INSERT INTO bill_payments (tenant_id, id, bill_id, patient_id, date, amount, mode, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+        tid, `pay-${newId()}`, String(r.id), String(r.patient_id), payDate, take, String(mode || r.mode || 'UPI / GPay'), 'Payment recorded', new Date().toISOString()
+      )
+    );
+  }
+  if (stmts.length) {
+    stmts.push(touchSavedAtStmt(d1, tid));
+    await d1.batch(stmts);
+  }
+}
+
+async function saveEstimate(d1, tenantId, est, returnList = false) {
+  const tid = requireTenantId(tenantId);
+  const stmts = [
+    d1.prepare(`INSERT INTO patient_estimates (tenant_id, id, patient_id, name, total, active, items_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+      tid, String(est.id), String(est.patientId), String(est.name), Number(est.total || 0), est.active === false ? 0 : 1, JSON.stringify(est.items || []), String(est.createdAt || '')
+    ),
+    touchSavedAtStmt(d1, tid)
+  ];
+  if (returnList) stmts.push(d1.prepare(`SELECT * FROM patient_estimates WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(est.patientId)));
+  const res = await d1.batch(stmts);
+  return returnList ? (res[2].results || []).map(rowToEstimate) : null;
+}
+
+async function activateEstimate(d1, tenantId, eid, active, fallbackPatient, env) {
+  const tid = requireTenantId(tenantId);
+  const updRes = await d1.batch([
+    d1.prepare(`UPDATE patient_estimates SET active = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(active ? 1 : 0, tid, String(eid)),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const updatedRow = updRes[0].results && updRes[0].results[0];
+  if (updatedRow) return rowToEstimate(updatedRow);
+  if (eid && fallbackPatient) {
+    const est = {
+      id: String(eid),
+      patientId: fallbackPatient.id,
+      name: 'Treatment Estimate',
+      total: 0,
+      active,
+      items: [],
+      createdAt: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))
+    };
+    await saveEstimate(d1, tid, est);
+    return est;
+  }
+  return null;
+}
+
+async function deleteEstimate(d1, tenantId, eid) {
+  const tid = requireTenantId(tenantId);
+  if (!eid) return;
+  await d1.batch([
+    d1.prepare(`DELETE FROM patient_estimates WHERE tenant_id = ? AND id = ?`).bind(tid, String(eid)),
+    touchSavedAtStmt(d1, tid)
+  ]);
+}
+
+async function getBilledProcIdsForPatient(d1, tenantId, patientId) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(patientId || '').trim();
+  const billed = new Set();
+  if (!pid) return billed;
+  const res = await d1.prepare(
+    `SELECT notes FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`
+  ).bind(tid, pid).all();
+  for (const r of (res.results || [])) {
+    const m = String(r.notes || '').match(/\[procs:([^\]]+)\]/);
+    if (m && m[1]) {
+      for (const id of m[1].split(',')) {
+        const clean = id.trim();
+        if (clean) billed.add(clean);
+      }
+    }
+  }
+  return billed;
+}
+
+async function convertEstimateToBill(d1, tenantId, estimateId, env = null) {
+  const tid = requireTenantId(tenantId);
+  const eid = String(estimateId || '').trim();
+  if (!eid) return null;
+  const row = await d1.prepare(`SELECT * FROM patient_estimates WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, eid).first();
+  if (!row) return null;
+  const est = rowToEstimate(row);
+  if (est.active === false) {
+    return { error: 'Estimate is already inactive or converted.' };
+  }
+  const amount = store.roundCurrency(Number(est.total || 0));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: 'Estimate amount must be greater than zero to convert to an invoice.' };
+  }
+  const bill = {
+    id: newId(),
+    billNo: `INV-${String(Date.now()).slice(-6)}`,
+    date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
+    title: est.name || 'Treatment Estimate',
+    description: est.name || 'Treatment Estimate',
+    amount,
+    paid: 0,
+    balance: amount,
+    mode: 'Pending',
+    notes: 'Converted from Estimate',
+    invoiceType: 'op',
+    status: 'Pending'
+  };
+  await saveBill(d1, tid, est.patientId, bill, false, env);
+  await d1.batch([
+    d1.prepare(`UPDATE patient_estimates SET active = 0 WHERE tenant_id = ? AND id = ?`).bind(tid, eid),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, est.patientId);
+  const pending = store.roundCurrency(bills.reduce((s, b) => s + (String(b.status || '').toLowerCase() === 'voided' ? 0 : Math.max(0, Number(b.balance || 0))), 0));
+  return { bill, estimate: { ...est, active: false }, patientId: est.patientId, bills, pending };
+}
+
+async function savePaymentRequest(d1, tenantId, reqRec, returnList = false) {
+  const tid = requireTenantId(tenantId);
+  const stmts = [
+    d1.prepare(`INSERT INTO payment_requests (tenant_id, id, patient_id, date, amount, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+      tid, String(reqRec.id), String(reqRec.patientId), String(reqRec.date), Number(reqRec.amount || 0), String(reqRec.status), String(reqRec.notes || '')
+    ),
+    touchSavedAtStmt(d1, tid)
+  ];
+  if (returnList) stmts.push(d1.prepare(`SELECT * FROM payment_requests WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(reqRec.patientId)));
+  const res = await d1.batch(stmts);
+  return returnList ? (res[2].results || []).map(rowToPaymentRequest) : null;
+}
+
+module.exports = {
+  getBillsWithPaymentsForPatient,
+  recomputeBillFromPayments,
+  saveBill,
+  addBillPayment,
+  editBillPayment,
+  editBill,
+  voidBill,
+  deleteBillPayment,
+  deleteBill,
+  updateBillRecord,
+  payPatientBills,
+  saveEstimate,
+  activateEstimate,
+  deleteEstimate,
+  getBilledProcIdsForPatient,
+  convertEstimateToBill,
+  savePaymentRequest
+};

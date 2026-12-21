@@ -7,23 +7,6 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    .ui-settings-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .ui-settings-cat { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; border: 1px solid var(--ui-line, rgba(18,33,31,.14)); background: var(--ui-surface-subtle, #F2F6F5); color: var(--ui-ink-secondary, #3E504D); cursor: pointer; min-height: 38px; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
-    .ui-settings-cat:hover { background: var(--ui-mint-soft, #F0F7F6); border-color: var(--ui-teal-border, rgba(11,100,102,.32)); color: var(--ui-ink, #12211F); }
-    .ui-settings-cat.is-active { background: var(--ui-mint, #E0F0EE); border-color: var(--ui-teal, #0B6466); color: var(--ui-teal, #0B6466); }
-    .ui-settings-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; max-width: 100%; }
-    .ui-settings-tab { white-space: nowrap; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 500; border: 1px solid var(--ui-line, rgba(18,33,31,.14)); background: var(--ui-surface, #fff); color: var(--ui-ink-secondary, #3E504D); text-decoration: none !important; cursor: pointer; min-height: 36px; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
-    .ui-settings-tab[hidden] { display: none; }
-    .ui-settings-tab:hover { background: var(--ui-mint-soft, #F0F7F6); border-color: var(--ui-teal-border, rgba(11,100,102,.32)); color: var(--ui-ink, #12211F); }
-    .ui-settings-tab.is-active { background: var(--ui-teal, #0B6466); border-color: var(--ui-teal, #0B6466); color: var(--ui-on-accent, #fff); font-weight: 600; }
-    .settings-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--ui-line-strong, rgba(18,33,31,.22)); display: inline-block; flex-shrink: 0; }
-    .settings-dot.is-ready { background: #12805C; }
-    .ui-settings-tab.is-active .settings-dot.is-ready { background: #9EF0CE; }
-    .ui-tools-strip { display: flex; flex-wrap: wrap; gap: 8px; }
-    .ui-tools-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid var(--ui-line, rgba(18,33,31,.12)); background: var(--ui-surface, #fff); color: var(--ui-ink, #12211F); text-decoration: none !important; min-height: 36px; }
-    .ui-tools-link:hover { background: var(--ui-mint-soft, #F0F7F6); border-color: var(--ui-teal-border, rgba(11,100,102,.3)); }
-  </style>
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
@@ -32,9 +15,9 @@
   <main id="main-content" role="main" class="content-wrapper">
     <!--new design start-->
     <div class="container-fluid py-3 px-0 px-md-2">
-      <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap:8px;">
+      <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 ui-gap-2">
         <div>
-          <h1 class="ui-page-title h4 m-0" style="font-weight:700;color:var(--ui-ink);">Settings &amp; Clinic Tools</h1>
+          <h1 class="ui-page-title h4 m-0 ui-fw-700 ui-text-ink">Settings &amp; Clinic Tools</h1>
           <p class="small text-muted m-0">Manage staff, branches, tariffs, timings, clinical catalogs, and workspace utilities in one place.</p>
         </div>
         <div class="d-flex align-items-center ui-shortcuts-pref">
@@ -46,7 +29,7 @@
       </div>
 
       <div class="card p-3 mb-3">
-        <div class="small font-weight-bold text-uppercase text-muted mb-2" style="font-size:11px;letter-spacing:.04em;">Clinic Tools &amp; Engagement</div>
+        <div class="small font-weight-bold text-uppercase text-muted mb-2 ui-fs-12 ui-tracking-wide">Clinic Tools &amp; Engagement</div>
         <div class="ui-tools-strip" role="navigation" aria-label="Clinic tools and engagement">
           <a href="/home/profileview" class="ui-tools-link"><i class="fas fa-database text-muted" aria-hidden="true"></i>Account &amp; Backup</a>
           <a href="/report/reports" class="ui-tools-link"><i class="fas fa-chart-bar text-muted" aria-hidden="true"></i>All Reports</a>
@@ -80,7 +63,7 @@
           <button type="button" role="tab" class="ui-settings-tab" data-settings-cat="labs" data-settings-key="referral" data-store-key="referralsList" aria-selected="false" hidden hx-get="/settings/referral/table" hx-push-url="/home/settings?tab=referral" hx-target="#settingsWorkspacePanel" hx-swap="innerHTML"><span class="settings-dot" aria-hidden="true"></span>Referrals</button>
         </nav>
         <div id="settingsWorkspacePanel" role="tabpanel" hx-get="/settings/users/table" hx-swap="innerHTML">
-          <div class="p-3"><div class="ui-loading-skeleton mb-2" style="height:40px;"></div><div class="ui-loading-skeleton" style="height:120px;"></div></div>
+          <div class="p-3"><div class="ui-loading-skeleton mb-2 ui-h-40"></div><div class="ui-loading-skeleton ui-h-120"></div></div>
         </div>
       </div>
     </div>

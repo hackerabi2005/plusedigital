@@ -11,9 +11,9 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 782,
-    "title": "Sign In — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Sign In — Dr. Demo Clinician Dental Clinic",
     "h1": [
-      "Dr. Naveena Ramnath Dental Clinic"
+      "Dr. Demo Clinician Dental Clinic"
     ],
     "overflowX": 0,
     "docHeight": 780,
@@ -40,7 +40,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content CLINICAL WORKSTATION Dr. Naveena Ramnath Dental Clinic Practitioner sign-in for appointments, charting, and billing. Local-first mode active — all clinic records stay on-device. Practitioner Username or Email Password Offline clinic session Forgot Password? Sign In to Workstation Vaiyapuri Nagar, Kurumbpalayam (Coimbatore) · Band Lane, Ooty",
+    "visibleText": "Skip to main content CLINICAL WORKSTATION Dr. Demo Clinician Dental Clinic Practitioner sign-in for appointments, charting, and billing. Local-first mode active — all clinic records stay on-device. Practitioner Username or Email Password Offline clinic session Forgot Password? Sign In to Workstation Vaiyapuri Nagar, Kurumbpalayam (Coimbatore) · Band Lane, Ooty",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/login-360.png"
@@ -57,7 +57,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 824,
-    "title": "Clinic Dashboard — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Dashboard — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Dashboard"
     ],
@@ -106,7 +106,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 987,
-    "title": "Appointment Calendar — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Appointment Calendar — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Appointment Scheduling"
     ],
@@ -151,7 +151,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 714,
-    "title": "Appointment List — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Appointment List — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Appointments"
     ],
@@ -196,7 +196,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 763,
-    "title": "Patient Search — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Search — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Directory & Search"
     ],
@@ -240,7 +240,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 844,
-    "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Chart — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
@@ -287,7 +287,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 771,
-    "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Chart — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
@@ -334,7 +334,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 1053,
-    "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Consultation — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
@@ -380,7 +380,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 922,
-    "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Consultation — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
@@ -426,7 +426,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 701,
-    "title": "Patient Communication — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Communication — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Communication — Ms. Ananya Rao (9876500111)"
     ],
@@ -470,7 +470,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 793,
-    "title": "Dental Laboratory — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Laboratory — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Dental Laboratory & Orders"
     ],
@@ -515,7 +515,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 745,
-    "title": "Patient Connect — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Connect — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Connect"
     ],
@@ -562,7 +562,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 727,
-    "title": "Reports — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Reports — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Reports"
     ],
@@ -607,7 +607,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 1006,
-    "title": "Clinic Posters — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Posters — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Posters & Greeting Cards"
     ],
@@ -636,7 +636,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 1,
-    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Posters & Greeting Cards Local vector posters branded for Dr. Naveena Ramnath Dental Clinic — download SVG or copy captions offline. Filter posters by title or occasion 23 posters All Dussehra Independence Day Christmas Republ",
+    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Posters & Greeting Cards Local vector posters branded for Dr. Demo Clinician Dental Clinic — download SVG or copy captions offline. Filter posters by title or occasion 23 posters All Dussehra Independence Day Christmas Republ",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/social-360.png"
@@ -653,7 +653,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 1001,
-    "title": "Patient Education Video Library — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Education Video Library — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Education Library"
     ],
@@ -699,7 +699,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 701,
-    "title": "Settings — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Settings — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Master Settings"
     ],
@@ -744,7 +744,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 735,
-    "title": "Clinic Users & Practitioners — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Users & Practitioners — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Users & Practitioners"
     ],
@@ -771,7 +771,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Users & Practitioners Back to Settings Name Role Email Mobile Status + Add Entry NAME ROLE EMAIL MOBILE STATUS ACTION Dr. Naveena Ramnath Doctor / Clinic Admin drnaveenaramnath@gmail.com Active Delete",
+    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Users & Practitioners Back to Settings Name Role Email Mobile Status + Add Entry NAME ROLE EMAIL MOBILE STATUS ACTION Dr. Demo Clinician Doctor / Clinic Admin clinic-admin@example.com Active Delete",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/settings-users-360.png"
@@ -788,7 +788,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 787,
-    "title": "Procedures & Pricing Catalog — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Procedures & Pricing Catalog — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Procedures & Pricing Catalog"
     ],
@@ -832,7 +832,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 709,
-    "title": "Medical Conditions Master — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Medical Conditions Master — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Medical Conditions Master"
     ],
@@ -876,7 +876,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 792,
-    "title": "Account & Local Data — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Account & Local Data — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Account & Local Data"
     ],
@@ -922,7 +922,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 703,
-    "title": "Clinic Notes & Local Issue Log — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Notes & Local Issue Log — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Notes & Local Issue Log"
     ],
@@ -967,7 +967,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 724,
-    "title": "Clinic FAQ — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic FAQ — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Workstation Guide & FAQ"
     ],
@@ -996,7 +996,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Workstation Guide & FAQ Step-by-step operating instructions for scheduling, charting, lab tracking, patient communication, and local backups at Dr. Naveena Ramnath Dental Clinic. 1. How do I register a new patient and book an ",
+    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Workstation Guide & FAQ Step-by-step operating instructions for scheduling, charting, lab tracking, patient communication, and local backups at Dr. Demo Clinician Dental Clinic. 1. How do I register a new patient and book an ",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/faq-360.png"
@@ -1013,7 +1013,7 @@
     "status": 404,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 680,
-    "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Page Not Found — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Page Not Found"
     ],
@@ -1041,7 +1041,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "HTTP 404 Page Not Found The requested route /home/thisdoesnotexist does not exist in Dr. Naveena Ramnath Dental Clinic. Return to Dashboard Patient Search Calendar",
+    "visibleText": "HTTP 404 Page Not Found The requested route /home/thisdoesnotexist does not exist in Dr. Demo Clinician Dental Clinic. Return to Dashboard Patient Search Calendar",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/unknown-route-360.png"
@@ -1058,7 +1058,7 @@
     "status": 404,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 660,
-    "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Page Not Found — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Page Not Found"
     ],
@@ -1086,7 +1086,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "HTTP 404 Page Not Found The requested route /nope does not exist in Dr. Naveena Ramnath Dental Clinic. Return to Dashboard Patient Search Calendar",
+    "visibleText": "HTTP 404 Page Not Found The requested route /nope does not exist in Dr. Demo Clinician Dental Clinic. Return to Dashboard Patient Search Calendar",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/unknown-top-360.png"
@@ -1103,9 +1103,9 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 775,
-    "title": "Sign In — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Sign In — Dr. Demo Clinician Dental Clinic",
     "h1": [
-      "Dr. Naveena Ramnath Dental Clinic"
+      "Dr. Demo Clinician Dental Clinic"
     ],
     "overflowX": 0,
     "docHeight": 1024,
@@ -1132,7 +1132,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content CLINICAL WORKSTATION Dr. Naveena Ramnath Dental Clinic Practitioner sign-in for appointments, charting, and billing. Local-first mode active — all clinic records stay on-device. Practitioner Username or Email Password Offline clinic session Forgot Password? Sign In to Workstation Vaiyapuri Nagar, Kurumbpalayam (Coimbatore) · Band Lane, Ooty",
+    "visibleText": "Skip to main content CLINICAL WORKSTATION Dr. Demo Clinician Dental Clinic Practitioner sign-in for appointments, charting, and billing. Local-first mode active — all clinic records stay on-device. Practitioner Username or Email Password Offline clinic session Forgot Password? Sign In to Workstation Vaiyapuri Nagar, Kurumbpalayam (Coimbatore) · Band Lane, Ooty",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/login-768.png"
@@ -1149,7 +1149,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 786,
-    "title": "Clinic Dashboard — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Dashboard — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Dashboard"
     ],
@@ -1198,7 +1198,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 769,
-    "title": "Appointment Calendar — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Appointment Calendar — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Appointment Scheduling"
     ],
@@ -1243,7 +1243,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 750,
-    "title": "Appointment List — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Appointment List — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Appointments"
     ],
@@ -1288,7 +1288,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 812,
-    "title": "Patient Search — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Search — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Directory & Search"
     ],
@@ -1332,7 +1332,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 842,
-    "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Chart — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
@@ -1379,7 +1379,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 811,
-    "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Chart — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
@@ -1426,7 +1426,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 912,
-    "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Consultation — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
@@ -1472,7 +1472,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 1135,
-    "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Consultation — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
@@ -1518,7 +1518,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 704,
-    "title": "Patient Communication — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Communication — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Communication — Ms. Ananya Rao (9876500111)"
     ],
@@ -1562,7 +1562,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 711,
-    "title": "Dental Laboratory — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Laboratory — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Dental Laboratory & Orders"
     ],
@@ -1607,7 +1607,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 857,
-    "title": "Patient Connect — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Connect — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Connect"
     ],
@@ -1654,7 +1654,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 724,
-    "title": "Reports — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Reports — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Reports"
     ],
@@ -1699,7 +1699,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 847,
-    "title": "Clinic Posters — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Posters — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Posters & Greeting Cards"
     ],
@@ -1728,7 +1728,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 1,
-    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Posters & Greeting Cards Local vector posters branded for Dr. Naveena Ramnath Dental Clinic — download SVG or copy captions offline. Filter posters by title or occasion 23 posters All Dussehra Independence Day Christmas Republ",
+    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Posters & Greeting Cards Local vector posters branded for Dr. Demo Clinician Dental Clinic — download SVG or copy captions offline. Filter posters by title or occasion 23 posters All Dussehra Independence Day Christmas Republ",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/social-768.png"
@@ -1745,7 +1745,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 876,
-    "title": "Patient Education Video Library — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Education Video Library — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Education Library"
     ],
@@ -1791,7 +1791,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 719,
-    "title": "Settings — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Settings — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Master Settings"
     ],
@@ -1836,7 +1836,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 685,
-    "title": "Clinic Users & Practitioners — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Users & Practitioners — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Users & Practitioners"
     ],
@@ -1863,7 +1863,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Users & Practitioners Back to Settings Name Role Email Mobile Status + Add Entry NAME ROLE EMAIL MOBILE STATUS ACTION Dr. Naveena Ramnath Doctor / Clinic Admin drnaveenaramnath@gmail.com Active Delete",
+    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Users & Practitioners Back to Settings Name Role Email Mobile Status + Add Entry NAME ROLE EMAIL MOBILE STATUS ACTION Dr. Demo Clinician Doctor / Clinic Admin clinic-admin@example.com Active Delete",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/settings-users-768.png"
@@ -1880,7 +1880,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 778,
-    "title": "Procedures & Pricing Catalog — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Procedures & Pricing Catalog — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Procedures & Pricing Catalog"
     ],
@@ -1924,7 +1924,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 713,
-    "title": "Medical Conditions Master — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Medical Conditions Master — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Medical Conditions Master"
     ],
@@ -1968,7 +1968,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 758,
-    "title": "Account & Local Data — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Account & Local Data — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Account & Local Data"
     ],
@@ -2014,7 +2014,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 830,
-    "title": "Clinic Notes & Local Issue Log — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Notes & Local Issue Log — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Notes & Local Issue Log"
     ],
@@ -2059,7 +2059,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 844,
-    "title": "Clinic FAQ — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic FAQ — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Workstation Guide & FAQ"
     ],
@@ -2088,7 +2088,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Workstation Guide & FAQ Step-by-step operating instructions for scheduling, charting, lab tracking, patient communication, and local backups at Dr. Naveena Ramnath Dental Clinic. 1. How do I register a new patient and book an ",
+    "visibleText": "Skip to main content NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Workstation Guide & FAQ Step-by-step operating instructions for scheduling, charting, lab tracking, patient communication, and local backups at Dr. Demo Clinician Dental Clinic. 1. How do I register a new patient and book an ",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/faq-768.png"
@@ -2105,7 +2105,7 @@
     "status": 404,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 733,
-    "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Page Not Found — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Page Not Found"
     ],
@@ -2133,7 +2133,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "HTTP 404 Page Not Found The requested route /home/thisdoesnotexist does not exist in Dr. Naveena Ramnath Dental Clinic. Return to Dashboard Patient Search Calendar",
+    "visibleText": "HTTP 404 Page Not Found The requested route /home/thisdoesnotexist does not exist in Dr. Demo Clinician Dental Clinic. Return to Dashboard Patient Search Calendar",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/unknown-route-768.png"
@@ -2150,7 +2150,7 @@
     "status": 404,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 669,
-    "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Page Not Found — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Page Not Found"
     ],
@@ -2178,7 +2178,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "HTTP 404 Page Not Found The requested route /nope does not exist in Dr. Naveena Ramnath Dental Clinic. Return to Dashboard Patient Search Calendar",
+    "visibleText": "HTTP 404 Page Not Found The requested route /nope does not exist in Dr. Demo Clinician Dental Clinic. Return to Dashboard Patient Search Calendar",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/unknown-top-768.png"
@@ -2195,9 +2195,9 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 699,
-    "title": "Sign In — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Sign In — Dr. Demo Clinician Dental Clinic",
     "h1": [
-      "Dr. Naveena Ramnath Dental Clinic"
+      "Dr. Demo Clinician Dental Clinic"
     ],
     "overflowX": 0,
     "docHeight": 900,
@@ -2224,7 +2224,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content CLINICAL WORKSTATION Dr. Naveena Ramnath Dental Clinic Practitioner sign-in for appointments, charting, and billing. Local-first mode active — all clinic records stay on-device. Practitioner Username or Email Password Offline clinic session Forgot Password? Sign In to Workstation Vaiyapuri Nagar, Kurumbpalayam (Coimbatore) · Band Lane, Ooty",
+    "visibleText": "Skip to main content CLINICAL WORKSTATION Dr. Demo Clinician Dental Clinic Practitioner sign-in for appointments, charting, and billing. Local-first mode active — all clinic records stay on-device. Practitioner Username or Email Password Offline clinic session Forgot Password? Sign In to Workstation Vaiyapuri Nagar, Kurumbpalayam (Coimbatore) · Band Lane, Ooty",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/login-1440.png"
@@ -2241,7 +2241,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 804,
-    "title": "Clinic Dashboard — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Dashboard — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Dashboard"
     ],
@@ -2290,7 +2290,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 753,
-    "title": "Appointment Calendar — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Appointment Calendar — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Appointment Scheduling"
     ],
@@ -2335,7 +2335,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 735,
-    "title": "Appointment List — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Appointment List — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Appointments"
     ],
@@ -2380,7 +2380,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 798,
-    "title": "Patient Search — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Search — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Directory & Search"
     ],
@@ -2424,7 +2424,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 813,
-    "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Chart — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
@@ -2471,7 +2471,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 755,
-    "title": "Patient Chart — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Chart — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
@@ -2518,7 +2518,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 1185,
-    "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Consultation — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Ms. Ananya Rao#1001"
     ],
@@ -2564,7 +2564,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 1145,
-    "title": "Dental Consultation — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Consultation — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Mr. Karthik Subramanian#1002"
     ],
@@ -2610,7 +2610,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 758,
-    "title": "Patient Communication — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Communication — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Communication — Ms. Ananya Rao (9876500111)"
     ],
@@ -2654,7 +2654,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 729,
-    "title": "Dental Laboratory — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Dental Laboratory — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Dental Laboratory & Orders"
     ],
@@ -2699,7 +2699,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 907,
-    "title": "Patient Connect — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Connect — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Connect"
     ],
@@ -2746,7 +2746,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 807,
-    "title": "Reports — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Reports — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Reports"
     ],
@@ -2791,7 +2791,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 852,
-    "title": "Clinic Posters — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Posters — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Posters & Greeting Cards"
     ],
@@ -2820,7 +2820,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 1,
-    "visibleText": "Skip to main content Advanced Search NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Posters & Greeting Cards Local vector posters branded for Dr. Naveena Ramnath Dental Clinic — download SVG or copy captions offline. Filter posters by title or occasion 23 posters All Dussehra Independence Day ",
+    "visibleText": "Skip to main content Advanced Search NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Posters & Greeting Cards Local vector posters branded for Dr. Demo Clinician Dental Clinic — download SVG or copy captions offline. Filter posters by title or occasion 23 posters All Dussehra Independence Day ",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/social-1440.png"
@@ -2837,7 +2837,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 888,
-    "title": "Patient Education Video Library — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Patient Education Video Library — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Patient Education Library"
     ],
@@ -2883,7 +2883,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 834,
-    "title": "Settings — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Settings — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Master Settings"
     ],
@@ -2928,7 +2928,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 816,
-    "title": "Clinic Users & Practitioners — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Users & Practitioners — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Users & Practitioners"
     ],
@@ -2955,7 +2955,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content Advanced Search NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Users & Practitioners Back to Settings Name Role Email Mobile Status + Add Entry NAME ROLE EMAIL MOBILE STATUS ACTION Dr. Naveena Ramnath Doctor / Clinic Admin drnaveenaramnath@gmail.com Active Delete",
+    "visibleText": "Skip to main content Advanced Search NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Users & Practitioners Back to Settings Name Role Email Mobile Status + Add Entry NAME ROLE EMAIL MOBILE STATUS ACTION Dr. Demo Clinician Doctor / Clinic Admin clinic-admin@example.com Active Delete",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/settings-users-1440.png"
@@ -2972,7 +2972,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 736,
-    "title": "Procedures & Pricing Catalog — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Procedures & Pricing Catalog — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Procedures & Pricing Catalog"
     ],
@@ -3016,7 +3016,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 746,
-    "title": "Medical Conditions Master — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Medical Conditions Master — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Medical Conditions Master"
     ],
@@ -3060,7 +3060,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 718,
-    "title": "Account & Local Data — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Account & Local Data — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Account & Local Data"
     ],
@@ -3106,7 +3106,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 871,
-    "title": "Clinic Notes & Local Issue Log — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic Notes & Local Issue Log — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Notes & Local Issue Log"
     ],
@@ -3151,7 +3151,7 @@
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 814,
-    "title": "Clinic FAQ — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Clinic FAQ — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Clinic Workstation Guide & FAQ"
     ],
@@ -3180,7 +3180,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "Skip to main content Advanced Search NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Workstation Guide & FAQ Step-by-step operating instructions for scheduling, charting, lab tracking, patient communication, and local backups at Dr. Naveena Ramnath Dental Clinic. 1. How do I register a new pati",
+    "visibleText": "Skip to main content Advanced Search NR Dashboard Calendar Appointments Patients Laboratory Patient Connect Reports Patient Guides Clinic Posters Settings Account & Backup Sign Out Clinic Workstation Guide & FAQ Step-by-step operating instructions for scheduling, charting, lab tracking, patient communication, and local backups at Dr. Demo Clinician Dental Clinic. 1. How do I register a new pati",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/faq-1440.png"
@@ -3197,7 +3197,7 @@
     "status": 404,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 651,
-    "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Page Not Found — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Page Not Found"
     ],
@@ -3225,7 +3225,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "HTTP 404 Page Not Found The requested route /home/thisdoesnotexist does not exist in Dr. Naveena Ramnath Dental Clinic. Return to Dashboard Patient Search Calendar",
+    "visibleText": "HTTP 404 Page Not Found The requested route /home/thisdoesnotexist does not exist in Dr. Demo Clinician Dental Clinic. Return to Dashboard Patient Search Calendar",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/unknown-route-1440.png"
@@ -3242,7 +3242,7 @@
     "status": 404,
     "contentType": "text/html; charset=utf-8",
     "loadMs": 755,
-    "title": "Page Not Found — Dr. Naveena Ramnath Dental Clinic",
+    "title": "Page Not Found — Dr. Demo Clinician Dental Clinic",
     "h1": [
       "Page Not Found"
     ],
@@ -3270,7 +3270,7 @@
     "dupIdCount": 0,
     "visibleBrandLogos": [],
     "hasEmptyState": 0,
-    "visibleText": "HTTP 404 Page Not Found The requested route /nope does not exist in Dr. Naveena Ramnath Dental Clinic. Return to Dashboard Patient Search Calendar",
+    "visibleText": "HTTP 404 Page Not Found The requested route /nope does not exist in Dr. Demo Clinician Dental Clinic. Return to Dashboard Patient Search Calendar",
     "axe": [],
     "axeTotalNodes": 0,
     "screenshot": "audit/screens/after/unknown-top-1440.png"

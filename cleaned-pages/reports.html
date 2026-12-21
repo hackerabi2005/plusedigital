@@ -14,15 +14,15 @@
 
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:12px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-3">
         <div>
-          <h1 id="reportsPageHeading" class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Reports</h1>
+          <h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Reports</h1>
           <p class="small text-muted m-0">Filter cloud-synced clinic records and export formula-safe CSV snapshots.</p>
         </div>
-        <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
-          <div id="reportModuleBranchWrap" class="d-none align-items-center" style="gap:6px;">
+        <div class="d-flex flex-wrap align-items-center ui-gap-2">
+          <div id="reportModuleBranchWrap" class="d-none align-items-center ui-gap-1-5">
             <label for="reportModuleBranch" class="small font-weight-bold mb-0 text-muted">Branch:</label>
-            <select id="reportModuleBranch" class="form-control form-control-sm" data-clinic-locations="all" style="width:auto;min-width:170px;">
+            <select id="reportModuleBranch" class="form-control form-control-sm ui-filter-select-170" data-clinic-locations="all">
               <option value="all">All Clinic Branches</option>
             </select>
           </div>
@@ -39,7 +39,7 @@
         <button type="button" id="reportPresetOverdueLab" class="btn btn-xs btn-outline-danger mb-1 js-report-preset" data-report-preset="overdue-lab" data-ui-event="report_preset_overdue_lab">Overdue Lab</button>
       </div>
 
-      <div id="reportModuleTabs" class="d-flex flex-wrap mb-3" role="tablist" aria-label="Report modules" style="gap:6px;">
+      <div id="reportModuleTabs" class="d-flex flex-wrap mb-3 ui-gap-1-5" role="tablist" aria-label="Report modules">
         <a href="/home/expenses" class="btn btn-sm btn-outline-secondary" title="Open clinic expenses log"><i class="fas fa-receipt mr-1" aria-hidden="true"></i>Expenses Log</a>
         <button type="button" role="tab" id="reportTab_patient" class="btn btn-sm btn-primary active" data-report-module="patient" aria-selected="true" aria-controls="patientReportSection" tabindex="0">Patient</button>
         <button type="button" role="tab" id="reportTab_appointment" class="btn btn-sm btn-outline-secondary" data-report-module="appointment" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Appointments</button>
@@ -93,14 +93,14 @@
               </div>
               <div class="form-group col-6 col-md-3 mb-2">
                 <label for="reportKeyword" class="small text-muted mb-1">Search Keyword</label>
-                <div class="d-flex" style="gap:6px;">
+                <div class="d-flex ui-gap-1-5">
                   <input type="search" id="reportKeyword" name="search" class="form-control form-control-sm" placeholder="Name or phone">
                   <button type="submit" id="GenerateReport" class="btn btn-sm btn-primary text-nowrap">Apply</button>
                   <button type="button" id="resetReportFiltersBtn" class="btn btn-sm btn-outline-secondary text-nowrap">Reset</button>
                 </div>
               </div>
             </div>
-            <div class="d-flex flex-wrap align-items-center justify-content-between mt-1" style="gap:8px;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-1 ui-gap-2">
               <div class="btn-group btn-group-sm" role="group" aria-label="Patient added date presets">
                 <button type="button" class="btn btn-outline-secondary js-pt-preset" data-preset="today">Today</button>
                 <button type="button" class="btn btn-outline-secondary js-pt-preset" data-preset="week">This Week</button>
@@ -112,25 +112,25 @@
         </div>
 
         <div class="card p-3 mb-3">
-          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
-            <div class="d-flex align-items-center" style="gap:8px;">
-              <h2 class="h6 m-0" style="font-weight:600;color:var(--ui-ink);">Report Results</h2>
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom ui-gap-2">
+            <div class="d-flex align-items-center ui-gap-2">
+              <h2 class="h6 m-0 ui-fw-600 ui-text-ink">Report Results</h2>
               <span id="reportResultCount" class="badge ui-badge ui-badge-teal tabular-nums">0 patients</span>
             </div>
-            <div class="d-inline-flex ui-print-hide" style="gap:6px;">
+            <div class="d-inline-flex ui-print-hide ui-gap-1-5">
               <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="print-page">Print</button>
             </div>
           </div>
 
-          <div id="reportLoadingState" class="py-4 text-center text-muted" style="display:none;" role="status">
+          <div id="reportLoadingState" class="py-4 text-center text-muted ui-d-none" role="status">
             Loading clinic report data&hellip;
           </div>
 
-          <div id="reportErrorState" class="ui-error-banner mb-3" style="display:none;" role="alert">
+          <div id="reportErrorState" class="ui-error-banner mb-3 ui-d-none" role="alert">
             <span id="reportErrorMsg">Could not load report results.</span> <button type="button" id="retryReportBtn" class="btn btn-sm btn-outline-secondary ml-2">Retry</button>
           </div>
 
-          <div id="reportEmptyState" class="ui-empty-state" style="display:none;">
+          <div id="reportEmptyState" class="ui-empty-state ui-d-none">
             <p id="reportEmptyTitle" class="ui-empty-state-title mb-1">No patients registered yet</p>
             <p id="reportEmptyDesc" class="ui-empty-state-desc mb-3">Register your first patient or adjust the report filters.</p>
             <div class="ui-empty-state-actions">
@@ -158,19 +158,19 @@
         </div>
       </div>
 
-      <div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide" style="display:none;">
-        <div class="d-flex flex-wrap align-items-end justify-content-between" style="gap:10px;">
-          <div class="d-flex flex-wrap align-items-end" style="gap:8px;">
+      <div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide ui-d-none">
+        <div class="d-flex flex-wrap align-items-end justify-content-between ui-gap-2-5">
+          <div class="d-flex flex-wrap align-items-end ui-gap-2">
             <div>
               <label for="modFromDate" class="small text-muted mb-1 d-block">From Date</label>
-              <div class="input-group input-group-sm" style="width:165px;">
+              <div class="input-group input-group-sm ui-w-165">
                 <input id="modFromDate" type="text" class="form-control form-control-sm tabular-nums" placeholder="DD/MM/YYYY">
                 <div class="input-group-append"><button type="button" class="btn btn-outline-secondary" data-ui-date-for="modFromDate" aria-label="Pick from date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
               </div>
             </div>
             <div>
               <label for="modToDate" class="small text-muted mb-1 d-block">To Date</label>
-              <div class="input-group input-group-sm" style="width:165px;">
+              <div class="input-group input-group-sm ui-w-165">
                 <input id="modToDate" type="text" class="form-control form-control-sm tabular-nums" placeholder="DD/MM/YYYY">
                 <div class="input-group-append"><button type="button" class="btn btn-outline-secondary" data-ui-date-for="modToDate" aria-label="Pick to date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
               </div>
@@ -187,19 +187,19 @@
         <div id="modDateErr" class="alert alert-danger d-none mt-2 mb-0 py-1 px-2 small" role="alert"></div>
       </div>
 
-      <div id="otherModuleReportSection" style="display:none;" aria-live="polite"></div>
+      <div class="ui-d-none" id="otherModuleReportSection" aria-live="polite"></div>
     </div>
   </main>
 
   <!-- Billing Cashbook: New Invoice Modal -->
   <div id="billingNewInvoiceModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
-    <div class="ui-confirm-dialog" style="width:100%;max-width:500px;" role="dialog" aria-modal="true" aria-labelledby="billingInvModalTitle">
+    <div class="ui-confirm-dialog ui-w-100p ui-max-w-500" role="dialog" aria-modal="true" aria-labelledby="billingInvModalTitle">
       <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
         <span id="billingInvModalTitle">New Invoice</span>
         <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close modal">&times;</button>
       </div>
       <form id="billingNewInvoiceForm" class="p-3" novalidate>
-        <div id="billingInvErr" class="ui-error-banner mb-2" style="display:none;" role="alert"></div>
+        <div id="billingInvErr" class="ui-error-banner mb-2 ui-d-none" role="alert"></div>
         <div class="form-group mb-2">
           <label for="billingInvPatientSearch" class="small font-weight-bold mb-1">Patient *</label>
           <input id="billingInvPatientSearch" type="search" class="form-control form-control-sm mb-1" placeholder="Filter patients by name or mobile..." autocomplete="off">
@@ -229,7 +229,7 @@
             <option value="Bank Transfer">Bank Transfer</option>
           </select>
         </div>
-        <div class="d-flex justify-content-end" style="gap:8px;">
+        <div class="d-flex justify-content-end ui-gap-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Cancel</button>
           <button type="submit" id="billingInvSubmitBtn" class="btn btn-sm btn-primary">Create Invoice</button>
         </div>
@@ -239,13 +239,13 @@
 
   <!-- Billing Cashbook: Record Payment Modal -->
   <div id="billingRecordPaymentModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
-    <div class="ui-confirm-dialog" style="width:100%;max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="billingPayModalTitle">
+    <div class="ui-confirm-dialog ui-w-100p ui-max-w-480" role="dialog" aria-modal="true" aria-labelledby="billingPayModalTitle">
       <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
         <span id="billingPayModalTitle">Record Payment</span>
         <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close modal">&times;</button>
       </div>
       <form id="billingRecordPaymentForm" class="p-3" novalidate>
-        <div id="billingPayErr" class="ui-error-banner mb-2" style="display:none;" role="alert"></div>
+        <div id="billingPayErr" class="ui-error-banner mb-2 ui-d-none" role="alert"></div>
         <div class="form-group mb-2">
           <label for="billingPayBillId" class="small font-weight-bold mb-1">Pending Invoice *</label>
           <select id="billingPayBillId" name="billId" class="form-control form-control-sm" required></select>
@@ -269,7 +269,7 @@
           <label for="billingPayNotes" class="small font-weight-bold mb-1">Notes (Optional)</label>
           <input id="billingPayNotes" name="notes" type="text" class="form-control form-control-sm" placeholder="Receipt ref or remarks" maxlength="300">
         </div>
-        <div class="d-flex justify-content-end" style="gap:8px;">
+        <div class="d-flex justify-content-end ui-gap-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Cancel</button>
           <button type="submit" id="billingPaySubmitBtn" class="btn btn-sm btn-primary">Record Payment</button>
         </div>

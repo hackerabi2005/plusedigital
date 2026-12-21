@@ -7,146 +7,6 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    .lab-modal {
-      width: 100%;
-      max-width: 560px;
-      max-height: 90vh;
-      overflow-y: auto;
-      background: var(--ui-surface, #FFFFFF);
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
-      border-radius: 12px;
-      box-shadow: var(--ui-shadow-2, 0 12px 32px rgba(18, 33, 31, 0.18));
-      padding: 20px;
-    }
-    .lab-modal.lab-modal-wide {
-      max-width: 680px;
-    }
-    .ui-lab-patient-picker {
-      background: var(--ui-surface-subtle, #F6FAF9);
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
-      border-radius: 8px;
-      padding: 10px;
-    }
-    .ui-lab-patient-picker .ui-select-wrap {
-      display: none !important;
-    }
-    .ui-lab-file-picker-grid,
-    .lab-modal .ui-lab-file-picker-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-      gap: 8px;
-      max-height: 220px;
-      overflow-y: auto;
-    }
-    .ui-lab-file-pick-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
-      border-radius: 8px;
-      background: var(--ui-surface, #FFFFFF);
-      min-height: 44px;
-    }
-    .ui-lab-file-pick-label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1 1 auto;
-      min-width: 0;
-      margin: 0;
-      cursor: pointer;
-    }
-    .ui-lab-filters {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .ui-lab-filters .ui-select-wrap {
-      width: auto !important;
-      flex: 0 0 auto;
-    }
-    #labPartnerFilter { width: auto; min-width: 150px; }
-    #labStatusFilter { width: auto; min-width: 125px; }
-    #labSearchInput { width: 190px; flex: 0 1 190px; }
-    @media (max-width: 768px) {
-      .ui-lab-filters {
-        flex-wrap: wrap;
-        width: 100%;
-      }
-      .ui-lab-filters .ui-select-wrap {
-        flex: 1 1 140px;
-        width: auto !important;
-      }
-    }
-    .ui-lab-file-pick-thumb {
-      width: 36px;
-      height: 36px;
-      border-radius: 6px;
-      background: #0b1017;
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      font-size: 13px;
-    }
-    .ui-lab-file-pick-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .ui-lab-file-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--ui-teal-border, rgba(11, 100, 102, 0.28));
-      background: var(--ui-mint-soft, #F0F7F6);
-      color: var(--ui-teal, #0B6466);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      line-height: 1.3;
-    }
-    .ui-lab-file-chip:hover {
-      background: var(--ui-mint, #E0F0EE);
-    }
-    @media (max-width: 640px) {
-      #labOrdersBody .js-order-status,
-      #labOrdersBody .js-order-edit,
-      #labOrdersBody .js-order-delete,
-      #labOrdersBody .js-order-allot,
-      #labPartnersBody .js-partner-edit,
-      #labPartnersBody .js-partner-delete,
-      .ui-lab-file-chip,
-      #labQuickAddPatientBtn,
-      #orderQuickAddLabBtn,
-      #labInlineUploadBtn {
-        min-height: 44px;
-      }
-      .lab-modal {
-        padding: 14px;
-      }
-      .ui-lab-file-picker-grid,
-      .lab-modal .ui-lab-file-picker-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .ui-lab-filters {
-        width: 100%;
-      }
-      #labPartnerFilter,
-      #labStatusFilter,
-      #labSearchInput {
-        width: 100%;
-        min-width: 0;
-      }
-    }
-  </style>
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
@@ -154,19 +14,19 @@
 
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:12px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-3">
         <div>
-          <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Dental Laboratory &amp; Orders</h1>
+          <h1 class="h4 m-0 ui-fw-700 ui-text-ink">Dental Laboratory &amp; Orders</h1>
           <p class="small text-muted m-0">Track crown, bridge, and denture orders and update statuses inline without reloading.</p>
         </div>
-        <div class="d-flex flex-wrap" style="gap:8px;">
+        <div class="d-flex flex-wrap ui-gap-2">
           <button type="button" id="openAddLabBtn" class="btn btn-sm btn-outline-secondary">+ Add Lab Partner</button>
           <button type="button" id="openAddOrderBtn" class="btn btn-sm btn-primary">+ Add Lab Order</button>
         </div>
       </div>
 
       <!-- Section Tabs: Orders vs Lab Partners -->
-      <div id="labSectionTabs" class="d-flex flex-wrap mb-3" role="tablist" aria-label="Laboratory sections" style="gap:6px;">
+      <div id="labSectionTabs" class="d-flex flex-wrap mb-3 ui-gap-1-5" role="tablist" aria-label="Laboratory sections">
         <button type="button" role="tab" id="labTabOrders" class="btn btn-sm btn-primary active" data-lab-tab="orders" aria-selected="true" aria-controls="labOrdersCard">
           Lab Orders <span id="labOrderCountBadge" class="badge ui-badge ui-badge-teal tabular-nums ml-1">0 orders</span>
         </button>
@@ -178,9 +38,9 @@
 
       <!-- Lab Orders Card -->
       <div id="labOrdersCard" class="card p-3 mb-3" role="tabpanel" aria-labelledby="labTabOrders">
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:10px;">
-          <div class="d-flex align-items-center" style="gap:8px;">
-            <h2 class="h6 m-0" style="font-weight:600;">Lab Order List</h2>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom ui-gap-2-5">
+          <div class="d-flex align-items-center ui-gap-2">
+            <h2 class="h6 m-0 ui-fw-600">Lab Order List</h2>
           </div>
           <div class="ui-lab-filters">
             <label for="labPartnerFilter" class="sr-only">Filter by lab partner</label>
@@ -197,13 +57,13 @@
               <option value="Received">Received</option>
               <option value="Delivered">Delivered</option>
             </select>
-            <button type="button" id="labOverdueOnlyBtn" class="btn btn-sm btn-outline-danger" aria-pressed="false" data-overdue-only="0" style="white-space:nowrap;">Overdue (0)</button>
+            <button type="button" id="labOverdueOnlyBtn" class="btn btn-sm btn-outline-danger ui-nowrap" aria-pressed="false" data-overdue-only="0">Overdue (0)</button>
             <label for="labSearchInput" class="sr-only">Search lab orders</label>
             <input id="labSearchInput" type="search" class="form-control form-control-sm" placeholder="Search patient or work">
           </div>
         </div>
 
-        <div id="labOrdersEmpty" class="ui-empty-state" style="display:none;">
+        <div id="labOrdersEmpty" class="ui-empty-state ui-d-none">
           <p id="labEmptyTitle" class="ui-empty-state-title mb-1">No lab orders recorded yet</p>
           <p id="labEmptyDesc" class="ui-empty-state-desc mb-3">Create a lab order to track crowns, bridges, and dentures with your dental lab partners.</p>
           <div class="ui-empty-state-actions">
@@ -223,8 +83,8 @@
                 <th>Work / Prosthesis</th>
                 <th>X-Rays</th>
                 <th>Notes</th>
-                <th style="min-width:140px;">Status</th>
-                <th style="min-width:190px;">Action</th>
+                <th class="ui-min-w-140">Status</th>
+                <th class="ui-min-w-190">Action</th>
               </tr>
             </thead>
             <tbody id="labOrdersBody"></tbody>
@@ -233,9 +93,9 @@
       </div>
 
       <!-- Lab Partners Card -->
-      <div id="labPartnersCard" class="card p-3" role="tabpanel" aria-labelledby="labTabPartners" style="display:none;">
+      <div id="labPartnersCard" class="card p-3 ui-d-none" role="tabpanel" aria-labelledby="labTabPartners">
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-          <h2 class="h6 m-0" style="font-weight:600;">Dental Lab Partners</h2>
+          <h2 class="h6 m-0 ui-fw-600">Dental Lab Partners</h2>
         </div>
         <div id="divLab" class="table-responsive" tabindex="0" aria-label="Dental lab partners table">
           <table class="table table-sm table-hover table-bordered mb-0 ui-responsive-cards">
@@ -246,7 +106,7 @@
                 <th>Phone</th>
                 <th>City</th>
                 <th>Category</th>
-                <th style="min-width:136px;">Action</th>
+                <th class="ui-min-w-136">Action</th>
               </tr>
             </thead>
             <tbody id="labPartnersBody"></tbody>
@@ -260,10 +120,10 @@
   <div id="addLabModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
     <div class="lab-modal" role="dialog" aria-modal="true" aria-labelledby="addLabTitle">
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <h2 id="addLabTitle" class="h5 m-0" style="font-weight:700;">Add Dental Lab Partner</h2>
+        <h2 id="addLabTitle" class="h5 m-0 ui-fw-700">Add Dental Lab Partner</h2>
         <button type="button" id="closeAddLabBtn" class="ui-modal-close" data-ui-modal-close aria-label="Close modal">&times;</button>
       </div>
-      <div id="addLabError" class="ui-error-banner mb-2" style="display:none;" role="alert"></div>
+      <div id="addLabError" class="ui-error-banner mb-2 ui-d-none" role="alert"></div>
       <form id="addLabForm" novalidate>
         <input type="hidden" id="editPartnerId" value="">
         <div class="form-group mb-2">
@@ -301,7 +161,7 @@
             <option value="Removable Prosthodontics"></option>
           </datalist>
         </div>
-        <div class="d-flex justify-content-end" style="gap:8px;">
+        <div class="d-flex justify-content-end ui-gap-2">
           <button type="button" id="cancelAddLabBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>
           <button type="submit" id="saveLabPartnerBtn" class="btn btn-sm btn-primary">Save Lab Partner</button>
         </div>
@@ -313,14 +173,14 @@
   <div id="addOrderModal" class="ui-modal-backdrop" data-ui-modal="closed" aria-hidden="true">
     <div class="lab-modal lab-modal-wide" role="dialog" aria-modal="true" aria-labelledby="addOrderTitle">
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <h2 id="addOrderTitle" class="h5 m-0" style="font-weight:700;">Add Lab Order</h2>
+        <h2 id="addOrderTitle" class="h5 m-0 ui-fw-700">Add Lab Order</h2>
         <button type="button" id="closeAddOrderBtn" class="ui-modal-close" data-ui-modal-close aria-label="Close modal">&times;</button>
       </div>
-      <div id="addOrderError" class="ui-error-banner mb-2" style="display:none;" role="alert"></div>
+      <div id="addOrderError" class="ui-error-banner mb-2 ui-d-none" role="alert"></div>
       <form id="addOrderForm" novalidate>
         <input type="hidden" id="editOrderId" value="">
         <div class="form-group mb-2">
-          <div class="d-flex flex-wrap justify-content-between align-items-center mb-1" style="gap:6px;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-1 ui-gap-1-5">
             <label for="orderPatientSearch" class="small font-weight-bold mb-0">Patient *</label>
             <button type="button" id="labQuickAddPatientBtn" class="btn btn-xs btn-outline-primary">+ New Patient</button>
           </div>
@@ -370,7 +230,7 @@
               <input id="orderDueDateInput" name="dueDate" type="text" class="form-control form-control-sm tabular-nums" placeholder="DD/MM/YYYY" maxlength="20">
               <div class="input-group-append"><button type="button" class="btn btn-outline-secondary" data-ui-date-for="orderDueDateInput" aria-label="Pick expected delivery date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
             </div>
-            <div class="d-flex mt-1" style="gap:4px;">
+            <div class="d-flex mt-1 ui-gap-1">
               <button type="button" class="btn btn-xs btn-outline-secondary js-lab-due-chip" data-days="3">+3d</button>
               <button type="button" class="btn btn-xs btn-outline-secondary js-lab-due-chip" data-days="7">+7d</button>
             </div>
@@ -382,14 +242,14 @@
         </div>
 
         <!-- X-Ray / OPG Allotment & Inline Upload -->
-        <div id="orderFilesSection" class="border rounded p-2 mb-3" style="background:var(--ui-surface-subtle,#F6FAF9);">
-          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:6px;">
-            <strong class="small" style="color:var(--ui-ink);">Allot Patient X-Rays / OPGs / Files</strong>
+        <div id="orderFilesSection" class="border rounded p-2 mb-3 ui-bg-subtle">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 ui-gap-1-5">
+            <strong class="small ui-text-ink">Allot Patient X-Rays / OPGs / Files</strong>
             <span id="orderFilesCountBadge" class="small text-muted tabular-nums">Select a patient</span>
           </div>
           <div id="orderFilesPickerList" class="ui-lab-file-picker-grid mb-2" data-xray-gallery="1"></div>
           <div id="labInlineUploadControls" class="border-top pt-2 mt-2" data-r2-upload-gate="1">
-            <div class="small font-weight-bold mb-1" style="color:var(--ui-ink-secondary);">Upload &amp; Allot New X-Ray / PDF</div>
+            <div class="small font-weight-bold mb-1 ui-text-secondary">Upload &amp; Allot New X-Ray / PDF</div>
             <div class="form-row align-items-center">
               <div class="col-sm-4 mb-1">
                 <input id="labInlineUploadFileInput" type="file" class="form-control-file form-control-sm small" accept="image/png,image/jpeg,image/webp,application/pdf" aria-label="Choose X-ray or PDF to upload and allot">
@@ -412,13 +272,13 @@
               </div>
             </div>
             <div id="labInlineUploadStatus" class="small text-muted" role="status" aria-live="polite"></div>
-            <div id="labR2DisabledNote" class="small text-muted mt-1" style="display:none;" role="status">
+            <div id="labR2DisabledNote" class="small text-muted mt-1 ui-d-none" role="status">
               <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>Binary X-ray/PDF uploads are unavailable until cloud file storage (R2) is enabled.
             </div>
           </div>
         </div>
 
-        <div class="d-flex justify-content-end" style="gap:8px;">
+        <div class="d-flex justify-content-end ui-gap-2">
           <button type="button" id="cancelAddOrderBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>
           <button type="submit" id="saveOrderSubmitBtn" class="btn btn-sm btn-primary">Create Lab Order</button>
         </div>

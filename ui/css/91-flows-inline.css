@@ -1,0 +1,85 @@
+/* ui/css/91-flows-inline.css — Flow-specific layout rules & print popup styles (moved from ui-flows.js) */
+
+.ui-qb-skeleton {
+  height: 180px;
+}
+
+.ui-qbp-time {
+  width: 112px;
+}
+
+.ui-cmd-icon-box {
+  width: 26px;
+  height: 26px;
+}
+
+.ui-shortcuts-grid {
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+}
+
+.ui-sr-date-proxy {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* Standalone print popup (payment receipt & Rx) opened by openPrintWindow() */
+body.ui-print-popup {
+  font-family: var(--ui-font-sans);
+  color: var(--ui-ink);
+  background: var(--ui-surface);
+  margin: 24px;
+  line-height: 1.45;
+}
+
+body.ui-print-popup h1 {
+  font-size: var(--ui-fs-lg);
+  margin: 0 0 4px;
+}
+
+body.ui-print-popup h2 {
+  font-size: 15px;
+  margin: 16px 0 8px;
+}
+
+body.ui-print-popup .meta {
+  font-size: var(--ui-fs-sm);
+  color: var(--ui-ink-secondary);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-line-strong);
+}
+
+body.ui-print-popup table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+
+body.ui-print-popup th,
+body.ui-print-popup td {
+  border: 1px solid var(--ui-line-strong);
+  padding: 8px 10px;
+  text-align: left;
+  font-size: var(--ui-fs-sm);
+}
+
+body.ui-print-popup th {
+  background: var(--ui-mint-soft);
+}
+
+body.ui-print-popup .tot {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+body.ui-print-popup .foot {
+  margin-top: 28px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  display: flex;
+  justify-content: space-between;
+}

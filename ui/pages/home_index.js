@@ -167,9 +167,9 @@
       var xStep = window.innerWidth < 640 ? 3 : (window.innerWidth < 992 ? 2 : 1);
       var parts = [];
       parts.push('<div class="ui-svg-chart-legend" role="list" aria-label="Chart legend">');
-      parts.push('<span role="listitem"><i style="background:#0B6466;"></i>Consultations</span>');
-      parts.push('<span role="listitem"><i style="background:#3E504D;"></i>Appointments</span>');
-      parts.push('<span role="listitem"><i style="background:#D98A1A;"></i>New Patients</span>');
+      parts.push('<span role="listitem"><i class="ui-bar-legend-dot--consult"></i>Consultations</span>');
+      parts.push('<span role="listitem"><i class="ui-bar-legend-dot--appt"></i>Appointments</span>');
+      parts.push('<span role="listitem"><i class="ui-bar-legend-dot--patient"></i>New Patients</span>');
       parts.push('</div>');
       parts.push('<svg class="ui-svg-chart" viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="300" role="img" aria-label="15-day clinic activity bar chart">');
       for (var yTick = 0; yTick <= topY; yTick += stepY) {
@@ -847,7 +847,7 @@
         var waAction = waPhone.length >= 7
           ? '<a href="https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success" data-ui-event="recall_wa"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Recall</a>'
           : '<button type="button" class="btn btn-xs btn-outline-secondary" disabled title="No phone number">No #</button>';
-        return '<li class="list-group-item py-2 px-3 d-flex align-items-center justify-content-between" style="gap:8px;">' +
+        return '<li class="list-group-item py-2 px-3 d-flex align-items-center justify-content-between ui-gap-2">' +
           '<div class="small text-truncate"><a href="/patient/detail?patientid=' + encodeURIComponent(r.patientId) + '"><strong>' + escSvg(r.patientName || 'Patient') + '</strong></a><div class="text-muted tabular-nums">' + escSvg(r.followupDisplay || r.followupDate || '') + '</div></div>' +
           waAction +
         '</li>';

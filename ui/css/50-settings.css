@@ -1,0 +1,90 @@
+/* ui/css/50-settings.css — Settings category pills, inline row editing, pinned quick-add row & shortcuts preference pill. */
+
+/* v45: Settings grouped category pills & inline row editing */
+.ui-settings-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  max-width: 100%;
+}
+.ui-settings-cat {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.16));
+  background: var(--ui-surface);
+  color: var(--ui-ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.ui-settings-cat:hover {
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal);
+  border-color: var(--ui-teal-border, rgba(11, 100, 102, 0.35));
+}
+.ui-settings-cat.is-active,
+.ui-settings-cat[aria-selected="true"] {
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  border-color: var(--ui-teal);
+}
+.ui-settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.ui-settings-tab[hidden] { display: none !important; }
+.ui-inline-edit-row {
+  background: var(--ui-mint-soft) !important;
+  outline: 1px solid var(--ui-teal-border, rgba(11, 100, 102, 0.32));
+  outline-offset: -1px;
+}
+.ui-inline-edit-row td {
+  padding: 6px 8px !important;
+  vertical-align: middle !important;
+}
+.ui-inline-edit-row input,
+.ui-inline-edit-row select {
+  min-width: 84px;
+  font-size: 13px;
+  padding: 4px 6px;
+}
+
+/* Settings Pinned Sticky Inline Quick-Add Row */
+.ui-settings-quick-add {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--ui-mint-soft);
+  border-bottom: 2px solid var(--ui-teal-border);
+}
+.ui-settings-quick-add td,
+.ui-settings-quick-add th {
+  padding: 8px;
+  vertical-align: middle;
+  background: var(--ui-mint-soft);
+}
+.ui-settings-quick-add:focus-within {
+  background: var(--ui-mint);
+}
+.ui-settings-quick-add input,
+.ui-settings-quick-add select {
+  min-width: 96px;
+  font-size: var(--ui-text-sm);
+}
+
+/* Single-key shortcuts preference toggle pill (Settings header) */
+.ui-shortcuts-pref {
+  gap: var(--ui-s2);
+  padding: 6px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-surface);
+  color: var(--ui-ink-secondary);
+  white-space: nowrap;
+}

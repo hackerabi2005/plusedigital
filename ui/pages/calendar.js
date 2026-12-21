@@ -273,8 +273,8 @@
           '<button type="button" class="ui-modal-close js-cal-pop-close" aria-label="Close">&times;</button>' +
         '</div>' +
         '<input type="search" class="form-control form-control-sm mb-1 js-cal-pop-q" placeholder="Search patient name or phone..." autocomplete="off" aria-label="Search patient">' +
-        '<div class="list-group list-group-flush mb-1 js-cal-pop-results" style="max-height:140px;overflow-y:auto;"></div>' +
-        '<div class="d-flex align-items-center justify-content-between mb-2" style="gap:4px;" role="group" aria-label="Duration">' +
+        '<div class="list-group list-group-flush mb-1 js-cal-pop-results ui-max-h-140 ui-overflow-auto-y"></div>' +
+        '<div class="d-flex align-items-center justify-content-between mb-2 ui-gap-1" role="group" aria-label="Duration">' +
           '<span class="small text-muted">Duration:</span>' +
           '<div class="btn-group btn-group-sm">' +
             '<button type="button" class="btn btn-outline-secondary js-cal-dur" data-dur="15">15m</button>' +
@@ -282,7 +282,7 @@
             '<button type="button" class="btn btn-outline-secondary js-cal-dur" data-dur="45">45m</button>' +
           '</div>' +
         '</div>' +
-        '<div class="d-flex align-items-center justify-content-between" style="gap:6px;">' +
+        '<div class="d-flex align-items-center justify-content-between ui-gap-1-5">' +
           '<button type="button" class="btn btn-xs btn-outline-secondary js-cal-pop-full">Full form</button>' +
           '<button type="button" class="btn btn-xs btn-primary js-cal-pop-save" disabled>Book Slot</button>' +
         '</div>';

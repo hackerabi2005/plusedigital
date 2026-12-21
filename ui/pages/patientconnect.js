@@ -175,8 +175,8 @@
             .replace(/\{Patient Name\}|%patientname%/gi, pt.fullName || 'Patient')
             .replace(/\{Clinic Name\}/gi, getClinicLabel());
           var isSel = String(pt.id) === curId;
-          return '<div class="d-flex flex-wrap align-items-center justify-content-between p-2 rounded border ' + (isSel ? 'border-primary bg-light' : '') + '" style="gap:8px;">' +
-            '<label class="d-flex align-items-center mb-0 small" style="gap:8px;cursor:pointer;">' +
+          return '<div class="d-flex flex-wrap align-items-center justify-content-between p-2 rounded border ' + (isSel ? 'border-primary bg-light' : '') + ' ui-gap-2">' +
+            '<label class="d-flex align-items-center mb-0 small ui-gap-2 ui-cursor-pointer">' +
               '<input type="radio" name="pcRecallPick" class="js-pc-recall-pick" value="' + esc(pt.id) + '"' + (isSel ? ' checked' : '') + '>' +
               '<span><strong>' + esc(pt.fullName || 'Patient') + '</strong> <span class="text-muted tabular-nums">' + esc(pt.mobile || pt.phone || '') + '</span></span>' +
             '</label>' +
