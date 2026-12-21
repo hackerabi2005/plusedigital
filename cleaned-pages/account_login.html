@@ -218,8 +218,7 @@
   <main id="main-content" role="main" class="login-shell">
     <section class="login-card" aria-labelledby="loginHeading">
       <div class="login-brand-row">
-        <img src="/ui/dentagram-logo.png?v=45" alt="Dentagram" class="login-wordmark" width="148" height="42">
-        <p class="login-kicker">Cloud-synced isolated clinic workspace</p>
+        <img src="/ui/dentagram-logo.png" alt="Dentagram" class="login-wordmark" width="148" height="42">
         <h1 id="loginHeading" class="login-title">Doctor Sign In</h1>
       </div>
       <p class="login-subtitle">Open your private patient records, odontogram charts, and clinic billing.</p>
@@ -262,12 +261,13 @@
 
       <div class="login-footer">
         <span>First login? You&rsquo;ll set up your clinic profile next.</span>
-        <a href="/admin/login">Admin Portal &rarr;</a>
       </div>
-      <nav class="login-legal" aria-label="Legal">
+      <nav class="login-legal" aria-label="Legal and admin">
         <a href="/privacy">Privacy Policy</a>
         <span aria-hidden="true">&middot;</span>
         <a href="/terms">Terms of Service</a>
+        <span aria-hidden="true">&middot;</span>
+        <a href="/admin/login">Admin Portal &rarr;</a>
       </nav>
     </section>
   </main>
@@ -280,14 +280,16 @@
       </div>
       <div class="local-modal-body">
         <p style="margin:0 0 10px 0;">Each doctor has an isolated Dentagram account with a unique Login ID and personal password.</p>
-        <p style="margin:0;">If you forgot your password or need a new doctor login ID, please contact your <strong>Dentagram Clinic Administrator</strong> to issue a password reset from the Admin Portal.</p>
+        <p style="margin:0 0 10px 0;">If you forgot your password or need a new doctor login ID, please contact your <strong>Dentagram Clinic Administrator</strong> to issue a password reset from the Admin Portal.</p>
+        <div id="copyForgotStatus" class="small text-muted" role="status" aria-live="polite"></div>
       </div>
       <div class="local-modal-actions">
+        <button type="button" id="copyForgotRequestBtn" class="btn-local-secondary" data-copy-text="Hi Clinic Administrator, please reset the password for my Dentagram doctor account.">Copy reset request</button>
         <button type="button" id="cancelForgotBtn" class="btn-local-secondary" data-ui-modal-close>Cancel</button>
       </div>
     </div>
   </div>
 
-  <script src="/ui/pages/account_login.js?v=45" defer></script>
+  <script src="/ui/pages/account_login.js" defer></script>
 </body>
 </html>

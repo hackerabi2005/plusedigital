@@ -49,11 +49,46 @@
           </div>
         </div>
         <div class="ui-mob-quick-actions d-lg-none" aria-label="Quick clinic actions">
-          <button type="button" id="homeNewPatientBtn" class="btn btn-sm btn-primary" data-ui-new-patient="1" data-ui-magnetic="1"><i class="fas fa-user-plus mr-1" aria-hidden="true"></i>New Patient</button>
-          <button type="button" class="btn btn-sm btn-outline-primary" data-ui-action="quick-book"><i class="fas fa-calendar-plus mr-1" aria-hidden="true"></i>Book Slot</button>
-          <a href="/home/search" class="btn btn-sm btn-outline-secondary"><i class="fas fa-users mr-1" aria-hidden="true"></i>Patients</a>
+          <button type="button" id="homeNewPatientBtn" class="btn btn-sm btn-primary" data-ui-new-patient="1" data-ui-magnetic="1" data-ui-event="new_patient"><i class="fas fa-user-plus mr-1" aria-hidden="true"></i>New Patient</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-ui-action="quick-book" data-ui-event="book_slot"><i class="fas fa-calendar-plus mr-1" aria-hidden="true"></i>Book Slot</button>
+          <a href="/home/search" class="btn btn-sm btn-outline-secondary" data-ui-event="nav_patients"><i class="fas fa-users mr-1" aria-hidden="true"></i>Patients</a>
         </div>
       </div>
+
+      <section id="homeGettingStartedCard" class="card ui-getting-started p-3 mb-3 d-none" aria-labelledby="gsHeading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+          <div>
+            <h2 id="gsHeading" class="h6 m-0 font-weight-bold">Getting started with your clinic</h2>
+            <p class="small text-muted m-0">Complete these quick steps to get your chairside workspace ready.</p>
+          </div>
+          <div class="d-flex align-items-center ui-dash-gap-sm">
+            <span id="gsProgressBadge" class="badge ui-badge ui-badge-teal tabular-nums">0/5</span>
+            <button type="button" id="gsDismissBtn" class="btn btn-xs btn-outline-secondary" aria-label="Dismiss getting started checklist">Dismiss</button>
+          </div>
+        </div>
+        <ul class="list-unstyled m-0 ui-getting-started-list">
+          <li class="ui-gs-item d-flex align-items-center justify-content-between py-2 border-top" data-gs-step="timings">
+            <span class="small"><i class="far fa-clock mr-2 text-muted" aria-hidden="true"></i>Set clinic timings</span>
+            <a href="/home/settings?tab=timings" class="btn btn-xs btn-outline-secondary" data-ui-event="gs_timings">Configure</a>
+          </li>
+          <li class="ui-gs-item d-flex align-items-center justify-content-between py-2 border-top" data-gs-step="patient">
+            <span class="small"><i class="fas fa-user-plus mr-2 text-muted" aria-hidden="true"></i>Add your first patient</span>
+            <button type="button" class="btn btn-xs btn-outline-secondary" data-ui-new-patient="1" data-ui-event="gs_add_patient">Add Patient</button>
+          </li>
+          <li class="ui-gs-item d-flex align-items-center justify-content-between py-2 border-top" data-gs-step="appointment">
+            <span class="small"><i class="far fa-calendar-plus mr-2 text-muted" aria-hidden="true"></i>Book your first appointment</span>
+            <button type="button" class="btn btn-xs btn-outline-secondary" data-ui-action="quick-book" data-ui-event="gs_book">Book Slot</button>
+          </li>
+          <li class="ui-gs-item d-flex align-items-center justify-content-between py-2 border-top" data-gs-step="consultation">
+            <span class="small"><i class="fas fa-stethoscope mr-2 text-muted" aria-hidden="true"></i>Record your first consultation</span>
+            <a href="/home/search" class="btn btn-xs btn-outline-secondary" data-ui-event="gs_consult">Open Patients</a>
+          </li>
+          <li class="ui-gs-item d-flex align-items-center justify-content-between py-2 border-top" data-gs-step="invoice">
+            <span class="small"><i class="fas fa-file-invoice-dollar mr-2 text-muted" aria-hidden="true"></i>Create your first invoice</span>
+            <a href="/report/reports?module=billing" class="btn btn-xs btn-outline-secondary" data-ui-event="gs_invoice">Open Billing</a>
+          </li>
+        </ul>
+      </section>
 
       <div id="divalertApptNotification"></div>
 
@@ -62,7 +97,7 @@
           <div class="card mb-3">
             <div class="card-header py-2 px-3 d-flex flex-wrap align-items-center justify-content-between ui-dash-gap-sm">
               <div class="cardHeadingText mb-0">Appointment Slots</div>
-              <button type="button" id="homeBookNextSlotBtn" class="btn btn-sm btn-primary" data-ui-magnetic="1">Book Next Slot</button>
+              <button type="button" id="homeBookNextSlotBtn" class="btn btn-sm btn-primary" data-ui-magnetic="1" data-ui-event="book_next_slot">Book Next Slot</button>
             </div>
             <div id="appointmentDayScroll" data-day-offset="0">
               <div class="ui-dash-daybar">
@@ -124,6 +159,19 @@
             </div>
           </div>
 
+          <section class="card ui-recall-card mb-3" id="homeRecallCard" aria-labelledby="homeRecallHeading">
+            <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between ui-dash-gap-sm">
+              <h2 id="homeRecallHeading" class="cardHeadingText mb-0">Patients due for recall</h2>
+              <div class="d-flex align-items-center ui-dash-gap-sm">
+                <span id="homeRecallCount" class="badge badge-pill badge-secondary no-dot tabular-nums">0</span>
+                <a href="/patientconnect/index" class="small" data-ui-event="nav_recalls">View all</a>
+              </div>
+            </div>
+            <div id="homeRecallList" class="p-3">
+              <div class="small text-muted">No follow-up recalls due right now.</div>
+            </div>
+          </section>
+
           <div class="card" id="recentActivityPanel">
             <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between ui-dash-gap-sm">
               <div class="cardHeadingText mb-0">Recently Added Patients</div>
@@ -162,6 +210,6 @@
     </div>
   </main>
 
-  <script src="/ui/pages/home_index.js?v=44" defer></script>
+  <script src="/ui/pages/home_index.js" defer></script>
 </body>
 </html>

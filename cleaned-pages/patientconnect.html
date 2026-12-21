@@ -46,8 +46,17 @@
         <div>
           <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Patient Connect</h1>
           <p class="small text-muted m-0">Filter patients, compose clinic reminders, and preview upcoming SMS &amp; WhatsApp SMS campaigns.</p>
+          <nav class="ui-subnav-pills mt-2" aria-label="Patients and recalls navigation">
+            <a href="/home/search" class="ui-subnav-pill" data-ui-event="nav_patients"><i class="fas fa-users mr-1" aria-hidden="true"></i>Patient Directory</a>
+            <a href="/patientconnect/index" class="ui-subnav-pill is-active" aria-current="page" data-ui-event="nav_recalls"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Recalls &amp; Connect</a>
+          </nav>
         </div>
         <span class="badge ui-badge ui-badge-teal tabular-nums" id="pcAudienceBadge">0 matching recipients</span>
+      </div>
+
+      <div id="pcDeliveryBanner" class="alert alert-info py-2 px-3 mb-3 small d-flex align-items-center" role="note">
+        <i class="fas fa-info-circle mr-2" aria-hidden="true"></i>
+        <span><strong>Manual WhatsApp Web &amp; preview mode:</strong> Automated SMS / WhatsApp gateway dispatch is not connected yet. Use the 1:1 queue or WhatsApp Web button to send recalls directly.</span>
       </div>
 
       <div class="row">
@@ -184,7 +193,7 @@
                   <span id="pcSkippedNotice" class="text-warning ml-2" style="display:none;" role="status"></span>
                 </div>
                 <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
-                  <a id="pcWhatsAppWebBtn" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Send via WhatsApp Web</a>
+                  <a id="pcWhatsAppWebBtn" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" data-ui-event="recall_whatsapp"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Send via WhatsApp Web</a>
                   <button type="submit" id="pcSendNowBtn" class="btn btn-sm btn-outline-secondary" disabled aria-disabled="true" title="Automated bulk dispatch requires an SMS &amp; WhatsApp gateway add-on">Bulk Campaign</button>
                 </div>
               </div>
@@ -247,6 +256,6 @@
     </div>
   </main>
 
-  <script src="/ui/pages/patientconnect.js?v=44" defer></script>
+  <script src="/ui/pages/patientconnect.js" defer></script>
 </body>
 </html>
