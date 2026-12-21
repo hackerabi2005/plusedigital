@@ -906,8 +906,9 @@ async function runTests() {
       // A-05: Consultation Add Procedure & Add Rx update tables immediately in place (CSP-safe HTMX!)
       await page.click('a[href*="/dental/consultation"]');
       await page.waitForURL('**/dental/consultation**');
-      await page.click('#tab2');
-      await page.waitForSelector('#procName');
+      assert(!(await page.isVisible('#tab2')), 'v46 desktop Visit Cart must hide duplicate Procedures tab #tab2');
+      assert(!(await page.isVisible('#tab3')), 'v46 desktop Visit Cart must hide duplicate Rx tab #tab3');
+      await page.waitForSelector('#procName', { state: 'visible' });
       await page.fill('#procTooth', '16');
       await page.fill('#procName', 'Root Canal Treatment');
       await page.fill('#procCost', '4500');
@@ -917,8 +918,7 @@ async function runTests() {
         return s2 && s2.textContent.includes('Root Canal Treatment');
       }, { timeout: 4000 });
 
-      await page.click('#tab3');
-      await page.waitForSelector('#rxMedConsult');
+      await page.waitForSelector('#rxMedConsult', { state: 'visible' });
       await page.fill('#rxMedConsult', 'Azithromycin 500mg');
       await page.click('#section3 button[type="submit"]');
       await page.waitForFunction(() => {

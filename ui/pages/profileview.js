@@ -21,9 +21,11 @@
       }
 
       function refreshMetrics(force) {
-        var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
-          ? window.pulseLocalStore.sync(Boolean(force))
-          : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
+        var req = fetch('/api/local-store' + (force ? ('?_ts=' + Date.now()) : ''), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('Could not load backup metrics (HTTP ' + r.status + ').');
+            return r.json();
+          });
         req.then(applyMetrics).catch(function (err) {
           showFeedback((err && err.message) || 'Could not load backup metrics.', true);
         });

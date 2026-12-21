@@ -46,60 +46,40 @@ async function getMetaAndCatalogs(db, tenantId, catalogs = ALL_CATALOGS, doctorM
 
 async function getDbCountsAndSavedAt(db, tenantId) {
   const tid = requireTenantId(tenantId);
+  const countSpecs = [
+    ['patients', `SELECT COUNT(*) AS cnt FROM patients WHERE tenant_id = ? AND active = 1`],
+    ['totalPatients', `SELECT COUNT(*) AS cnt FROM patients WHERE tenant_id = ?`],
+    ['appointments', `SELECT COUNT(*) AS cnt FROM appointments WHERE tenant_id = ?`],
+    ['checkins', `SELECT COUNT(*) AS cnt FROM checkins WHERE tenant_id = ?`],
+    ['dentalConditions', `SELECT COUNT(*) AS cnt FROM dental_conditions WHERE tenant_id = ?`],
+    ['dentalProcedures', `SELECT COUNT(*) AS cnt FROM dental_procedures WHERE tenant_id = ?`],
+    ['prescriptions', `SELECT COUNT(*) AS cnt FROM prescriptions WHERE tenant_id = ?`],
+    ['notes', `SELECT COUNT(*) AS cnt FROM notes WHERE tenant_id = ?`],
+    ['clinicalExams', `SELECT COUNT(*) AS cnt FROM clinical_exams WHERE tenant_id = ?`],
+    ['consultations', `SELECT COUNT(*) AS cnt FROM consultations WHERE tenant_id = ?`],
+    ['labOrders', `SELECT COUNT(*) AS cnt FROM lab_orders WHERE tenant_id = ?`],
+    ['communications', `SELECT COUNT(*) AS cnt FROM communications WHERE tenant_id = ?`],
+    ['paymentRequests', `SELECT COUNT(*) AS cnt FROM payment_requests WHERE tenant_id = ?`],
+    ['videos', `SELECT COUNT(*) AS cnt FROM videos WHERE tenant_id = ?`],
+    ['blockedSlots', `SELECT COUNT(*) AS cnt FROM blocked_slots WHERE tenant_id = ?`],
+    ['patientBillsCount', `SELECT COUNT(*) AS cnt FROM patient_bills WHERE tenant_id = ? AND lower(status) != 'voided'`],
+    ['patientVitalsCount', `SELECT COUNT(*) AS cnt FROM patient_vitals WHERE tenant_id = ?`],
+    ['patientFilesCount', `SELECT COUNT(*) AS cnt FROM patient_files WHERE tenant_id = ?`],
+    ['patientEstimatesCount', `SELECT COUNT(*) AS cnt FROM patient_estimates WHERE tenant_id = ?`]
+  ];
   const res = await db.batch([
     db.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'savedAt'`).bind(tid),
-    db.prepare(
-      `SELECT 'patients' AS k, COUNT(*) AS cnt FROM patients WHERE tenant_id = ? AND active = 1
-       UNION ALL SELECT 'totalPatients', COUNT(*) FROM patients WHERE tenant_id = ?
-       UNION ALL SELECT 'appointments', COUNT(*) FROM appointments WHERE tenant_id = ?
-       UNION ALL SELECT 'checkins', COUNT(*) FROM checkins WHERE tenant_id = ?
-       UNION ALL SELECT 'dentalConditions', COUNT(*) FROM dental_conditions WHERE tenant_id = ?
-       UNION ALL SELECT 'dentalProcedures', COUNT(*) FROM dental_procedures WHERE tenant_id = ?
-       UNION ALL SELECT 'prescriptions', COUNT(*) FROM prescriptions WHERE tenant_id = ?
-       UNION ALL SELECT 'notes', COUNT(*) FROM notes WHERE tenant_id = ?
-       UNION ALL SELECT 'clinicalExams', COUNT(*) FROM clinical_exams WHERE tenant_id = ?
-       UNION ALL SELECT 'consultations', COUNT(*) FROM consultations WHERE tenant_id = ?
-       UNION ALL SELECT 'labOrders', COUNT(*) FROM lab_orders WHERE tenant_id = ?
-       UNION ALL SELECT 'communications', COUNT(*) FROM communications WHERE tenant_id = ?
-       UNION ALL SELECT 'paymentRequests', COUNT(*) FROM payment_requests WHERE tenant_id = ?
-       UNION ALL SELECT 'videos', COUNT(*) FROM videos WHERE tenant_id = ?
-       UNION ALL SELECT 'blockedSlots', COUNT(*) FROM blocked_slots WHERE tenant_id = ?
-       UNION ALL SELECT 'patientBillsCount', COUNT(*) FROM patient_bills WHERE tenant_id = ? AND lower(status) != 'voided'
-       UNION ALL SELECT 'patientVitalsCount', COUNT(*) FROM patient_vitals WHERE tenant_id = ?
-       UNION ALL SELECT 'patientFilesCount', COUNT(*) FROM patient_files WHERE tenant_id = ?
-       UNION ALL SELECT 'patientEstimatesCount', COUNT(*) FROM patient_estimates WHERE tenant_id = ?`
-    ).bind(
-      tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid
-    )
+    ...countSpecs.map(([, sql]) => db.prepare(sql).bind(tid))
   ]);
   const savedRow = res[0].results && res[0].results[0];
-  const c = {};
-  for (const row of (res[1].results || [])) {
-    c[row.k] = Number(row.cnt || 0);
-  }
+  const counts = {};
+  countSpecs.forEach(([key], idx) => {
+    const row = res[idx + 1] && res[idx + 1].results && res[idx + 1].results[0];
+    counts[key] = Number((row && row.cnt) || 0);
+  });
   return {
     lastSavedAt: savedRow ? safeJsonParse(savedRow.value_json, null) : null,
-    counts: {
-      patients: c.patients || 0,
-      totalPatients: c.totalPatients || 0,
-      appointments: c.appointments || 0,
-      checkins: c.checkins || 0,
-      dentalConditions: c.dentalConditions || 0,
-      dentalProcedures: c.dentalProcedures || 0,
-      prescriptions: c.prescriptions || 0,
-      notes: c.notes || 0,
-      clinicalExams: c.clinicalExams || 0,
-      consultations: c.consultations || 0,
-      labOrders: c.labOrders || 0,
-      communications: c.communications || 0,
-      paymentRequests: c.paymentRequests || 0,
-      videos: c.videos || 0,
-      blockedSlots: c.blockedSlots || 0,
-      patientBillsCount: c.patientBillsCount || 0,
-      patientVitalsCount: c.patientVitalsCount || 0,
-      patientFilesCount: c.patientFilesCount || 0,
-      patientEstimatesCount: c.patientEstimatesCount || 0
-    }
+    counts
   };
 }
 

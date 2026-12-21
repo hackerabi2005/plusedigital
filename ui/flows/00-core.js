@@ -1,6 +1,6 @@
 /* ui/flows/00-core.js — Core helpers: uiSwapHtml, uiFetch, uiTrack, toasts, undo, validation, formatting, tenant storage & patient search cache */
 
-import { applyKpisFromResponse } from './10-sync.js';
+import { applyKpisFromResponse, getDashboardBranchId, applyDashboardKpisToDom } from './10-sync.js';
 
 export var coreState = {
   patientsCache: null,
@@ -640,18 +640,18 @@ export function showErrorBanner(msg, retryFn) {
 export function syncLocalStoreSnapshot(force) {
   if (isPublicAuthPage() || !window.fetch) return Promise.resolve(null);
   if (force) {
-    patientsCache = null;
-    patientsCacheAt = 0;
-    localStoreLastPayload = null;
-    localStoreLastAt = 0;
+    coreState.patientsCache = null;
+    coreState.patientsCacheAt = 0;
+    coreState.localStoreLastPayload = null;
+    coreState.localStoreLastAt = 0;
   } else {
-    if (localStoreInFlight) return localStoreInFlight;
-    if (localStoreLastPayload && (Date.now() - localStoreLastAt) < 1500) {
-      return Promise.resolve(localStoreLastPayload);
+    if (coreState.localStoreInFlight) return coreState.localStoreInFlight;
+    if (coreState.localStoreLastPayload && (Date.now() - coreState.localStoreLastAt) < 1500) {
+      return Promise.resolve(coreState.localStoreLastPayload);
     }
   }
-  patientsCache = null;
-  patientsCacheAt = 0;
+  coreState.patientsCache = null;
+  coreState.patientsCacheAt = 0;
   var loc = getDashboardBranchId();
   var summaryUrl = '/api/dashboard/summary' + (loc && loc !== 'all' ? ('?locationId=' + encodeURIComponent(loc)) : '');
   var req = uiFetch(summaryUrl, { cache: 'no-store', silent: true })
@@ -686,8 +686,8 @@ export function syncLocalStoreSnapshot(force) {
           dialCode: summary.dialCode || getClinicDialCode(),
           r2Enabled: Boolean(summary.r2Enabled)
         };
-        localStoreLastPayload = payload;
-        localStoreLastAt = Date.now();
+        coreState.localStoreLastPayload = payload;
+        coreState.localStoreLastAt = Date.now();
         if (payload.kpis) applyDashboardKpisToDom(payload.kpis);
         try {
           document.dispatchEvent(new CustomEvent('dentagram:summary-sync', { detail: payload }));
@@ -706,16 +706,16 @@ export function syncLocalStoreSnapshot(force) {
       return null;
     })
     .then(function (res) {
-      if (localStoreInFlight === req) localStoreInFlight = null;
+      if (coreState.localStoreInFlight === req) coreState.localStoreInFlight = null;
       return res;
     });
-  localStoreInFlight = req;
+  coreState.localStoreInFlight = req;
   return req;
 }
 
 export function getLocalStoreSnapshot() {
   if (isPublicAuthPage()) return null;
-  if (localStoreLastPayload) return localStoreLastPayload;
+  if (coreState.localStoreLastPayload) return coreState.localStoreLastPayload;
   return null;
 }
 
@@ -741,35 +741,35 @@ export function scorePatientWasm(query, text) {
 
 export function fetchPatientsList(force) {
   if (isPublicAuthPage()) return Promise.resolve([]);
-  if (!force && patientsCache && (Date.now() - patientsCacheAt) < 5000) {
-    return Promise.resolve(patientsCache);
+  if (!force && coreState.patientsCache && (Date.now() - coreState.patientsCacheAt) < 5000) {
+    return Promise.resolve(coreState.patientsCache);
   }
-  if (!force && patientsInFlight) return patientsInFlight;
+  if (!force && coreState.patientsInFlight) return coreState.patientsInFlight;
   var req = window.fetch('/api/patients?active=true', { credentials: 'same-origin', cache: 'no-store' })
     .then(function (r) { return r.ok ? parseJsonResponse(r).catch(function () { return null; }) : null; })
     .then(function (data) {
       if (data && Array.isArray(data.patients)) {
-        patientsCache = data.patients;
-        patientsCacheAt = Date.now();
-        return patientsCache;
+        coreState.patientsCache = data.patients;
+        coreState.patientsCacheAt = Date.now();
+        return coreState.patientsCache;
       }
       return window.fetch('/home/patientsearch?term=', { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r2) { return r2.ok ? parseJsonResponse(r2).catch(function () { return []; }) : []; })
         .then(function (arr) {
-          patientsCache = (Array.isArray(arr) ? arr : []).map(function (line) {
+          coreState.patientsCache = (Array.isArray(arr) ? arr : []).map(function (line) {
             var parts = String(line).split(' - ');
             return { id: parts[0] || '', fullName: parts[1] || line, mobile: parts[2] || '', fileNumber: parts[3] || '' };
           });
-          patientsCacheAt = Date.now();
-          return patientsCache;
+          coreState.patientsCacheAt = Date.now();
+          return coreState.patientsCache;
         });
     })
     .catch(function () { return []; })
     .then(function (list) {
-      if (patientsInFlight === req) patientsInFlight = null;
+      if (coreState.patientsInFlight === req) coreState.patientsInFlight = null;
       return list;
     });
-  patientsInFlight = req;
+  coreState.patientsInFlight = req;
   return req;
 }
 

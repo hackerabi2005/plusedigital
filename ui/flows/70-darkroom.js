@@ -1,7 +1,17 @@
 /* ui/flows/70-darkroom.js — R2 clinical file uploader & Dental Darkroom X-Ray/OPG/PDF lightbox viewer */
 
-import { escHtml, formatDisplayDateShort, recordUiWarning } from './00-core.js';
+import {
+  escHtml,
+  formatDisplayDateShort,
+  formatFriendlyError,
+  parseJsonResponse,
+  recordUiWarning,
+  showToast,
+  uiSwapHtml
+} from './00-core.js';
+import { notifyDataChanged } from './10-sync.js';
 import { resolveChartPatientId } from './30-patients.js';
+import { openConfirmModal } from './80-shell.js';
 
 /* ==========================================================================
    15. R2 CLINICAL FILE UPLOADER, DENTAL DARKROOM VIEWER & DELEGATION
