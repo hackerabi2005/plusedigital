@@ -1096,3 +1096,52 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
 .ui-fill-w-90 { width: 90%; }
 .ui-fill-w-95 { width: 95%; }
 .ui-fill-w-100 { width: 100%; }
+
+/* v49: Ensure 44x44px touch targets win cascade over desktop inline rules on mobile/coarse */
+@media (pointer: coarse), (max-width: 767.98px) {
+  .ui-header-action-btn,
+  .ui-dash-daynav,
+  #calPrevBtn,
+  #calNextBtn,
+  #btnGoSubmit,
+  #dcFollowPickBtn,
+  #uiMobileSearchToggle,
+  .ui-modal-close {
+    min-width: var(--ui-tap, 44px);
+    min-height: var(--ui-tap, 44px);
+  }
+  .btn-sm,
+  .btn-xs,
+  .ui-btn-sm,
+  .ui-btn-xs,
+  .ui-slot-filter,
+  .ui-doc-chip-btn,
+  .ui-settings-cat,
+  .ui-settings-tab,
+  .ui-pd-tab,
+  .js-cal-view,
+  .js-settings-quick-add-btn,
+  .js-settings-inline-edit,
+  .js-settings-inline-save,
+  .js-settings-inline-cancel,
+  #homeNewPatientBtn,
+  #homeBookNextSlotBtn,
+  #btnBookApptCal,
+  #btnBlockTimeCal,
+  #btnTodayCal,
+  #uiFabSpeedDial .btn,
+  #pdHeaderPendingBtn {
+    min-height: var(--ui-tap, 44px);
+    min-width: var(--ui-tap, 44px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 767.98px) {
+  #dcRailToggleBtn.ui-rail-toggle-btn {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    z-index: 1043;
+  }
+}

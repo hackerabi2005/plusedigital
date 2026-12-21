@@ -63,7 +63,7 @@
       var railEl = document.getElementById('dcVisitRail');
       var backdrop = document.getElementById('dcVisitRailBackdrop');
       var toggleBtn = document.getElementById('dcRailToggleBtn');
-      var isOpen = Boolean(open) && getLayoutMode() === 'tablet';
+      var isOpen = Boolean(open) && getLayoutMode() !== 'desktop';
       if (railEl) railEl.classList.toggle('is-open', isOpen);
       if (backdrop) {
         backdrop.classList.toggle('is-open', isOpen);

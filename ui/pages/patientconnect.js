@@ -150,6 +150,15 @@
             ? ('Open WhatsApp Web recall for ' + (selectedPt.fullName || 'patient'))
             : 'Select a patient with a mobile number first';
           waBtn.textContent = selectedPt ? ('WhatsApp ' + (selectedPt.fullName || 'Patient')) : 'Send via WhatsApp Web';
+          if (!waBtn.dataset.waGuardBound) {
+            waBtn.dataset.waGuardBound = '1';
+            waBtn.addEventListener('click', function (ev) {
+              if (waBtn.getAttribute('aria-disabled') === 'true') {
+                ev.preventDefault();
+                if (window.uiNotify) window.uiNotify('Select a patient with a valid mobile number first.', 'error');
+              }
+            });
+          }
         }
         renderRecallQueue(raw);
       }

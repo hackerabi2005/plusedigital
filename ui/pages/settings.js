@@ -197,7 +197,36 @@
     });
   }
 
-  syncTabFromUrl(true);
+  var wsPanel = document.getElementById('settingsWorkspacePanel');
+  if (wsPanel) {
+    wsPanel.addEventListener('htmx:beforeSwap', function (e) {
+      var xhr = e.detail && e.detail.xhr;
+      if (xhr && (xhr.status === 400 || xhr.status === 422)) {
+        var ct = String(xhr.getResponseHeader('content-type') || '');
+        if (ct.indexOf('text/html') !== -1 && String(xhr.responseText || '').trim()) {
+          e.detail.shouldSwap = true;
+          e.detail.isError = false;
+        }
+      }
+    });
+    wsPanel.addEventListener('htmx:beforeRequest', function (e) {
+      var elt = e.detail && e.detail.elt;
+      if (!elt || !elt.classList || !elt.classList.contains('js-settings-quick-add-btn')) return;
+      var tr = elt.closest('tr.ui-settings-quick-add');
+      if (!tr) return;
+      var fields = tr.querySelectorAll('input[required], select[required]');
+      for (var i = 0; i < fields.length; i++) {
+        if (!fields[i].checkValidity()) {
+          e.preventDefault();
+          fields[i].reportValidity();
+          fields[i].focus();
+          return;
+        }
+      }
+    });
+  }
+
+  syncTabFromUrl(false);
   wireShortcutsPreferenceToggle();
   window.addEventListener('popstate', function () {
     syncTabFromUrl(true);

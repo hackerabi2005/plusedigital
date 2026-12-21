@@ -77,9 +77,9 @@
             <span class="small font-weight-bold text-success"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Consultation completed &amp; cloud synced</span>
             <div class="d-flex flex-wrap align-items-center ui-gap-1-5">
               <button type="button" id="dcPeakPrintRx" class="btn btn-xs btn-primary"><i class="fas fa-print mr-1" aria-hidden="true"></i>Print Rx</button>
-              <button type="button" id="dcPeakReceipt" class="btn btn-xs btn-outline-primary"><i class="fas fa-receipt mr-1" aria-hidden="true"></i>Receipt</button>
+              <button type="button" id="dcPeakReceipt" class="btn btn-xs btn-outline-primary"><i class="fas fa-file-alt mr-1" aria-hidden="true"></i>Receipt</button>
               <button type="button" id="dcPeakBookRecall" class="btn btn-xs btn-outline-secondary"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Book 1w Recall</button>
-              <a id="dcPeakWhatsApp" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>
+              <a id="dcPeakWhatsApp" href="#" aria-disabled="true" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success disabled"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>
               <a id="dcPeakNextPatient" href="/dental/consultation" class="btn btn-xs btn-outline-primary d-none"><i class="fas fa-arrow-right mr-1" aria-hidden="true"></i>Next Patient</a>
               <button type="button" id="dcPeakUndo" class="btn btn-xs btn-outline-secondary d-none">Undo</button>
             </div>
@@ -133,7 +133,7 @@
                   <button type="button" id="completeConsultation" class="btn btn-sm btn-primary" data-ui-event="complete_consultation"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Collect &amp; Complete</button>
                 </div>
                 <div id="dcRailPostActions" class="d-none flex-wrap align-items-center mt-2">
-                  <a id="dcRailWhatsAppReceipt" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success d-none" data-ui-event="wa_receipt"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WA Receipt</a>
+                  <a id="dcRailWhatsAppReceipt" href="#" aria-disabled="true" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success d-none" data-ui-event="wa_receipt"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WA Receipt</a>
                   <button type="button" id="dcRailBookRecallBtn" class="btn btn-xs btn-outline-secondary" data-ui-event="book_recall"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Book 1w Recall</button>
                   <a id="dcRailNextPatientLink" href="/dental/consultation" class="btn btn-xs btn-outline-primary d-none" data-ui-event="next_patient"><i class="fas fa-arrow-right mr-1" aria-hidden="true"></i>Next Patient</a>
                 </div>

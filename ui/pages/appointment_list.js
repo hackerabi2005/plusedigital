@@ -223,7 +223,7 @@
                   '<div class="ui-row-more-menu" role="menu">' +
                     '<button type="button" role="menuitem" class="btn btn-xs al-btn-reschedule' + (!isCheckedIn ? ' d-lg-none' : '') + '" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '" data-date="' + escAttr(meta.date || '') + '" data-time="' + escAttr(meta.time || '') + '"><i class="far fa-clock mr-2 text-muted" aria-hidden="true"></i>Reschedule</button>' +
                     (!isCheckedIn ? '<button type="button" role="menuitem" class="btn btn-xs al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="Completed"><i class="fas fa-check mr-2 text-success" aria-hidden="true"></i>Mark Completed</button>' : '') +
-                    '<button type="button" role="menuitem" class="btn btn-xs al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="No-Show"><i class="fas fa-user-slash mr-2 text-warning" aria-hidden="true"></i>No-Show</button>' +
+                    '<button type="button" role="menuitem" class="btn btn-xs al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="No-Show"><i class="fas fa-user-times mr-2 text-warning" aria-hidden="true"></i>No-Show</button>' +
                     '<button type="button" role="menuitem" class="btn btn-xs text-danger al-btn-cancel" data-ui-self-confirm="1" data-appointmentid="' + escAttr(apptId) + '" data-patient="' + escAttr(patientName) + '"><i class="fas fa-times mr-2" aria-hidden="true"></i>Cancel</button>' +
                   '</div>' +
                 '</div>')) +

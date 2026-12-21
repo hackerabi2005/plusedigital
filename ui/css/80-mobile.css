@@ -555,8 +555,8 @@
   }
 }
 
-/* Chairside tablet & touch target ergonomics (WCAG 2.5.8 / A7 >= 44px) */
-@media (pointer: coarse) {
+/* Chairside tablet & mobile touch target ergonomics (WCAG 2.5.8 / A7 >= 44px) */
+@media (pointer: coarse), (max-width: 767.98px) {
   button,
   .btn,
   .ui-btn,

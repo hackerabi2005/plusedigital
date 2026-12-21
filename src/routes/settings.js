@@ -98,10 +98,12 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
         return `<button ${next} aria-selected="${active ? 'true' : 'false'}"${inCat ? '' : ' hidden'}>`;
       })
       .replace(/(<div id="settingsWorkspacePanel"[^>]*>)[\s\S]*?(<\/div>\s*<\/div>\s*<\/div>\s*<!--new Design End-->)/i, (_, openTag, closeTail) => {
+        const tableUrl = `/settings/${encodeURIComponent(initKey)}/table`;
         const updatedOpen = openTag
-          .replace(/hx-get="[^"]*"/i, `hx-get="/settings/${encodeURIComponent(initKey)}/table"`)
+          .replace(/hx-get="[^"]*"/i, `hx-get="${tableUrl}"`)
           .replace(/\s+data-initial-tab="[^"]*"/i, '')
-          .replace(/>$/, ` data-initial-tab="${esc(initKey)}">`);
+          .replace(/\s+data-loaded-url="[^"]*"/i, '')
+          .replace(/>$/, ` data-initial-tab="${esc(initKey)}" data-loaded-url="${tableUrl}">`);
         return `${updatedOpen}${panelHtml}${closeTail}`;
       });
     return finish(sendHtml(html, 200, activeKey, doctorMeta));
@@ -198,13 +200,17 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
       const state = db.createBlankStateSkeleton(doctorMeta);
       state[catalog] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
       const views = createViews(state, TOKENS_CSS, env);
-      return finish(sendPartialHtml(`<div class="ui-alert ui-alert-error mb-2" role="alert">${esc(msg)}</div>${views.buildSettingsTableFragment(key)}`, 400));
+      return finish(sendPartialHtml(`<div class="ui-alert ui-alert-error mb-2" role="alert">${esc(msg)}</div>${views.buildSettingsTableFragment(key)}`, 200));
     };
 
     if (action === 'add') {
       const entry = { id: db.newId() };
       for (const [, field] of schema.cols) {
         entry[field] = sec.clampString(body[field] ?? '', 240);
+      }
+      if (key === 'procedures' && !entry.code && entry.name) {
+        const cntRow = await d1.prepare(`SELECT COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? AND catalog = ?`).bind(tenantId, catalog).first();
+        entry.code = `PROC-${String(Number((cntRow && cntRow.cnt) || 0) + 1).padStart(3, '0')}`;
       }
       for (const reqField of requiredFields) {
         if (!entry[reqField]) return sendSettingsErr(`${fieldLabel(reqField)} is required.`);
@@ -222,6 +228,10 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
       list = await mut.saveSettingsEntry(d1, tenantId, catalog, entry, true);
     } else if (action === 'update') {
       const targetId = sec.clampString(body.id ?? '', 80);
+      if (key === 'procedures' && !entry.code && entry.name) {
+        const cntRow = await d1.prepare(`SELECT COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? AND catalog = ?`).bind(tenantId, catalog).first();
+        entry.code = `PROC-${String(Number((cntRow && cntRow.cnt) || 0) + 1).padStart(3, '0')}`;
+      }
       for (const reqField of requiredFields) {
         if (body[reqField] !== undefined && !String(body[reqField]).trim()) {
           return sendSettingsErr(`${fieldLabel(reqField)} cannot be blank.`);

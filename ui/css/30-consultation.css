@@ -555,8 +555,8 @@
   .ui-rail-card .tab-pane { max-width: 100%; overflow-x: clip; }
 }
 
-/* Desktop (>=1025px): hide duplicate left-canvas tabs whose panes live in #dcVisitRail */
-@media (min-width: 1025px) {
+/* Desktop (>=1200px): hide duplicate left-canvas tabs whose panes live in #dcVisitRail */
+@media (min-width: 1200px) {
   #tabs1 .dc-tab-rail-dup,
   .dc-tab-rail-dup {
     display: none;
@@ -567,8 +567,8 @@
   }
 }
 
-/* Tablet (768px-1199px): Odontogram full width + off-canvas slide-over Visit Cart drawer */
-@media (min-width: 768px) and (max-width: 1199px) {
+/* Tablet & Mobile (<=1199px): Odontogram full width + off-canvas slide-over Visit Cart drawer */
+@media (max-width: 1199px) {
   .ui-dc-workspace-card {
     background: var(--ui-surface) !important;
     -webkit-backdrop-filter: none !important;

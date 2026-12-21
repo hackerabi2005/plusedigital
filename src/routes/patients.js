@@ -296,7 +296,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
 
   // Patient Detail & Scoped Partials
   if (pathname === '/patient/detail' || pathname === '/patient/patientdetail') {
-    const requestedPid = getRawPatientId(query);
+    const requestedPid = getRawPatientId(query) || String(query.id || '').trim();
     const [{ state, pid }, fileUsageBytes] = await Promise.all([
       db.loadPatientWithTables(d1, tenantId, requestedPid, {
         meta: true,
@@ -363,7 +363,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
   }
 
   if (pathname === '/patient/patientcommunication') {
-    const requestedPid = getRawPatientId(query);
+    const requestedPid = getRawPatientId(query) || String(query.id || '').trim();
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, requestedPid, { doctorMeta, tables: ['communications'] });
     if (requestedPid && (!pid || !(state.patients || []).some((pt) => pt.id === pid))) {
       return finish(sendHtml(shell.renderNotFoundHtml(parsedUrl.pathname, doctorMeta), 404, activeKey, doctorMeta));

@@ -45,7 +45,7 @@
         document.getElementById('credUrl').textContent = loginUrl;
         document.getElementById('credLoginId').textContent = loginId;
         document.getElementById('credPassword').textContent = password;
-        document.getElementById('credBanner').style.display = 'block';
+        document.getElementById('credBanner').classList.remove('ui-d-none');
         lastCredText = 'Dentagram Doctor Login\nURL: ' + loginUrl + '\nLogin ID: ' + loginId + '\nPassword: ' + password;
       }
 
@@ -87,7 +87,7 @@
       if (dismissCredBtn) {
         dismissCredBtn.addEventListener('click', function () {
           var cb = document.getElementById('credBanner');
-          if (cb) cb.style.display = 'none';
+          if (cb) cb.classList.add('ui-d-none');
         });
       }
 
