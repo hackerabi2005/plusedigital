@@ -9,6 +9,32 @@
     var zingResizeTimer = null;
     var userSelectedSlotPeriod = null;
 
+    function swapHtml(el, html) {
+      if (!el) return;
+      if (typeof window.uiSwapHtml === 'function') {
+        window.uiSwapHtml(el, html);
+      } else {
+        el.innerHTML = html;
+        if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(el);
+      }
+    }
+
+    function getDialCode() {
+      var m = document.querySelector('meta[name="clinic-dial-code"]');
+      var v = m && m.getAttribute('content') ? String(m.getAttribute('content')).replace(/\D/g, '') : '';
+      return v || '91';
+    }
+
+    function isSingleKeyEnabled() {
+      try {
+        var raw = window.localStorage.getItem('dentagram_single_key_shortcuts');
+        return raw !== 'false' && raw !== '0';
+      } catch (e) {
+        console.warn('Shortcut preference read failed:', e);
+        return true;
+      }
+    }
+
     function getCurrentIstPeriod() {
       if (typeof window.uiGetCurrentIstPeriod === 'function') return window.uiGetCurrentIstPeriod();
       var hr = new Date().getHours();
@@ -16,7 +42,9 @@
         var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).formatToParts(new Date());
         var hPart = parts.find(function (p) { return p.type === 'hour'; });
         if (hPart) hr = parseInt(hPart.value, 10) % 24;
-      } catch (e) {}
+      } catch (e) {
+        console.warn('IST hour format fallback:', e);
+      }
       if (hr < 12) return 'morning';
       if (hr < 17) return 'afternoon';
       return 'evening';
@@ -93,9 +121,10 @@
 
     function normalizePhoneDigits(raw) {
       var d = String(raw || '').replace(/\D/g, '');
-      if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+      var dc = getDialCode();
+      if (d.length === 10 + dc.length && d.indexOf(dc) === 0) d = d.slice(dc.length);
       else if (d.length === 11 && d.indexOf('0') === 0) d = d.slice(1);
-      else if (d.length > 10 && d.indexOf('91') === 0) d = d.slice(2);
+      else if (d.length > 10 && d.indexOf(dc) === 0) d = d.slice(dc.length);
       return d;
     }
 
@@ -196,7 +225,9 @@
           qsa('.todayCheckInCount').forEach(function (el) { el.textContent = String(d.kpis.checkinsCount || 0); });
           var recEl = document.getElementById('recentActivityCount');
           if (recEl) recEl.textContent = String(d.kpis.activePatients || 0);
-        }).catch(function () {});
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not refresh dashboard counts.', 'error');
+        });
     }
 
     function refreshDashboardSchedule() {
@@ -211,8 +242,7 @@
           if (seq !== branchReqSeq) return;
           var host = document.getElementById('todayAppointment');
           if (host && html) {
-            host.innerHTML = html;
-            if (window.htmx) window.htmx.process(host);
+            swapHtml(host, html);
             var schNode = host.querySelector('[data-schedule-count]');
             if (schNode) {
               var sCnt = schNode.getAttribute('data-schedule-count');
@@ -233,8 +263,7 @@
           if (seq !== branchReqSeq) return;
           var host = document.getElementById('todayCheckin');
           if (host && html) {
-            host.innerHTML = html;
-            if (window.htmx) window.htmx.process(host);
+            swapHtml(host, html);
             var chkNode = host.querySelector('[data-checkin-count]');
             if (chkNode) {
               var cCnt = chkNode.getAttribute('data-checkin-count');
@@ -258,14 +287,15 @@
           if (seq !== branchReqSeq) return;
           var host = document.getElementById('recentActivity');
           if (host && res && res.html) {
-            host.innerHTML = res.html;
-            if (window.htmx) window.htmx.process(host);
+            swapHtml(host, res.html);
             var tbl = host.querySelector('#recentActivityTable');
             var exact = (tbl && tbl.getAttribute('data-active-count')) || res.hdr;
             var cntEl = document.getElementById('recentActivityCount');
             if (cntEl) cntEl.textContent = exact != null ? String(exact) : String(host.querySelectorAll('tr.dashboardPatientDetail').length);
           }
-        }).catch(function () {});
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load recent patients.', 'error');
+        });
     }
 
     function GetAppointmentTimings(dateStr) {
@@ -273,10 +303,10 @@
       timingsReqSeq += 1;
       var myTimingsSeq = timingsReqSeq;
       if (timingsAbortCtrl) {
-        try { timingsAbortCtrl.abort(); } catch (e) {}
+        try { timingsAbortCtrl.abort(); } catch (e) { console.warn('Abort fetch:', e); }
       }
       if (activeTimingsXhr) {
-        try { activeTimingsXhr.abort(); } catch (e) {}
+        try { activeTimingsXhr.abort(); } catch (e) { console.warn('Abort XHR:', e); }
         activeTimingsXhr = null;
       }
       timingsAbortCtrl = (typeof AbortController === 'function') ? new AbortController() : null;
@@ -289,8 +319,7 @@
           if (seq !== branchReqSeq || myTimingsSeq !== timingsReqSeq) return;
           var host = document.getElementById('AppointmentTimingsdiv');
           if (host && html) {
-            host.innerHTML = html;
-            if (window.htmx) window.htmx.process(host);
+            swapHtml(host, html);
             applyPreferredSlotPeriod(host);
             syncBookNextSlotPreview(host);
           }
@@ -306,6 +335,7 @@
       GetRecentActivity();
       GetAppointmentTimings();
       hydrateWeeklyChart(Boolean(forceStore));
+      hydrateSummaryCards();
     }
 
     function loadDayStrip(nextOffset) {
@@ -315,12 +345,13 @@
         .then(function (html) {
           var strip = qs('#appointmentDayScroll .DayScrollContainer');
           if (strip && html) {
-            strip.innerHTML = html;
-            if (window.htmx) window.htmx.process(strip);
+            swapHtml(strip, html);
             var firstDay = qs('.DayScrollItem', strip);
             if (firstDay) GetAppointmentTimings(firstDay.getAttribute('data-appointmentdate') || '');
           }
-        }).catch(function () {});
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load calendar days.', 'error');
+        });
     }
 
     function formatShortDate(d) {
@@ -357,7 +388,9 @@
           var istStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
           var parts = istStr.split('-');
           if (parts.length === 3) today = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        } catch (e) {}
+        } catch (e) {
+          console.warn('IST today format fallback:', e);
+        }
         today.setHours(0, 0, 0, 0);
         var labels = [];
         var dayIndex = {};
@@ -416,7 +449,9 @@
           return (r.ok && /application\/json/i.test(ct)) ? r.json() : '';
         })
         .then(applyNextFileNumberValue)
-        .catch(function () {});
+        .catch(function (err) {
+          console.warn('Next file number load skipped:', err);
+        });
     }
 
     function syncBookNextSlotPreview(host) {
@@ -462,8 +497,7 @@
               .then(function (html) {
                 var target = qs(targetSel);
                 if (target && html) {
-                  target.innerHTML = html;
-                  if (window.htmx) window.htmx.process(target);
+                  swapHtml(target, html);
                 }
                 if (window.uiClearError) window.uiClearError();
                 if (window.uiSyncDashboardScheduleBadges) window.uiSyncDashboardScheduleBadges();
@@ -517,12 +551,6 @@
       var homeNewBtn = document.getElementById('homeNewPatientBtn');
       if (homeNewBtn) {
         homeNewBtn.addEventListener('click', function (e) {
-          openQuickAddModal(e.currentTarget);
-        });
-      }
-      var recentNewBtn = document.getElementById('recentAddPatientBtn');
-      if (recentNewBtn) {
-        recentNewBtn.addEventListener('click', function (e) {
           openQuickAddModal(e.currentTarget);
         });
       }
@@ -617,7 +645,7 @@
       var branchStoreKey = 'dentagram.branch:' + ((window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.userId) || 'default');
       if (branchSel) {
         branchSel.addEventListener('change', function () {
-          try { window.sessionStorage.setItem(branchStoreKey, String(branchSel.value || 'all')); } catch (e) {}
+          try { window.sessionStorage.setItem(branchStoreKey, String(branchSel.value || 'all')); } catch (e) { console.warn('sessionStorage save failed:', e); }
           refreshAllDashboardWidgets(false);
         });
       }
@@ -636,7 +664,7 @@
         var isTimings = /getappointmenttimings/i.test(reqPath) || (tgt && tgt.id === 'AppointmentTimingsdiv');
         if (!isTimings) return;
         if (timingsAbortCtrl) {
-          try { timingsAbortCtrl.abort(); } catch (e) {}
+          try { timingsAbortCtrl.abort(); } catch (e) { console.warn('Abort fetch:', e); }
           timingsAbortCtrl = null;
         }
         timingsReqSeq += 1;
@@ -682,7 +710,7 @@
         if (/patientcheckin|patientcheckout|todaycheckins|saveevent|deleteevent/i.test(path)) {
           var xhr = evt.detail && evt.detail.xhr;
           var hasHdr = false;
-          try { hasHdr = Boolean(xhr && typeof xhr.getResponseHeader === 'function' && xhr.getResponseHeader('X-Dentagram-Kpis')); } catch (e) {}
+          try { hasHdr = Boolean(xhr && typeof xhr.getResponseHeader === 'function' && xhr.getResponseHeader('X-Dentagram-Kpis')); } catch (e) { console.warn('KPI header read failed:', e); }
           setTimeout(function () {
             if (!hasHdr) refreshDashboardCounts();
             hydrateWeeklyChart(true);
@@ -726,9 +754,213 @@
     window.previousDate = function () { loadDayStrip(dayOffset - 7); };
     window.nextDate = function () { loadDayStrip(dayOffset + 7); };
 
+    function hydrateSummaryCards() {
+      var loc = getSelectedBranchId();
+      fetch('/api/dashboard/summary?locationId=' + encodeURIComponent(loc), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (sum) {
+          if (!sum) return;
+          renderGettingStartedCard(sum.onboarding);
+          renderRecallCard(sum.recalls || [], sum.dialCode || getDialCode());
+        })
+        .catch(function (err) {
+          console.warn('Dashboard summary load failed:', err);
+        });
+    }
+
+    function renderGettingStartedCard(ob) {
+      if (!ob) return;
+      var dismissed = false;
+      try { dismissed = window.localStorage.getItem('dentagram_hide_getting_started') === '1'; } catch (e) { console.warn('Storage read failed:', e); }
+      var existing = document.querySelector('.ui-getting-started');
+      if (ob.allDone || dismissed) {
+        if (existing) existing.classList.add('d-none');
+        return;
+      }
+      var steps = [
+        { done: Boolean(ob.timingsConfigured), label: 'Set clinic timings', href: '/home/settings?tab=timings', btn: 'Configure' },
+        { done: Boolean(ob.hasPatients), label: 'Add first patient', action: 'new-patient', btn: 'Add Patient' },
+        { done: Boolean(ob.hasAppointments), label: 'Book first visit', action: 'quick-book', btn: 'Book Slot' },
+        { done: Boolean(ob.hasConsultations), label: 'Complete first consult', href: '/home/search', btn: 'Open Patients' },
+        { done: Boolean(ob.hasInvoices), label: 'Create first invoice', href: '/report/reports?module=billing', btn: 'Billing' }
+      ];
+      var card = existing;
+      if (!card) {
+        var anchor = document.getElementById('dailyCount');
+        var hostRow = anchor && anchor.closest ? anchor.closest('.row') : null;
+        if (!hostRow || !hostRow.parentNode) return;
+        card = document.createElement('section');
+        card.className = 'card p-3 mb-3 ui-getting-started';
+        card.setAttribute('aria-label', 'Getting started checklist');
+        hostRow.parentNode.insertBefore(card, hostRow);
+      }
+      card.classList.remove('d-none');
+      card.innerHTML =
+        '<div class="d-flex flex-wrap align-items-center justify-content-between mb-2" style="gap:8px;">' +
+          '<div><strong>Getting started</strong> <span class="badge badge-light border ml-1 tabular-nums">' + escSvg(ob.completedCount || 0) + '/' + escSvg(ob.totalSteps || 5) + ' done</span></div>' +
+          '<button type="button" id="gsDismissBtn" class="btn btn-xs btn-outline-secondary js-gs-dismiss" aria-label="Dismiss getting started checklist">Dismiss</button>' +
+        '</div>' +
+        '<div class="d-flex flex-wrap" style="gap:8px;">' +
+          steps.map(function (st) {
+            var ctrl = st.done
+              ? '<span class="badge badge-success">&#10003; Done</span>'
+              : (st.action
+                  ? '<button type="button" class="btn btn-xs btn-outline-primary" data-ui-action="' + escSvg(st.action) + '">' + escSvg(st.btn) + '</button>'
+                  : '<a href="' + escSvg(st.href) + '" class="btn btn-xs btn-outline-primary">' + escSvg(st.btn) + '</a>');
+            return '<div class="border rounded px-2 py-1 d-inline-flex align-items-center" style="gap:8px;">' +
+              '<span class="small' + (st.done ? ' text-muted' : ' font-weight-bold') + '">' + escSvg(st.label) + '</span>' + ctrl +
+            '</div>';
+          }).join('') +
+        '</div>';
+    }
+
+    function renderRecallCard(recalls, dialCode) {
+      var list = Array.isArray(recalls) ? recalls : [];
+      var card = document.querySelector('.ui-recall-card');
+      if (!card) {
+        if (!list.length) return;
+        var recentPanel = document.getElementById('recentActivityPanel');
+        if (!recentPanel || !recentPanel.parentNode) return;
+        card = document.createElement('div');
+        card.className = 'card mt-3 ui-recall-card';
+        recentPanel.parentNode.appendChild(card);
+      }
+      if (!list.length) {
+        card.innerHTML =
+          '<div class="card-header py-2 px-3 d-flex align-items-center justify-content-between"><div class="cardHeadingText mb-0">Patients due for recall</div><span class="badge badge-light border tabular-nums">0</span></div>' +
+          '<div class="p-3 small text-muted">No overdue or upcoming recalls right now.</div>';
+        return;
+      }
+      var dc = String(dialCode || '').replace(/\D/g, '') || getDialCode();
+      var clinic = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'our clinic';
+      var countEl = document.getElementById('homeRecallCount');
+      var listHost = document.getElementById('homeRecallList');
+      if (countEl) countEl.textContent = String(list.length);
+      var rowsHtml = list.slice(0, 5).map(function (r) {
+        var mob = String(r.mobile || '').replace(/\D/g, '');
+        var waPhone = mob.length === 10 ? (dc + mob) : mob;
+        var msg = 'Hello ' + (r.patientName || 'Patient') + ', friendly reminder for your dental follow-up at ' + clinic + (r.followupDisplay ? (' (' + r.followupDisplay + ')') : '') + '.';
+        var waAction = waPhone.length >= 7
+          ? '<a href="https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success" data-ui-event="recall_wa"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Recall</a>'
+          : '<button type="button" class="btn btn-xs btn-outline-secondary" disabled title="No phone number">No #</button>';
+        return '<li class="list-group-item py-2 px-3 d-flex align-items-center justify-content-between" style="gap:8px;">' +
+          '<div class="small text-truncate"><a href="/patient/detail?patientid=' + encodeURIComponent(r.patientId) + '"><strong>' + escSvg(r.patientName || 'Patient') + '</strong></a><div class="text-muted tabular-nums">' + escSvg(r.followupDisplay || r.followupDate || '') + '</div></div>' +
+          waAction +
+        '</li>';
+      }).join('');
+      if (listHost) {
+        listHost.innerHTML = '<ul class="list-group list-group-flush">' + rowsHtml + '</ul>';
+        return;
+      }
+      card.innerHTML =
+        '<div class="card-header py-2 px-3 d-flex align-items-center justify-content-between">' +
+          '<div class="cardHeadingText mb-0">Patients due for recall</div>' +
+          '<a href="/patientconnect/index" class="small">View all</a>' +
+        '</div>' +
+        '<ul class="list-group list-group-flush">' + rowsHtml + '</ul>';
+    }
+
+    function wireQueueKeyboardNav() {
+      var focusedIdx = -1;
+      function getQueueRows() {
+        var activePane = qs('#myTabContent .tab-pane.active') || document.getElementById('recentActivity');
+        if (!activePane) return [];
+        var rows = qsa('tr, .ui-queue-row, li.list-group-item', activePane).filter(function (el) {
+          return el.offsetParent !== null && el.querySelector('a, button');
+        });
+        return rows;
+      }
+      function focusRowAt(idx) {
+        var rows = getQueueRows();
+        if (!rows.length) return;
+        rows.forEach(function (r) { r.classList.remove('is-kbd-focused'); });
+        if (idx < 0) idx = 0;
+        if (idx >= rows.length) idx = rows.length - 1;
+        focusedIdx = idx;
+        var row = rows[focusedIdx];
+        row.classList.add('is-kbd-focused');
+        row.setAttribute('tabindex', '-1');
+        if (typeof row.focus === 'function') row.focus();
+        if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (!isSingleKeyEnabled()) return;
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        var tgt = e.target;
+        if (tgt && (/^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName) || tgt.isContentEditable)) return;
+        if (document.querySelector('.ui-modal-backdrop.is-open, .ui-modal-backdrop[data-ui-modal="open"], #uiCmdPalette.is-open')) return;
+        if (e.key === 'j') {
+          e.preventDefault();
+          focusRowAt(focusedIdx + 1);
+        } else if (e.key === 'k') {
+          e.preventDefault();
+          focusRowAt(focusedIdx <= 0 ? 0 : focusedIdx - 1);
+        } else if (e.key === 'Enter' && focusedIdx >= 0) {
+          var rowsE = getQueueRows();
+          var rE = rowsE[focusedIdx];
+          if (!rE) return;
+          var primaryLink = rE.querySelector('a[href*="/dental/consultation"], a[href*="/patient/detail"], .btn-primary');
+          if (primaryLink && e.target === rE) {
+            e.preventDefault();
+            primaryLink.click();
+          }
+        } else if (e.key === 'c' && focusedIdx >= 0) {
+          var rowsC = getQueueRows();
+          var rC = rowsC[focusedIdx];
+          if (!rC) return;
+          var chk = rC.querySelector('.dashboardCheckin, .ui-slot-pill[data-next-status], .al-btn-checkin, button[hx-post*="checkin"], button[hx-post*="appointmentstatus"]');
+          if (chk) {
+            e.preventDefault();
+            chk.click();
+          }
+        }
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      var dismissBtn = e.target && e.target.closest ? e.target.closest('#gsDismissBtn, .js-gs-dismiss') : null;
+      if (dismissBtn) {
+        try { window.localStorage.setItem('dentagram_hide_getting_started', '1'); } catch (err) { console.warn('Storage save failed:', err); }
+        var card = dismissBtn.closest('.ui-getting-started');
+        if (card) card.classList.add('d-none');
+        return;
+      }
+      var pill = e.target && e.target.closest ? e.target.closest('.ui-slot-pill[data-next-status], .ui-status-stepper [data-next-status]') : null;
+      if (pill && !pill.getAttribute('hx-post')) {
+        var apptId = pill.getAttribute('data-appointmentid') || pill.getAttribute('data-id') || '';
+        var nextSt = pill.getAttribute('data-next-status') || '';
+        if (!apptId || !nextSt) return;
+        pill.disabled = true;
+        fetch('/home/appointmentstatus', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ id: apptId, status: nextSt })
+        })
+          .then(function (r) {
+            if (!r.ok) throw new Error('Could not update status (HTTP ' + r.status + ').');
+            if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+            return r.json().catch(function () { return {}; });
+          })
+          .then(function () {
+            if (window.uiNotify) window.uiNotify('Marked ' + nextSt + '.', 'success');
+            refreshDashboardSchedule();
+            GetAppointmentTimings();
+          })
+          .catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not update status.', 'error');
+          })
+          .finally(function () { pill.disabled = false; });
+      }
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
       wireScheduleTabs();
       wireEvents();
+      wireQueueKeyboardNav();
       syncBookNextSlotPreview();
       var restoredBranch = false;
       var branchSel = document.getElementById('dashboardBranchFilter');
@@ -740,11 +972,14 @@
           restoredBranch = true;
           refreshAllDashboardWidgets(false);
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('sessionStorage read failed:', e);
+      }
       if (!restoredBranch) {
         refreshDashboardCounts();
         hydrateWeeklyChart();
       }
+      hydrateSummaryCards();
       applyPreferredSlotPeriod();
       if (window.location.hash === '#quickAdd') {
         setTimeout(function () { openQuickAddModal(); }, 80);

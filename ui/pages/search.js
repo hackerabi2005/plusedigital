@@ -17,8 +17,16 @@
       return '<span class="ui-srch-avatar" aria-hidden="true">' + ch + '</span>';
     }
 
+    function getDialCode() {
+      var m = document.querySelector('meta[name="clinic-dial-code"]');
+      var v = m && m.getAttribute('content') ? String(m.getAttribute('content')).replace(/\D/g, '') : '';
+      return v || '91';
+    }
+
     function normalizeKeyword(v) {
-      return String(v || '').trim().replace(/(?:^|\s)\+?91[\s\-]*(?=\d{6,})/g, ' ').replace(/(\d)-(\d)/g, '$1$2').trim();
+      var dc = getDialCode();
+      var re = new RegExp('(?:^|\\s)\\+?' + dc + '[\\s\\-]*(?=\\d{6,})', 'g');
+      return String(v || '').trim().replace(re, ' ').replace(/(\d)-(\d)/g, '$1$2').trim();
     }
 
     function hasActiveFilters() {
@@ -278,7 +286,6 @@
         viewMode = 'active';
         loadLivePatients();
       });
-      document.addEventListener('pulse:local-store-sync', function () { loadLivePatients(); });
       document.addEventListener('dentagram:refresh', function (ev) {
         if (ev && ev.detail && ev.detail.source === 'poll') return;
         loadLivePatients();

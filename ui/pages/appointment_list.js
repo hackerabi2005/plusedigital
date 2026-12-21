@@ -44,6 +44,16 @@
     function escAttr(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
     function escHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
+    function swapHtml(el, html) {
+      if (!el) return;
+      if (typeof window.uiSwapHtml === 'function') {
+        window.uiSwapHtml(el, html);
+      } else {
+        el.innerHTML = html;
+        if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(el);
+      }
+    }
+
     function collectPatientAlerts(rawLists) {
       var seen = Object.create(null);
       var out = [];
@@ -70,7 +80,9 @@
           try {
             var parsed = JSON.parse(s);
             if (Array.isArray(parsed)) { addAny(parsed); return; }
-          } catch (e) {}
+          } catch (e) {
+            console.warn('Invalid JSON alert list:', e);
+          }
         }
         s.split(/[,;\n]+/).forEach(push);
       }
@@ -79,10 +91,13 @@
     }
 
     function syncCheckinsMap() {
-      return fetch('/api/local-store', { credentials: 'same-origin', cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : {}; })
-        .then(function (st) {
-          var src = (st && st.state) ? st.state : (st || {});
+      return fetch('/api/appointments', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('Could not load appointment metadata (HTTP ' + r.status + ').');
+          return r.json();
+        })
+        .then(function (src) {
+          src = src || {};
           checkedInByApptId = {};
           apptMetaById = {};
           patientAlertsById = {};
@@ -109,7 +124,9 @@
           (src.checkins || []).forEach(function (c) {
             if (c.appointmentId) checkedInByApptId[String(c.appointmentId)] = String(c.checkInId || '');
           });
-        }).catch(function () {});
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load appointment details.', 'error');
+        });
     }
 
     function enhanceAppointmentRows() {
@@ -345,11 +362,12 @@
           .then(function (html) {
             var host = document.getElementById('AppointmentList');
             if (host) {
-              host.innerHTML = html;
-              if (window.htmx && typeof window.htmx.process === 'function') window.htmx.process(host);
+              swapHtml(host, html);
               enhanceAppointmentRows();
             }
-          }).catch(function () {});
+          }).catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not reload appointments.', 'error');
+          });
       });
     }
 
@@ -436,12 +454,18 @@
           var pid = inBtn.getAttribute('data-patientid') || '';
           var apptIdIn = inBtn.getAttribute('data-appointmentid') || '';
           fetch('/home/patientcheckin?patientID=' + encodeURIComponent(pid) + '&appointmentID=' + encodeURIComponent(apptIdIn), { method: 'POST', credentials: 'same-origin', cache: 'no-store' })
-            .then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); return r.text(); })
+            .then(function (r) {
+              if (!r.ok) throw new Error('Could not check in patient (HTTP ' + r.status + ').');
+              if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+              return r.text();
+            })
             .then(function (resp) {
               if (window.uiNotify) window.uiNotify(String(resp).trim() === 'False' ? 'Patient is already checked in.' : 'Patient checked in.', 'success');
               if (window.dentagramSync) window.dentagramSync.notify('appointments');
               reloadAppointments();
-            }).catch(function () {});
+            }).catch(function (err) {
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not check in patient.', 'error');
+            });
           return;
         }
 
@@ -451,12 +475,17 @@
           var pidOut = outBtn.getAttribute('data-patientid') || '';
           var apptIdOut = outBtn.getAttribute('data-appointmentid') || '';
           fetch('/home/patientcheckout?patientCheckInID=' + encodeURIComponent(cid) + '&patientID=' + encodeURIComponent(pidOut) + '&appointmentID=' + encodeURIComponent(apptIdOut), { method: 'POST', credentials: 'same-origin', cache: 'no-store' })
-            .then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); })
+            .then(function (r) {
+              if (!r.ok) throw new Error('Could not check out patient (HTTP ' + r.status + ').');
+              if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+            })
             .then(function () {
               if (window.uiNotify) window.uiNotify('Patient checked out — visit completed.', 'success');
               if (window.dentagramSync) window.dentagramSync.notify('appointments');
               reloadAppointments();
-            }).catch(function () {});
+            }).catch(function (err) {
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not check out patient.', 'error');
+            });
           return;
         }
 
@@ -483,12 +512,18 @@
             credentials: 'same-origin',
             cache: 'no-store',
             body: JSON.stringify({ id: stApptId, status: nextSt })
-          }).then(function (r) { if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r); return r.json(); })
+          }).then(function (r) {
+              if (!r.ok) throw new Error('Could not update appointment status (HTTP ' + r.status + ').');
+              if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+              return r.json();
+            })
             .then(function () {
               if (window.uiNotify) window.uiNotify('Appointment marked ' + nextSt + '.', 'success');
               if (window.dentagramSync) window.dentagramSync.notify('appointments');
               reloadAppointments();
-            }).catch(function () {});
+            }).catch(function (err) {
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not update appointment status.', 'error');
+            });
           return;
         }
 
@@ -511,7 +546,6 @@
               return r.text();
             }).then(function () {
               if (window.uiNotify) window.uiNotify('Appointment cancelled.', 'success');
-              if (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function') window.pulseLocalStore.sync(true);
               if (window.dentagramSync) window.dentagramSync.notify('appointments', { skipSelfKpiFetch: true });
               reloadAppointments();
             }).catch(function (err) {

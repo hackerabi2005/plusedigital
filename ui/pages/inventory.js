@@ -33,8 +33,12 @@
               })
               .then(function(html){
                 box.style.display = 'none';
-                wrap.innerHTML = html;
-                if (window.htmx) window.htmx.process(wrap);
+                if (window.uiSwapHtml) {
+                  window.uiSwapHtml(wrap, html);
+                } else {
+                  wrap.innerHTML = html;
+                  if (window.htmx) window.htmx.process(wrap);
+                }
                 if (window.uiNotify) window.uiNotify('Inventory updated', 'success');
               })
               .catch(function(err){

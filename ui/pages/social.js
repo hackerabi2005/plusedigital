@@ -225,9 +225,10 @@
           ta.value = text;
           document.body.appendChild(ta);
           ta.select();
-          try { document.execCommand('copy'); } catch (err) {}
+          var copiedOk = false;
+          try { copiedOk = Boolean(document.execCommand('copy')); } catch (err) { console.warn('Copy command failed', err); }
           document.body.removeChild(ta);
-          if (window.uiNotify) window.uiNotify('Caption copied to clipboard');
+          if (window.uiNotify) window.uiNotify(copiedOk ? 'Caption copied to clipboard' : 'Could not copy automatically. Please copy manually.', copiedOk ? 'success' : 'error');
         }
       });
 
@@ -253,7 +254,9 @@
               window.__DENTAGRAM_DOCTOR__ = res.doctor;
               renderGrid();
             }
-          }).catch(function () {});
+          }).catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not refresh clinic poster details.', 'error');
+          });
       });
 
       renderPills();

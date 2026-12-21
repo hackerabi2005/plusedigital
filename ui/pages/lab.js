@@ -74,6 +74,18 @@
         });
       }
 
+      function getDialCode() {
+        var m = document.querySelector('meta[name="clinic-dial-code"]');
+        var v = m && m.getAttribute('content') ? String(m.getAttribute('content')).replace(/\D/g, '') : '';
+        return v || '91';
+      }
+
+      function getR2MetaEnabled() {
+        var m = document.querySelector('meta[name="r2-enabled"]');
+        if (m) return m.getAttribute('content') === 'true';
+        return window.__R2_ENABLED__ === true;
+      }
+
       function getSelectedOrderPatient() {
         var pSel = document.getElementById('orderPatientSelect');
         if (!pSel || !pSel.options.length || pSel.selectedIndex < 0) return null;
@@ -332,7 +344,7 @@
           var notesDisplay = [costTxt, o.message || ''].filter(Boolean).join(' · ') || '\u2014';
           var dispDate = window.uiFormatDisplayDate ? window.uiFormatDisplayDate(o.date) : o.date;
           var dispDue = o.dueDate ? (window.uiFormatDisplayDate ? window.uiFormatDisplayDate(o.dueDate) : o.dueDate) : '\u2014';
-          var overdueBadge = isOrderOverdue(o) ? ' <span class="badge badge-danger ml-1">Overdue</span>' : '';
+          var overdueBadge = isOrderOverdue(o) ? ' <button type="button" class="badge badge-danger ml-1 border-0 js-lab-filter-overdue" title="Filter overdue orders">Overdue</button>' : '';
           var dueCell = '<span class="tabular-nums">' + esc(dispDue) + '</span>' + overdueBadge;
           var patientCell = o.patientId
             ? '<a href="/patient/detail?patientid=' + encodeURIComponent(o.patientId) + '" class="font-weight-bold">' + esc(o.patientName) + '</a>'
@@ -351,6 +363,18 @@
               }).join('') + '</div>'
             : '<span class="text-muted small">\u2014</span>';
 
+          var stepDefs = [
+            { label: 'Sent', status: 'Ordered' },
+            { label: 'Try-In', status: 'In Progress' },
+            { label: 'Ready', status: 'Received' },
+            { label: 'Fitted', status: 'Delivered' }
+          ];
+          var curStLow = String(o.status || '').toLowerCase();
+          var stepperHtml = '<div class="ui-status-stepper d-flex flex-wrap mb-1" style="gap:3px;" role="group" aria-label="Status steps">' +
+            stepDefs.map(function (stDef) {
+              var on = curStLow === stDef.status.toLowerCase();
+              return '<button type="button" class="btn btn-xs ' + (on ? 'btn-primary' : 'btn-outline-secondary') + ' js-order-step" data-order-id="' + esc(o.id) + '" data-step-status="' + esc(stDef.status) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + stDef.label + '</button>';
+            }).join('') + '</div>';
           return '<tr>' +
             '<td data-label="Date" class="tabular-nums">' + esc(dispDate) + '</td>' +
             '<td data-label="Due Date">' + dueCell + '</td>' +
@@ -359,15 +383,16 @@
             '<td data-label="Work / Prosthesis">' + workCell + '</td>' +
             '<td data-label="X-Rays">' + xraysCell + '</td>' +
             '<td data-label="Notes" class="small text-muted">' + esc(notesDisplay) + '</td>' +
-            '<td data-label="Status"><select class="form-control form-control-sm js-order-status" data-order-id="' + esc(o.id) + '" data-prev-status="' + esc(o.status) + '" aria-label="Status for ' + esc(o.title) + '">' + opts + '</select></td>' +
+            '<td data-label="Status">' + stepperHtml + '<select class="form-control form-control-sm js-order-status" data-order-id="' + esc(o.id) + '" data-prev-status="' + esc(o.status) + '" aria-label="Status for ' + esc(o.title) + '">' + opts + '</select></td>' +
             '<td data-label="Action" style="white-space:nowrap;">' +
-              ((String(o.status || '').toLowerCase() !== 'received' && String(o.status || '').toLowerCase() !== 'delivered')
+              ((curStLow !== 'received' && curStLow !== 'delivered')
                 ? '<button type="button" class="btn btn-xs btn-outline-success mr-1 js-order-mark-received" data-order-id="' + esc(o.id) + '">Mark Received</button>'
                 : (function () {
                     var lp = (patients || []).find(function (pp) { return String(pp.id) === String(o.patientId); });
                     var pdigits = String((lp && (lp.phone || lp.mobile)) || '').replace(/\D/g, '');
-                    var pwa = pdigits.length === 10 ? ('91' + pdigits) : pdigits;
-                    if (pdigits.length < 10 || String(o.status || '').toLowerCase() === 'delivered') return '';
+                    var dial = getDialCode();
+                    var pwa = pdigits.length === 10 ? (dial + pdigits) : pdigits;
+                    if (pdigits.length < 10 || curStLow === 'delivered') return '';
                     var waMsg = 'Hi ' + (o.patientName || 'Patient') + ', your ' + (o.title || 'dental appliance') + ' is ready at our clinic. Please reply to schedule your fitting visit.';
                     return '<a href="https://wa.me/' + encodeURIComponent(pwa) + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success mr-1" title="Notify patient on WhatsApp that lab work is ready"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Ready</a>';
                   })()) +
@@ -411,16 +436,8 @@
             labPartners = Array.isArray(d.partners) ? d.partners : [];
             patients = (Array.isArray(d.patients) ? d.patients : []).filter(function (x) { return x && x.active !== false; });
           })
-          .catch(function () {
-            var req = (window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function')
-              ? window.pulseLocalStore.sync(Boolean(force))
-              : fetch('/api/local-store', { credentials: 'same-origin' }).then(function (r) { return r.json(); });
-            return req.then(function (p) {
-              if (!p || !p.state) return;
-              labOrders = p.state.labOrders || [];
-              labPartners = p.state.suppliersList || [];
-              patients = (p.state.patients || []).filter(function (x) { return x.active !== false; });
-            });
+          .catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load lab orders.', 'error');
           })
           .then(function () {
             renderPatientPicker();
@@ -457,7 +474,7 @@
             sel.setAttribute('data-prev-status', status);
             renderOrders();
             if (window.uiNotify) window.uiNotify('Lab order status updated to ' + status);
-            if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
+            if (window.dentagramSync) window.dentagramSync.notify('lab');
           })
           .catch(function (err) {
             sel.value = prevStatus;
@@ -472,6 +489,8 @@
       });
 
       function openModal(el, focusId, openerEl) {
+        if (!el) return;
+        el.classList.add('ui-drawer');
         if (window.uiOpenModal) {
           window.uiOpenModal(el, openerEl);
         } else {
@@ -481,9 +500,10 @@
           el.style.display = 'flex';
         }
         var f = document.getElementById(focusId);
-        if (f) setTimeout(function () { try { f.focus(); } catch (err) {} }, 30);
+        if (f) setTimeout(function () { if (typeof f.focus === 'function') f.focus(); }, 30);
       }
       function closeModal(el) {
+        if (!el) return;
         if (window.uiCloseModal) {
           window.uiCloseModal(el);
         } else {
@@ -557,12 +577,12 @@
           uploadBtn.setAttribute('aria-disabled', r2On ? 'false' : 'true');
         }
       }
-      syncR2UploadAvailability(window.__R2_ENABLED__ === true);
+      syncR2UploadAvailability(getR2MetaEnabled());
 
       function openOrderDialog(orderToEdit, openerEl, opts) {
         opts = opts || {};
         updateOrderCostCurrencyLabel();
-        syncR2UploadAvailability(window.__R2_ENABLED__ === true);
+        syncR2UploadAvailability(getR2MetaEnabled());
         document.getElementById('addOrderError').style.display = 'none';
         document.getElementById('labInlineUploadStatus').textContent = '';
         var form = document.getElementById('addOrderForm');
@@ -638,7 +658,7 @@
         loadPatientFilesForOrder(targetPid, preselectIds).then(function () {
           if (opts.focusFiles) {
             var sec = document.getElementById('orderFilesSection');
-            if (sec && sec.scrollIntoView) try { sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_e) {}
+            if (sec && typeof sec.scrollIntoView === 'function') sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
         });
       }
@@ -721,13 +741,14 @@
         });
       }
 
-      document.getElementById('labInlineUploadBtn').addEventListener('click', function () {
-        var btn = this;
-        if (btn.disabled || window.__R2_ENABLED__ === false) return;
+      function uploadAndAllotFile(file, btn) {
+        if (!getR2MetaEnabled() && window.__R2_ENABLED__ !== true) {
+          if (window.uiNotify) window.uiNotify('File uploads are disabled (cloud storage not configured).', 'error');
+          return;
+        }
         var pt = getSelectedOrderPatient();
         var statusEl = document.getElementById('labInlineUploadStatus');
         var fileInp = document.getElementById('labInlineUploadFileInput');
-        var file = fileInp && fileInp.files && fileInp.files[0];
         if (!pt || !pt.id) {
           statusEl.textContent = 'Select or create a patient first.';
           statusEl.className = 'small text-danger';
@@ -754,7 +775,7 @@
         var tooth = (document.getElementById('labInlineUploadTooth').value || document.getElementById('orderToothInput').value || '').trim();
         var title = (cat + (tooth ? (' #' + tooth) : '') + ' — ' + (file.name || 'Radiograph')).slice(0, 120);
 
-        btn.disabled = true;
+        if (btn) btn.disabled = true;
         statusEl.textContent = 'Uploading...';
         statusEl.className = 'small text-muted';
 
@@ -800,9 +821,35 @@
             statusEl.className = 'small text-danger';
           })
           .finally(function () {
-            btn.disabled = false;
+            if (btn) btn.disabled = false;
           });
+      }
+
+      document.getElementById('labInlineUploadBtn').addEventListener('click', function () {
+        var btn = this;
+        if (btn.disabled || window.__R2_ENABLED__ === false) return;
+        var fileInp = document.getElementById('labInlineUploadFileInput');
+        uploadAndAllotFile(fileInp && fileInp.files && fileInp.files[0], btn);
       });
+
+      var orderFilesSec = document.getElementById('orderFilesSection');
+      if (orderFilesSec) {
+        orderFilesSec.addEventListener('dragover', function (e) {
+          if (!getR2MetaEnabled() && window.__R2_ENABLED__ !== true) return;
+          e.preventDefault();
+          orderFilesSec.classList.add('is-drop-target');
+        });
+        orderFilesSec.addEventListener('dragleave', function () {
+          orderFilesSec.classList.remove('is-drop-target');
+        });
+        orderFilesSec.addEventListener('drop', function (e) {
+          orderFilesSec.classList.remove('is-drop-target');
+          if (!getR2MetaEnabled() && window.__R2_ENABLED__ !== true) return;
+          e.preventDefault();
+          var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) uploadAndAllotFile(file, document.getElementById('labInlineUploadBtn'));
+        });
+      }
 
       /* Unified Add Patient Modal hook for Lab */
       document.getElementById('labQuickAddPatientBtn').addEventListener('click', function () {
@@ -840,6 +887,23 @@
       });
 
       document.getElementById('labOrdersBody').addEventListener('click', function (e) {
+        var overdueBadgeBtn = e.target.closest('.js-lab-filter-overdue');
+        if (overdueBadgeBtn) {
+          var ovBtn = document.getElementById('labOverdueOnlyBtn');
+          if (ovBtn && ovBtn.getAttribute('data-overdue-only') !== '1') ovBtn.click();
+          return;
+        }
+        var stepBtn = e.target.closest('.js-order-step');
+        if (stepBtn) {
+          var stepId = stepBtn.getAttribute('data-order-id');
+          var stepStatus = stepBtn.getAttribute('data-step-status');
+          var stepSel = document.querySelector('.js-order-status[data-order-id="' + String(stepId || '').replace(/"/g, '') + '"]');
+          if (stepSel && stepStatus) {
+            stepSel.value = stepStatus;
+            stepSel.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          return;
+        }
         var recvBtn = e.target.closest('.js-order-mark-received');
         if (recvBtn) {
           var recvId = recvBtn.getAttribute('data-order-id');
@@ -887,7 +951,6 @@
             labOrders = labOrders.filter(function (x) { return String(x.id) !== String(id); });
             renderOrders();
             if (window.uiNotify) window.uiNotify('Lab order deleted.', 'success');
-            if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
             if (window.dentagramSync) window.dentagramSync.notify('lab');
           }).catch(function (err) {
             var msg = window.uiFormatFriendlyError
@@ -933,7 +996,6 @@
             labPartners = labPartners.filter(function (x) { return String(x.id) !== String(pid); });
             renderPartners();
             if (window.uiNotify) window.uiNotify('Lab partner deleted.', 'success');
-            if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
             if (window.dentagramSync) window.dentagramSync.notify('lab');
           }).catch(function (err) {
             var msg = window.uiFormatFriendlyError
@@ -979,7 +1041,7 @@
           errBox.textContent = phoneMsg;
           errBox.style.display = 'block';
           if (window.uiNotify) window.uiNotify(phoneMsg, 'error');
-          if (phoneEl) try { phoneEl.focus(); } catch (_e) {}
+          if (phoneEl && typeof phoneEl.focus === 'function') phoneEl.focus();
           return;
         }
         if (sb) sb.disabled = true;
@@ -1168,6 +1230,12 @@
         partnerFilter.value = 'all';
         statusFilter.value = 'all';
         searchInput.value = '';
+        if (overdueToggleEl) {
+          overdueToggleEl.setAttribute('data-overdue-only', '0');
+          overdueToggleEl.setAttribute('aria-pressed', 'false');
+          overdueToggleEl.classList.remove('btn-danger');
+          overdueToggleEl.classList.add('btn-outline-danger');
+        }
         renderOrders();
       });
 
