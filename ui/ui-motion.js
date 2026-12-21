@@ -309,7 +309,7 @@
       var id = String(ids[i] || '');
       if (id && !seen[id]) { seen[id] = 1; out.push(id); }
     }
-    try { w.localStorage.setItem(pinKey(), JSON.stringify(out)); } catch (e) {}
+    try { w.localStorage.setItem(pinKey(), JSON.stringify(out)); } catch (e) { if (w.__UI_DEBUG__ && w.console && w.console.debug) w.console.debug('[ui-motion] pin save skipped', e); }
     return out;
   }
   var pinStore = {
