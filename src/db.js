@@ -111,6 +111,8 @@ function rowToDoctorAccount(r) {
     (currencyObj && currencyObj.code) || r.currency_code || store.DEFAULT_CURRENCY_CODE
   );
   const currencyRates = (currencyObj && currencyObj.rates && typeof currencyObj.rates === 'object') ? currencyObj.rates : {};
+  const rawDial = r.dial_code_json ? safeJsonParse(r.dial_code_json, '') : (r.dial_code || '');
+  const dialCode = String(rawDial || '').replace(/\D/g, '').slice(0, 4) || '91';
   return {
     id: String(r.id),
     loginId: String(r.login_id),
@@ -118,6 +120,7 @@ function rowToDoctorAccount(r) {
     role: String(r.role || 'doctor'),
     status: String(r.status || 'Active'),
     tokenVersion: Number(r.token_version || 1),
+    dialCode,
     profileCompleted: Boolean(r.profile_completed),
     doctorName: String(r.doctor_name || ''),
     clinicName: String(r.clinic_name || ''),
@@ -158,6 +161,7 @@ function accountToDoctorMeta(acc) {
     currencyCode: curMeta.code,
     currencySymbol: curMeta.symbol,
     currencyRates: (acc.currencyRates && typeof acc.currencyRates === 'object') ? acc.currencyRates : {},
+    dialCode: String(acc.dialCode || '').replace(/\D/g, '').slice(0, 4) || '91',
     profileCompleted: Boolean(acc.profileCompleted),
     locations: (acc.branches || []).map((b) => ({
       id: String(b.id),
@@ -171,9 +175,10 @@ function accountToDoctorMeta(acc) {
 async function getDoctorAccountById(db, tenantId) {
   const tid = requireTenantId(tenantId);
   const row = await db.prepare(
-    `SELECT da.*, cm.value_json AS currency_json
+    `SELECT da.*, cm.value_json AS currency_json, dc.value_json AS dial_code_json
      FROM doctor_accounts da
      LEFT JOIN clinic_meta cm ON cm.tenant_id = da.id AND cm.key = 'currency'
+     LEFT JOIN clinic_meta dc ON dc.tenant_id = da.id AND dc.key = 'dialCode'
      WHERE da.id = ? LIMIT 1`
   ).bind(tid).first();
   return rowToDoctorAccount(row);
@@ -341,6 +346,9 @@ async function updateDoctorProfile(db, tenantId, profile) {
   const nextCurrencyCode = profile.currencyCode
     ? store.normalizeCurrencyCode(profile.currencyCode, existing.currencyCode || store.DEFAULT_CURRENCY_CODE)
     : (existing.currencyCode || store.DEFAULT_CURRENCY_CODE);
+  const nextDialCode = profile.dialCode !== undefined
+    ? (String(profile.dialCode || '').replace(/\D/g, '').slice(0, 4) || '91')
+    : (existing.dialCode || '91');
   const updatedAccount = {
     ...existing,
     profileCompleted: true,
@@ -355,6 +363,7 @@ async function updateDoctorProfile(db, tenantId, profile) {
     city,
     state: stateVal,
     currencyCode: nextCurrencyCode,
+    dialCode: nextDialCode,
     branches,
     updatedAt: now
   };
@@ -377,6 +386,12 @@ async function updateDoctorProfile(db, tenantId, profile) {
       `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'doctor', ?)
        ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
     ).bind(tid, JSON.stringify(docMeta)),
+    ...(profile.dialCode !== undefined ? [
+      db.prepare(
+        `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'dialCode', ?)
+         ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
+      ).bind(tid, JSON.stringify(nextDialCode))
+    ] : []),
     ...(profile.currencyCode ? [
       db.prepare(
         `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'currency', ?)
@@ -578,6 +593,7 @@ function rowToDentalCondition(r) {
 }
 
 function rowToDentalProcedure(r) {
+  const hasCatalogCost = r.catalog_cost !== undefined && r.catalog_cost !== null && r.catalog_cost !== '';
   return {
     id: String(r.id),
     patientId: String(r.patient_id),
@@ -586,7 +602,10 @@ function rowToDentalProcedure(r) {
     cost: store.roundCurrency(r.cost || 0),
     discount: store.roundCurrency(r.discount || 0),
     total: store.roundCurrency(r.total || 0),
-    notes: String(r.notes || '')
+    notes: String(r.notes || ''),
+    catalogCost: hasCatalogCost ? store.roundCurrency(r.catalog_cost) : null,
+    priceOverrideReason: String(r.price_override_reason || ''),
+    priceOverrideBy: String(r.price_override_by || '')
   };
 }
 
@@ -1041,53 +1060,57 @@ async function getDbCountsAndSavedAt(db, tenantId) {
   const tid = requireTenantId(tenantId);
   const res = await db.batch([
     db.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'savedAt'`).bind(tid),
-    db.prepare(`SELECT
-      (SELECT COUNT(*) FROM patients WHERE tenant_id = ? AND active = 1) AS patients,
-      (SELECT COUNT(*) FROM patients WHERE tenant_id = ?) AS totalPatients,
-      (SELECT COUNT(*) FROM appointments WHERE tenant_id = ?) AS appointments,
-      (SELECT COUNT(*) FROM checkins WHERE tenant_id = ?) AS checkins,
-      (SELECT COUNT(*) FROM dental_conditions WHERE tenant_id = ?) AS dentalConditions,
-      (SELECT COUNT(*) FROM dental_procedures WHERE tenant_id = ?) AS dentalProcedures,
-      (SELECT COUNT(*) FROM prescriptions WHERE tenant_id = ?) AS prescriptions,
-      (SELECT COUNT(*) FROM notes WHERE tenant_id = ?) AS notes,
-      (SELECT COUNT(*) FROM clinical_exams WHERE tenant_id = ?) AS clinicalExams,
-      (SELECT COUNT(*) FROM consultations WHERE tenant_id = ?) AS consultations,
-      (SELECT COUNT(*) FROM lab_orders WHERE tenant_id = ?) AS labOrders,
-      (SELECT COUNT(*) FROM communications WHERE tenant_id = ?) AS communications,
-      (SELECT COUNT(*) FROM payment_requests WHERE tenant_id = ?) AS paymentRequests,
-      (SELECT COUNT(*) FROM videos WHERE tenant_id = ?) AS videos,
-      (SELECT COUNT(*) FROM blocked_slots WHERE tenant_id = ?) AS blockedSlots,
-      (SELECT COUNT(*) FROM patient_bills WHERE tenant_id = ? AND lower(status) != 'voided') AS patientBillsCount,
-      (SELECT COUNT(*) FROM patient_vitals WHERE tenant_id = ?) AS patientVitalsCount,
-      (SELECT COUNT(*) FROM patient_files WHERE tenant_id = ?) AS patientFilesCount,
-      (SELECT COUNT(*) FROM patient_estimates WHERE tenant_id = ?) AS patientEstimatesCount`).bind(
+    db.prepare(
+      `SELECT 'patients' AS k, COUNT(*) AS cnt FROM patients WHERE tenant_id = ? AND active = 1
+       UNION ALL SELECT 'totalPatients', COUNT(*) FROM patients WHERE tenant_id = ?
+       UNION ALL SELECT 'appointments', COUNT(*) FROM appointments WHERE tenant_id = ?
+       UNION ALL SELECT 'checkins', COUNT(*) FROM checkins WHERE tenant_id = ?
+       UNION ALL SELECT 'dentalConditions', COUNT(*) FROM dental_conditions WHERE tenant_id = ?
+       UNION ALL SELECT 'dentalProcedures', COUNT(*) FROM dental_procedures WHERE tenant_id = ?
+       UNION ALL SELECT 'prescriptions', COUNT(*) FROM prescriptions WHERE tenant_id = ?
+       UNION ALL SELECT 'notes', COUNT(*) FROM notes WHERE tenant_id = ?
+       UNION ALL SELECT 'clinicalExams', COUNT(*) FROM clinical_exams WHERE tenant_id = ?
+       UNION ALL SELECT 'consultations', COUNT(*) FROM consultations WHERE tenant_id = ?
+       UNION ALL SELECT 'labOrders', COUNT(*) FROM lab_orders WHERE tenant_id = ?
+       UNION ALL SELECT 'communications', COUNT(*) FROM communications WHERE tenant_id = ?
+       UNION ALL SELECT 'paymentRequests', COUNT(*) FROM payment_requests WHERE tenant_id = ?
+       UNION ALL SELECT 'videos', COUNT(*) FROM videos WHERE tenant_id = ?
+       UNION ALL SELECT 'blockedSlots', COUNT(*) FROM blocked_slots WHERE tenant_id = ?
+       UNION ALL SELECT 'patientBillsCount', COUNT(*) FROM patient_bills WHERE tenant_id = ? AND lower(status) != 'voided'
+       UNION ALL SELECT 'patientVitalsCount', COUNT(*) FROM patient_vitals WHERE tenant_id = ?
+       UNION ALL SELECT 'patientFilesCount', COUNT(*) FROM patient_files WHERE tenant_id = ?
+       UNION ALL SELECT 'patientEstimatesCount', COUNT(*) FROM patient_estimates WHERE tenant_id = ?`
+    ).bind(
       tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid, tid
     )
   ]);
   const savedRow = res[0].results && res[0].results[0];
-  const c = (res[1].results && res[1].results[0]) || {};
+  const c = {};
+  for (const row of (res[1].results || [])) {
+    c[row.k] = Number(row.cnt || 0);
+  }
   return {
     lastSavedAt: savedRow ? safeJsonParse(savedRow.value_json, null) : null,
     counts: {
-      patients: Number(c.patients || 0),
-      totalPatients: Number(c.totalPatients || 0),
-      appointments: Number(c.appointments || 0),
-      checkins: Number(c.checkins || 0),
-      dentalConditions: Number(c.dentalConditions || 0),
-      dentalProcedures: Number(c.dentalProcedures || 0),
-      prescriptions: Number(c.prescriptions || 0),
-      notes: Number(c.notes || 0),
-      clinicalExams: Number(c.clinicalExams || 0),
-      consultations: Number(c.consultations || 0),
-      labOrders: Number(c.labOrders || 0),
-      communications: Number(c.communications || 0),
-      paymentRequests: Number(c.paymentRequests || 0),
-      videos: Number(c.videos || 0),
-      blockedSlots: Number(c.blockedSlots || 0),
-      patientBillsCount: Number(c.patientBillsCount || 0),
-      patientVitalsCount: Number(c.patientVitalsCount || 0),
-      patientFilesCount: Number(c.patientFilesCount || 0),
-      patientEstimatesCount: Number(c.patientEstimatesCount || 0)
+      patients: c.patients || 0,
+      totalPatients: c.totalPatients || 0,
+      appointments: c.appointments || 0,
+      checkins: c.checkins || 0,
+      dentalConditions: c.dentalConditions || 0,
+      dentalProcedures: c.dentalProcedures || 0,
+      prescriptions: c.prescriptions || 0,
+      notes: c.notes || 0,
+      clinicalExams: c.clinicalExams || 0,
+      consultations: c.consultations || 0,
+      labOrders: c.labOrders || 0,
+      communications: c.communications || 0,
+      paymentRequests: c.paymentRequests || 0,
+      videos: c.videos || 0,
+      blockedSlots: c.blockedSlots || 0,
+      patientBillsCount: c.patientBillsCount || 0,
+      patientVitalsCount: c.patientVitalsCount || 0,
+      patientFilesCount: c.patientFilesCount || 0,
+      patientEstimatesCount: c.patientEstimatesCount || 0
     }
   };
 }
@@ -1135,10 +1158,7 @@ function buildFinancialSummaryStmt(db, tid, todayStr, todayDisplay, locFilter) {
          SELECT
            COALESCE(SUM(b.paid), 0) AS total_collected,
            COALESCE(SUM(MAX(0, b.balance)), 0) AS total_pending,
-           COUNT(*) AS bill_count,
-           COALESCE(SUM(CASE WHEN (b.date = ? OR b.date = ?) AND NOT EXISTS (
-             SELECT 1 FROM bill_payments bp WHERE bp.tenant_id = b.tenant_id AND bp.bill_id = b.id
-           ) THEN b.paid ELSE 0 END), 0) AS legacy_today
+           COUNT(*) AS bill_count
          FROM patient_bills b
          JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
          WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND lower(b.status) != 'voided'
@@ -1153,19 +1173,16 @@ function buildFinancialSummaryStmt(db, tid, todayStr, todayDisplay, locFilter) {
            GROUP BY bp.bill_id, b.paid
          )
        )
-       SELECT bt.total_collected, bt.total_pending, (pt.val + bt.legacy_today) AS today_collected, bt.bill_count
+       SELECT bt.total_collected, bt.total_pending, pt.val AS today_collected, bt.bill_count
        FROM bill_totals bt, pay_today pt`
-    ).bind(tStr, tDisp, tid, locFilter, tid, locFilter, tStr, tDisp);
+    ).bind(tid, locFilter, tid, locFilter, tStr, tDisp);
   }
   return db.prepare(
     `WITH bill_totals AS (
        SELECT
          COALESCE(SUM(b.paid), 0) AS total_collected,
          COALESCE(SUM(MAX(0, b.balance)), 0) AS total_pending,
-         COUNT(*) AS bill_count,
-         COALESCE(SUM(CASE WHEN (b.date = ? OR b.date = ?) AND NOT EXISTS (
-           SELECT 1 FROM bill_payments bp WHERE bp.tenant_id = b.tenant_id AND bp.bill_id = b.id
-         ) THEN b.paid ELSE 0 END), 0) AS legacy_today
+         COUNT(*) AS bill_count
        FROM patient_bills b
        LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
        WHERE b.tenant_id = ? AND lower(b.status) != 'voided' AND (p.id IS NULL OR p.active = 1)
@@ -1180,9 +1197,9 @@ function buildFinancialSummaryStmt(db, tid, todayStr, todayDisplay, locFilter) {
          GROUP BY bp.bill_id, b.paid
        )
      )
-     SELECT bt.total_collected, bt.total_pending, (pt.val + bt.legacy_today) AS today_collected, bt.bill_count
+     SELECT bt.total_collected, bt.total_pending, pt.val AS today_collected, bt.bill_count
      FROM bill_totals bt, pay_today pt`
-  ).bind(tStr, tDisp, tid, tid, tStr, tDisp);
+  ).bind(tid, tid, tStr, tDisp);
 }
 
 async function loadDashboardActivityOnly(db, tenantId, locationId = '', env = null) {

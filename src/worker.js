@@ -51,8 +51,15 @@ const MIME = {
 const readPage = (name) => PAGES[name] || '';
 const readPartial = (name) => PARTIALS[name] || '';
 
-function sendStaticPage(pageName, activeKey = '', doctor = null, status = 200) {
-  const out = shell.normalizeHtml(readPage(pageName), activeKey, doctor);
+function resolveShellOpts(doctor, opts = null) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const r2Enabled = o.r2Enabled !== undefined ? Boolean(o.r2Enabled) : Boolean(doctor && (doctor.r2Enabled || doctor.hasFileStorage));
+  const dialCode = String(o.dialCode || (doctor && doctor.dialCode) || '91').replace(/\D/g, '').slice(0, 4) || '91';
+  return { ...o, r2Enabled, hasFileStorage: r2Enabled, dialCode };
+}
+
+function sendStaticPage(pageName, activeKey = '', doctor = null, status = 200, opts = null) {
+  const out = shell.normalizeHtml(readPage(pageName), activeKey, doctor, resolveShellOpts(doctor, opts));
   return new Response(out, {
     status,
     headers: {
@@ -62,8 +69,8 @@ function sendStaticPage(pageName, activeKey = '', doctor = null, status = 200) {
   });
 }
 
-function sendStaticPartial(partialName, activeKey = '', doctor = null, status = 200) {
-  const out = shell.normalizeHtml(readPartial(partialName), activeKey, doctor);
+function sendStaticPartial(partialName, activeKey = '', doctor = null, status = 200, opts = null) {
+  const out = shell.normalizeHtml(readPartial(partialName), activeKey, doctor, resolveShellOpts(doctor, opts));
   return new Response(out, {
     status,
     headers: {
@@ -74,8 +81,8 @@ function sendStaticPartial(partialName, activeKey = '', doctor = null, status = 
   });
 }
 
-function sendHtml(html, status = 200, activeKey = '', doctor = null) {
-  const out = shell.normalizeHtml(html, activeKey, doctor);
+function sendHtml(html, status = 200, activeKey = '', doctor = null, opts = null) {
+  const out = shell.normalizeHtml(html, activeKey, doctor, resolveShellOpts(doctor, opts));
   return new Response(out, {
     status,
     headers: {
@@ -84,6 +91,97 @@ function sendHtml(html, status = 200, activeKey = '', doctor = null) {
       'Pragma': 'no-cache'
     }
   });
+}
+
+const PRICE_OVERRIDE_ROLES = new Set(['doctor', 'admin', 'owner', 'clinic_admin', 'doctor / clinic admin']);
+function isPriceOverrideAuthorized(role) {
+  const norm = String(role || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return PRICE_OVERRIDE_ROLES.has(norm);
+}
+
+const ALLOWED_EVENT_KEYS = new Set(['event', 'event_name', 'eventName', 'device', 'device_type', 'deviceType', 'bucket', 'screen_bucket', 'screenBucket']);
+const ALLOWED_DEVICE_TYPES = new Set(['desktop', 'tablet', 'mobile', 'unknown']);
+const ALLOWED_SCREEN_BUCKETS = new Set(['xs', 'sm', 'md', 'lg', 'xl', '<768', '768-1024', '1025-1439', '>=1440', 'unknown']);
+function sanitizeUiEventPayload(rawBody) {
+  if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+    return { ok: false, error: 'Invalid event payload.' };
+  }
+  for (const k of Object.keys(rawBody)) {
+    if (!ALLOWED_EVENT_KEYS.has(k)) {
+      return { ok: false, error: `Disallowed event field: ${sec.clampString(k, 32)}` };
+    }
+  }
+  const eventName = String(rawBody.event ?? rawBody.event_name ?? rawBody.eventName ?? '').trim().toLowerCase();
+  if (!/^[a-z][a-z0-9_.:-]{1,47}$/.test(eventName) || /\d{7,}/.test(eventName)) {
+    return { ok: false, error: 'Invalid event name.' };
+  }
+  const rawDevice = String(rawBody.device ?? rawBody.device_type ?? rawBody.deviceType ?? 'unknown').trim().toLowerCase();
+  if (!ALLOWED_DEVICE_TYPES.has(rawDevice)) {
+    return { ok: false, error: 'Invalid device type.' };
+  }
+  const rawBucket = String(rawBody.bucket ?? rawBody.screen_bucket ?? rawBody.screenBucket ?? 'unknown').trim().toLowerCase();
+  const screenBucket = ALLOWED_SCREEN_BUCKETS.has(rawBucket) ? rawBucket : 'unknown';
+  return { ok: true, eventName, deviceType: rawDevice, screenBucket };
+}
+
+function isLabOrderOverdue(order, todayDt) {
+  if (!order || !todayDt) return false;
+  const st = String(order.status || '').trim().toLowerCase();
+  if (st === 'fitted' || st === 'delivered' || st === 'received' || st === 'completed' || st === 'cancelled') return false;
+  const due = String(order.dueDate || '').trim();
+  if (!due) return false;
+  const dueDt = store.parseDDMMYYYY(due);
+  if (!dueDt || Number.isNaN(dueDt.getTime())) return false;
+  return dueDt.getTime() < todayDt.getTime();
+}
+
+async function loadTenantRecalls(d1, tenantId, env, { days = 30, limit = 50, locFilter = '' } = {}) {
+  const todayStr = store.getClinicTodayDDMMYYYY(env);
+  const todayDt = store.parseDDMMYYYY(todayStr);
+  const res = locFilter
+    ? await d1.prepare(
+        `SELECT c.id AS consultation_id, c.patient_id, COALESCE(NULLIF(p.full_name, ''), c.patient_name) AS patient_name,
+                p.mobile, p.file_number, p.location_id, p.location_name, c.followup_date
+         FROM consultations c
+         JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
+         WHERE c.tenant_id = ? AND c.followup_date != '' AND p.active = 1 AND p.location_id = ?
+         ORDER BY c.rowid DESC`
+      ).bind(tenantId, locFilter).all()
+    : await d1.prepare(
+        `SELECT c.id AS consultation_id, c.patient_id, COALESCE(NULLIF(p.full_name, ''), c.patient_name) AS patient_name,
+                p.mobile, p.file_number, p.location_id, p.location_name, c.followup_date
+         FROM consultations c
+         JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
+         WHERE c.tenant_id = ? AND c.followup_date != '' AND p.active = 1
+         ORDER BY c.rowid DESC`
+      ).bind(tenantId).all();
+  const seen = new Set();
+  const list = [];
+  for (const r of (res.results || [])) {
+    const pid = String(r.patient_id || '');
+    if (!pid || seen.has(pid)) continue;
+    const fuStr = store.normalizeDateDDMMYYYY(r.followup_date, env);
+    const fuDt = store.parseDDMMYYYY(fuStr);
+    if (!fuDt || Number.isNaN(fuDt.getTime()) || !todayDt) continue;
+    const daysDelta = Math.round((fuDt.getTime() - todayDt.getTime()) / 86400000);
+    if (daysDelta > days) continue;
+    seen.add(pid);
+    list.push({
+      patientId: pid,
+      patientName: String(r.patient_name || 'Patient'),
+      mobile: String(r.mobile || ''),
+      fileNumber: String(r.file_number || ''),
+      followupDate: fuStr,
+      followupDisplay: store.formatDisplayDate(fuStr),
+      daysDelta,
+      status: daysDelta < 0 ? 'overdue' : (daysDelta === 0 ? 'today' : 'upcoming'),
+      consultationId: String(r.consultation_id || ''),
+      locationId: String(r.location_id || 'loc-1'),
+      locationName: String(r.location_name || '')
+    });
+  }
+  list.sort((a, b) => a.daysDelta - b.daysDelta);
+  return { today: todayStr, total: list.length, recalls: list.slice(0, limit) };
 }
 
 function sendPartialHtml(html, status = 200) {
@@ -554,8 +652,8 @@ async function findNextAvailableDateAndSlot(d1, tenantId, startDateStr, location
   const locFilter = db.normalizeBranchFilter(locationId || '');
   const ph = dateCandidates.map(() => '?').join(',');
   const stmt = locFilter
-    ? d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date IN (${ph}) AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, ...dateCandidates, locFilter)
-    : d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date IN (${ph}) AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, ...dateCandidates);
+    ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date IN (${ph}) AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, ...dateCandidates, locFilter)
+    : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date IN (${ph}) AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, ...dateCandidates);
   const [rows, allBlocked, timingsList] = await Promise.all([
     stmt.all(),
     preloadedBlockedSlots ? Promise.resolve(preloadedBlockedSlots) : db.loadBlockedSlotsWithMeta(d1, tenantId),
@@ -744,7 +842,7 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/', '/home', '/home/index', '/onboarding/profile',
   '/api/doctor/me', '/api/profile/update', '/api/profile/password', '/api/currency', '/api/currency/convert',
   '/api/local-store', '/api/local-store/import', '/api/local-store/reset', '/api/local-store/clear-patients',
-  '/api/patients', '/api/appointments', '/api/videos', '/api/dashboard/activity', '/api/dashboard/kpis', '/home/kpis', '/api/booked-times',
+  '/api/patients', '/api/appointments', '/api/videos', '/api/dashboard/activity', '/api/dashboard/kpis', '/api/dashboard/summary', '/api/settings/counts', '/api/recalls', '/api/events', '/home/kpis', '/api/booked-times',
   '/home/search', '/search', '/home/inventory', '/patientconnect', '/patientconnect/index', '/profileview', '/home/profileview',
   '/videos', '/home/videos', '/lab', '/lab/laboratory', '/home/getdoctor',
   '/patient/locationget', '/patient/groupget', '/patient/referredbyget', '/patient/conditionsget', '/patient/getconsentlist',
@@ -758,7 +856,7 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/home/getappointmentdetailspopover', '/home/todayappointments', '/home/todaycheckins', '/home/getrecentactivity',
   '/home/getdeativatepatients', '/home/getnotificationcount', '/home/getpatientcheckincount', '/home/getappointmentnotification',
   '/home/getnextfilenumber', '/home/checkduplicatefilenumber', '/home/getinstafees', '/home/enablepayment',
-  '/home/getusernameandpassword', '/home/getpatientpendingbill', '/home/patientcheckin', '/home/patientcheckout',
+  '/home/getpatientpendingbill', '/home/patientcheckin', '/home/patientcheckout',
   '/home/patientremovecheckin', '/home/deletepatientqueue', '/home/appointmentstatus', '/home/quickaddpatient',
   '/home/checkduplicatephone', '/home/checkduplicatepatient', '/home/patientsearch',
   '/calendar/patientautocomplete', '/calendar/patientnameautocomplete', '/calendar/procedureautocomplete',
@@ -777,7 +875,7 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/patient/addpatientreport', '/patient/deletepatientfile', '/patient/addpatienttoqueue', '/patient/sendmessage', '/patient/emailconsent',
   '/patient/editconsentlist', '/patient/editotherinformation', '/patient/updatepatientactive', '/patient/getpaymentrequests',
   '/home/getappointmentdetail', '/home/quickconsultationpatientdetails', '/patient/getheaingcentreclinicalexamination',
-  '/patient/gethomeopathyclinicalexamination', '/dental/completeconsultation', '/dental/patientdentalnotesupper',
+  '/patient/gethomeopathyclinicalexamination', '/dental/completeconsultation', '/dental/reopenconsultation', '/dental/patientdentalnotesupper',
   '/dental/patientdentalnoteslower', '/dental/deletearchnote', '/dental/conditions', '/dental/getdentalconditions',
   '/dental/patientdentaldetailconditions', '/dental/deletecondition', '/dental/getteethimage', '/dental/addprocedure', '/dental/updateprocedure', '/dental/deleteprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription', '/dental/applypackage',
   '/dental/procedures', '/dental/prescriptionremedies', '/dental/billing', '/dental/previewandprint',
@@ -797,6 +895,8 @@ function isKnownProtectedRoute(pathname) {
   }
   if (/^\/settings\/[a-z]+\/(add|update|delete|table)$/.test(pathname)) return true;
   if (/^\/settings\/[a-z]+\/row\/[^/]+\/edit$/.test(pathname)) return true;
+  if (/^\/settings\/[a-z]+\/row\/[^/]+$/.test(pathname)) return true;
+  if (/^\/api\/patients\/[^/]+\/summary$/.test(pathname)) return true;
   if (pathname.startsWith('/social/image') || pathname.includes('/content/images/social/') || pathname.includes('/uploads/imagecategories/')) {
     return true;
   }
@@ -1297,8 +1397,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       <p>Each participating clinic or practitioner acts as the <strong>Data Fiduciary</strong> for its patients' personal and health data and retains full ownership of its records. Dentagram operates solely as a software data processor on the clinic's behalf. Clinics are responsible for obtaining patient notice/consent and fulfilling correction or erasure requests.</p>
       <h2>5. Data Portability &amp; Backups</h2>
       <p>Authorized doctors can export a complete JSON backup of their clinic's records at any time from the Profile page, as well as UTF-8 CSV reports from the Reports module.</p>
-      <h2>6. No Third-Party Ad Tracking</h2>
-      <p>Dentagram does not embed third-party advertising trackers, behavioral analytics pixels, or data-brokering scripts. Essential cookies are used solely for authentication and session security.</p>`
+      <h2>6. Privacy-Safe Usage Counters &amp; No Third-Party Ad Tracking</h2>
+      <p>Dentagram does not embed third-party advertising trackers, cross-site behavioral analytics pixels, or data-brokering scripts. Essential cookies are used solely for authentication and session security. To improve clinic usability, Dentagram records strictly first-party aggregate UI counters (event name, date, device type, and screen-size bucket) scoped to your clinic—never patient names, phone numbers, IDs, clinical notes, or free-text input.</p>`
     } : {
       title: 'Terms of Service',
       updated: 'December 2026',
@@ -1599,11 +1699,16 @@ async function routeRequest(request, env, ctx, parsedUrl) {
 
   // STRICT TENANT ISOLATION KEY — derived exclusively from verified HMAC session + DB check!
   const tenantId = doctorAccount.id;
-  const doctorMeta = db.accountToDoctorMeta(doctorAccount);
+  const hasFileStorage = Boolean(env && env.CLINIC_FILES);
+  const doctorMeta = {
+    ...db.accountToDoctorMeta(doctorAccount),
+    r2Enabled: hasFileStorage,
+    hasFileStorage
+  };
   activeCurrencyCode = doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE;
 
   // Enforce POST-only policy centrally for all strictly-mutating routes
-  if (router.MUTATING_POST_ONLY_PATHS.has(pathname) && method !== 'POST') {
+  if (router.isPostOnlyRoute(pathname) && method !== 'POST') {
     return finish(methodNotAllowed('POST'));
   }
 
@@ -1690,6 +1795,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({
       ok: true,
       doctor: doctorMeta,
+      dialCode: doctorMeta.dialCode,
+      r2Enabled: hasFileStorage,
+      hasFileStorage,
       messaging: messaging.getMessagingCapabilities(env)
     }));
   }
@@ -1715,12 +1823,13 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       address: sec.clampString(body.address || '', 200),
       city: sec.clampString(body.city || '', 60),
       state: sec.clampString(body.state || '', 60),
+      dialCode: body.dialCode !== undefined ? String(body.dialCode).replace(/\D/g, '').slice(0, 4) : undefined,
       currencyCode: body.currencyCode ? store.normalizeCurrencyCode(body.currencyCode) : undefined,
       branches: buildBranchesFromProfileBody(body, doctorAccount.branches)
     });
-    const nextMeta = db.accountToDoctorMeta(updated);
+    const nextMeta = { ...db.accountToDoctorMeta(updated), r2Enabled: hasFileStorage, hasFileStorage };
     activeCurrencyCode = nextMeta.currencyCode || activeCurrencyCode;
-    return finish(sendJson({ ok: true, doctor: nextMeta }));
+    return finish(sendJson({ ok: true, doctor: nextMeta, dialCode: nextMeta.dialCode, r2Enabled: hasFileStorage, hasFileStorage }));
   }
   if (pathname === '/api/currency') {
     if (method === 'POST') {
@@ -1993,6 +2102,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       d1.prepare(`SELECT id, full_name, mobile, file_number, age, gender FROM patients WHERE tenant_id = ? AND active = 1 ORDER BY rowid DESC`).bind(tenantId).all()
     ]);
     await hydrateLabDueDates(d1, tenantId, orders);
+    const todayDt = store.parseDDMMYYYY(store.getClinicTodayDDMMYYYY(env));
+    const overdueCount = orders.filter((o) => isLabOrderOverdue(o, todayDt)).length;
     const partners = (supRows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
     const patients = (patRows.results || []).map((r) => ({
       id: String(r.id),
@@ -2002,7 +2113,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       age: r.age === null || r.age === undefined ? undefined : Number(r.age),
       gender: String(r.gender || '1')
     }));
-    return finish(sendJson({ ok: true, orders, partners, patients }));
+    return finish(sendJson({ ok: true, r2Enabled: hasFileStorage, hasFileStorage, dialCode: doctorMeta.dialCode, overdueCount, orders, partners, patients }));
   }
 
   if (pathname === '/api/patients') {
@@ -2088,8 +2199,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const normDate = store.normalizeDateDDMMYYYY(query.date || store.getClinicAnchorDateDDMMYYYY(env), env);
     const locFilter = db.normalizeBranchFilter(query.locationId || '');
     const apptStmt = locFilter
-      ? d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, normDate, locFilter)
-      : d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, normDate);
+      ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, normDate, locFilter)
+      : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, normDate);
     const [rows, allBlocked, timingsList] = await Promise.all([
       apptStmt.all(),
       db.loadBlockedSlotsWithMeta(d1, tenantId),
@@ -2118,7 +2229,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const normDate = rawDate && rawDate.toLowerCase() !== 'all' ? store.normalizeDateDDMMYYYY(rawDate, env) : '';
     const cleanedPid = db.cleanRawPid(query.patientId || query.patientID || query.patientid || '');
     const includeCancelled = String(query.includeCancelled || '') === '1';
-    const where = ['a.tenant_id = ?', 'NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active != 1)'];
+    const where = ['a.tenant_id = ?', '(p.id IS NULL OR p.active = 1)'];
     const binds = [tenantId];
     if (!includeCancelled) where.push("lower(a.status) != 'cancelled'");
     if (locFilter) { where.push('a.location_id = ?'); binds.push(locFilter); }
@@ -2127,17 +2238,223 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       where.push(`a.patient_id = ${db.RESOLVED_PID_SQL}`);
       binds.push(tenantId, cleanedPid, cleanedPid);
     }
-    const apptRows = await d1.prepare(`SELECT a.* FROM appointments a WHERE ${where.join(' AND ')} ORDER BY a.rowid ASC`).bind(...binds).all();
+    const [apptRows, chkRows, timingsList, blockedSlots] = await Promise.all([
+      d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE ${where.join(' AND ')} ORDER BY a.rowid ASC`).bind(...binds).all(),
+      d1.prepare(`SELECT c.* FROM checkins c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY c.rowid ASC`).bind(tenantId).all(),
+      loadTenantTimings(d1, tenantId),
+      db.loadBlockedSlotsWithMeta(d1, tenantId)
+    ]);
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.appointments = (apptRows.results || []).map(db.rowToAppointment).sort(store.compareAppointmentsChronological);
     await db.loadSchedulePatientsAndConditions(d1, tenantId, state);
     return finish(sendJson({
       ok: true,
       count: state.appointments.length,
+      dialCode: doctorMeta.dialCode,
+      r2Enabled: hasFileStorage,
       appointments: state.appointments,
       patientConditions: state.patientConditions,
-      patients: state.patients
+      patients: state.patients,
+      checkins: (chkRows.results || []).map(db.rowToCheckin),
+      appointmentTimingsList: timingsList,
+      blockedSlots
     }));
+  }
+  if (pathname === '/api/settings/counts' && method === 'GET') {
+    const [cntRes, savedRow] = await d1.batch([
+      d1.prepare(`SELECT catalog, COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? GROUP BY catalog`).bind(tenantId),
+      d1.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'savedAt' LIMIT 1`).bind(tenantId)
+    ]);
+    const catMap = {};
+    for (const r of (cntRes.results || [])) {
+      catMap[String(r.catalog)] = Number(r.cnt || 0);
+    }
+    const byTab = {};
+    const byStoreKey = {};
+    const counts = {};
+    let total = 0;
+    for (const [tabKey, schema] of Object.entries(SETTINGS_SCHEMAS)) {
+      const n = Number(catMap[schema.stateKey] || 0);
+      byTab[tabKey] = n;
+      byStoreKey[schema.stateKey] = n;
+      counts[tabKey] = n;
+      counts[schema.stateKey] = n;
+      total += n;
+    }
+    const savedAt = savedRow.results && savedRow.results[0] ? db.safeJsonParse(savedRow.results[0].value_json, null) : null;
+    return finish(sendJson({ ok: true, counts, byTab, byStoreKey, total, updatedAt: savedAt }));
+  }
+  if (pathname === '/api/dashboard/summary' && method === 'GET') {
+    const anchorDate = store.getClinicTodayDDMMYYYY(env);
+    const todayDt = store.parseDDMMYYYY(anchorDate);
+    const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
+    const apptStmt = locFilter
+      ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, anchorDate, locFilter)
+      : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, anchorDate);
+    const [kpis, timingsList, allBlocked, todayApptRes, labRes, recallData, onboardRes, dueCntRes] = await Promise.all([
+      db.loadDashboardKpisOnly(d1, tenantId, anchorDate, locFilter),
+      loadTenantTimings(d1, tenantId),
+      db.loadBlockedSlotsWithMeta(d1, tenantId),
+      apptStmt.all(),
+      d1.prepare(`SELECT id, status, due_date FROM lab_orders WHERE tenant_id = ?`).bind(tenantId).all(),
+      loadTenantRecalls(d1, tenantId, env, { days: 30, limit: 5, locFilter }),
+      d1.batch([
+        d1.prepare(`SELECT COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? AND catalog = 'appointmentTimingsList'`).bind(tenantId),
+        d1.prepare(`SELECT COUNT(*) AS cnt FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId),
+        d1.prepare(`SELECT COUNT(*) AS cnt FROM appointments WHERE tenant_id = ? AND lower(status) != 'cancelled'`).bind(tenantId),
+        d1.prepare(`SELECT COUNT(*) AS cnt FROM consultations WHERE tenant_id = ?`).bind(tenantId),
+        d1.prepare(`SELECT COUNT(*) AS cnt FROM patient_bills WHERE tenant_id = ? AND lower(status) != 'voided'`).bind(tenantId)
+      ]),
+      d1.prepare(`SELECT COUNT(DISTINCT patient_id) AS cnt FROM patient_bills WHERE tenant_id = ? AND balance > 0 AND lower(status) != 'voided'`).bind(tenantId).first()
+    ]);
+    const todayAppts = (todayApptRes.results || []).map(db.rowToAppointment);
+    const dayBlocked = getBlockedSlotsForDate(allBlocked, anchorDate, locFilter);
+    const slotInfo = getBookedTimesForDate(todayAppts, anchorDate, env, dayBlocked, timingsList);
+    let nextAvailableDate = anchorDate;
+    let nextAvailableSlot = slotInfo.nextOpenSlot;
+    if (!nextAvailableSlot) {
+      const rollover = await findNextAvailableDateAndSlot(d1, tenantId, anchorDate, locFilter, env, allBlocked, timingsList);
+      nextAvailableDate = rollover.date;
+      nextAvailableSlot = rollover.nextOpenSlot;
+    }
+    const overdueLabCount = (labRes.results || []).filter((r) => isLabOrderOverdue({ status: r.status, dueDate: r.due_date }, todayDt)).length;
+    const cntAt = (idx) => Number((onboardRes[idx] && onboardRes[idx].results && onboardRes[idx].results[0] && onboardRes[idx].results[0].cnt) || 0);
+    const onboarding = {
+      timingsConfigured: cntAt(0) > 0,
+      hasPatients: cntAt(1) > 0,
+      hasAppointments: cntAt(2) > 0,
+      hasConsultations: cntAt(3) > 0,
+      hasInvoices: cntAt(4) > 0
+    };
+    const completedCount = Object.values(onboarding).filter(Boolean).length;
+    onboarding.completedCount = completedCount;
+    onboarding.totalSteps = 5;
+    onboarding.allDone = completedCount === 5;
+    const totalSlots = slotInfo.slots.length;
+    const bookedSlots = slotInfo.bookedTimes.length;
+    const openSlots = Math.max(0, totalSlots - bookedSlots - slotInfo.blockedTimes.length);
+    return finish(sendJson({
+      ok: true,
+      today: anchorDate,
+      todayDisplay: store.formatDisplayDate(anchorDate),
+      locationId: kpis.locationId,
+      dialCode: doctorMeta.dialCode,
+      r2Enabled: hasFileStorage,
+      currencyCode: doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE,
+      currencySymbol: doctorMeta.currencySymbol || '₹',
+      kpis,
+      slots: {
+        total: totalSlots,
+        booked: bookedSlots,
+        open: openSlots,
+        nextOpenSlot: slotInfo.nextOpenSlot,
+        nextAvailableDate,
+        nextAvailableSlot
+      },
+      dueCount: Number((dueCntRes && dueCntRes.cnt) || 0),
+      overdueLabCount,
+      recallCount: recallData.total,
+      recalls: recallData.recalls,
+      onboarding,
+      doctor: {
+        id: doctorMeta.userId,
+        name: doctorMeta.name,
+        clinicName: doctorMeta.clinicName,
+        dialCode: doctorMeta.dialCode,
+        branchCount: (doctorMeta.locations || []).length,
+        locations: doctorMeta.locations || []
+      }
+    }));
+  }
+  if (pathname === '/api/recalls' && method === 'GET') {
+    const days = Math.min(365, Math.max(1, parseInt(query.days || '30', 10) || 30));
+    const limit = Math.min(200, Math.max(1, parseInt(query.limit || '50', 10) || 50));
+    const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
+    const data = await loadTenantRecalls(d1, tenantId, env, { days, limit, locFilter });
+    return finish(sendJson({
+      ok: true,
+      today: data.today,
+      dialCode: doctorMeta.dialCode,
+      count: data.total,
+      recalls: data.recalls
+    }));
+  }
+  const patientSummaryMatch = pathname.match(/^\/api\/patients\/([^/]+)\/summary$/);
+  if (patientSummaryMatch && method === 'GET') {
+    const rawPid = decodeURIComponent(patientSummaryMatch[1] || '');
+    const patient = await db.getPatientRowByRawId(d1, tenantId, rawPid);
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    const [condRes, billRes, apptRes, consRes, countsRes, procCatRes] = await d1.batch([
+      d1.prepare(`SELECT condition_id, id, name, alert_level, flag FROM patient_conditions WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid ASC`).bind(tenantId, patient.id),
+      d1.prepare(`SELECT COALESCE(SUM(amount), 0) AS total_billed, COALESCE(SUM(paid), 0) AS total_paid, COALESCE(SUM(MAX(0, balance)), 0) AS due_amount, SUM(CASE WHEN balance > 0 THEN 1 ELSE 0 END) AS pending_bills FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`).bind(tenantId, patient.id),
+      d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC LIMIT 5`).bind(tenantId, patient.id),
+      d1.prepare(`SELECT * FROM consultations WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC LIMIT 1`).bind(tenantId, patient.id),
+      d1.prepare(
+        `SELECT 'procedures' AS k, COUNT(*) AS cnt FROM dental_procedures WHERE tenant_id = ? AND patient_id = ?
+         UNION ALL SELECT 'prescriptions', COUNT(*) FROM prescriptions WHERE tenant_id = ? AND patient_id = ?
+         UNION ALL SELECT 'labOrders', COUNT(*) FROM lab_orders WHERE tenant_id = ? AND patient_id = ?
+         UNION ALL SELECT 'files', COUNT(*) FROM patient_files WHERE tenant_id = ? AND patient_id = ?`
+      ).bind(tenantId, patient.id, tenantId, patient.id, tenantId, patient.id, tenantId, patient.id),
+      d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'proceduresMasterList' ORDER BY sort_order ASC, rowid ASC`).bind(tenantId)
+    ]);
+    const conditions = (condRes.results || []).map((r) => ({
+      id: r.condition_id || String(r.id),
+      name: String(r.name || ''),
+      alertLevel: String(r.alert_level || 'Medium'),
+      flag: String(r.flag || '')
+    }));
+    const billAgg = (billRes.results && billRes.results[0]) || {};
+    const cntMap = {};
+    for (const r of (countsRes.results || [])) cntMap[r.k] = Number(r.cnt || 0);
+    const latestConsRow = consRes.results && consRes.results[0];
+    return finish(sendJson({
+      ok: true,
+      dialCode: doctorMeta.dialCode,
+      r2Enabled: hasFileStorage,
+      patient: {
+        id: patient.id,
+        fileNumber: patient.fileNumber,
+        fullName: patient.fullName,
+        mobile: patient.mobile,
+        email: patient.email,
+        age: patient.age,
+        gender: patient.gender,
+        locationId: patient.locationId,
+        locationName: patient.locationName,
+        allergies: patient.allergies || '',
+        bloodGroup: patient.bloodGroup || '',
+        medicalHistory: patient.medicalHistory || '',
+        notes: patient.notes || '',
+        active: Boolean(patient.active),
+        lastVisitDate: patient.lastVisitDate || ''
+      },
+      conditions,
+      medicalAlerts: db.buildPatientMedicalAlerts(patient, conditions),
+      dueAmount: store.roundCurrency(billAgg.due_amount || 0),
+      totalBilled: store.roundCurrency(billAgg.total_billed || 0),
+      totalPaid: store.roundCurrency(billAgg.total_paid || 0),
+      pendingBillsCount: Number(billAgg.pending_bills || 0),
+      recentAppointments: (apptRes.results || []).map(db.rowToAppointment),
+      latestConsultation: latestConsRow ? db.rowToConsultation(latestConsRow) : null,
+      proceduresCount: cntMap.procedures || 0,
+      prescriptionsCount: cntMap.prescriptions || 0,
+      labOrdersCount: cntMap.labOrders || 0,
+      filesCount: cntMap.files || 0,
+      proceduresMasterList: (procCatRes.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }))
+    }));
+  }
+  if (pathname === '/api/events' && method === 'POST') {
+    const body = await parseBody(request, 2048);
+    const clean = sanitizeUiEventPayload(body);
+    if (!clean.ok) return finish(sendJson({ ok: false, error: clean.error }, 400));
+    const eventDate = toIsoDate(store.getClinicTodayDDMMYYYY(env));
+    await d1.prepare(
+      `INSERT INTO ui_events (tenant_id, event_name, event_date, device_type, screen_bucket, count)
+       VALUES (?, ?, ?, ?, ?, 1)
+       ON CONFLICT(tenant_id, event_date, event_name, device_type, screen_bucket)
+       DO UPDATE SET count = ui_events.count + 1`
+    ).bind(tenantId, clean.eventName, eventDate, clean.deviceType, clean.screenBucket).run();
+    return finish(sendJson({ ok: true, recorded: true }, 202));
   }
 
   // 10. Primary Pages, Settings & Profile Sub-Pages
@@ -2229,6 +2546,50 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const html = readPage('lab.html')
       .replace('id="labOrderCountBadge" class="badge ui-badge ui-badge-teal tabular-nums">0 orders<', `id="labOrderCountBadge" class="badge ui-badge ui-badge-teal tabular-nums">${ordCnt} ${ordCnt === 1 ? 'order' : 'orders'}<`)
       .replace('id="labPartnerCountBadge" class="small text-muted tabular-nums">0 partners<', `id="labPartnerCountBadge" class="small text-muted tabular-nums">${supCnt} ${supCnt === 1 ? 'partner' : 'partners'}<`);
+    return finish(sendHtml(html, 200, activeKey, doctorMeta));
+  }
+  if ((pathname === '/home/settings' || pathname === '/settings') && method === 'GET') {
+    const reqTab = String(query.tab || '').trim().toLowerCase();
+    const initKey = SETTINGS_SCHEMAS[reqTab] ? reqTab : 'users';
+    const schema = SETTINGS_SCHEMAS[initKey];
+    const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    const views = createViews(state, TOKENS_CSS, env);
+    const panelHtml = views.buildSettingsTabPanelHtml ? views.buildSettingsTabPanelHtml(initKey) : views.buildSettingsTableFragment(initKey);
+    const SETTINGS_TAB_CAT = { users: 'clinic', locations: 'clinic', timings: 'clinic', fees: 'tariffs', procedures: 'tariffs', groups: 'tariffs', medical: 'formulary', remedies: 'formulary', packageremedies: 'formulary', consents: 'formulary', suppliers: 'labs', referral: 'labs' };
+    const initCat = SETTINGS_TAB_CAT[initKey] || 'clinic';
+    let html = readPage('settings.html');
+    html = html
+      .replace(/<button\b([^>]*class="ui-settings-cat[^"]*"[^>]*)>/gi, (full, attrs) => {
+        const cm = attrs.match(/data-settings-cat="([^"]+)"/i);
+        if (!cm) return full;
+        const active = cm[1].toLowerCase() === initCat;
+        let next = attrs.replace(/\bis-active\b/g, '').replace(/\s+aria-selected="(?:true|false)"/gi, '').replace(/\s{2,}/g, ' ').trim();
+        next = next.replace(/class="([^"]*)"/, (_, c) => `class="${c.trim()}${active ? ' is-active' : ''}"`);
+        return `<button ${next} aria-selected="${active ? 'true' : 'false'}">`;
+      })
+      .replace(/<button\b([^>]*class="ui-settings-tab[^"]*"[^>]*)>/gi, (full, attrs) => {
+        const km = attrs.match(/data-settings-key="([^"]+)"/i);
+        const cm = attrs.match(/data-settings-cat="([^"]+)"/i);
+        if (!km) return full;
+        const active = km[1].toLowerCase() === initKey;
+        const inCat = cm && cm[1].toLowerCase() === initCat;
+        let next = attrs
+          .replace(/\bis-active\b/g, '')
+          .replace(/\s+aria-selected="(?:true|false)"/gi, '')
+          .replace(/\s+hidden(?=\s|$)/gi, '')
+          .replace(/\s{2,}/g, ' ').trim();
+        next = next.replace(/class="([^"]*)"/, (_, c) => `class="${c.trim()}${active ? ' is-active' : ''}"`);
+        return `<button ${next} aria-selected="${active ? 'true' : 'false'}"${inCat ? '' : ' hidden'}>`;
+      })
+      .replace(/(<div id="settingsWorkspacePanel"[^>]*>)[\s\S]*?(<\/div>\s*<\/div>\s*<\/div>\s*<!--new Design End-->)/i, (_, openTag, closeTail) => {
+        const updatedOpen = openTag
+          .replace(/hx-get="[^"]*"/i, `hx-get="/settings/${encodeURIComponent(initKey)}/table"`)
+          .replace(/\s+data-initial-tab="[^"]*"/i, '')
+          .replace(/>$/, ` data-initial-tab="${esc(initKey)}">`);
+        return `${updatedOpen}${panelHtml}${closeTail}`;
+      });
     return finish(sendHtml(html, 200, activeKey, doctorMeta));
   }
   if (STATIC_PAGES[pathname]) return finish(sendStaticPage(STATIC_PAGES[pathname], activeKey, doctorMeta));
@@ -2326,6 +2687,30 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       return finish(sendJson({ error: 'Inline editor unavailable' }, 404));
     }
     return finish(sendPartialHtml(views.buildSettingsInlineEditRowHtml(key, String(row.id))));
+  }
+  const settingsRowMatch = parsedUrl.pathname.replace(/\/+$/, '').match(/^\/settings\/([a-z]+)\/row\/([^/]+)$/i);
+  if (settingsRowMatch && method === 'GET') {
+    const key = settingsRowMatch[1].toLowerCase();
+    let rowId = settingsRowMatch[2];
+    try { rowId = decodeURIComponent(rowId); } catch {}
+    const schema = SETTINGS_SCHEMAS[key];
+    if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
+    const row = await d1.prepare(
+      `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`
+    ).bind(tenantId, schema.stateKey, String(rowId)).first();
+    if (!row) return finish(sendJson({ error: 'Settings entry not found' }, 404));
+    const parsed = db.safeJsonParse(row.data_json, { id: String(row.id) });
+    if (parsed && parsed.id === undefined) parsed.id = String(row.id);
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state[schema.stateKey] = [parsed];
+    const views = createViews(state, TOKENS_CSS, env);
+    if (typeof views.buildSettingsReadOnlyRowHtml === 'function') {
+      return finish(sendPartialHtml(views.buildSettingsReadOnlyRowHtml(key, String(row.id))));
+    }
+    const tableHtml = views.buildSettingsTableFragment(key);
+    const tbodyMatch = tableHtml.match(/<tbody>\s*(<tr[\s\S]*?<\/tr>)\s*<\/tbody>/i);
+    if (!tbodyMatch) return finish(sendJson({ error: 'Row renderer unavailable' }, 500));
+    return finish(sendPartialHtml(tbodyMatch[1]));
   }
 
   // Settings CRUD endpoints (strictly tenant-scoped)
@@ -2800,8 +3185,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const todayStr = store.getClinicTodayDDMMYYYY(env);
     const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
     const row = locFilter
-      ? await d1.prepare(`SELECT COUNT(*) AS cnt FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND a.date = ? AND lower(a.status) NOT LIKE '%cancel%' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tenantId, locFilter, todayStr).first()
-      : await d1.prepare(`SELECT COUNT(*) AS cnt FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) NOT LIKE '%cancel%' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0)`).bind(tenantId, todayStr).first();
+      ? await d1.prepare(`SELECT COUNT(*) AS cnt FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND a.date = ? AND lower(a.status) NOT LIKE '%cancel%' AND (p.id IS NULL OR p.active != 0)`).bind(tenantId, locFilter, todayStr).first()
+      : await d1.prepare(`SELECT COUNT(*) AS cnt FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) NOT LIKE '%cancel%' AND (p.id IS NULL OR p.active != 0)`).bind(tenantId, todayStr).first();
     return finish(sendJson(Number(row ? row.cnt : 0)));
   }
   if (pathname === '/home/getpatientcheckincount') {
@@ -2810,10 +3195,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const [chkRes, apptRes] = await d1.batch([
       locFilter
         ? d1.prepare(`SELECT c.* FROM checkins c LEFT JOIN appointments a ON a.tenant_id = c.tenant_id AND a.id = c.appointment_id JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND p.active = 1 AND c.checkin_date = ? AND COALESCE(NULLIF(a.location_id, ''), p.location_id) = ? ORDER BY c.rowid ASC`).bind(tenantId, todayStr, locFilter)
-        : d1.prepare(`SELECT c.* FROM checkins c WHERE c.tenant_id = ? AND c.checkin_date = ? AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = c.tenant_id AND p.id = c.patient_id AND p.active = 0) ORDER BY c.rowid ASC`).bind(tenantId, todayStr),
+        : d1.prepare(`SELECT c.* FROM checkins c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND c.checkin_date = ? AND (p.id IS NULL OR p.active != 0) ORDER BY c.rowid ASC`).bind(tenantId, todayStr),
       locFilter
-        ? d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.location_id = ? AND a.date = ? AND lower(a.status) = 'checked in' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter, todayStr)
-        : d1.prepare(`SELECT a.* FROM appointments a WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) = 'checked in' AND NOT EXISTS (SELECT 1 FROM patients p WHERE p.tenant_id = a.tenant_id AND p.id = a.patient_id AND p.active = 0) ORDER BY a.rowid ASC`).bind(tenantId, todayStr)
+        ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND a.date = ? AND lower(a.status) = 'checked in' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter, todayStr)
+        : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) = 'checked in' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, todayStr)
     ]);
     const unified = db.mergeCheckedInAppointmentsIntoCheckins(
       (chkRes.results || []).map(db.rowToCheckin),
@@ -2843,7 +3228,6 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
   if (pathname === '/home/getinstafees') return finish(sendRawJson(INSTAFEES_JSON));
   if (pathname === '/home/enablepayment') return finish(sendRawJson(ENABLE_PAYMENT_JSON));
-  if (pathname === '/home/getusernameandpassword') return finish(sendJson(doctorMeta.loginId || 'dentagram'));
   if (pathname === '/home/getpatientpendingbill') {
     const body = method === 'POST' ? await parseBody(request) : {};
     const term = String(query.name || (typeof body === 'string' ? body : body.name) || '').trim().toLowerCase();
@@ -3756,11 +4140,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson(store.roundCurrency(row ? row.pending : 0)));
   }
   if (pathname === '/patient/payment') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const amt = store.roundCurrency(sec.safeNumber(params.amount, { min: 0, max: 100000000, fallback: 0 }));
-    const mode = sec.clampString(params.mode || 'UPI / GPay', 60);
-    if (amt > 0) await mut.payPatientBills(d1, tenantId, getRawPatientId(query, body), amt, mode, env);
+    const body = await parseBody(request);
+    const amt = store.roundCurrency(sec.safeNumber(body.amount, { min: 0, max: 100000000, fallback: 0 }));
+    const mode = sec.clampString(body.mode || 'UPI / GPay', 60);
+    if (amt > 0) await mut.payPatientBills(d1, tenantId, getRawPatientId({}, body), amt, mode, env);
     return finish(sendJson(true));
   }
   if (pathname === '/patient/addpayment' && method === 'POST') {
@@ -3823,7 +4206,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
   if (pathname === '/patient/deletepayment' && (method === 'POST' || method === 'DELETE')) {
     const body = await parseBody(request).catch(() => ({}));
-    const paymentId = sec.clampString(body.paymentId || body.id || query.paymentId || query.id || '', 80);
+    const paymentId = sec.clampString(body.paymentId || body.id || '', 80);
     const res = await mut.deleteBillPayment(d1, tenantId, paymentId);
     if (!res) return finish(sendJson({ ok: false, error: 'Payment not found.' }, 404));
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
@@ -3857,28 +4240,26 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     )));
   }
   if (pathname === '/patient/saveestimate') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
     const est = {
       id: db.newId(),
       patientId: patient.id,
-      name: sec.clampString(params.name || params.Name || 'Treatment Estimate', 160),
-      total: store.roundCurrency(sec.safeNumber(params.total || params.amount, { min: 0, max: 100000000, fallback: 0 })),
+      name: sec.clampString(body.name || body.Name || 'Treatment Estimate', 160),
+      total: store.roundCurrency(sec.safeNumber(body.total || body.amount, { min: 0, max: 100000000, fallback: 0 })),
       active: true,
-      items: Array.isArray(params.items) ? params.items.slice(0, 50) : [],
+      items: Array.isArray(body.items) ? body.items.slice(0, 50) : [],
       createdAt: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))
     };
     const items = await mut.saveEstimate(d1, tenantId, est, true);
     return finish(sendJson({ ok: true, message: 'Estimate saved.', estimate: est, items }));
   }
   if (pathname === '/patient/activateestimate') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const eid = sec.clampString(params.estimateID || params.estimateId || params.id || '', 80);
-    const active = store.parseBool(params.active, true);
-    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    const body = await parseBody(request);
+    const eid = sec.clampString(body.estimateID || body.estimateId || body.id || '', 80);
+    const active = store.parseBool(body.active, true);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     const found = await mut.activateEstimate(d1, tenantId, eid, active, patient, env);
     return finish(sendJson({ ok: true, estimateId: eid, active, estimate: found }));
   }
@@ -3893,9 +4274,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Estimate converted to invoice.', ...res, kpis }), kpis));
   }
   if (pathname === '/dental/deleteestimate') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const eid = sec.clampString(params.estimateID || params.estimateId || params.id || '', 80);
+    const body = await parseBody(request);
+    const eid = sec.clampString(body.estimateID || body.estimateId || body.id || '', 80);
     await mut.deleteEstimate(d1, tenantId, eid);
     return finish(sendJson({ ok: true, deletedId: eid }));
   }
@@ -3913,10 +4293,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     }))));
   }
   if (pathname === '/patient/addpatientmedicalconditionspk') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const patient = await db.getPatientRowByRawId(d1, tenantId, query.PatientID || query.patientID || query.patientid || body.PatientID || body.patientId || body.pk);
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, body.PatientID || body.patientId || body.patientID || body.pk);
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 404));
-    const rawList = sec.clampString(query.medicalConditionList || body.medicalConditionList || body.value || '', 500);
+    const rawList = sec.clampString(body.medicalConditionList || body.value || '', 500);
     const tokens = rawList.split(',').map((s) => s.trim()).filter(Boolean);
     const masterRes = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'medicalConditionsMaster' ORDER BY sort_order ASC, rowid ASC`).bind(tenantId).all();
     const masterList = (masterRes.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
@@ -3943,10 +4323,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     pathname === '/patient/editcontactdetailpk' ||
     pathname === '/patient/editotherinformationpk'
   ) {
-    const body = method === 'POST' ? await parseBody(request) : {};
+    const body = await parseBody(request);
     const { state, patient } = await db.loadPatientWithTables(
       d1, tenantId,
-      body.pk || body.patientId || body.patientID || query.pk || query.patientId || query.patientID,
+      body.pk || body.patientId || body.patientID,
       { doctorMeta, catalogs: ['groupsList', 'referralsList'], tables: ['patient_conditions'] }
     );
     if (!patient) return finish(sendJson({ error: 'Patient not found' }, 404));
@@ -3984,8 +4364,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({ ok: true, patient }));
   }
   if (pathname === '/patient/deactivate' || pathname === '/patient/deactivatepatient' || pathname === '/patient/activate') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const patient = await db.getPatientRowByRawId(d1, tenantId, body.patientId || body.patientID || query.patientid || query.patientID);
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, body.patientId || body.patientID || body.patientid);
     if (!patient) return finish(sendJson({ error: 'Patient not found' }, 404));
     const active = pathname === '/patient/activate';
     await db.setPatientActive(d1, tenantId, patient.id, active);
@@ -3993,22 +4373,21 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(attachKpiHeader(sendJson({ ok: true, patientId: patient.id, active, kpis }), kpis));
   }
   if (pathname === '/patient/getclinicalexamination') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-      const vitalsCheck = validateVitalsInput({ bp: params.bp, pulse: params.pulse, temp: params.temp }, { requireAtLeastOne: false });
+      const vitalsCheck = validateVitalsInput({ bp: body.bp, pulse: body.pulse, temp: body.temp }, { requireAtLeastOne: false });
       if (!vitalsCheck.ok) return finish(sendJson({ ok: false, error: vitalsCheck.error }, 400));
       const exam = {
         id: db.newId(),
         patientId: patient.id,
         date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
-        chiefComplaint: sec.clampString(params.chiefComplaint || params.complaint || '', 500),
-        oralExam: sec.clampString(params.oralExam || params.findings || '', 1000),
-        diagnosis: sec.clampString(params.diagnosis || '', 500),
-        treatmentPlan: sec.clampString(params.treatmentPlan || params.plan || '', 1000),
-        notes: sec.clampString(params.notes || '', 1000),
+        chiefComplaint: sec.clampString(body.chiefComplaint || body.complaint || '', 500),
+        oralExam: sec.clampString(body.oralExam || body.findings || '', 1000),
+        diagnosis: sec.clampString(body.diagnosis || '', 500),
+        treatmentPlan: sec.clampString(body.treatmentPlan || body.plan || '', 1000),
+        notes: sec.clampString(body.notes || '', 1000),
         bp: vitalsCheck.values.bp,
         pulse: vitalsCheck.values.pulse,
         temp: vitalsCheck.values.temp
@@ -4016,33 +4395,55 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const items = await mut.saveClinicalExam(d1, tenantId, exam, true);
       return finish(sendJson({ ok: true, message: 'Clinical examination saved.', exam, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['clinical_exams'] });
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['clinical_exams'] });
     const items = patient ? (state.clinicalExams || []) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildClinicalExamPanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/getaddprocedure') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-      const cost = store.roundCurrency(sec.safeNumber(params.cost ?? 1000, { min: 0, max: 100000000, fallback: 0 }));
-      const discount = store.roundCurrency(sec.safeNumber(params.discount ?? 0, { min: 0, max: cost, fallback: 0 }));
+      const procName = sec.clampString(body.name || 'Consultation', 160);
+      const catRows = (await d1.prepare(`SELECT data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'proceduresMasterList' ORDER BY sort_order ASC`).bind(tenantId).all()).results || [];
+      const match = catRows.map((r) => db.safeJsonParse(r.data_json, {})).find((p) => String(p.name || '').trim().toLowerCase() === procName.toLowerCase());
+      const rawCatCost = match ? Number(String(match.cost || '').replace(/[^\d.]/g, '')) : Number.NaN;
+      const matchedCatalogCost = (Number.isFinite(rawCatCost) && rawCatCost >= 0) ? store.roundCurrency(rawCatCost) : null;
+      let cost = matchedCatalogCost !== null ? matchedCatalogCost : 1000;
+      const hasClientCost = body.cost !== undefined && String(body.cost).trim() !== '';
+      if (hasClientCost) {
+        const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
+        if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+        if (matchedCatalogCost !== null && costCheck.value !== matchedCatalogCost && !isPriceOverrideAuthorized(doctorAccount.role)) {
+          return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
+        }
+        cost = costCheck.value;
+      }
+      let discount = 0;
+      if (body.discount !== undefined && String(body.discount).trim() !== '') {
+        const discCheck = parseStrictMoney(body.discount, 'Discount', { allowZero: true });
+        if (!discCheck.ok) return finish(sendJson({ ok: false, error: discCheck.error }, 400));
+        discount = Math.min(cost, discCheck.value);
+      }
+      const isOverride = matchedCatalogCost !== null && cost !== matchedCatalogCost;
       const procedure = {
         id: db.newId(),
         patientId: patient.id,
-        teeth: sec.clampString(params.teeth || '16', 40) || '16',
-        name: sec.clampString(params.name || 'Consultation', 160),
+        teeth: sec.clampString(body.teeth || '16', 40) || '16',
+        name: procName,
         cost,
         discount,
         total: store.roundCurrency(Math.max(0, cost - discount)),
-        notes: sec.clampString(params.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))}`, 500)
+        notes: sec.clampString(body.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))}`, 500),
+        catalogCost: matchedCatalogCost,
+        priceOverrideReason: isOverride ? sec.clampString(body.overrideReason || body.priceOverrideReason || 'Authorized override', 240) : '',
+        priceOverrideBy: isOverride ? sec.clampString(doctorAccount.loginId || doctorAccount.id || '', 80) : ''
       };
       const items = await mut.saveProcedure(d1, tenantId, procedure, 'list');
       return finish(sendJson({ ok: true, message: 'Procedure saved.', procedure, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), {
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       doctorMeta,
       catalogs: ['proceduresMasterList'],
       tables: ['dental_procedures']
@@ -4052,26 +4453,25 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildProcedurePanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/getaddprescription') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-      const medicine = sec.clampString(params.medicine || params.drugName || '', 160);
+      const medicine = sec.clampString(body.medicine || body.drugName || '', 160);
       if (!medicine) return finish(sendJson({ ok: false, error: 'Medicine name is required' }, 400));
       const prescription = {
         id: db.newId(),
         patientId: patient.id,
         medicine,
-        dosage: sec.clampString(params.dosage || '1-0-1', 80),
-        duration: sec.clampString(params.duration || '5 Days', 60),
-        instruction: sec.clampString(params.instruction || params.instructions || 'After Food', 160),
+        dosage: sec.clampString(body.dosage || '1-0-1', 80),
+        duration: sec.clampString(body.duration || '5 Days', 60),
+        instruction: sec.clampString(body.instruction || body.instructions || 'After Food', 160),
         date: store.getClinicTodayDDMMYYYY(env)
       };
       const items = await mut.savePrescription(d1, tenantId, prescription, 'list');
       return finish(sendJson({ ok: true, message: 'Prescription saved.', prescription, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), {
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       doctorMeta,
       catalogs: ['remediesMasterList', 'packageRemediesList'],
       tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
@@ -4083,10 +4483,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   if (pathname === '/patient/deleteprescription' || pathname === '/dental/deleteprescription') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
-    const params = { ...query, ...body };
-    const id = sec.clampString(params.id || params.prescriptionId || params.rxId || '', 80);
+    const id = sec.clampString(body.id || body.prescriptionId || body.rxId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Prescription ID is required.' }, 400));
-    const rawPid = getRawPatientId(query, body);
+    const rawPid = getRawPatientId({}, body);
     const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
     const deleted = await mut.deletePrescription(d1, tenantId, id, patient ? patient.id : '');
     if (!deleted) return finish(sendJson({ ok: false, error: 'Prescription not found.' }, 404));
@@ -4102,18 +4501,17 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({ ok: true, deletedId: id, message: 'Prescription deleted.' }));
   }
   if (pathname === '/patient/editprescription' || pathname === '/dental/editprescription') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const id = sec.clampString(params.id || params.prescriptionId || params.rxId || '', 80);
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || body.prescriptionId || body.rxId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Prescription ID is required.' }, 400));
-    const medicine = sec.clampString(params.medicine || params.drugName || '', 160);
+    const medicine = sec.clampString(body.medicine || body.drugName || '', 160);
     if (!medicine) return finish(sendJson({ ok: false, error: 'Medicine name is required.' }, 400));
     const updated = await mut.updatePrescription(d1, tenantId, id, {
       medicine,
-      dosage: params.dosage !== undefined ? sec.clampString(params.dosage, 80) : undefined,
-      duration: params.duration !== undefined ? sec.clampString(params.duration, 60) : undefined,
-      instruction: (params.instruction !== undefined || params.instructions !== undefined)
-        ? sec.clampString(params.instruction ?? params.instructions ?? '', 160)
+      dosage: body.dosage !== undefined ? sec.clampString(body.dosage, 80) : undefined,
+      duration: body.duration !== undefined ? sec.clampString(body.duration, 60) : undefined,
+      instruction: (body.instruction !== undefined || body.instructions !== undefined)
+        ? sec.clampString(body.instruction ?? body.instructions ?? '', 160)
         : undefined
     });
     if (!updated) return finish(sendJson({ ok: false, error: 'Prescription not found.' }, 404));
@@ -4130,10 +4528,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
   if ((pathname === '/patient/applypackage' || pathname === '/dental/applypackage') && method === 'POST') {
     const body = await parseBody(request);
-    const params = { ...query, ...body };
-    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 400));
-    const pkgId = sec.clampString(params.packageId || params.pkgId || params.id || '', 80);
+    const pkgId = sec.clampString(body.packageId || body.pkgId || body.id || '', 80);
     if (!pkgId) return finish(sendJson({ ok: false, error: 'Package kit ID is required.' }, 400));
     const pkgRow = await d1.prepare(
       `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'packageRemediesList' AND id = ? LIMIT 1`
@@ -4184,11 +4581,11 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendJson({ ok: true, message: `Applied ${pkg.name || 'package'} (${addedCount} medicines).`, addedCount }));
   }
   if (pathname === '/patient/getaddbill' || pathname === '/patient/getaddindoorbill' || pathname === '/dermatology/getaddbill') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     const invType = pathname.includes('indoor') ? 'indoor' : 'op';
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const params = body;
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
       const amtCheck = parseStrictMoney(params.total ?? params.amount, 'Invoice total', { allowZero: false });
       if (!amtCheck.ok) return finish(sendJson({ ok: false, error: amtCheck.error }, 400));
@@ -4273,28 +4670,26 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildBillPanelHtml(patient ? patient.id : '', invType)));
   }
   if (pathname === '/home/updatebill') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const billId = sec.clampString(params.billID || params.billId || params.id || '', 80);
-    const res = await mut.updateBillRecord(d1, tenantId, billId, getRawPatientId(query, body), params, env);
+    const body = await parseBody(request);
+    const billId = sec.clampString(body.billID || body.billId || body.id || '', 80);
+    const res = await mut.updateBillRecord(d1, tenantId, billId, getRawPatientId({}, body), body, env);
     if (!res) return finish(sendJson({ ok: false, error: 'Bill not found' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(sendJson({ ok: true, message: 'Bill updated.', patientId: res.patientId, bill: res.bill, pending: res.pending, kpis }));
   }
   if (pathname === '/patient/getpatientnotes') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-      const noteText = sec.clampString(params.note || params.text || '', 2000);
+      const noteText = sec.clampString(body.note || body.text || '', 2000);
       if (!noteText) return finish(sendJson({ ok: false, error: 'Note text is required' }, 400));
       const noteRec = {
         id: db.newId(),
         patientId: patient.id,
-        arch: sec.clampString(params.arch || 'General', 40),
-        title: sec.clampString(params.title || '', 120),
+        arch: sec.clampString(body.arch || 'General', 40),
+        title: sec.clampString(body.title || '', 120),
         note: noteText,
         date: store.getClinicTodayDDMMYYYY(env),
         createdAt: new Date().toISOString()
@@ -4302,17 +4697,17 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const items = await mut.saveNote(d1, tenantId, noteRec, true);
       return finish(sendJson({ ok: true, message: 'Note saved.', note: noteRec, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['notes'] });
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['notes'] });
     const items = patient ? (state.notes || []) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientNotesPanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/addpatientlaborder' || pathname === '/patient/savepatientlaborder') {
     if (pathname === '/patient/savepatientlaborder' && method !== 'POST') return finish(methodNotAllowed('POST'));
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     if (method === 'POST') {
-      const rawPid = getRawPatientId(query, body);
+      const body = await parseBody(request);
+      const params = body;
+      const rawPid = getRawPatientId({}, body);
       const cleanedPid = db.cleanRawPid(rawPid);
       const patient = cleanedPid ? await db.getPatientRowByRawId(d1, tenantId, cleanedPid) : null;
       if (cleanedPid && !patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
@@ -4347,7 +4742,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const hydratedOrder = hydratedItems.find((o) => o.id === saved.order.id) || saved.order;
       return finish(sendJson({ ok: true, message: 'Lab order saved.', order: hydratedOrder, items: hydratedItems }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), {
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       doctorMeta,
       catalogs: ['suppliersList'],
       tables: ['lab_orders', 'patient_files']
@@ -4361,12 +4756,11 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildLabOrderPanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/addpatientvitals1') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-      const vCheck = validateVitalsInput(params, { requireAtLeastOne: true });
+      const vCheck = validateVitalsInput(body, { requireAtLeastOne: true });
       if (!vCheck.ok) return finish(sendJson({ ok: false, error: vCheck.error }, 400));
       const entry = {
         id: db.newId(),
@@ -4382,7 +4776,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       const items = await mut.saveVital(d1, tenantId, patient.id, entry, true);
       return finish(sendJson({ ok: true, message: 'Vitals saved.', vitals: entry, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['patient_vitals'] });
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['patient_vitals'] });
     const items = patient ? (state.patientVitals[patient.id] || []) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildVitalsPanelHtml(patient ? patient.id : '')));
@@ -4432,25 +4826,24 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       }
 
       const body = await parseBody(request);
-      const params = { ...query, ...body };
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
       const entry = {
         id: db.newId(),
         kind,
         date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
-        title: sec.clampString(params.title || params.fileName || 'Clinical Record', 160),
-        fileName: sec.sanitizeFilename(params.fileName || ''),
-        notes: sec.clampString(params.notes || '', 500),
-        mimeType: sec.clampString(params.mimeType || 'application/octet-stream', 80),
-        category: sec.clampString(params.category || '', 60),
-        tooth: sec.clampString(params.tooth || '', 60),
+        title: sec.clampString(body.title || body.fileName || 'Clinical Record', 160),
+        fileName: sec.sanitizeFilename(body.fileName || ''),
+        notes: sec.clampString(body.notes || '', 500),
+        mimeType: sec.clampString(body.mimeType || 'application/octet-stream', 80),
+        category: sec.clampString(body.category || '', 60),
+        tooth: sec.clampString(body.tooth || '', 60),
         uploadedAt: new Date().toISOString()
       };
       const allFiles = await mut.savePatientFile(d1, tenantId, patient.id, entry, true);
       const savedFile = allFiles.find((f) => f.id === entry.id) || entry;
       const items = allFiles.filter((f) => f.kind === kind || kind === 'file');
-      return finish(sendJson({ ok: true, message: 'File metadata saved.', file: savedFile, items }));
+      return finish(sendJson({ ok: true, r2Enabled: hasFileStorage, message: 'File metadata saved.', file: savedFile, items }));
     }
     const [{ state, patient }, fileUsageBytes] = await Promise.all([
       db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, {}), { doctorMeta, tables: ['patient_files'] }),
@@ -4503,12 +4896,11 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       : sendPlain('True'), kpis));
   }
   if (pathname === '/patient/sendmessage') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-      const channel = sec.clampString(params.type || 'SMS', 40);
+      const channel = sec.clampString(body.type || 'SMS', 40);
       const status = messaging.getLocalDeliveryStatus(channel);
       const entry = {
         id: db.newId(),
@@ -4516,20 +4908,20 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         date: store.getClinicDateTimeDisplay(),
         type: channel,
         recipient: patient.mobile ? `${patient.fullName} (${patient.mobile})` : patient.fullName,
-        message: sec.clampString(params.message || 'Clinic message', 1000),
+        message: sec.clampString(body.message || 'Clinic message', 1000),
         status
       };
       await mut.saveCommunication(d1, tenantId, entry);
       return finish(sendJson({ ok: true, comingSoon: true, message: `Saved locally (${status}).`, entry }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['communications'] });
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['communications'] });
     const items = patient ? (state.communicationsList || []) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildSendMessagePanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/emailconsent') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['patient_consents'] });
+    const body = await parseBody(request);
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId({}, body), { doctorMeta, tables: ['patient_consents'] });
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
     const cur = state.patientConsents[patient.id] || {};
     const next = { ...cur, emailConsent: true, emailSentAt: new Date().toISOString(), email: patient.email || '' };
@@ -4545,71 +4937,69 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(isJsonRequest(request, query) ? sendJson({ ok: true, patientId: patient.id, consent: next }) : sendPlain('true'));
   }
   if (pathname === '/patient/editconsentlist') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['patient_consents'] });
     if (method === 'POST') {
+      const body = await parseBody(request);
+      const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId({}, body), { doctorMeta, tables: ['patient_consents'] });
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
       const cur = state.patientConsents[patient.id] || {};
       const next = {
         ...cur,
-        treatmentConsent: params.treatmentConsent !== undefined ? store.parseBool(params.treatmentConsent, true) : cur.treatmentConsent,
-        photoConsent: params.photoConsent !== undefined ? store.parseBool(params.photoConsent, true) : cur.photoConsent,
-        smsConsent: params.smsConsent !== undefined ? store.parseBool(params.smsConsent, true) : cur.smsConsent,
-        emailConsent: params.emailConsent !== undefined ? store.parseBool(params.emailConsent, true) : cur.emailConsent,
-        notes: params.notes !== undefined ? sec.clampString(params.notes, 500) : (cur.notes || ''),
+        treatmentConsent: body.treatmentConsent !== undefined ? store.parseBool(body.treatmentConsent, true) : cur.treatmentConsent,
+        photoConsent: body.photoConsent !== undefined ? store.parseBool(body.photoConsent, true) : cur.photoConsent,
+        smsConsent: body.smsConsent !== undefined ? store.parseBool(body.smsConsent, true) : cur.smsConsent,
+        emailConsent: body.emailConsent !== undefined ? store.parseBool(body.emailConsent, true) : cur.emailConsent,
+        notes: body.notes !== undefined ? sec.clampString(body.notes, 500) : (cur.notes || ''),
         updatedAt: new Date().toISOString()
       };
       await mut.upsertConsent(d1, tenantId, patient.id, next);
       return finish(sendJson({ ok: true, message: 'Consents updated.', patientId: patient.id, consent: next }));
     }
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['patient_consents'] });
     const consent = patient ? (state.patientConsents[patient.id] || {}) : {};
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', consent }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildConsentListPanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/editotherinformation') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta });
     if (method === 'POST') {
+      const body = await parseBody(request);
+      const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId({}, body), { doctorMeta });
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
       for (const k of ['allergies', 'medicalHistory', 'bloodGroup', 'patientGroup', 'occupation', 'emergencyContact', 'notes']) {
-        if (params[k] !== undefined) patient[k] = sec.clampString(params[k], 500);
+        if (body[k] !== undefined) patient[k] = sec.clampString(body[k], 500);
       }
       await db.updatePatient(d1, tenantId, patient);
       return finish(sendJson({ ok: true, message: 'Patient clinical profile saved.', patient }));
     }
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta });
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', patient }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildOtherInfoPanelHtml(patient ? patient.id : '')));
   }
   if (pathname === '/patient/updatepatientactive') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-    const active = store.parseBool(params.active, true);
+    const active = store.parseBool(body.active, true);
     await db.setPatientActive(d1, tenantId, patient.id, active);
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, patientId: patient.id, active, kpis }), kpis));
   }
   if (pathname === '/patient/getpaymentrequests') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
       const reqRec = {
         id: db.newId(),
         patientId: patient.id,
         date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
-        amount: sec.safeNumber(params.amount, { min: 0, max: 100000000, fallback: 0 }),
-        status: sec.clampString(params.status || 'Requested', 40),
-        notes: sec.clampString(params.notes || '', 300)
+        amount: sec.safeNumber(body.amount, { min: 0, max: 100000000, fallback: 0 }),
+        status: sec.clampString(body.status || 'Requested', 40),
+        notes: sec.clampString(body.notes || '', 300)
       };
       const items = await mut.savePaymentRequest(d1, tenantId, reqRec, true);
       return finish(sendJson({ ok: true, request: reqRec, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['payment_requests'] });
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['payment_requests'] });
     const items = patient ? (state.paymentRequests || []) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(renderClinicalTableHtml(
@@ -4649,23 +5039,22 @@ async function routeRequest(request, env, ctx, parsedUrl) {
 
   // Dental Chairside Endpoints
   if (pathname === '/dental/completeconsultation') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
-    const consultationId = sec.clampString(params.consultationID || params.consultationId || db.newId(), 80);
-    const rawFollowup = sec.clampString(params.followupDate || params.followDate || '', 30);
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
+    const consultationId = sec.clampString(body.consultationID || body.consultationId || db.newId(), 80);
+    const rawFollowup = sec.clampString(body.followupDate || body.followDate || '', 30);
     const followupDate = rawFollowup ? store.normalizeDateDDMMYYYY(rawFollowup, env) : '';
     const rec = {
       id: consultationId,
       patientId: patient ? patient.id : '',
       patientName: patient ? patient.fullName : '',
-      date: store.normalizeDateDDMMYYYY(params.consultationDate || store.getClinicTodayDDMMYYYY(env), env),
+      date: store.normalizeDateDDMMYYYY(body.consultationDate || store.getClinicTodayDDMMYYYY(env), env),
       followupDate,
-      selectChart: sec.clampString(params.selectChart || 'adult', 20),
+      selectChart: sec.clampString(body.selectChart || 'adult', 20),
       status: 'Completed',
       completedAt: new Date().toISOString()
     };
-    const targetApptId = sec.clampString(params.appointmentId || params.appointmentID || '', 80);
+    const targetApptId = sec.clampString(body.appointmentId || body.appointmentID || '', 80);
     const todayStr = store.getClinicTodayDDMMYYYY(env);
     await mut.completeConsultation(d1, tenantId, rec, targetApptId, patient ? patient.id : '', env);
     const curPid = rec.patientId || '';
@@ -4707,16 +5096,33 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     }
     return finish(attachKpiHeader(sendJson({ ok: true, consultationId, patientId: rec.patientId, date: rec.date, status: 'Completed', followupDate, nextPatient, kpis }), kpis));
   }
+  if (pathname === '/dental/reopenconsultation') {
+    const body = await parseBody(request);
+    const consultationId = sec.clampString(body.consultationID || body.consultationId || '', 80);
+    const appointmentId = sec.clampString(body.appointmentID || body.appointmentId || '', 80);
+    const rawPid = getRawPatientId({}, body);
+    const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
+    if (!consultationId && !appointmentId && !patient) {
+      return finish(sendJson({ ok: false, error: 'consultationId, appointmentId, or patientId is required.' }, 400));
+    }
+    const res = await mut.reopenConsultation(d1, tenantId, {
+      consultationId,
+      patientId: patient ? patient.id : '',
+      appointmentId
+    }, env);
+    if (!res) return finish(sendJson({ ok: false, error: 'Completed consultation not found.' }, 404));
+    const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
+    return finish(attachKpiHeader(sendJson({ ok: true, ...res, kpis }), kpis));
+  }
   if (pathname === '/dental/patientdentalnotesupper' || pathname === '/dental/patientdentalnoteslower') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
     const arch = pathname.endsWith('upper') ? 'Upper' : 'Lower';
-    const consultationId = sec.clampString(params.consultationID || params.consultationId || '', 80);
     if (method === 'POST') {
-      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+      const body = await parseBody(request);
+      const consultationId = sec.clampString(body.consultationID || body.consultationId || '', 80);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
-      const noteText = sec.clampString(params.note || params.notes || params.text || '', 2000);
-      const teeth = sec.clampString(params.teeth || '', 80);
+      const noteText = sec.clampString(body.note || body.notes || body.text || '', 2000);
+      const teeth = sec.clampString(body.teeth || '', 80);
       if (!noteText && !teeth) return finish(sendJson({ ok: false, error: `${arch} arch note is required` }, 400));
       const today = store.getClinicTodayDDMMYYYY(env);
       const rec = {
@@ -4729,36 +5135,36 @@ async function routeRequest(request, env, ctx, parsedUrl) {
         date: today,
         createdAt: new Date().toISOString()
       };
-      const condRec = (teeth || params.conditionName) ? {
+      const condRec = (teeth || body.conditionName) ? {
         id: `archnote_${rec.id}`,
         patientId: patient.id,
         consultationId,
         arch,
         teeth: teeth || arch,
-        conditionName: sec.clampString(params.conditionName || `${arch} Arch Note`, 120),
+        conditionName: sec.clampString(body.conditionName || `${arch} Arch Note`, 120),
         note: noteText,
         date: today
       } : null;
       const notes = await mut.saveArchNoteAndCondition(d1, tenantId, rec, condRec);
       return finish(sendJson({ ok: true, message: `${arch} arch note saved.`, arch, consultationId, patientId: patient.id, note: rec, notes }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query, body), { doctorMeta, tables: ['notes'], notesArch: arch });
+    const consultationId = sec.clampString(query.consultationID || query.consultationId || '', 80);
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['notes'], notesArch: arch });
     const items = patient ? state.notes : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, arch, consultationId, patientId: patient ? patient.id : '', notes: items }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalArchNotesPanelHtml(patient ? patient.id : '', consultationId, arch)));
   }
   if (pathname === '/dental/deletearchnote') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
-    const id = sec.clampString(params.id || params.noteId || '', 80);
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || body.noteId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Arch note ID is required.' }, 400));
-    const rawPid = getRawPatientId(query, body);
+    const rawPid = getRawPatientId({}, body);
     const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
     const deleted = await mut.deleteArchNote(d1, tenantId, id, patient ? patient.id : '');
     if (!deleted) return finish(sendJson({ ok: false, error: 'Arch note not found.' }, 404));
-    const rawArch = String(params.arch || '').trim().toLowerCase();
+    const rawArch = String(body.arch || '').trim().toLowerCase();
     const normArch = rawArch === 'lower' ? 'Lower' : 'Upper';
-    const consultationId = sec.clampString(params.consultationID || params.consultationId || '', 80);
+    const consultationId = sec.clampString(body.consultationID || body.consultationId || '', 80);
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query) && patient) {
       const { state } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, tables: ['notes'], notesArch: normArch });
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalArchNotesPanelHtml(patient.id, consultationId, normArch)));
@@ -4779,7 +5185,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
   if (pathname === '/dental/patientdentaldetailconditions') {
     const body = await parseBody(request);
-    const patient = await db.getPatientRowByRawId(d1, tenantId, body.patientID || body.patientId || query.patientID || query.patientid);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, body.patientID || body.patientId || body.patientid);
     if (!patient) return finish(sendJson(false, 404));
     const cid = sec.clampString(body.dentalConditionID || '1', 20);
     const teeth = sec.clampString(String(body.teethNumbers || '').replace(/,+$/, ''), 120);
@@ -4800,10 +5206,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
   if (pathname === '/dental/deletecondition' && method === 'POST') {
     const body = await parseBody(request);
-    const params = { ...query, ...body };
-    const id = sec.clampString(params.id || params.conditionId || '', 80);
+    const id = sec.clampString(body.id || body.conditionId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Condition ID is required.' }, 400));
-    const rawPid = getRawPatientId(query, body);
+    const rawPid = getRawPatientId({}, body);
     const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
     const deleted = await mut.deleteDentalCondition(d1, tenantId, id, patient ? patient.id : '');
     if (!deleted) return finish(sendJson({ ok: false, error: 'Condition not found.' }, 404));
@@ -4830,7 +5235,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   if (pathname === '/dental/addprocedure') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
-    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
     if (body.name !== undefined && !String(body.name).trim()) {
       return finish(sendJson({ ok: false, error: 'Procedure name is required.' }, 400));
@@ -4845,6 +5250,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     if (hasClientCost) {
       const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+      if (matchedCatalogCost !== null && costCheck.value !== matchedCatalogCost && !isPriceOverrideAuthorized(doctorAccount.role)) {
+        return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
+      }
       cost = costCheck.value;
     }
     let discount = 0;
@@ -4854,13 +5262,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       discount = Math.min(cost, discCheck.value);
     }
     const total = store.roundCurrency(Math.max(0, cost - discount));
-    const baseNotes = sec.clampString(body.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))}`, 500);
-    const catalogAuditTag = (hasClientCost && matchedCatalogCost !== null && cost !== matchedCatalogCost)
-      ? `[catalog:${matchedCatalogCost}]`
-      : '';
-    const notes = catalogAuditTag
-      ? `${baseNotes.slice(0, Math.max(0, 500 - catalogAuditTag.length - 1)).trim()} ${catalogAuditTag}`.trim()
-      : baseNotes;
+    const notes = sec.clampString(body.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))}`, 500);
+    const isOverride = hasClientCost && matchedCatalogCost !== null && cost !== matchedCatalogCost;
     const count = await mut.saveProcedure(d1, tenantId, {
       id: db.newId(),
       patientId: patient.id,
@@ -4869,7 +5272,10 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       cost,
       discount,
       total,
-      notes
+      notes,
+      catalogCost: matchedCatalogCost,
+      priceOverrideReason: isOverride ? sec.clampString(body.overrideReason || body.priceOverrideReason || 'Authorized override', 240) : '',
+      priceOverrideBy: isOverride ? sec.clampString(doctorAccount.loginId || doctorAccount.id || '', 80) : ''
     }, 'count');
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, catalogs: ['proceduresMasterList'], tables: ['dental_procedures'] });
@@ -4879,29 +5285,41 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
   if ((pathname === '/dental/updateprocedure' || pathname === '/patient/updateprocedure') && method === 'POST') {
     const body = await parseBody(request);
-    const params = { ...query, ...body };
-    const id = sec.clampString(params.id || params.procedureId || '', 80);
+    const id = sec.clampString(body.id || body.procedureId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Procedure ID is required.' }, 400));
-    const name = sec.clampString(params.name || '', 160);
+    const name = sec.clampString(body.name || '', 160);
     if (!name) return finish(sendJson({ ok: false, error: 'Procedure name is required.' }, 400));
+    const catRows = (await d1.prepare(`SELECT data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'proceduresMasterList' ORDER BY sort_order ASC`).bind(tenantId).all()).results || [];
+    const match = catRows.map((r) => db.safeJsonParse(r.data_json, {})).find((p) => String(p.name || '').trim().toLowerCase() === name.toLowerCase());
+    const rawCatCost = match ? Number(String(match.cost || '').replace(/[^\d.]/g, '')) : Number.NaN;
+    const matchedCatalogCost = (Number.isFinite(rawCatCost) && rawCatCost >= 0) ? store.roundCurrency(rawCatCost) : null;
     let cost;
-    if (params.cost !== undefined && String(params.cost).trim() !== '') {
-      const costCheck = parseStrictMoney(params.cost, 'Procedure cost', { allowZero: true });
+    if (body.cost !== undefined && String(body.cost).trim() !== '') {
+      const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+      if (matchedCatalogCost !== null && costCheck.value !== matchedCatalogCost && !isPriceOverrideAuthorized(doctorAccount.role)) {
+        return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
+      }
       cost = costCheck.value;
     }
     let discount;
-    if (params.discount !== undefined && String(params.discount).trim() !== '') {
-      const discCheck = parseStrictMoney(params.discount, 'Discount', { allowZero: true });
+    if (body.discount !== undefined && String(body.discount).trim() !== '') {
+      const discCheck = parseStrictMoney(body.discount, 'Discount', { allowZero: true });
       if (!discCheck.ok) return finish(sendJson({ ok: false, error: discCheck.error }, 400));
       discount = discCheck.value;
     }
+    const isOverride = cost !== undefined && matchedCatalogCost !== null && cost !== matchedCatalogCost;
     const updated = await mut.updateProcedure(d1, tenantId, id, {
-      teeth: params.teeth !== undefined ? sec.clampString(params.teeth, 40) : undefined,
+      teeth: body.teeth !== undefined ? sec.clampString(body.teeth, 40) : undefined,
       name,
       cost,
       discount,
-      notes: params.notes !== undefined ? sec.clampString(params.notes, 500) : undefined
+      notes: body.notes !== undefined ? sec.clampString(body.notes, 500) : undefined,
+      catalogCost: matchedCatalogCost !== null ? matchedCatalogCost : undefined,
+      ...(isOverride ? {
+        priceOverrideReason: sec.clampString(body.overrideReason || body.priceOverrideReason || 'Authorized override', 240),
+        priceOverrideBy: sec.clampString(doctorAccount.loginId || doctorAccount.id || '', 80)
+      } : {})
     });
     if (!updated) return finish(sendJson({ ok: false, error: 'Procedure not found.' }, 404));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
@@ -4917,10 +5335,9 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
   if ((pathname === '/dental/deleteprocedure' || pathname === '/patient/deleteprocedure') && method === 'POST') {
     const body = await parseBody(request);
-    const params = { ...query, ...body };
-    const id = sec.clampString(params.id || params.procedureId || '', 80);
+    const id = sec.clampString(body.id || body.procedureId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Procedure ID is required.' }, 400));
-    const rawPid = getRawPatientId(query, body);
+    const rawPid = getRawPatientId({}, body);
     const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
     const deleted = await mut.deleteProcedure(d1, tenantId, id, patient ? patient.id : '');
     if (!deleted) return finish(sendJson({ ok: false, error: 'Procedure not found.' }, 404));
@@ -5275,17 +5692,18 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     }
 
     const order = await mut.updateLabOrder(d1, tenantId, orderId, {
-      labId: body.LabID !== undefined || body.labId !== undefined ? sec.clampString(body.LabID || body.labId || '', 40) : undefined,
-      labName: body.LabName !== undefined || body.labName !== undefined ? sec.clampString(body.LabName || body.labName || '', 120) : undefined,
+      labId: body.LabID !== undefined || body.labId !== undefined ? sec.clampString(body.LabID ?? body.labId ?? '', 40) : undefined,
+      labName: body.LabName !== undefined || body.labName !== undefined ? sec.clampString(body.LabName ?? body.labName ?? '', 120) : undefined,
       patientId: pRow ? String(pRow.id) : undefined,
-      patientName: pName || undefined,
+      patientName: (body.PatientName !== undefined || body.patientName !== undefined) ? pName : undefined,
       title: nextTitle,
       tooth: (body.tooth !== undefined || body.Tooth !== undefined) ? sec.clampString(body.tooth ?? body.Tooth ?? '', 40) : undefined,
-      status: body.OrderStatus !== undefined || body.status !== undefined ? sec.clampString(body.OrderStatus || body.status || '', 40) : undefined,
+      status: body.OrderStatus !== undefined || body.status !== undefined ? sec.clampString(body.OrderStatus ?? body.status ?? '', 40) : undefined,
       message: (body.Message !== undefined || body.message !== undefined || body.notes !== undefined) ? sec.clampString(body.Message ?? body.message ?? body.notes ?? '', 500) : undefined,
       cost: nextCost
     });
     if (!order) return finish(sendJson({ ok: false, error: 'Lab order not found' }, 404));
+    if (order.error) return finish(sendJson({ ok: false, error: order.error }, 400));
     const hasDueDate = body.dueDate !== undefined || body.due_date !== undefined || body.DueDate !== undefined || body.expectedDeliveryDate !== undefined;
     if (hasDueDate) {
       const rawDue = sec.clampString(body.dueDate ?? body.due_date ?? body.DueDate ?? body.expectedDeliveryDate ?? '', 40);
@@ -5359,6 +5777,8 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     const filtered = views.filterAudiencePatients(query);
     return finish(sendJson({
       ok: true,
+      dialCode: doctorMeta.dialCode,
+      r2Enabled: hasFileStorage,
       count: filtered.patients.length,
       skippedNoPhone: Number(filtered.skippedNoPhone || 0),
       messaging: messaging.getMessagingCapabilities(env),
@@ -5380,8 +5800,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     }));
   }
   if (pathname === '/patientconnect/getbulkpatientcount') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
+    const params = method === 'POST' ? await parseBody(request) : query;
     const dateRaw = String(params.dateWindow ?? params.dateRange ?? params.pcDateRange ?? 'all').trim().toLowerCase();
     const condRaw = String(params.medicalCondition ?? params.conditionId ?? params.condition ?? 'all').trim().toLowerCase();
     const state = await db.loadAudienceState(d1, tenantId, {
@@ -5413,7 +5832,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   if (pathname === '/patientconnect/sendbulkpatientmessage') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
-    const params = { ...query, ...body };
+    const params = body;
     const lang = String(params.lang || 'en').trim().toLowerCase() === 'ta' ? 'ta' : 'en';
     const channel = sec.clampString(params.channel || 'SMS', 30);
     const dateRaw = String(params.dateWindow ?? params.dateRange ?? params.pcDateRange ?? 'all').trim().toLowerCase();
@@ -5554,8 +5973,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
 
   // Reports Engine (strictly tenant-scoped + CSV formula-injection safe!)
   if (pathname === '/report/patientreportresult' || pathname === '/report/patientreportresult1') {
-    const body = method === 'POST' ? await parseBody(request) : {};
-    const params = { ...query, ...body };
+    const params = method === 'POST' ? await parseBody(request) : query;
     const draw = parseInt(params.draw || '1', 10) || 1;
     const start = Math.max(0, parseInt(params.start || '0', 10) || 0);
     const length = parseInt(params.length || '50', 10);

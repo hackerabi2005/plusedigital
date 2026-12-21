@@ -62,9 +62,13 @@ const MUTATING_POST_ONLY_PATHS = new Set([
   '/dental/addprescription',
   '/dental/applypackage',
   '/dental/completeconsultation',
+  '/dental/reopenconsultation',
   '/dental/deletearchnote',
   '/dental/patientdentaldetailconditions',
   '/dental/deletecondition',
+
+  // First-party aggregate telemetry
+  '/api/events',
 
   // Lab mutations
   '/lab/quickaddpatient',
@@ -92,6 +96,17 @@ const MUTATING_POST_ONLY_PATHS = new Set([
   '/home/videos/delete'
 ]);
 
+const MUTATING_POST_ONLY_PATTERNS = [
+  /^\/settings\/[a-z]+\/(?:update|delete)$/
+];
+
+function isPostOnlyRoute(pathname) {
+  if (MUTATING_POST_ONLY_PATHS.has(pathname)) return true;
+  return MUTATING_POST_ONLY_PATTERNS.some((re) => re.test(pathname));
+}
+
 module.exports = {
-  MUTATING_POST_ONLY_PATHS
+  MUTATING_POST_ONLY_PATHS,
+  MUTATING_POST_ONLY_PATTERNS,
+  isPostOnlyRoute
 };

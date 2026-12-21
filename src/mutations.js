@@ -230,12 +230,18 @@ async function saveClinicalExam(d1, tenantId, exam, returnList = false) {
 
 async function saveProcedure(d1, tenantId, proc, returnMode = null) {
   const tid = requireTenantId(tenantId);
+  const catalogCostVal = (proc.catalogCost !== undefined && proc.catalogCost !== null && Number.isFinite(Number(proc.catalogCost)))
+    ? store.roundCurrency(Number(proc.catalogCost))
+    : null;
+  const overrideReason = String(proc.priceOverrideReason || '');
+  const overrideBy = String(proc.priceOverrideBy || '');
   const stmts = [
     d1.prepare(
-      `INSERT INTO dental_procedures (tenant_id, id, patient_id, teeth, name, cost, discount, total, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO dental_procedures (tenant_id, id, patient_id, teeth, name, cost, discount, total, notes, catalog_cost, price_override_reason, price_override_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       tid, String(proc.id), String(proc.patientId), String(proc.teeth), String(proc.name),
-      Number(proc.cost || 0), Number(proc.discount || 0), Number(proc.total || 0), String(proc.notes || '')
+      Number(proc.cost || 0), Number(proc.discount || 0), Number(proc.total || 0), String(proc.notes || ''),
+      catalogCostVal, overrideReason, overrideBy
     ),
     db.touchSavedAtStmt(d1, tid)
   ];
@@ -260,9 +266,14 @@ async function updateProcedure(d1, tenantId, procId, fields = {}) {
   const discount = fields.discount !== undefined ? store.roundCurrency(Math.min(cost, Math.max(0, Number(fields.discount || 0)))) : store.roundCurrency(Math.min(cost, Number(ex.discount || 0)));
   const total = store.roundCurrency(Math.max(0, cost - discount));
   const notes = fields.notes !== undefined ? String(fields.notes) : String(ex.notes || '');
+  const catalogCostVal = fields.catalogCost !== undefined
+    ? (fields.catalogCost === null || !Number.isFinite(Number(fields.catalogCost)) ? null : store.roundCurrency(Number(fields.catalogCost)))
+    : (ex.catalog_cost === null || ex.catalog_cost === undefined ? null : store.roundCurrency(ex.catalog_cost));
+  const overrideReason = fields.priceOverrideReason !== undefined ? String(fields.priceOverrideReason || '') : String(ex.price_override_reason || '');
+  const overrideBy = fields.priceOverrideBy !== undefined ? String(fields.priceOverrideBy || '') : String(ex.price_override_by || '');
   const res = await d1.batch([
-    d1.prepare(`UPDATE dental_procedures SET teeth = ?, name = ?, cost = ?, discount = ?, total = ?, notes = ? WHERE tenant_id = ? AND id = ?`).bind(
-      teeth, name, cost, discount, total, notes, tid, idStr
+    d1.prepare(`UPDATE dental_procedures SET teeth = ?, name = ?, cost = ?, discount = ?, total = ?, notes = ?, catalog_cost = ?, price_override_reason = ?, price_override_by = ? WHERE tenant_id = ? AND id = ?`).bind(
+      teeth, name, cost, discount, total, notes, catalogCostVal, overrideReason, overrideBy, tid, idStr
     ),
     db.touchSavedAtStmt(d1, tid),
     d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
@@ -954,12 +965,19 @@ async function updateLabOrder(d1, tenantId, orderId, fields) {
   const tid = requireTenantId(tenantId);
   const existing = await d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(orderId)).first();
   if (!existing) return null;
-  const labId = fields.labId !== undefined ? String(fields.labId).trim() || String(existing.lab_id || '1') : String(existing.lab_id || '1');
-  const labName = fields.labName !== undefined ? String(fields.labName).trim() || String(existing.lab_name) : String(existing.lab_name);
-  const patientName = fields.patientName !== undefined ? String(fields.patientName).trim() || String(existing.patient_name) : String(existing.patient_name);
+  const hasExplicitEmpty = (val) => val !== undefined && String(val).trim() === '';
+  if (hasExplicitEmpty(fields.title)) return { error: 'Lab order title is required.' };
+  if (hasExplicitEmpty(fields.labName)) return { error: 'Lab partner name is required.' };
+  if (hasExplicitEmpty(fields.patientName)) return { error: 'Patient name is required.' };
+  if (hasExplicitEmpty(fields.status)) return { error: 'Lab order status is required.' };
+  if (hasExplicitEmpty(fields.date)) return { error: 'Lab order date is required.' };
+  if (hasExplicitEmpty(fields.labId)) return { error: 'Lab partner ID is required.' };
+  const labId = fields.labId !== undefined ? String(fields.labId).trim() : String(existing.lab_id || '1');
+  const labName = fields.labName !== undefined ? String(fields.labName).trim() : String(existing.lab_name);
+  const patientName = fields.patientName !== undefined ? String(fields.patientName).trim() : String(existing.patient_name);
   const patientId = fields.patientId !== undefined ? String(fields.patientId).trim() : String(existing.patient_id || '');
-  const title = fields.title !== undefined ? String(fields.title).trim() || String(existing.title) : String(existing.title);
-  const status = fields.status !== undefined ? String(fields.status).trim() || String(existing.status) : String(existing.status);
+  const title = fields.title !== undefined ? String(fields.title).trim() : String(existing.title);
+  const status = fields.status !== undefined ? String(fields.status).trim() : String(existing.status);
   const message = fields.message !== undefined ? String(fields.message).trim() : String(existing.message || '');
   const tooth = fields.tooth !== undefined ? String(fields.tooth).trim() : String(existing.tooth || '');
   const cost = fields.cost !== undefined ? store.roundCurrency(Math.max(0, Number(fields.cost) || 0)) : Number(existing.cost || 0);
@@ -1441,6 +1459,82 @@ async function completeConsultation(d1, tenantId, rec, targetApptId, pid, env = 
   await d1.batch(stmts);
 }
 
+async function reopenConsultation(d1, tenantId, { consultationId = '', patientId = '', appointmentId = '' } = {}, env = null) {
+  const tid = requireTenantId(tenantId);
+  const cid = String(consultationId || '').trim();
+  const pid = String(patientId || '').trim();
+  const aid = String(appointmentId || '').trim();
+  const todayStr = store.getClinicTodayDDMMYYYY(env);
+
+  let row = null;
+  if (cid) {
+    row = await d1.prepare(`SELECT * FROM consultations WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, cid).first();
+  }
+  if (!row && pid) {
+    row = await d1.prepare(
+      `SELECT * FROM consultations WHERE tenant_id = ? AND patient_id = ? AND lower(status) = 'completed' ORDER BY completed_at DESC, rowid DESC LIMIT 1`
+    ).bind(tid, pid).first();
+  }
+
+  const resolvedCid = row ? String(row.id) : cid;
+  const resolvedPid = row ? String(row.patient_id || pid) : pid;
+
+  let revertedApptId = '';
+  let apptRow = null;
+  if (aid) {
+    apptRow = await d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, aid).first();
+  } else if (resolvedPid) {
+    apptRow = await d1.prepare(
+      `SELECT * FROM appointments WHERE tenant_id = ? AND patient_id = ? AND date = ? AND lower(status) = 'completed' ORDER BY rowid DESC LIMIT 1`
+    ).bind(tid, resolvedPid, todayStr).first();
+  }
+
+  if (!row && !apptRow) return null;
+
+  const stmts = [];
+  if (row) {
+    stmts.push(
+      d1.prepare(`UPDATE consultations SET status = 'In Progress', completed_at = '' WHERE tenant_id = ? AND id = ?`).bind(tid, resolvedCid)
+    );
+  }
+
+  if (apptRow && String(apptRow.status || '').toLowerCase() === 'completed') {
+    revertedApptId = String(apptRow.id);
+    const nextApptStatus = String(apptRow.date || '') === todayStr ? 'Checked In' : 'Confirmed';
+    stmts.push(
+      d1.prepare(`UPDATE appointments SET status = ? WHERE tenant_id = ? AND id = ?`).bind(nextApptStatus, tid, revertedApptId)
+    );
+    if (nextApptStatus === 'Checked In' && String(apptRow.patient_id || resolvedPid)) {
+      const targetPid = String(apptRow.patient_id || resolvedPid);
+      stmts.push(
+        d1.prepare(
+          `INSERT OR IGNORE INTO checkins (tenant_id, check_in_id, patient_id, patient_name, mobile, doctor_id, doctor_name, time, consultation_code, appointment_id, checkin_date)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(
+          tid, `reopen-${db.newId()}`, targetPid,
+          String(apptRow.title || (row && row.patient_name) || 'Patient'),
+          String(apptRow.mobile || ''),
+          String(apptRow.doctor_id || ''),
+          String(apptRow.doctor_name || ''),
+          String(apptRow.time || ''),
+          String(apptRow.consultation_code || 'dental'),
+          revertedApptId,
+          todayStr
+        )
+      );
+    }
+  }
+
+  stmts.push(db.touchSavedAtStmt(d1, tid));
+  await d1.batch(stmts);
+  return {
+    consultationId: resolvedCid,
+    patientId: resolvedPid,
+    appointmentId: revertedApptId,
+    status: 'In Progress'
+  };
+}
+
 async function convertTenantCurrencyAmounts(d1, tenantId, fromCode, toCode, customRates = null) {
   const tid = requireTenantId(tenantId);
   const from = store.normalizeCurrencyCode(fromCode);
@@ -1563,5 +1657,6 @@ module.exports = {
   clearDentalConditions,
   deleteDentalCondition,
   completeConsultation,
+  reopenConsultation,
   convertTenantCurrencyAmounts
 };
