@@ -1,0 +1,489 @@
+const store = require('../../lib/store');
+const {
+  ALL_CATALOGS,
+  PATIENT_TABLES,
+  ALL_TENANT_TABLES,
+  requireTenantId,
+  safeJsonParse,
+  runBatched,
+  touchSavedAtStmt,
+  deleteR2KeysSafe,
+  collectTenantR2Keys
+} = require('./core');
+const {
+  rowToDoctorAccount,
+  accountToDoctorMeta,
+  rowToWalletTx
+} = require('./mappers');
+const { buildInsertPatientStmt } = require('./patients');
+
+async function getDoctorAccountById(db, tenantId) {
+  const tid = requireTenantId(tenantId);
+  const row = await db.prepare(
+    `SELECT da.*, cm.value_json AS currency_json, dc.value_json AS dial_code_json
+     FROM doctor_accounts da
+     LEFT JOIN clinic_meta cm ON cm.tenant_id = da.id AND cm.key = 'currency'
+     LEFT JOIN clinic_meta dc ON dc.tenant_id = da.id AND dc.key = 'dialCode'
+     WHERE da.id = ? LIMIT 1`
+  ).bind(tid).first();
+  return rowToDoctorAccount(row);
+}
+
+async function listDoctorAccountsWithStats(db) {
+  const rows = await db.prepare(
+    `SELECT d.*,
+      COALESCE(ps.active_patient_count, 0) AS active_patient_count,
+      COALESCE(ps.patient_count, 0) AS patient_count,
+      COALESCE(ap.appointment_count, 0) AS appointment_count,
+      COALESCE(bs.total_collected, 0) AS total_collected,
+      COALESCE(bs.total_pending, 0) AS total_pending
+     FROM doctor_accounts d
+     LEFT JOIN (
+       SELECT tenant_id,
+         SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) AS active_patient_count,
+         COUNT(*) AS patient_count
+       FROM patients
+       GROUP BY tenant_id
+     ) ps ON ps.tenant_id = d.id
+     LEFT JOIN (
+       SELECT tenant_id, COUNT(*) AS appointment_count
+       FROM appointments
+       GROUP BY tenant_id
+     ) ap ON ap.tenant_id = d.id
+     LEFT JOIN (
+       SELECT b.tenant_id,
+         SUM(b.paid) AS total_collected,
+         SUM(MAX(0, b.balance)) AS total_pending
+       FROM patient_bills b
+       LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
+       WHERE lower(b.status) != 'voided' AND (p.id IS NULL OR p.active = 1)
+       GROUP BY b.tenant_id
+     ) bs ON bs.tenant_id = d.id
+     ORDER BY d.created_at DESC`
+  ).all();
+  return (rows.results || []).map((r) => ({
+    ...rowToDoctorAccount(r),
+    stats: {
+      patients: Number(r.active_patient_count || 0),
+      activePatients: Number(r.active_patient_count || 0),
+      totalPatients: Number(r.patient_count || 0),
+      appointments: Number(r.appointment_count || 0),
+      totalCollected: store.roundCurrency(r.total_collected || 0),
+      totalPending: store.roundCurrency(r.total_pending || 0)
+    }
+  }));
+}
+
+async function createDoctorAccount(db, { loginId, passwordHash, email = '', doctorName = '', clinicName = '', phone = '' }) {
+  const now = new Date().toISOString();
+  const id = `doc_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  const cleanLogin = String(loginId || '').trim();
+  const defaultBranches = [{ id: 'loc-1', code: 'LOC-01', name: 'Main Clinic', city: '', phone: String(phone || ''), status: 'Primary Active' }];
+
+  const seedState = store.createEmptyState({
+    id,
+    loginId: cleanLogin,
+    doctorName: doctorName || cleanLogin,
+    clinicName: clinicName || (doctorName ? `${doctorName} Dental Clinic` : 'Dentagram Dental Clinic'),
+    email,
+    phone,
+    locations: defaultBranches
+  });
+
+  const stmts = [
+    db.prepare(
+      `INSERT INTO doctor_accounts (
+        id, login_id, email, password_hash, token_version, role, status, profile_completed,
+        doctor_name, clinic_name, qualification, registration_no, specialization,
+        phone, address, city, state, branches_json, created_at, updated_at, last_login_at
+      ) VALUES (?, ?, ?, ?, 1, 'doctor', 'Active', 0, ?, ?, '', '', 'General Dentistry', ?, '', '', '', ?, ?, ?, '')`
+    ).bind(
+      id, cleanLogin, String(email || '').trim(), String(passwordHash),
+      String(doctorName || '').trim(), String(clinicName || '').trim(), String(phone || '').trim(),
+      JSON.stringify(defaultBranches), now, now
+    ),
+    db.prepare(`INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'doctor', ?)`).bind(id, JSON.stringify(seedState.doctor)),
+    db.prepare(`INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'walletBalance', '0')`).bind(id),
+    db.prepare(`INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'savedAt', ?)`).bind(id, JSON.stringify(now)),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'patient_id', 2224000)`).bind(id),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'file_number', 1000)`).bind(id),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'appointment_id', 900100)`).bind(id),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'lab_order_id', 100)`).bind(id)
+  ];
+
+  for (const cat of ALL_CATALOGS) {
+    (seedState[cat] || []).forEach((item, idx) => {
+      stmts.push(
+        db.prepare(`INSERT INTO settings_items (tenant_id, catalog, id, sort_order, data_json) VALUES (?, ?, ?, ?, ?)`).bind(
+          id, cat, String(item.id ?? idx), idx, JSON.stringify(item)
+        )
+      );
+    });
+  }
+  for (const v of seedState.videos || []) {
+    stmts.push(
+      db.prepare(`INSERT INTO videos (tenant_id, id, title, category, summary, duration, embed_url) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+        id, String(v.id), String(v.title || ''), String(v.category || ''), String(v.summary || ''), String(v.duration || '3:00'), String(v.embedUrl || '')
+      )
+    );
+  }
+
+  await runBatched(db, stmts);
+  return getDoctorAccountById(db, id);
+}
+
+async function updateDoctorProfile(db, tenantId, profile) {
+  const tid = requireTenantId(tenantId);
+  const existing = await getDoctorAccountById(db, tid);
+  if (!existing) return null;
+
+  const now = new Date().toISOString();
+  const doctorName = String(profile.doctorName ?? existing.doctorName).trim() || existing.loginId;
+  const clinicName = String(profile.clinicName ?? existing.clinicName).trim() || `${doctorName} Dental Clinic`;
+  const qualification = String(profile.qualification ?? existing.qualification).trim();
+  const registrationNo = String(profile.registrationNo ?? existing.registrationNo).trim();
+  const specialization = String(profile.specialization ?? existing.specialization).trim() || 'General Dentistry';
+  const email = String(profile.email ?? existing.email).trim();
+  const phone = String(profile.phone ?? existing.phone).trim();
+  const address = String(profile.address ?? existing.address).trim();
+  const city = String(profile.city ?? existing.city).trim();
+  const stateVal = String(profile.state ?? existing.state).trim();
+
+  let branches = existing.branches;
+  if (Array.isArray(profile.branches) && profile.branches.length) {
+    branches = profile.branches
+      .map((b, i) => ({
+        id: String(b.id || `loc-${i + 1}`),
+        code: String(b.code || `LOC-0${i + 1}`),
+        name: String(b.name || '').trim(),
+        city: String(b.city || city).trim(),
+        phone: String(b.phone || phone).trim(),
+        status: i === 0 ? 'Primary Active' : 'Active Branch'
+      }))
+      .filter((b) => b.name);
+  }
+  if (!branches.length) {
+    branches = [{ id: 'loc-1', code: 'LOC-01', name: address || `${clinicName} — Main`, city, phone, status: 'Primary Active' }];
+  }
+
+  const nextCurrencyCode = profile.currencyCode
+    ? store.normalizeCurrencyCode(profile.currencyCode, existing.currencyCode || store.DEFAULT_CURRENCY_CODE)
+    : (existing.currencyCode || store.DEFAULT_CURRENCY_CODE);
+  const nextDialCode = profile.dialCode !== undefined
+    ? (String(profile.dialCode || '').replace(/\D/g, '').slice(0, 4) || '91')
+    : (existing.dialCode || '91');
+  const updatedAccount = {
+    ...existing,
+    profileCompleted: true,
+    doctorName,
+    clinicName,
+    qualification,
+    registrationNo,
+    specialization,
+    email,
+    phone,
+    address,
+    city,
+    state: stateVal,
+    currencyCode: nextCurrencyCode,
+    dialCode: nextDialCode,
+    branches,
+    updatedAt: now
+  };
+  const docMeta = accountToDoctorMeta(updatedAccount);
+
+  const stmts = [
+    db.prepare(
+      `UPDATE doctor_accounts SET
+         profile_completed = 1,
+         doctor_name = ?, clinic_name = ?, qualification = ?, registration_no = ?,
+         specialization = ?, email = ?, phone = ?, address = ?, city = ?, state = ?,
+         branches_json = ?, updated_at = ?
+       WHERE id = ?`
+    ).bind(
+      doctorName, clinicName, qualification, registrationNo,
+      specialization, email, phone, address, city, stateVal,
+      JSON.stringify(branches), now, tid
+    ),
+    db.prepare(
+      `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'doctor', ?)
+       ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
+    ).bind(tid, JSON.stringify(docMeta)),
+    ...(profile.dialCode !== undefined ? [
+      db.prepare(
+        `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'dialCode', ?)
+         ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
+      ).bind(tid, JSON.stringify(nextDialCode))
+    ] : []),
+    ...(profile.currencyCode ? [
+      db.prepare(
+        `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'currency', ?)
+         ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
+      ).bind(tid, JSON.stringify({ code: nextCurrencyCode, rates: existing.currencyRates || {} }))
+    ] : []),
+    db.prepare(`DELETE FROM settings_items WHERE tenant_id = ? AND catalog = 'locationsList'`).bind(tid),
+    ...branches.map((b, i) =>
+      db.prepare(`INSERT INTO settings_items (tenant_id, catalog, id, sort_order, data_json) VALUES (?, 'locationsList', ?, ?, ?)`).bind(
+        tid, String(b.id), i, JSON.stringify(b)
+      )
+    ),
+    db.prepare(
+      `INSERT INTO settings_items (tenant_id, catalog, id, sort_order, data_json) VALUES (?, 'users', ?, 0, ?)
+       ON CONFLICT(tenant_id, catalog, id) DO UPDATE SET data_json = excluded.data_json`
+    ).bind(
+      tid, tid, JSON.stringify({ id: tid, name: doctorName, role: 'Doctor / Clinic Admin', email, mobile: phone, status: 'Active' })
+    ),
+    db.prepare(`UPDATE appointments SET doctor_name = ? WHERE tenant_id = ?`).bind(doctorName, tid),
+    db.prepare(`UPDATE checkins SET doctor_name = ? WHERE tenant_id = ?`).bind(doctorName, tid),
+    ...branches.flatMap((b) => [
+      db.prepare(`UPDATE patients SET location_name = ? WHERE tenant_id = ? AND location_id = ?`).bind(String(b.name), tid, String(b.id)),
+      db.prepare(`UPDATE appointments SET location_name = ? WHERE tenant_id = ? AND location_id = ?`).bind(String(b.name), tid, String(b.id))
+    ]),
+    touchSavedAtStmt(db, tid, now)
+  ];
+
+  await db.batch(stmts);
+  return updatedAccount;
+}
+
+async function updateDoctorPassword(db, tenantId, newPasswordHash) {
+  const tid = requireTenantId(tenantId);
+  const now = new Date().toISOString();
+  const res = await db.prepare(
+    `UPDATE doctor_accounts SET password_hash = ?, token_version = token_version + 1, updated_at = ? WHERE id = ? RETURNING *`
+  ).bind(String(newPasswordHash), now, tid).first();
+  return rowToDoctorAccount(res);
+}
+
+async function setDoctorStatus(db, tenantId, status) {
+  const tid = requireTenantId(tenantId);
+  const cleanStatus = String(status).toLowerCase() === 'suspended' ? 'Suspended' : 'Active';
+  const now = new Date().toISOString();
+  const bumpVersion = cleanStatus === 'Suspended' ? 1 : 0;
+  const res = await db.prepare(
+    `UPDATE doctor_accounts SET status = ?, token_version = token_version + ?, updated_at = ? WHERE id = ? RETURNING *`
+  ).bind(cleanStatus, bumpVersion, now, tid).first();
+  return rowToDoctorAccount(res);
+}
+
+async function deleteDoctorAccount(db, tenantId, r2Bucket = null) {
+  const tid = requireTenantId(tenantId);
+  const r2Keys = r2Bucket ? await collectTenantR2Keys(db, tid) : [];
+  const stmts = [
+    ...ALL_TENANT_TABLES.map((tbl) => db.prepare(`DELETE FROM ${tbl} WHERE tenant_id = ?`).bind(tid)),
+    db.prepare(`DELETE FROM doctor_accounts WHERE id = ?`).bind(tid)
+  ];
+  await runBatched(db, stmts);
+  await deleteR2KeysSafe(r2Bucket, r2Keys);
+}
+
+async function touchDoctorLastLogin(db, tenantId) {
+  const tid = requireTenantId(tenantId);
+  await db.prepare(`UPDATE doctor_accounts SET last_login_at = ? WHERE id = ?`).bind(new Date().toISOString(), tid).run();
+}
+
+async function clearPatientsData(db, tenantId, r2Bucket = null) {
+  const tid = requireTenantId(tenantId);
+  const r2Keys = r2Bucket ? await collectTenantR2Keys(db, tid) : [];
+  const stmts = PATIENT_TABLES.map((tbl) => db.prepare(`DELETE FROM ${tbl} WHERE tenant_id = ?`).bind(tid));
+  stmts.push(
+    db.prepare(`INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'walletBalance', '0') ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = '0'`).bind(tid),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'patient_id', 2224000) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = 2224000`).bind(tid),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'file_number', 1000) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = 1000`).bind(tid),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'appointment_id', 900100) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = 900100`).bind(tid),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'lab_order_id', 100) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = 100`).bind(tid),
+    touchSavedAtStmt(db, tid)
+  );
+  const grpRows = await db.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'groupsList'`).bind(tid).all();
+  for (const r of grpRows.results || []) {
+    const obj = safeJsonParse(r.data_json, null);
+    if (obj && typeof obj === 'object') {
+      obj.count = 0;
+      stmts.push(db.prepare(`UPDATE settings_items SET data_json = ? WHERE tenant_id = ? AND catalog = 'groupsList' AND id = ?`).bind(JSON.stringify(obj), tid, String(r.id)));
+    }
+  }
+  await runBatched(db, stmts);
+  await deleteR2KeysSafe(r2Bucket, r2Keys);
+}
+
+async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Bucket = null) {
+  const tid = requireTenantId(tenantId);
+  const r2Keys = r2Bucket ? await collectTenantR2Keys(db, tid) : [];
+  const baseEmpty = store.createEmptyState(doctorMeta);
+  const merged = store.migrateState(store.mergeState(baseEmpty, incoming), doctorMeta);
+  // Preserve authenticated doctor identity so JSON import cannot spoof another clinic's account ID
+  if (doctorMeta) {
+    merged.doctor = {
+      ...merged.doctor,
+      userId: doctorMeta.userId,
+      loginId: doctorMeta.loginId,
+      name: doctorMeta.name,
+      clinicName: doctorMeta.clinicName,
+      email: doctorMeta.email
+    };
+  }
+
+  const stmts = [
+    ...PATIENT_TABLES.map((tbl) => db.prepare(`DELETE FROM ${tbl} WHERE tenant_id = ?`).bind(tid)),
+    db.prepare(`DELETE FROM settings_items WHERE tenant_id = ?`).bind(tid),
+    db.prepare(`DELETE FROM videos WHERE tenant_id = ?`).bind(tid)
+  ];
+
+  stmts.push(
+    db.prepare(`INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'doctor', ?) ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`).bind(tid, JSON.stringify(merged.doctor)),
+    db.prepare(`INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'walletBalance', ?) ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`).bind(tid, JSON.stringify(merged.walletBalance || 0)),
+    touchSavedAtStmt(db, tid)
+  );
+
+  for (const cat of ALL_CATALOGS) {
+    (merged[cat] || []).forEach((item, idx) => {
+      stmts.push(db.prepare(`INSERT INTO settings_items (tenant_id, catalog, id, sort_order, data_json) VALUES (?, ?, ?, ?, ?)`).bind(tid, cat, String(item.id ?? idx), idx, JSON.stringify(item)));
+    });
+  }
+  for (const v of merged.videos || []) {
+    stmts.push(db.prepare(`INSERT INTO videos (tenant_id, id, title, category, summary, duration, embed_url) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(v.id), String(v.title || ''), String(v.category || ''), String(v.summary || ''), String(v.duration || '3:00'), String(v.embedUrl || '')));
+  }
+
+  const patientsAsc = [...(merged.patients || [])].reverse();
+  for (const p of patientsAsc) stmts.push(buildInsertPatientStmt(db, tid, p));
+  for (const [leg, pid] of Object.entries(merged.legacyPatientIdMap || {})) {
+    stmts.push(db.prepare(`INSERT INTO legacy_patient_id_map (tenant_id, legacy_id, patient_id) VALUES (?, ?, ?)`).bind(tid, String(leg), String(pid)));
+  }
+  for (const a of merged.appointments || []) {
+    stmts.push(db.prepare(`INSERT INTO appointments (tenant_id, id, patient_id, title, mobile, doctor_id, doctor_name, location_id, location_name, date, time, duration, status, treatment, consultation_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(a.id), String(a.patientId), String(a.title || ''), String(a.mobile || ''), String(a.doctorId || tid), String(a.doctorName || ''), String(a.locationId || 'loc-1'), String(a.locationName || ''), String(a.date || ''), String(a.time || ''), Number(a.duration || 15), String(a.status || 'Confirmed'), String(a.treatment || 'Consultation'), String(a.consultationCode || 'dental')));
+  }
+  for (const c of merged.checkins || []) {
+    stmts.push(db.prepare(`INSERT OR IGNORE INTO checkins (tenant_id, check_in_id, appointment_id, patient_id, patient_name, mobile, doctor_id, doctor_name, time, checkin_date, consultation_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(c.checkInId), String(c.appointmentId || ''), String(c.patientId), String(c.patientName || ''), String(c.mobile || ''), String(c.doctorId || tid), String(c.doctorName || ''), String(c.time || ''), String(c.checkinDate || ''), String(c.consultationCode || 'dental')));
+  }
+  for (const b of merged.blockedSlots || []) {
+    stmts.push(db.prepare(`INSERT INTO blocked_slots (tenant_id, id, start_date, end_date, start_time, end_time, user_id, title) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(b.id), String(b.startDate || ''), String(b.endDate || ''), String(b.startTime || ''), String(b.endTime || ''), String(b.userId || tid), String(b.title || 'Blocked Time')));
+  }
+  for (const c of merged.dentalConditions || []) {
+    stmts.push(db.prepare(`INSERT INTO dental_conditions (tenant_id, id, patient_id, consultation_id, arch, teeth, condition_id, condition_name, note, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(c.id), String(c.patientId || ''), String(c.consultationId || ''), String(c.arch || ''), String(c.teeth || ''), String(c.conditionId || ''), String(c.conditionName || ''), String(c.note || ''), String(c.date || '')));
+  }
+  for (const pr of [...(merged.dentalProcedures || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO dental_procedures (tenant_id, id, patient_id, teeth, name, cost, discount, total, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(pr.id), String(pr.patientId || ''), String(pr.teeth || '16'), String(pr.name || ''), Number(pr.cost || 0), Number(pr.discount || 0), Number(pr.total || 0), String(pr.notes || '')));
+  }
+  for (const rx of [...(merged.prescriptions || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO prescriptions (tenant_id, id, patient_id, medicine, dosage, duration, instruction, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(rx.id), String(rx.patientId || ''), String(rx.medicine || ''), String(rx.dosage || ''), String(rx.duration || ''), String(rx.instruction || ''), String(rx.date || '')));
+  }
+  for (const n of [...(merged.notes || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO notes (tenant_id, id, patient_id, consultation_id, arch, teeth, title, note, date, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(n.id), String(n.patientId || ''), String(n.consultationId || ''), String(n.arch || 'General'), String(n.teeth || ''), String(n.title || ''), String(n.note || ''), String(n.date || ''), String(n.createdAt || '')));
+  }
+  for (const ex of [...(merged.clinicalExams || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO clinical_exams (tenant_id, id, patient_id, date, chief_complaint, oral_exam, diagnosis, treatment_plan, notes, bp, pulse, temp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(ex.id), String(ex.patientId || ''), String(ex.date || ''), String(ex.chiefComplaint || ''), String(ex.oralExam || ''), String(ex.diagnosis || ''), String(ex.treatmentPlan || ''), String(ex.notes || ''), String(ex.bp || ''), String(ex.pulse || ''), String(ex.temp || '')));
+  }
+  for (const co of [...(merged.consultations || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO consultations (tenant_id, id, patient_id, patient_name, date, followup_date, select_chart, status, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(co.id), String(co.patientId || ''), String(co.patientName || ''), String(co.date || ''), String(co.followupDate || ''), String(co.selectChart || 'adult'), String(co.status || 'Completed'), String(co.completedAt || '')));
+  }
+  for (const lo of [...(merged.labOrders || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(lo.id), String(lo.labId || '1'), String(lo.labName || ''), String(lo.date || ''), String(lo.patientId || ''), String(lo.patientName || ''), String(lo.title || ''), String(lo.tooth || ''), Number(lo.cost || 0), String(lo.status || 'New'), String(lo.message || '')));
+  }
+  for (const cm of [...(merged.communicationsList || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO communications (tenant_id, id, patient_id, date, type, lang, recipient, recipient_ids_json, message, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(cm.id), String(cm.patientId || ''), String(cm.date || ''), String(cm.type || 'SMS'), String(cm.lang || ''), String(cm.recipient || ''), JSON.stringify(cm.recipientIds || []), String(cm.message || ''), String(cm.status || 'Saved Locally')));
+  }
+  for (const pr of [...(merged.paymentRequests || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO payment_requests (tenant_id, id, patient_id, date, amount, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(pr.id), String(pr.patientId || ''), String(pr.date || ''), Number(pr.amount || 0), String(pr.status || ''), String(pr.notes || '')));
+  }
+  for (const wt of [...(merged.walletTransactions || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO wallet_transactions (tenant_id, id, date, product, amount, type, status) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(wt.id), String(wt.date || ''), String(wt.product || ''), Number(wt.amount || 0), String(wt.type || 'Credit'), String(wt.status || 'Completed')));
+  }
+  for (const st of [...(merged.supportTickets || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO support_tickets (tenant_id, id, date, name, email, subject, message, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(st.id), String(st.date || ''), String(st.name || ''), String(st.email || ''), String(st.subject || ''), String(st.message || ''), String(st.status || 'Logged')));
+  }
+  for (const e of [...(merged.expensesList || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO expenses (tenant_id, id, date, category, vendor, amount, mode, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(e.id), String(e.date || ''), String(e.category || ''), String(e.vendor || ''), Number(e.amount || 0), String(e.mode || ''), String(e.notes || '')));
+  }
+  for (const it of [...(merged.inventoryList || [])].reverse()) {
+    stmts.push(db.prepare(`INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(it.id), String(it.sku || ''), String(it.name || ''), String(it.category || ''), Number(it.stock || 0), String(it.unit || 'Units'), Number(it.reorderLevel || 5), String(it.status || 'In Stock')));
+  }
+  for (const [pid, list] of Object.entries(merged.patientBills || {})) {
+    for (const b of [...(list || [])].reverse()) {
+      stmts.push(db.prepare(`INSERT INTO patient_bills (tenant_id, id, patient_id, bill_no, date, title, description, amount, paid, balance, mode, notes, invoice_type, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(b.id), String(pid), String(b.billNo || ''), String(b.date || ''), String(b.title || ''), String(b.description || b.title || ''), Number(b.amount || 0), Number(b.paid || 0), Number(b.balance || 0), String(b.mode || ''), String(b.notes || ''), String(b.invoiceType || 'op'), String(b.status || 'Pending')));
+    }
+  }
+  for (const [pid, list] of Object.entries(merged.patientConditions || {})) {
+    for (const c of list || []) {
+      stmts.push(db.prepare(`INSERT OR IGNORE INTO patient_conditions (tenant_id, patient_id, condition_id, name, alert_level, flag) VALUES (?, ?, ?, ?, ?, ?)`).bind(tid, String(pid), String(c.id || ''), String(c.name || ''), String(c.alertLevel || 'Medium'), String(c.flag || '')));
+    }
+  }
+  for (const [pid, list] of Object.entries(merged.patientFiles || {})) {
+    for (const f of [...(list || [])].reverse()) {
+      stmts.push(db.prepare(`INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at, category, tooth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(f.id), String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''), String(f.fileName || ''), String(f.notes || ''), String(f.mimeType || 'application/octet-stream'), String(f.uploadedAt || ''), String(f.category || ''), String(f.tooth || '')));
+    }
+  }
+  for (const [pid, co] of Object.entries(merged.patientConsents || {})) {
+    if (!co || typeof co !== 'object') continue;
+    stmts.push(db.prepare(`INSERT INTO patient_consents (tenant_id, patient_id, treatment_consent, photo_consent, sms_consent, email_consent, notes, email, email_sent_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(pid), co.treatmentConsent === undefined ? null : (co.treatmentConsent ? 1 : 0), co.photoConsent === undefined ? null : (co.photoConsent ? 1 : 0), co.smsConsent === undefined ? null : (co.smsConsent ? 1 : 0), co.emailConsent === undefined ? null : (co.emailConsent ? 1 : 0), String(co.notes || ''), String(co.email || ''), String(co.emailSentAt || ''), String(co.updatedAt || '')));
+  }
+  for (const [pid, list] of Object.entries(merged.patientEstimates || {})) {
+    for (const est of [...(list || [])].reverse()) {
+      stmts.push(db.prepare(`INSERT INTO patient_estimates (tenant_id, id, patient_id, name, total, active, items_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(est.id), String(pid), String(est.name || ''), Number(est.total || 0), est.active === false ? 0 : 1, JSON.stringify(est.items || []), String(est.createdAt || '')));
+    }
+  }
+  for (const [pid, list] of Object.entries(merged.patientVitals || {})) {
+    for (const v of [...(list || [])].reverse()) {
+      stmts.push(db.prepare(`INSERT INTO patient_vitals (tenant_id, id, patient_id, date, bp, pulse, temp, spo2, weight, height, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(v.id), String(pid), String(v.date || ''), String(v.bp || ''), String(v.pulse || ''), String(v.temp || ''), String(v.spo2 || ''), String(v.weight || ''), String(v.height || ''), String(v.recordedAt || '')));
+    }
+  }
+
+  const maxNum = (arr, fn, floor) => arr.reduce((m, x) => { const n = parseInt(String(fn(x) || '').replace(/\D/g, ''), 10); return Number.isFinite(n) && n > m ? n : m; }, floor);
+  stmts.push(
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'patient_id', ?) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = excluded.next_val`).bind(tid, maxNum(merged.patients, (x) => x.id, 2224000)),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'file_number', ?) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = excluded.next_val`).bind(tid, maxNum(merged.patients, (x) => x.fileNumber, 1000)),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'appointment_id', ?) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = excluded.next_val`).bind(tid, maxNum(merged.appointments, (x) => x.id, 900100)),
+    db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'lab_order_id', ?) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = excluded.next_val`).bind(tid, maxNum(merged.labOrders, (x) => x.id, 100))
+  );
+
+  await runBatched(db, stmts);
+  await deleteR2KeysSafe(r2Bucket, r2Keys);
+}
+
+async function addWalletCredit(d1, tenantId, tx, returnState = false) {
+  const tid = requireTenantId(tenantId);
+  const delta = Number(tx.amount || 0);
+  const stmts = [
+    d1.prepare(
+      `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'walletBalance', CAST(? AS TEXT))
+       ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = CAST(CAST(clinic_meta.value_json AS REAL) + ? AS TEXT)
+       RETURNING value_json`
+    ).bind(tid, delta, delta),
+    d1.prepare(`INSERT INTO wallet_transactions (tenant_id, id, date, product, amount, type, status) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+      tid, String(tx.id), String(tx.date), String(tx.product), delta, String(tx.type), String(tx.status)
+    ),
+    touchSavedAtStmt(d1, tid)
+  ];
+  if (returnState) stmts.push(d1.prepare(`SELECT * FROM wallet_transactions WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
+  const res = await d1.batch(stmts);
+  const balRow = res[0].results && res[0].results[0];
+  const walletBalance = balRow ? Number(balRow.value_json || 0) || 0 : delta;
+  if (returnState) {
+    return { walletBalance, transactions: (res[3].results || []).map(rowToWalletTx) };
+  }
+  return walletBalance;
+}
+
+async function saveSupportTicket(d1, tenantId, ticket) {
+  const tid = requireTenantId(tenantId);
+  await d1.batch([
+    d1.prepare(`INSERT INTO support_tickets (tenant_id, id, date, name, email, subject, message, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+      tid, String(ticket.id), String(ticket.date), String(ticket.name), String(ticket.email), String(ticket.subject), String(ticket.message), String(ticket.status)
+    ),
+    touchSavedAtStmt(d1, tid)
+  ]);
+}
+
+module.exports = {
+  getDoctorAccountById,
+  listDoctorAccountsWithStats,
+  createDoctorAccount,
+  updateDoctorProfile,
+  updateDoctorPassword,
+  setDoctorStatus,
+  deleteDoctorAccount,
+  touchDoctorLastLogin,
+  clearPatientsData,
+  replaceFullState,
+  addWalletCredit,
+  saveSupportTicket
+};

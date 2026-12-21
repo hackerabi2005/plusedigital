@@ -1,0 +1,375 @@
+const store = require('../../lib/store');
+const {
+  RESOLVED_PID_SQL,
+  requireTenantId,
+  cleanRawPid,
+  nextSeq,
+  touchSavedAtStmt
+} = require('./core');
+const {
+  rowToLabOrder,
+  rowToExpense,
+  rowToInventory,
+  rowToAllottedFile,
+  attachAllottedFilesToLabOrders
+} = require('./mappers');
+
+async function listLabOrdersWithFiles(db, tenantId, { patientId = '' } = {}) {
+  const tid = requireTenantId(tenantId);
+  const cleaned = cleanRawPid(patientId);
+  const [ordRes, joinRes] = cleaned
+    ? await db.batch([
+        db.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? AND patient_id = ${RESOLVED_PID_SQL} ORDER BY rowid DESC`).bind(tid, tid, cleaned, cleaned),
+        db.prepare(
+          `SELECT lof.lab_order_id, pf.*
+           FROM lab_order_files lof
+           JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
+           WHERE lof.tenant_id = ? AND lof.patient_id = ${RESOLVED_PID_SQL}
+           ORDER BY lof.rowid ASC`
+        ).bind(tid, tid, cleaned, cleaned)
+      ])
+    : await db.batch([
+        db.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+        db.prepare(
+          `SELECT lof.lab_order_id, pf.*
+           FROM lab_order_files lof
+           JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
+           WHERE lof.tenant_id = ?
+           ORDER BY lof.rowid ASC`
+        ).bind(tid)
+      ]);
+  const orders = (ordRes.results || []).map(rowToLabOrder);
+  return attachAllottedFilesToLabOrders(orders, joinRes.results || []);
+}
+
+async function saveExpense(d1, tenantId, e, returnAll = false) {
+  const tid = requireTenantId(tenantId);
+  const stmts = [
+    d1.prepare(`INSERT INTO expenses (tenant_id, id, date, category, vendor, amount, mode, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+      tid, String(e.id), String(e.date), String(e.category), String(e.vendor), Number(e.amount || 0), String(e.mode), String(e.notes || '')
+    ),
+    touchSavedAtStmt(d1, tid)
+  ];
+  if (returnAll) stmts.push(d1.prepare(`SELECT * FROM expenses WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
+  const res = await d1.batch(stmts);
+  return returnAll ? (res[2].results || []).map(rowToExpense) : null;
+}
+
+async function updateExpense(d1, tenantId, id, fields, returnAll = false) {
+  const tid = requireTenantId(tenantId);
+  const existing = await d1.prepare(`SELECT * FROM expenses WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(id)).first();
+  if (!existing) return null;
+  const hasExplicitEmpty = (val) => val !== undefined && String(val).trim() === '';
+  if (hasExplicitEmpty(fields.vendor) || hasExplicitEmpty(fields.date)) {
+    return { error: 'Vendor and date are required.' };
+  }
+  if (hasExplicitEmpty(fields.mode)) {
+    return { error: 'Payment mode is required.' };
+  }
+  const date = fields.date !== undefined ? String(fields.date).trim() : String(existing.date);
+  const category = fields.category !== undefined ? String(fields.category).trim() : String(existing.category);
+  const vendor = fields.vendor !== undefined ? String(fields.vendor).trim() : String(existing.vendor);
+  const amount = fields.amount !== undefined ? store.roundCurrency(Math.max(0, Number(fields.amount) || 0)) : Number(existing.amount || 0);
+  const mode = fields.mode !== undefined ? String(fields.mode).trim() : String(existing.mode);
+  const notes = fields.notes !== undefined ? String(fields.notes).trim() : String(existing.notes || '');
+  const stmts = [
+    d1.prepare(`UPDATE expenses SET date = ?, category = ?, vendor = ?, amount = ?, mode = ?, notes = ? WHERE tenant_id = ? AND id = ?`).bind(
+      date, category, vendor, amount, mode, notes, tid, String(id)
+    ),
+    touchSavedAtStmt(d1, tid)
+  ];
+  if (returnAll) stmts.push(d1.prepare(`SELECT * FROM expenses WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
+  const res = await d1.batch(stmts);
+  return returnAll ? (res[2].results || []).map(rowToExpense) : rowToExpense({ ...existing, date, category, vendor, amount, mode, notes });
+}
+
+async function deleteExpense(d1, tenantId, id, returnAll = false) {
+  const tid = requireTenantId(tenantId);
+  const stmts = [
+    d1.prepare(`DELETE FROM expenses WHERE tenant_id = ? AND id = ?`).bind(tid, String(id)),
+    touchSavedAtStmt(d1, tid)
+  ];
+  if (returnAll) stmts.push(d1.prepare(`SELECT * FROM expenses WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
+  const res = await d1.batch(stmts);
+  return returnAll ? (res[2].results || []).map(rowToExpense) : true;
+}
+
+async function saveInventory(d1, tenantId, it, returnAll = false) {
+  const tid = requireTenantId(tenantId);
+  const sku = it.sku
+    ? String(it.sku)
+    : `INV-${String(await nextSeq(d1, tid, 'inventory_sku', 0)).padStart(3, '0')}`;
+  const insertStmt = d1.prepare(`INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+    tid, String(it.id), sku, String(it.name), String(it.category), Number(it.stock || 0), String(it.unit || 'Units'), Number(it.reorderLevel || 5), String(it.status)
+  );
+  const stmts = [insertStmt, touchSavedAtStmt(d1, tid)];
+  if (returnAll) stmts.push(d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
+  const res = await d1.batch(stmts);
+  return returnAll ? (res[2].results || []).map(rowToInventory) : null;
+}
+
+async function updateInventory(d1, tenantId, id, fields, returnAll = false) {
+  const tid = requireTenantId(tenantId);
+  const existing = await d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(id)).first();
+  if (!existing) return null;
+  if (fields.name !== undefined && String(fields.name).trim() === '') {
+    return { error: 'Item name is required.' };
+  }
+  const name = fields.name !== undefined ? String(fields.name).trim() : String(existing.name);
+  const category = fields.category !== undefined ? String(fields.category).trim() : String(existing.category);
+  const unit = fields.unit !== undefined ? String(fields.unit).trim() : String(existing.unit || 'Units');
+  const reorderLevel = fields.reorderLevel !== undefined ? Math.max(0, Number(fields.reorderLevel) || 0) : Number(existing.reorder_level || 5);
+  const hasDelta = fields.delta !== undefined && fields.delta !== '';
+  const hasAbsStock = !hasDelta && fields.stock !== undefined && fields.stock !== '';
+  let updateStmt;
+  if (hasDelta) {
+    const delta = Number(fields.delta) || 0;
+    updateStmt = d1.prepare(
+      `UPDATE inventory
+       SET name = ?, category = ?, unit = ?, reorder_level = ?,
+           stock = MAX(0, stock + ?),
+           status = CASE WHEN MAX(0, stock + ?) <= 0 THEN 'Out of Stock' WHEN MAX(0, stock + ?) <= ? THEN 'Low Stock' ELSE 'In Stock' END
+       WHERE tenant_id = ? AND id = ?
+       RETURNING *`
+    ).bind(name, category, unit, reorderLevel, delta, delta, delta, reorderLevel, tid, String(id));
+  } else if (hasAbsStock) {
+    const stock = Math.max(0, Number(fields.stock) || 0);
+    const status = stock <= 0 ? 'Out of Stock' : (stock <= reorderLevel ? 'Low Stock' : 'In Stock');
+    updateStmt = d1.prepare(
+      `UPDATE inventory SET name = ?, category = ?, stock = ?, unit = ?, reorder_level = ?, status = ? WHERE tenant_id = ? AND id = ? RETURNING *`
+    ).bind(name, category, stock, unit, reorderLevel, status, tid, String(id));
+  } else {
+    updateStmt = d1.prepare(
+      `UPDATE inventory
+       SET name = ?, category = ?, unit = ?, reorder_level = ?,
+           status = CASE WHEN stock <= 0 THEN 'Out of Stock' WHEN stock <= ? THEN 'Low Stock' ELSE 'In Stock' END
+       WHERE tenant_id = ? AND id = ?
+       RETURNING *`
+    ).bind(name, category, unit, reorderLevel, reorderLevel, tid, String(id));
+  }
+  const stmts = [updateStmt, touchSavedAtStmt(d1, tid)];
+  if (returnAll) stmts.push(d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
+  const res = await d1.batch(stmts);
+  if (returnAll) return (res[2].results || []).map(rowToInventory);
+  const updatedRow = res[0] && res[0].results && res[0].results[0];
+  return updatedRow ? rowToInventory(updatedRow) : null;
+}
+
+async function deleteInventory(d1, tenantId, id, returnAll = false) {
+  const tid = requireTenantId(tenantId);
+  const stmts = [
+    d1.prepare(`DELETE FROM inventory WHERE tenant_id = ? AND id = ?`).bind(tid, String(id)),
+    touchSavedAtStmt(d1, tid)
+  ];
+  if (returnAll) stmts.push(d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
+  const res = await d1.batch(stmts);
+  return returnAll ? (res[2].results || []).map(rowToInventory) : true;
+}
+
+async function getLabOrderAllottedFiles(d1, tenantId, orderId) {
+  const tid = requireTenantId(tenantId);
+  const res = await d1.prepare(
+    `SELECT pf.*
+     FROM lab_order_files lof
+     JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
+     WHERE lof.tenant_id = ? AND lof.lab_order_id = ?
+     ORDER BY lof.rowid ASC`
+  ).bind(tid, String(orderId)).all();
+  return (res.results || []).map(rowToAllottedFile);
+}
+
+function normalizeFileIdsInput(raw) {
+  if (raw === undefined || raw === null) return [];
+  const arr = Array.isArray(raw) ? raw : [raw];
+  const out = [];
+  const seen = new Set();
+  for (const item of arr) {
+    for (const part of String(item || '').split(',')) {
+      const id = part.trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
+
+async function validatePatientFileIds(d1, tenantId, patientId, rawFileIds) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(patientId || '').trim();
+  const fileIds = normalizeFileIdsInput(rawFileIds);
+  if (!fileIds.length) return { ok: true, fileIds: [] };
+  if (!pid) {
+    return { ok: false, status: 400, error: 'A valid patient must be selected before allotting files.' };
+  }
+  if (fileIds.length > 50) {
+    return { ok: false, status: 400, error: 'Cannot allot more than 50 files to a single lab order.' };
+  }
+  const placeholders = fileIds.map(() => '?').join(', ');
+  const res = await d1.prepare(
+    `SELECT id, patient_id FROM patient_files WHERE tenant_id = ? AND id IN (${placeholders})`
+  ).bind(tid, ...fileIds).all();
+  const byId = new Map((res.results || []).map((r) => [String(r.id), String(r.patient_id || '')]));
+  for (const fid of fileIds) {
+    if (!byId.has(fid)) {
+      return { ok: false, status: 404, error: `Selected file (${fid}) was not found.` };
+    }
+    if (byId.get(fid) !== pid) {
+      return { ok: false, status: 400, error: 'One or more selected files do not belong to the chosen patient.' };
+    }
+  }
+  return { ok: true, fileIds };
+}
+
+async function saveLabOrder(d1, tenantId, order, returnMode = null) {
+  const tid = requireTenantId(tenantId);
+  const id = order.id ? String(order.id) : await nextSeq(d1, tid, 'lab_order_id', 100);
+  const rec = { ...order, id, allottedFiles: Array.isArray(order.allottedFiles) ? order.allottedFiles : [] };
+  const stmts = [
+    d1.prepare(
+      `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      tid, rec.id, String(rec.labId || '1'), String(rec.labName || ''), String(rec.date || ''),
+      String(rec.patientId || ''), String(rec.patientName || ''), String(rec.title || ''),
+      String(rec.tooth || ''), Number(rec.cost || 0), String(rec.status || 'New'), String(rec.message || '')
+    ),
+    touchSavedAtStmt(d1, tid)
+  ];
+  if (returnMode === 'patient' && rec.patientId) {
+    stmts.push(d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(rec.patientId)));
+  } else if (returnMode === 'all' || returnMode === 'patient') {
+    stmts.push(d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
+  }
+  const res = await d1.batch(stmts);
+  if (returnMode) {
+    const items = (res[2].results || []).map(rowToLabOrder);
+    return { order: rec, items };
+  }
+  return rec;
+}
+
+async function updateLabOrder(d1, tenantId, orderId, fields) {
+  const tid = requireTenantId(tenantId);
+  const existing = await d1.prepare(`SELECT * FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(orderId)).first();
+  if (!existing) return null;
+  const hasExplicitEmpty = (val) => val !== undefined && String(val).trim() === '';
+  if (hasExplicitEmpty(fields.title)) return { error: 'Lab order title is required.' };
+  if (hasExplicitEmpty(fields.labName)) return { error: 'Lab partner name is required.' };
+  if (hasExplicitEmpty(fields.patientName)) return { error: 'Patient name is required.' };
+  if (hasExplicitEmpty(fields.status)) return { error: 'Lab order status is required.' };
+  if (hasExplicitEmpty(fields.date)) return { error: 'Lab order date is required.' };
+  if (hasExplicitEmpty(fields.labId)) return { error: 'Lab partner ID is required.' };
+  const labId = fields.labId !== undefined ? String(fields.labId).trim() : String(existing.lab_id || '1');
+  const labName = fields.labName !== undefined ? String(fields.labName).trim() : String(existing.lab_name);
+  const patientName = fields.patientName !== undefined ? String(fields.patientName).trim() : String(existing.patient_name);
+  const patientId = fields.patientId !== undefined ? String(fields.patientId).trim() : String(existing.patient_id || '');
+  const title = fields.title !== undefined ? String(fields.title).trim() : String(existing.title);
+  const status = fields.status !== undefined ? String(fields.status).trim() : String(existing.status);
+  const message = fields.message !== undefined ? String(fields.message).trim() : String(existing.message || '');
+  const tooth = fields.tooth !== undefined ? String(fields.tooth).trim() : String(existing.tooth || '');
+  const cost = fields.cost !== undefined ? store.roundCurrency(Math.max(0, Number(fields.cost) || 0)) : Number(existing.cost || 0);
+  const date = fields.date !== undefined ? store.normalizeDateDDMMYYYY(fields.date) : String(existing.date);
+  const res = await d1.batch([
+    d1.prepare(`UPDATE lab_orders SET lab_id = ?, lab_name = ?, patient_id = ?, patient_name = ?, title = ?, tooth = ?, cost = ?, status = ?, message = ?, date = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(
+      labId, labName, patientId, patientName, title, tooth, cost, status, message, date, tid, String(orderId)
+    ),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const row = res[0].results && res[0].results[0];
+  if (!row) return null;
+  const mapped = rowToLabOrder(row);
+  mapped.allottedFiles = await getLabOrderAllottedFiles(d1, tid, orderId);
+  return mapped;
+}
+
+async function updateLabOrderStatus(d1, tenantId, orderId, newStatus) {
+  const tid = requireTenantId(tenantId);
+  const res = await d1.batch([
+    d1.prepare(`UPDATE lab_orders SET status = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(String(newStatus), tid, String(orderId)),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const row = res[0].results && res[0].results[0];
+  if (!row) return null;
+  const mapped = rowToLabOrder(row);
+  mapped.allottedFiles = await getLabOrderAllottedFiles(d1, tid, orderId);
+  return mapped;
+}
+
+async function deleteLabOrder(d1, tenantId, orderId) {
+  const tid = requireTenantId(tenantId);
+  const oid = String(orderId);
+  await d1.batch([
+    d1.prepare(`DELETE FROM lab_order_files WHERE tenant_id = ? AND lab_order_id = ?`).bind(tid, oid),
+    d1.prepare(`DELETE FROM lab_orders WHERE tenant_id = ? AND id = ?`).bind(tid, oid),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  return true;
+}
+
+async function syncLabOrderFiles(d1, tenantId, labOrderId, patientId, fileIds, notes = '') {
+  const tid = requireTenantId(tenantId);
+  const oid = String(labOrderId || '').trim();
+  if (!oid) return { ok: false, status: 400, error: 'Order ID is required.' };
+  const orderRow = await d1.prepare(`SELECT id, patient_id FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, oid).first();
+  if (!orderRow) return { ok: false, status: 404, error: 'Lab order not found.' };
+
+  const effectivePid = String(patientId || orderRow.patient_id || '').trim();
+  const check = await validatePatientFileIds(d1, tid, effectivePid, fileIds);
+  if (!check.ok) return check;
+
+  const now = new Date().toISOString();
+  const cleanNotes = String(notes || '').slice(0, 500);
+  const stmts = [
+    d1.prepare(`DELETE FROM lab_order_files WHERE tenant_id = ? AND lab_order_id = ?`).bind(tid, oid)
+  ];
+  for (const fid of check.fileIds) {
+    stmts.push(
+      d1.prepare(
+        `INSERT INTO lab_order_files (tenant_id, lab_order_id, file_id, patient_id, allotted_at, notes)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).bind(tid, oid, fid, effectivePid, now, cleanNotes)
+    );
+  }
+  stmts.push(touchSavedAtStmt(d1, tid));
+  await d1.batch(stmts);
+  const allottedFiles = await getLabOrderAllottedFiles(d1, tid, oid);
+  return { ok: true, orderId: oid, allottedFiles };
+}
+
+async function unallotLabOrderFile(d1, tenantId, labOrderId, fileId) {
+  const tid = requireTenantId(tenantId);
+  const oid = String(labOrderId || '').trim();
+  const fid = String(fileId || '').trim();
+  if (!oid || !fid) return { ok: false, status: 400, error: 'Order ID and File ID are required.' };
+  const orderRow = await d1.prepare(`SELECT id FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, oid).first();
+  if (!orderRow) return { ok: false, status: 404, error: 'Lab order not found.' };
+
+  const res = await d1.batch([
+    d1.prepare(`DELETE FROM lab_order_files WHERE tenant_id = ? AND lab_order_id = ? AND file_id = ?`).bind(tid, oid, fid),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const changes = Number((res[0] && res[0].meta && res[0].meta.changes) || 0);
+  if (changes === 0) return { ok: false, status: 404, error: 'Allotted file not found on this lab order.' };
+  const allottedFiles = await getLabOrderAllottedFiles(d1, tid, oid);
+  return { ok: true, orderId: oid, allottedFiles };
+}
+
+module.exports = {
+  listLabOrdersWithFiles,
+  saveExpense,
+  updateExpense,
+  deleteExpense,
+  saveInventory,
+  updateInventory,
+  deleteInventory,
+  getLabOrderAllottedFiles,
+  normalizeFileIdsInput,
+  validatePatientFileIds,
+  saveLabOrder,
+  updateLabOrder,
+  updateLabOrderStatus,
+  deleteLabOrder,
+  syncLabOrderFiles,
+  unallotLabOrderFile
+};
