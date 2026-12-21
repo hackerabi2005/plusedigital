@@ -7,35 +7,6 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    .profile-tile {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px 16px;
-      height: 100%;
-      text-decoration: none !important;
-      color: var(--ui-ink, #12211F) !important;
-      transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
-    }
-    .profile-tile:hover {
-      border-color: var(--ui-teal-border, #B7D8D5) !important;
-      background: var(--ui-mint-soft, #F0F7F6);
-    }
-    .profile-icon-circle {
-      width: 56px;
-      height: 56px;
-      border-radius: 999px;
-      background: var(--ui-mint, #E0F0EE);
-      color: var(--ui-teal, #0B6466);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-    }
-  </style>
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
@@ -44,7 +15,7 @@
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
       <div class="mb-3">
-        <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Account &amp; Cloud Backup</h1>
+        <h1 class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Account &amp; Cloud Backup</h1>
         <p class="small text-muted m-0">Manage practitioner profile, usage, currency, and isolated clinic cloud backups.</p>
       </div>
 
@@ -54,7 +25,7 @@
             <span class="profile-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </span>
-            <h2 class="h6 mb-1" style="font-weight:600;">Profile</h2>
+            <h2 class="h6 mb-1 ui-fw-600">Profile</h2>
             <p class="small text-muted m-0">Doctor details, branches &amp; password</p>
           </a>
         </div>
@@ -64,7 +35,7 @@
             <span class="profile-icon-circle" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             </span>
-            <h2 class="h6 mb-1" style="font-weight:600;">Usage</h2>
+            <h2 class="h6 mb-1 ui-fw-600">Usage</h2>
             <p class="small text-muted m-0">Collections &amp; workspace metrics</p>
           </a>
         </div>
@@ -72,14 +43,14 @@
 
       <!-- Clinic Currency Card -->
       <section class="card p-3 mb-3" aria-labelledby="profileCurrencyHeading">
-        <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:12px;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-3">
           <div>
-            <h2 id="profileCurrencyHeading" class="h6 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Currency</h2>
+            <h2 id="profileCurrencyHeading" class="h6 m-0 ui-fw-700 ui-text-ink">Clinic Currency</h2>
             <p class="small text-muted m-0">Choose your clinic&rsquo;s default currency for bills, fees, expenses, and reports.</p>
           </div>
-          <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+          <div class="d-flex flex-wrap align-items-center ui-gap-2">
             <label for="pvCurrencySelect" class="sr-only">Clinic currency</label>
-            <select id="pvCurrencySelect" class="form-control form-control-sm" style="width:auto;min-width:210px;">
+            <select id="pvCurrencySelect" class="form-control form-control-sm ui-filter-select-210">
               <option value="USD">USD ($) — US Dollar</option>
               <option value="EUR">EUR (€) — Euro</option>
               <option value="GBP">GBP (£) — British Pound</option>
@@ -95,21 +66,21 @@
               <option value="MYR">MYR (RM) — Malaysian Ringgit</option>
               <option value="ZAR">ZAR (R) — South African Rand</option>
             </select>
-            <label class="small d-inline-flex align-items-center mb-0" style="gap:5px;cursor:pointer;">
+            <label class="small d-inline-flex align-items-center mb-0 ui-gap-1-5 ui-cursor-pointer">
               <input type="checkbox" id="pvConvertExistingChk"> Convert existing
             </label>
             <button type="button" id="pvSaveCurrencyBtn" class="btn btn-sm btn-primary">Save Currency</button>
           </div>
         </div>
-        <div id="pvCurrencyPreview" class="small text-muted mt-2" style="display:none;" role="status"></div>
-        <div id="pvCurrencyFeedback" class="small mt-2" style="display:none;" role="status"></div>
+        <div id="pvCurrencyPreview" class="small text-muted mt-2 ui-d-none" role="status"></div>
+        <div id="pvCurrencyFeedback" class="small mt-2 ui-d-none" role="status"></div>
       </section>
 
       <!-- Local Clinic Data Card -->
       <section class="card p-4" aria-labelledby="localDataHeading">
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom ui-gap-2">
           <div>
-            <h2 id="localDataHeading" class="h5 m-0" style="font-weight:700;color:var(--ui-ink);">Isolated Clinic Cloud Data</h2>
+            <h2 id="localDataHeading" class="h5 m-0 ui-fw-700 ui-text-ink">Isolated Clinic Cloud Data</h2>
             <p class="small text-muted m-0">All patient records, schedules, lab orders, and settings are securely stored in your isolated clinic cloud workspace.</p>
           </div>
           <span class="ui-status ui-status-confirmed">Cloud Synced (Isolated Clinic)</span>
@@ -117,42 +88,42 @@
 
         <div class="row mb-4 tabular-nums" id="localStoreMetrics">
           <div class="col-md-3 col-6 mb-2">
-            <div class="p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);">
+            <div class="p-3 rounded border ui-bg-subtle">
               <div class="small text-muted">Patients</div>
-              <div id="metricPatients" class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">&mdash;</div>
+              <div id="metricPatients" class="h4 m-0 ui-fw-700 ui-text-ink">&mdash;</div>
             </div>
           </div>
           <div class="col-md-3 col-6 mb-2">
-            <div class="p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);">
+            <div class="p-3 rounded border ui-bg-subtle">
               <div class="small text-muted">Appointments</div>
-              <div id="metricAppointments" class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">&mdash;</div>
+              <div id="metricAppointments" class="h4 m-0 ui-fw-700 ui-text-ink">&mdash;</div>
             </div>
           </div>
           <div class="col-md-3 col-6 mb-2">
-            <div class="p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);">
+            <div class="p-3 rounded border ui-bg-subtle">
               <div class="small text-muted">Lab Orders</div>
-              <div id="metricLabOrders" class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">&mdash;</div>
+              <div id="metricLabOrders" class="h4 m-0 ui-fw-700 ui-text-ink">&mdash;</div>
             </div>
           </div>
           <div class="col-md-3 col-6 mb-2">
-            <div class="p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);">
+            <div class="p-3 rounded border ui-bg-subtle">
               <div class="small text-muted">Last Saved</div>
-              <div id="metricSavedAt" class="small font-weight-bold mt-2" style="color:var(--ui-ink);">&mdash;</div>
+              <div id="metricSavedAt" class="small font-weight-bold mt-2 ui-text-ink">&mdash;</div>
             </div>
           </div>
         </div>
 
-        <div id="localDataFeedback" class="mb-3" style="display:none;" role="status"></div>
+        <div id="localDataFeedback" class="mb-3 ui-d-none" role="status"></div>
 
-        <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:12px;">
-          <div class="d-flex flex-wrap align-items-center" style="gap:10px;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-3">
+          <div class="d-flex flex-wrap align-items-center ui-gap-2-5">
             <a href="/api/local-store" download="dentagram-clinic-backup.json" class="btn btn-sm btn-primary">
               <i class="fas fa-download mr-1" aria-hidden="true"></i>Export Clinic Backup (JSON)
             </a>
             <button type="button" id="importBackupBtn" class="btn btn-sm btn-outline-secondary">
               <i class="fas fa-upload mr-1" aria-hidden="true"></i>Import Clinic Backup (JSON)
             </button>
-            <input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" aria-label="Import clinic backup JSON file" aria-hidden="true" tabindex="-1">
+            <input class="ui-d-none" id="importBackupInput" type="file" accept=".json,application/json" aria-label="Import clinic backup JSON file" aria-hidden="true" tabindex="-1">
           </div>
           <div class="pt-2 pt-sm-0">
             <button type="button" id="clearLocalPatientsBtn" class="btn btn-sm btn-outline-danger">

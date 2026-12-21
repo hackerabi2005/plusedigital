@@ -8,20 +8,6 @@
   <link rel="icon" href="/Content/images/favicon.ico">
   <link rel="stylesheet" href="/Content/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/Content/assets/fontawesome-all.min.css">
-  <style>
-    .ui-al-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .ui-al-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .ui-al-search { min-width: 220px; max-width: 320px; flex: 1 1 220px; }
-    .ui-al-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .ui-al-actions { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
-    .ui-al-actions .btn { display: inline-flex; align-items: center; white-space: nowrap; }
-    .ui-al-actions .ui-row-more-menu { min-width: 156px; }
-    .ui-al-actions .ui-row-more-menu .btn { width: 100%; justify-content: flex-start; border: 0; border-radius: 6px; padding: 6px 10px; font-size: 13px; background: transparent; color: var(--ui-ink, #12211F); }
-    .ui-al-actions .ui-row-more-menu .btn:hover { background: var(--ui-mint-soft, #F0F7F6); }
-    .ui-al-actions .ui-row-more-menu .btn.text-danger { color: var(--ui-danger, #B42318); }
-    #AppointmentList { min-height: 360px; }
-    #AppointmentList .card > .d-flex button[onclick*="uiOpenQuickBook"] { display: none; }
-  </style>
 </head>
 <body>
   <!-- UI_CLINIC_CHROME:active=calendar -->
@@ -41,13 +27,13 @@
 
       <div class="card p-3 mb-3">
         <div class="ui-al-filters justify-content-between mb-2">
-          <div class="ui-al-filters" style="flex:1 1 auto;">
+          <div class="ui-al-filters ui-flex-auto">
             <div class="ui-al-search">
               <label for="apptQuickSearch" class="sr-only">Filter appointments</label>
               <input id="apptQuickSearch" type="search" class="form-control form-control-sm" placeholder="Filter by patient, mobile, treatment..." autocomplete="off">
             </div>
             <label for="apptDoctorFilter" class="sr-only">Filter by doctor</label>
-            <select id="apptDoctorFilter" class="form-control form-control-sm" style="width:auto;min-width:150px;" aria-label="Filter appointments by doctor">
+            <select id="apptDoctorFilter" class="form-control form-control-sm ui-filter-select-150" aria-label="Filter appointments by doctor">
               <option value="all">All Doctors</option>
             </select>
           </div>
@@ -57,7 +43,7 @@
             <button type="button" class="btn btn-xs btn-outline-secondary appt-date-pill" data-date-mode="today" aria-pressed="false">Today</button>
             <button type="button" class="btn btn-xs btn-outline-secondary appt-date-pill" data-date-mode="tomorrow" aria-pressed="false">Tomorrow</button>
             <label for="apptDateFilter" class="sr-only">Pick specific date</label>
-            <input id="apptDateFilter" type="date" class="form-control form-control-sm tabular-nums" style="width:auto;min-width:136px;" aria-label="Filter appointments by specific date">
+            <input id="apptDateFilter" type="date" class="form-control form-control-sm tabular-nums ui-filter-select-136" aria-label="Filter appointments by specific date">
           </div>
         </div>
         <div class="ui-al-pills" id="apptStatusFilters" role="group" aria-label="Filter appointments by status">

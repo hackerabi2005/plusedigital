@@ -7,79 +7,19 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    .faq-item {
-      background: var(--ui-surface, #FFFFFF);
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
-      border-radius: 12px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .faq-item[open] {
-      border-color: var(--ui-teal-border, #B7D8D5);
-    }
-    .faq-summary {
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 16px 20px;
-      min-height: 52px;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ui-ink, #12211F);
-      cursor: pointer;
-    }
-    .faq-summary::-webkit-details-marker {
-      display: none;
-    }
-    .faq-summary:hover {
-      background: var(--ui-mint-soft, #F0F7F6);
-      color: var(--ui-teal, #0B6466);
-    }
-    .faq-chevron {
-      color: var(--ui-teal, #0B6466);
-      transition: transform 160ms ease;
-      flex-shrink: 0;
-    }
-    .faq-item[open] .faq-chevron {
-      transform: rotate(180deg);
-    }
-    .faq-body {
-      padding: 0 20px 18px 20px;
-      border-top: 1px solid var(--ui-line, rgba(18, 33, 31, 0.08));
-      font-size: 14px;
-      line-height: 1.6;
-      color: var(--ui-ink-secondary, #2B3D3A);
-    }
-    .faq-steps-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ui-teal, #0B6466);
-      margin: 12px 0 6px 0;
-    }
-    .faq-steps-list {
-      margin: 0;
-      padding-left: 22px;
-    }
-    .faq-steps-list li {
-      margin-bottom: 4px;
-    }
-  </style>
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
   <!-- UI_CLINIC_CHROME:active=settings -->
 
   <main id="main-content" role="main" class="content-wrapper">
-    <div class="container-fluid px-0" style="max-width:960px;margin:0 auto;">
+    <div class="container-fluid px-0 ui-max-w-960 ui-mx-auto">
       <div class="card p-4 mb-3">
-        <h1 class="h4 mb-2" style="font-weight:700;color:var(--ui-ink);">Clinic Workspace Guide &amp; FAQ</h1>
+        <h1 class="h4 mb-2 ui-fw-700 ui-text-ink">Clinic Workspace Guide &amp; FAQ</h1>
         <p class="small text-muted mb-3">Step-by-step operating instructions for scheduling, charting, lab tracking, billing, upcoming SMS/WhatsApp messaging, and clinic data backups in Dentagram.</p>
-        <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+        <div class="d-flex flex-wrap align-items-center ui-gap-2">
           <label for="faqSearchInput" class="sr-only">Search FAQ</label>
-          <input id="faqSearchInput" type="search" class="form-control form-control-sm" style="max-width:360px;" placeholder="Search help topics (billing, lab, Rx)...">
+          <input id="faqSearchInput" type="search" class="form-control form-control-sm ui-max-w-360" placeholder="Search help topics (billing, lab, Rx)...">
           <span id="faqMatchCount" class="small text-muted tabular-nums">6 topics</span>
         </div>
       </div>
@@ -181,8 +121,8 @@
         </div>
       </details>
 
-      <div id="faqEmptyMsg" class="card p-4 text-center text-muted small mb-3" style="display:none;">No help topics match your search. Try another keyword.</div>
-      <div class="card p-3 mt-3 d-flex flex-wrap justify-content-between align-items-center" style="gap:10px;">
+      <div id="faqEmptyMsg" class="card p-4 text-center text-muted small mb-3 ui-d-none">No help topics match your search. Try another keyword.</div>
+      <div class="card p-3 mt-3 d-flex flex-wrap justify-content-between align-items-center ui-gap-2-5">
         <div class="small text-muted">Need to record an internal clinic note or equipment maintenance reminder?</div>
         <a href="/home/support" class="btn btn-sm btn-outline-secondary">Open Clinic Notes &amp; Issue Log</a>
       </div>

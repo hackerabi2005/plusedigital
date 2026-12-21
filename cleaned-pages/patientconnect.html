@@ -7,34 +7,6 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    .pc-chip-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      min-height: 32px;
-      border-radius: 999px;
-      border: 1px solid var(--ui-teal-border, #B7D8D5);
-      background: var(--ui-mint-soft, #F0F7F6);
-      color: var(--ui-teal, #0B6466);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .pc-chip-btn:hover {
-      background: var(--ui-mint, #E0F0EE);
-    }
-    .pc-preview-box {
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--ui-surface-subtle, #F2F6F5);
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
-      font-size: 13px;
-      color: var(--ui-ink-secondary, #2B3D3A);
-      white-space: pre-wrap;
-    }
-  </style>
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
@@ -42,9 +14,9 @@
 
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:10px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-2-5">
         <div>
-          <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Patient Connect</h1>
+          <h1 class="h4 m-0 ui-fw-700 ui-text-ink">Patient Connect</h1>
           <p class="small text-muted m-0">Filter patients, compose clinic reminders, and preview upcoming SMS &amp; WhatsApp SMS campaigns.</p>
           <nav class="ui-subnav-pills mt-2" aria-label="Patients and recalls navigation">
             <a href="/home/search" class="ui-subnav-pill" data-ui-event="nav_patients"><i class="fas fa-users mr-1" aria-hidden="true"></i>Patient Directory</a>
@@ -64,7 +36,7 @@
         <div class="col-lg-4 col-md-12 mb-3">
           <div class="card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-              <h2 class="h6 m-0" style="font-weight:600;">Audience Filters</h2>
+              <h2 class="h6 m-0 ui-fw-600">Audience Filters</h2>
               <button type="button" id="pcResetFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
             </div>
 
@@ -102,7 +74,7 @@
 
             <div class="form-group mb-3">
               <label class="small font-weight-bold text-muted mb-1" for="pcAgeMin">Age Range (Years)</label>
-              <div class="d-flex align-items-center" style="gap:8px;">
+              <div class="d-flex align-items-center ui-gap-2">
                 <input type="number" id="pcAgeMin" class="form-control form-control-sm tabular-nums" min="0" max="120" value="0" aria-label="Minimum age">
                 <span class="small text-muted">to</span>
                 <input type="number" id="pcAgeMax" class="form-control form-control-sm tabular-nums" min="0" max="120" value="120" aria-label="Maximum age">
@@ -135,26 +107,26 @@
         <!-- Recall Queue + Composer -->
         <div class="col-lg-8 col-md-12 mb-3">
           <div class="card p-3 mb-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 pb-2 border-bottom" style="gap:8px;">
-              <h2 class="h6 m-0" style="font-weight:600;">1:1 WhatsApp Recall Queue</h2>
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 pb-2 border-bottom ui-gap-2">
+              <h2 class="h6 m-0 ui-fw-600">1:1 WhatsApp Recall Queue</h2>
               <span id="pcQueueSummary" class="small text-muted tabular-nums">Select recipients below</span>
             </div>
-            <div id="pcRecallQueue" class="d-flex flex-column" style="gap:6px;max-height:220px;overflow-y:auto;">
+            <div id="pcRecallQueue" class="d-flex flex-column ui-gap-1-5 ui-max-h-220 ui-overflow-auto-y">
               <div class="small text-muted">Loading matching patients&hellip;</div>
             </div>
           </div>
 
           <div class="card p-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
-              <h2 class="h6 m-0" style="font-weight:600;">Compose campaign draft</h2>
-              <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom ui-gap-2">
+              <h2 class="h6 m-0 ui-fw-600">Compose campaign draft</h2>
+              <div class="d-flex flex-wrap align-items-center ui-gap-2">
                 <label for="pcChannelSelect" class="small text-muted mb-0">Channel:</label>
-                <select id="pcChannelSelect" class="form-control form-control-sm" style="width:auto;min-width:155px;">
+                <select id="pcChannelSelect" class="form-control form-control-sm ui-filter-select-155">
                   <option value="SMS" selected>SMS</option>
                   <option value="WhatsApp SMS">WhatsApp SMS</option>
                 </select>
                 <label for="pcLanguageSelect" class="small text-muted mb-0">Encoding:</label>
-                <select id="pcLanguageSelect" class="form-control form-control-sm" style="width:auto;min-width:130px;">
+                <select id="pcLanguageSelect" class="form-control form-control-sm ui-filter-select-130">
                   <option value="en" selected>English (ASCII)</option>
                   <option value="unicode">Unicode (Non-ASCII)</option>
                 </select>
@@ -164,11 +136,11 @@
             <form id="pcSmsForm">
               <div class="mb-2">
                 <div class="small text-muted mb-1">Quick Templates</div>
-                <div id="pcPresetChips" class="d-flex flex-wrap" style="gap:6px;"></div>
+                <div id="pcPresetChips" class="d-flex flex-wrap ui-gap-1-5"></div>
               </div>
 
-              <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:8px;">
-                <div class="d-flex flex-wrap align-items-center" style="gap:6px;">
+              <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 ui-gap-2">
+                <div class="d-flex flex-wrap align-items-center ui-gap-1-5">
                   <button type="button" id="pcInsertNameChip" class="pc-chip-btn">+ Insert Patient Name</button>
                   <button type="button" id="pcInsertClinicChip" class="pc-chip-btn">+ Insert Clinic Name</button>
                 </div>
@@ -185,14 +157,14 @@
                 <div id="pcMessagePreview" class="pc-preview-box" lang="en"></div>
               </div>
 
-              <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top" style="gap:8px;">
+              <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top ui-gap-2">
                 <div class="small text-muted tabular-nums">
                   Recipients: <strong id="pcRecipientCount">&mdash;</strong> &middot;
                   Est. Credits: <strong id="pcCreditEstimate">&mdash;</strong> &middot;
                   Est. Cost: <strong id="pcCostEstimate">&mdash;</strong>
-                  <span id="pcSkippedNotice" class="text-warning ml-2" style="display:none;" role="status"></span>
+                  <span id="pcSkippedNotice" class="text-warning ml-2 ui-d-none" role="status"></span>
                 </div>
-                <div class="d-flex flex-wrap align-items-center" style="gap:8px;">
+                <div class="d-flex flex-wrap align-items-center ui-gap-2">
                   <a id="pcWhatsAppWebBtn" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" data-ui-event="recall_whatsapp"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Send via WhatsApp Web</a>
                   <button type="submit" id="pcSendNowBtn" class="btn btn-sm btn-outline-secondary" disabled aria-disabled="true" title="Automated bulk dispatch requires an SMS &amp; WhatsApp gateway add-on">Bulk Campaign</button>
                 </div>
@@ -205,7 +177,7 @@
         <div class="col-12 mb-3">
           <div class="card p-3">
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-              <h2 class="h6 m-0" style="font-weight:600;">SMS History</h2>
+              <h2 class="h6 m-0 ui-fw-600">SMS History</h2>
               <button type="button" id="pcRefreshHistoryBtn" class="btn btn-sm btn-outline-secondary">Refresh</button>
             </div>
             <div id="pcSmsHistoryWrap" aria-live="polite">
@@ -217,8 +189,8 @@
 
       <!-- Optional Future Add-ons (honest single footer card) -->
       <section class="card p-3 mt-3" aria-labelledby="pcFutureAddonsHeading">
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:8px;">
-          <h2 id="pcFutureAddonsHeading" class="h6 m-0" style="font-weight:600;">Optional Future Add-ons</h2>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 ui-gap-2">
+          <h2 id="pcFutureAddonsHeading" class="h6 m-0 ui-fw-600">Optional Future Add-ons</h2>
           <span class="ui-pill-quiet">Not required for 1:1 WhatsApp Web recalls</span>
         </div>
         <ul class="small text-muted mb-0 pl-3">
@@ -231,10 +203,10 @@
       <!-- Wallet Transactions (kept hidden until wallet launches) -->
       <div class="card p-3 mt-3 d-none">
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-          <h2 class="h6 m-0" style="font-weight:600;">Wallet Transactions</h2>
+          <h2 class="h6 m-0 ui-fw-600">Wallet Transactions</h2>
           <span id="pcTxCount" class="small text-muted tabular-nums">0 entries</span>
         </div>
-        <div id="pcTxEmpty" class="ui-empty-state" style="display:none;">
+        <div id="pcTxEmpty" class="ui-empty-state ui-d-none">
           <p class="ui-empty-state-title mb-1">No wallet transactions yet</p>
           <p class="ui-empty-state-desc mb-0">Wallet activity will appear here once automated SMS &amp; WhatsApp gateway billing launches.</p>
         </div>

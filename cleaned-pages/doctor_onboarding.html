@@ -7,60 +7,30 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    body {
-      margin: 0; min-height: 100vh;
-      background: var(--ui-enamel, #F6F8F8);
-      color: var(--ui-ink, #12211F);
-      font-family: var(--ui-font, "Atkinson Hyperlegible Next", system-ui, sans-serif);
-    }
-    .onboard-wrap {
-      max-width: 760px; margin: 32px auto; padding: 0 16px 48px;
-    }
-    .onboard-card {
-      background: var(--ui-surface, #FFFFFF);
-      border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
-      border-radius: 12px;
-      box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(18, 33, 31, 0.05));
-      padding: 32px;
-    }
-    .onboard-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 6px;
-      background: var(--ui-surface, #FFFFFF); border: 1px solid var(--ui-line, rgba(18, 33, 31, 0.12));
-      color: var(--ui-ink-secondary, #3E504D);
-      font-size: 12px; font-weight: 500;
-    }
-    .onboard-section-title {
-      font-size: 14px; font-weight: 600; color: var(--ui-ink, #12211F);
-      border-bottom: 1px solid var(--ui-line, rgba(18, 33, 31, 0.10));
-      padding-bottom: 8px; margin: 24px 0 16px;
-    }
-  </style>
 </head>
-<body>
+<body class="ui-page-onboarding">
   <main id="main-content" role="main" class="onboard-wrap">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:8px;">
-      <div class="d-flex align-items-center" style="gap:10px;">
-        <img src="/ui/dentagram-logo.png" alt="Dentagram" style="height:30px;width:auto;display:block;" width="106" height="30">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-2">
+      <div class="d-flex align-items-center ui-gap-2-5">
+        <img class="ui-h-30 ui-w-auto ui-d-block" src="/ui/dentagram-logo.png" alt="Dentagram" width="106" height="30">
       </div>
-      <div class="d-flex align-items-center" style="gap:10px;">
+      <div class="d-flex align-items-center ui-gap-2-5">
         <span class="onboard-badge">Login ID: <span id="onboardLoginId"><!-- ONBOARD_LOGIN_ID --></span></span>
         <form method="post" action="/account/logoff" class="m-0 d-inline"><button type="submit" class="btn btn-sm btn-outline-secondary" data-ui-event="sign_out">Sign out</button></form>
       </div>
     </div>
 
     <section class="onboard-card" aria-labelledby="onboardTitle">
-      <h1 id="onboardTitle" class="h4 mb-1" style="font-weight:600;letter-spacing:-0.015em;">Set up your clinic profile</h1>
+      <h1 id="onboardTitle" class="h4 mb-1 ui-fw-600 ui-tracking-tight">Set up your clinic profile</h1>
       <p class="small text-muted mb-3">Your doctor name, clinic name, and branches appear across your dashboard, prescriptions, bills, reports, and posters</p>
 
       <div class="mb-3" id="onboardProgressWrap">
         <div class="d-flex justify-content-between align-items-center small mb-1">
-          <span class="font-weight-bold" style="color:var(--ui-ink);">Profile setup progress</span>
+          <span class="font-weight-bold ui-text-ink">Profile setup progress</span>
           <span id="onboardProgressLabel" class="tabular-nums text-muted">0/4 essential fields</span>
         </div>
-        <div class="progress" style="height:6px;border-radius:999px;">
-          <div id="onboardProgressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" style="width:0%;background:var(--ui-teal,#0B6466);transition:width 180ms ease;"></div>
+        <div class="progress ui-h-6 ui-rounded-pill">
+          <div id="onboardProgressBar" class="progress-bar ui-onboard-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"></div>
         </div>
       </div>
 
@@ -92,12 +62,12 @@
           </div>
         </div>
 
-        <div id="onboardLetterhead" class="mb-3 p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);" aria-label="Live prescription letterhead preview">
+        <div id="onboardLetterhead" class="mb-3 p-3 rounded border ui-bg-subtle" aria-label="Live prescription letterhead preview">
           <div class="small text-muted mb-1">Live Prescription Letterhead Preview</div>
-          <div class="d-flex flex-wrap justify-content-between align-items-baseline" style="gap:8px;">
+          <div class="d-flex flex-wrap justify-content-between align-items-baseline ui-gap-2">
             <div>
-              <strong id="lhClinic" style="font-size:16px;color:var(--ui-teal,#0B6466);">Your Clinic Name</strong>
-              <div id="lhDoctor" class="small font-weight-bold" style="color:var(--ui-ink);">Dr. Your Name</div>
+              <strong class="ui-fs-16 ui-text-teal" id="lhClinic">Your Clinic Name</strong>
+              <div id="lhDoctor" class="small font-weight-bold ui-text-ink">Dr. Your Name</div>
             </div>
             <div class="small text-muted text-md-right tabular-nums">
               <div id="lhBranch">Primary Branch</div>
@@ -106,8 +76,8 @@
           </div>
         </div>
 
-        <details class="mb-3 p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);">
-          <summary class="small font-weight-bold" style="cursor:pointer;color:var(--ui-ink);">Add registration, address, currency &amp; second branch (optional &mdash; editable later in Settings)</summary>
+        <details class="mb-3 p-3 rounded border ui-bg-subtle">
+          <summary class="small font-weight-bold ui-cursor-pointer ui-text-ink">Add registration, address, currency &amp; second branch (optional &mdash; editable later in Settings)</summary>
           <div class="form-row pt-3">
             <div class="col-md-4 mb-3">
               <label for="qualification" class="small font-weight-bold mb-1">Qualification / Degree</label>
@@ -179,8 +149,8 @@
           </div>
         </details>
 
-        <details class="mb-4 p-3 rounded border" style="background:var(--ui-surface-subtle,#F2F6F5);">
-          <summary class="small font-weight-bold" style="cursor:pointer;color:var(--ui-ink);">Optional: Change Your Initial Password Now</summary>
+        <details class="mb-4 p-3 rounded border ui-bg-subtle">
+          <summary class="small font-weight-bold ui-cursor-pointer ui-text-ink">Optional: Change Your Initial Password Now</summary>
           <div class="form-row pt-3">
             <div class="col-md-6 mb-2">
               <label for="newPassword" class="small font-weight-bold mb-1">New Password (min 8 characters)</label>
@@ -203,7 +173,7 @@
           </div>
         </details>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center" style="gap:10px;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center ui-gap-2-5">
           <span class="small text-muted">You can update these details anytime under <strong>Account &rarr; Profile</strong>.</span>
           <button type="submit" class="btn btn-primary px-4">Save Profile &amp; Open Clinic Dashboard &rarr;</button>
         </div>

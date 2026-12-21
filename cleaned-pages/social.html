@@ -7,87 +7,6 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    .social-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      max-width: 100%;
-    }
-    @media (max-width: 768px) {
-      .social-pills {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        overflow-y: hidden;
-        max-width: 100%;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        padding-bottom: 4px;
-      }
-      .social-pills::-webkit-scrollbar { display: none; }
-      .social-pill { flex: 0 0 auto; white-space: nowrap; }
-    }
-    .social-pill {
-      min-height: 38px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--ui-line-strong, rgba(18, 33, 31, 0.22));
-      background: var(--ui-surface, #FFFFFF);
-      color: var(--ui-ink-secondary, #2B3D3A);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-    }
-    .social-pill:hover {
-      background: var(--ui-mint-soft, #F0F7F6);
-      color: var(--ui-teal, #0B6466);
-      border-color: var(--ui-teal-border, #B7D8D5);
-    }
-    .social-pill[aria-pressed="true"] {
-      background: var(--ui-teal, #0B6466);
-      color: #FFFFFF;
-      border-color: var(--ui-teal, #0B6466);
-      font-weight: 600;
-    }
-    .poster-card {
-      overflow: hidden;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-    }
-    .poster-img-wrap {
-      aspect-ratio: 5 / 3;
-      background: linear-gradient(90deg, var(--ui-surface-subtle, #EEF4F3) 25%, var(--ui-mint-soft, #F7FBFA) 50%, var(--ui-surface-subtle, #EEF4F3) 75%);
-      background-size: 200% 100%;
-      animation: ui-skeleton-shimmer 1.4s ease-in-out infinite;
-      overflow: hidden;
-      position: relative;
-    }
-    .poster-img-wrap.is-loaded {
-      animation: none;
-      background: var(--ui-surface, #FFFFFF);
-    }
-    .poster-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      opacity: 0;
-      transition: opacity 160ms ease;
-    }
-    .poster-img-wrap.is-loaded img {
-      opacity: 1;
-    }
-    .poster-body {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 auto;
-      justify-content: space-between;
-      gap: 12px;
-    }
-  </style>
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
@@ -95,14 +14,14 @@
 
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:12px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-3">
         <div>
-          <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Posters &amp; Greeting Cards</h1>
+          <h1 class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Posters &amp; Greeting Cards</h1>
           <p class="small text-muted m-0">Posters branded dynamically for your clinic &mdash; download high-res PNG, vector SVG, or copy captions anytime.</p>
         </div>
-        <div class="d-flex align-items-center" style="gap:8px;">
+        <div class="d-flex align-items-center ui-gap-2">
           <label for="socialSearchInput" class="sr-only">Filter posters by title or occasion</label>
-          <input id="socialSearchInput" type="search" class="form-control form-control-sm" style="min-width:220px;width:240px;max-width:100%;" placeholder="Filter posters...">
+          <input id="socialSearchInput" type="search" class="form-control form-control-sm ui-min-w-220 ui-w-240 ui-w-100p" placeholder="Filter posters...">
           <span id="socialCountBadge" class="badge ui-badge ui-badge-teal tabular-nums">23 posters</span>
         </div>
       </div>
@@ -111,7 +30,7 @@
         <div id="socialCategoryPills" class="social-pills" role="group" aria-label="Filter posters by category"></div>
       </div>
 
-      <div id="socialEmptyState" class="ui-empty-state" style="display:none;">
+      <div id="socialEmptyState" class="ui-empty-state ui-d-none">
         <p class="ui-empty-state-title mb-1">No clinic posters match your filter</p>
         <p class="ui-empty-state-desc mb-3">Try selecting "All" or clearing the search box.</p>
         <div class="ui-empty-state-actions">

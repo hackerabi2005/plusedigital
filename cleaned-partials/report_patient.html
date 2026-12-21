@@ -2,7 +2,7 @@
   <div class="col-lg-4 col-md-12 mb-3">
     <div class="card p-3 h-100">
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <h2 class="h6 m-0" style="font-weight:600;color:var(--ui-ink);">Patient Filters</h2>
+        <h2 class="h6 m-0 ui-fw-600 ui-text-ink">Patient Filters</h2>
         <button type="button" id="resetReportFiltersBtn" class="btn btn-sm btn-outline-secondary">Reset</button>
       </div>
       <form id="patientReportFilterForm">
@@ -55,9 +55,9 @@
 
   <div class="col-lg-8 col-md-12 mb-3">
     <div class="card p-3 h-100">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap:8px;">
-        <div class="d-flex align-items-center" style="gap:8px;">
-          <h2 class="h6 m-0" style="font-weight:600;color:var(--ui-ink);">Report Results</h2>
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom ui-gap-2">
+        <div class="d-flex align-items-center ui-gap-2">
+          <h2 class="h6 m-0 ui-fw-600 ui-text-ink">Report Results</h2>
           <span id="reportResultCount" class="badge ui-badge ui-badge-teal tabular-nums">0 patients</span>
         </div>
         <a id="reportExportCsvLink" href="/report/export.csv?module=patients" download="patients-report.csv" class="btn btn-sm btn-outline-secondary">
@@ -65,15 +65,15 @@
         </a>
       </div>
 
-      <div id="reportLoadingState" class="py-4 text-center text-muted" style="display:none;" role="status">
+      <div id="reportLoadingState" class="py-4 text-center text-muted ui-d-none" role="status">
         Loading clinic report data&hellip;
       </div>
 
-      <div id="reportErrorState" class="ui-error-banner mb-3" style="display:none;" role="alert">
+      <div id="reportErrorState" class="ui-error-banner mb-3 ui-d-none" role="alert">
         Could not load report results. <button type="button" id="retryReportBtn" class="btn btn-sm btn-outline-secondary ml-2">Retry</button>
       </div>
 
-      <div id="reportEmptyState" class="ui-empty-state" style="display:none;">
+      <div id="reportEmptyState" class="ui-empty-state ui-d-none">
         <p class="ui-empty-state-title mb-1">No patients match these filters</p>
         <p class="ui-empty-state-desc mb-3">Try broadening your gender, location, status, or date range criteria.</p>
         <div class="ui-empty-state-actions">

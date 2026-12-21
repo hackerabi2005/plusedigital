@@ -7,19 +7,6 @@
   <link rel="shortcut icon" href="/Content/images/favicon.ico">
   <link href="/Content/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/Content/assets/fontawesome-all.min.css" rel="stylesheet">
-  <style>
-    .diag-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: var(--ui-mint, #E0F0EE);
-      color: var(--ui-teal, #0B6466);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-  </style>
 </head>
 <body class="skin-black">
   <a class="ui-skip-link" href="#main-content">Skip to main content</a>
@@ -28,7 +15,7 @@
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid px-0">
       <div class="mb-3">
-        <h1 class="h4 m-0" style="font-weight:700;color:var(--ui-ink);">Clinic Notes &amp; Support Log</h1>
+        <h1 class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Notes &amp; Support Log</h1>
         <p class="small text-muted m-0">Record operational notes, equipment maintenance reminders, or clinic issues &mdash; Cloud Synced (Isolated Clinic).</p>
       </div>
 
@@ -36,8 +23,8 @@
         <!-- Log Form -->
         <div class="col-lg-7 col-md-12 mb-3">
           <div class="card p-4 h-100">
-            <h2 class="h6 mb-3 pb-2 border-bottom" style="font-weight:600;">Log a Clinic Note or Issue</h2>
-            <div id="supportFeedback" class="mb-3" style="display:none;" role="status" aria-live="polite"></div>
+            <h2 class="h6 mb-3 pb-2 border-bottom ui-fw-600">Log a Clinic Note or Issue</h2>
+            <div id="supportFeedback" class="mb-3 ui-d-none" role="status" aria-live="polite"></div>
             <form id="supportLogForm" novalidate>
               <div class="form-row">
                 <div class="form-group col-sm-6 mb-2">
@@ -65,29 +52,29 @@
         <!-- Clinic Diagnostics Summary -->
         <div class="col-lg-5 col-md-12 mb-3">
           <div class="card p-4 h-100">
-            <h2 class="h6 mb-3 pb-2 border-bottom" style="font-weight:600;">Clinic Workspace Diagnostics</h2>
-            <div class="d-flex align-items-start mb-3" style="gap:12px;">
+            <h2 class="h6 mb-3 pb-2 border-bottom ui-fw-600">Clinic Workspace Diagnostics</h2>
+            <div class="d-flex align-items-start mb-3 ui-gap-3">
               <span class="diag-icon" aria-hidden="true"><i class="fas fa-shield-alt"></i></span>
               <div>
-                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">Cloud Synced (Isolated Clinic)</div>
+                <div class="ui-fw-600 ui-fs-14 ui-text-ink">Cloud Synced (Isolated Clinic)</div>
                 <div class="small text-muted">Patient records, notes, and schedules are stored privately in your isolated clinic cloud workspace.</div>
               </div>
             </div>
-            <div class="d-flex align-items-start mb-3" style="gap:12px;">
+            <div class="d-flex align-items-start mb-3 ui-gap-3">
               <span class="diag-icon" aria-hidden="true"><i class="fas fa-database"></i></span>
               <div>
-                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">Active Clinic Record Counts</div>
+                <div class="ui-fw-600 ui-fs-14 ui-text-ink">Active Clinic Record Counts</div>
                 <div id="diagCountsText" class="small text-muted tabular-nums">Checking clinic records&hellip;</div>
               </div>
             </div>
-            <div class="d-flex align-items-start mb-4" style="gap:12px;">
+            <div class="d-flex align-items-start mb-4 ui-gap-3">
               <span class="diag-icon" aria-hidden="true"><i class="fas fa-map-marker-alt"></i></span>
               <div>
-                <div style="font-weight:600;font-size:14px;color:var(--ui-ink);">Clinic Branches</div>
+                <div class="ui-fw-600 ui-fs-14 ui-text-ink">Clinic Branches</div>
                 <div id="diagBranchesText" class="small text-muted">Main Clinic</div>
               </div>
             </div>
-            <div class="d-flex flex-wrap pt-2 border-top" style="gap:8px;">
+            <div class="d-flex flex-wrap pt-2 border-top ui-gap-2">
               <a href="/home/profileview" class="btn btn-sm btn-outline-secondary">Backup &amp; Restore</a>
               <a href="/home/faq" class="btn btn-sm btn-outline-secondary">View Clinic FAQ</a>
             </div>
@@ -98,11 +85,11 @@
       <!-- Saved Ticket History -->
       <div class="card p-4">
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-          <h2 class="h6 m-0" style="font-weight:600;">Saved Clinic Notes &amp; Issue History</h2>
+          <h2 class="h6 m-0 ui-fw-600">Saved Clinic Notes &amp; Issue History</h2>
           <span id="ticketCountBadge" class="badge ui-badge ui-badge-teal tabular-nums">0 entries</span>
         </div>
 
-        <div id="ticketEmptyState" class="ui-empty-state" style="display:none;">
+        <div id="ticketEmptyState" class="ui-empty-state ui-d-none">
           <p class="ui-empty-state-title mb-1">No clinic notes or issues logged yet</p>
           <p class="ui-empty-state-desc mb-0">Entries submitted above are cloud synced to your isolated clinic workspace and appear here immediately.</p>
         </div>
