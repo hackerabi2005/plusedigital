@@ -5,7 +5,7 @@ const {
   ALL_TENANT_TABLES,
   requireTenantId,
   safeJsonParse,
-  runBatched,
+  runAtomicBatch,
   touchSavedAtStmt,
   deleteR2KeysSafe,
   collectTenantR2Keys
@@ -128,7 +128,7 @@ async function createDoctorAccount(db, { loginId, passwordHash, email = '', doct
     );
   }
 
-  await runBatched(db, stmts);
+  await runAtomicBatch(db, stmts);
   return getDoctorAccountById(db, id);
 }
 
@@ -273,7 +273,7 @@ async function deleteDoctorAccount(db, tenantId, r2Bucket = null) {
     ...ALL_TENANT_TABLES.map((tbl) => db.prepare(`DELETE FROM ${tbl} WHERE tenant_id = ?`).bind(tid)),
     db.prepare(`DELETE FROM doctor_accounts WHERE id = ?`).bind(tid)
   ];
-  await runBatched(db, stmts);
+  await runAtomicBatch(db, stmts);
   await deleteR2KeysSafe(r2Bucket, r2Keys);
 }
 
@@ -302,13 +302,264 @@ async function clearPatientsData(db, tenantId, r2Bucket = null) {
       stmts.push(db.prepare(`UPDATE settings_items SET data_json = ? WHERE tenant_id = ? AND catalog = 'groupsList' AND id = ?`).bind(JSON.stringify(obj), tid, String(r.id)));
     }
   }
-  await runBatched(db, stmts);
+  await runAtomicBatch(db, stmts);
   await deleteR2KeysSafe(r2Bucket, r2Keys);
+}
+
+function backupValidationError(msg) {
+  return Object.assign(new Error(`${msg} Existing clinic data was not modified.`), { status: 400, code: 'INVALID_BACKUP' });
+}
+
+function isPlainObject(v) {
+  return Boolean(v && typeof v === 'object' && !Array.isArray(v));
+}
+
+function checkOptionalFiniteNumber(val, label) {
+  if (val === undefined || val === null || val === '') return;
+  const n = Number(val);
+  if (!Number.isFinite(n)) throw backupValidationError(`Invalid numeric value for ${label}.`);
+}
+
+function validateUniqueArrayTable(arr, tableName, idGetter, numericFields = []) {
+  if (!Array.isArray(arr)) throw backupValidationError(`Invalid backup field "${tableName}": expected an array.`);
+  const seen = new Set();
+  for (let i = 0; i < arr.length; i++) {
+    const item = arr[i];
+    if (!isPlainObject(item)) throw backupValidationError(`Invalid entry at ${tableName}[${i}]: expected an object.`);
+    const id = String(idGetter(item, i) ?? '').trim();
+    if (!id) throw backupValidationError(`Missing ID at ${tableName}[${i}].`);
+    if (seen.has(id)) throw backupValidationError(`Duplicate ID "${id}" in ${tableName}.`);
+    seen.add(id);
+    for (const f of numericFields) {
+      checkOptionalFiniteNumber(item[f], `${tableName}[${i}].${f}`);
+    }
+  }
+}
+
+function validatePatientMapArrays(mapObj, tableName, idGetter, numericFields = []) {
+  if (mapObj === undefined) return;
+  if (!isPlainObject(mapObj)) throw backupValidationError(`Invalid backup field "${tableName}": expected an object map.`);
+  const seen = new Set();
+  for (const [pid, list] of Object.entries(mapObj)) {
+    if (!String(pid || '').trim()) throw backupValidationError(`Empty patient ID key in ${tableName}.`);
+    if (!Array.isArray(list)) throw backupValidationError(`Invalid list for patient "${pid}" in ${tableName}: expected an array.`);
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (!isPlainObject(item)) throw backupValidationError(`Invalid entry at ${tableName}["${pid}"][${i}]: expected an object.`);
+      const id = String(idGetter(item, pid, i) ?? '').trim();
+      if (!id) throw backupValidationError(`Missing ID at ${tableName}["${pid}"][${i}].`);
+      if (seen.has(id)) throw backupValidationError(`Duplicate ID "${id}" in ${tableName}.`);
+      seen.add(id);
+      for (const f of numericFields) {
+        checkOptionalFiniteNumber(item[f], `${tableName}["${pid}"][${i}].${f}`);
+      }
+    }
+  }
+}
+
+function validateBackupPayload(incoming) {
+  if (!isPlainObject(incoming)) {
+    throw backupValidationError('Invalid backup payload: expected a JSON object.');
+  }
+  if (!Array.isArray(incoming.patients) || !Array.isArray(incoming.appointments)) {
+    throw backupValidationError('Invalid backup payload: "patients" and "appointments" arrays are required.');
+  }
+  if (incoming.walletBalance !== undefined) {
+    checkOptionalFiniteNumber(incoming.walletBalance, 'walletBalance');
+  }
+  if (incoming.legacyPatientIdMap !== undefined) {
+    if (!isPlainObject(incoming.legacyPatientIdMap)) {
+      throw backupValidationError('Invalid backup field "legacyPatientIdMap": expected an object.');
+    }
+    for (const [k, v] of Object.entries(incoming.legacyPatientIdMap)) {
+      if (!String(k || '').trim() || !String(v ?? '').trim()) {
+        throw backupValidationError('Invalid empty mapping in "legacyPatientIdMap".');
+      }
+    }
+  }
+
+  validateUniqueArrayTable(incoming.patients, 'patients', (p) => p.id, ['age', 'children']);
+  validateUniqueArrayTable(incoming.appointments, 'appointments', (a) => a.id, ['duration']);
+
+  const optionalArraySpecs = [
+    ['blockedSlots', (x) => x.id, []],
+    ['dentalConditions', (x) => x.id, []],
+    ['dentalProcedures', (x) => x.id, ['cost', 'discount', 'total', 'catalogCost']],
+    ['prescriptions', (x) => x.id, []],
+    ['notes', (x) => x.id, []],
+    ['clinicalExams', (x) => x.id, []],
+    ['consultations', (x) => x.id, []],
+    ['labOrders', (x) => x.id, ['cost']],
+    ['communicationsList', (x) => x.id, []],
+    ['paymentRequests', (x) => x.id, ['amount']],
+    ['walletTransactions', (x) => x.id, ['amount']],
+    ['supportTickets', (x) => x.id, []],
+    ['expensesList', (x) => x.id, ['amount']],
+    ['inventoryList', (x) => x.id, ['stock', 'reorderLevel']],
+    ['videos', (x) => x.id, []]
+  ];
+  for (const [key, idFn, numFields] of optionalArraySpecs) {
+    if (incoming[key] !== undefined) validateUniqueArrayTable(incoming[key], key, idFn, numFields);
+  }
+
+  if (incoming.checkins !== undefined) {
+    validateUniqueArrayTable(incoming.checkins, 'checkins', (c) => c.checkInId, []);
+    const seenCheckinPids = new Set();
+    for (let i = 0; i < incoming.checkins.length; i++) {
+      const pid = String(incoming.checkins[i].patientId || '').trim();
+      if (!pid) throw backupValidationError(`Missing patientId at checkins[${i}].`);
+      if (seenCheckinPids.has(pid)) throw backupValidationError(`Duplicate patientId "${pid}" in checkins.`);
+      seenCheckinPids.add(pid);
+    }
+  }
+
+  for (const cat of ALL_CATALOGS) {
+    if (incoming[cat] !== undefined) {
+      validateUniqueArrayTable(incoming[cat], cat, (item, idx) => item.id ?? idx, []);
+    }
+  }
+
+  validatePatientMapArrays(incoming.patientBills, 'patientBills', (b) => b.id, ['amount', 'paid', 'balance']);
+  validatePatientMapArrays(incoming.patientFiles, 'patientFiles', (f) => f.id, ['sizeBytes']);
+  validatePatientMapArrays(incoming.patientEstimates, 'patientEstimates', (e) => e.id, ['total']);
+  validatePatientMapArrays(incoming.patientVitals, 'patientVitals', (v) => v.id, []);
+
+  if (incoming.patientConditions !== undefined) {
+    validatePatientMapArrays(
+      incoming.patientConditions,
+      'patientConditions',
+      (c, pid) => {
+        const name = String(c.name || '').trim();
+        return name ? `${pid}\0${name}` : '';
+      },
+      []
+    );
+  }
+
+  if (incoming.patientConsents !== undefined) {
+    if (!isPlainObject(incoming.patientConsents)) {
+      throw backupValidationError('Invalid backup field "patientConsents": expected an object map.');
+    }
+    for (const [pid, co] of Object.entries(incoming.patientConsents)) {
+      if (!String(pid || '').trim()) throw backupValidationError('Empty patient ID key in patientConsents.');
+      if (co !== null && !isPlainObject(co)) {
+        throw backupValidationError(`Invalid consent record for patient "${pid}" in patientConsents.`);
+      }
+    }
+  }
+
+  // Validate nested bill_payments and optional top-level billPayments
+  const nestedPaymentIds = new Map();
+  for (const [pid, bills] of Object.entries(incoming.patientBills || {})) {
+    for (const b of bills) {
+      if (b.payments === undefined) continue;
+      if (!Array.isArray(b.payments)) {
+        throw backupValidationError(`Invalid payments list on bill "${b.id}" for patient "${pid}".`);
+      }
+      for (let i = 0; i < b.payments.length; i++) {
+        const pay = b.payments[i];
+        if (!isPlainObject(pay)) throw backupValidationError(`Invalid payment entry on bill "${b.id}".`);
+        const payId = String(pay.id || '').trim();
+        if (!payId) throw backupValidationError(`Missing payment ID on bill "${b.id}".`);
+        if (nestedPaymentIds.has(payId)) throw backupValidationError(`Duplicate payment ID "${payId}" in bill_payments.`);
+        checkOptionalFiniteNumber(pay.amount, `bill_payments["${payId}"].amount`);
+        nestedPaymentIds.set(payId, String(b.id));
+      }
+    }
+  }
+  if (incoming.billPayments !== undefined) {
+    const flatPayments = Array.isArray(incoming.billPayments)
+      ? incoming.billPayments
+      : (isPlainObject(incoming.billPayments) ? Object.values(incoming.billPayments).flat() : null);
+    if (!flatPayments) {
+      throw backupValidationError('Invalid backup field "billPayments": expected an array or object map.');
+    }
+    const topPaymentIds = new Set();
+    for (let i = 0; i < flatPayments.length; i++) {
+      const pay = flatPayments[i];
+      if (!isPlainObject(pay)) throw backupValidationError(`Invalid entry at billPayments[${i}].`);
+      const payId = String(pay.id || '').trim();
+      const billId = String(pay.billId || pay.bill_id || '').trim();
+      if (!payId || !billId) throw backupValidationError(`Missing id or billId at billPayments[${i}].`);
+      if (topPaymentIds.has(payId)) throw backupValidationError(`Duplicate payment ID "${payId}" in billPayments.`);
+      if (nestedPaymentIds.has(payId) && nestedPaymentIds.get(payId) !== billId) {
+        throw backupValidationError(`Conflicting billId for payment ID "${payId}" in billPayments.`);
+      }
+      checkOptionalFiniteNumber(pay.amount, `billPayments[${i}].amount`);
+      topPaymentIds.add(payId);
+    }
+  }
+
+  // Validate nested labOrders[].allottedFiles and optional top-level labOrderFiles
+  for (const lo of incoming.labOrders || []) {
+    if (lo.allottedFiles === undefined) continue;
+    if (!Array.isArray(lo.allottedFiles)) {
+      throw backupValidationError(`Invalid allottedFiles on lab order "${lo.id}".`);
+    }
+    const seenFiles = new Set();
+    for (let i = 0; i < lo.allottedFiles.length; i++) {
+      const af = lo.allottedFiles[i];
+      if (!isPlainObject(af)) throw backupValidationError(`Invalid allottedFiles entry on lab order "${lo.id}".`);
+      const fid = String(af.id || af.fileId || af.file_id || '').trim();
+      if (!fid) throw backupValidationError(`Missing file ID in allottedFiles on lab order "${lo.id}".`);
+      if (seenFiles.has(fid)) throw backupValidationError(`Duplicate file ID "${fid}" in allottedFiles on lab order "${lo.id}".`);
+      seenFiles.add(fid);
+    }
+  }
+  if (incoming.labOrderFiles !== undefined) {
+    if (!Array.isArray(incoming.labOrderFiles)) {
+      throw backupValidationError('Invalid backup field "labOrderFiles": expected an array.');
+    }
+    const seenPairs = new Set();
+    for (let i = 0; i < incoming.labOrderFiles.length; i++) {
+      const row = incoming.labOrderFiles[i];
+      if (!isPlainObject(row)) throw backupValidationError(`Invalid entry at labOrderFiles[${i}].`);
+      const oid = String(row.labOrderId || row.lab_order_id || '').trim();
+      const fid = String(row.fileId || row.file_id || '').trim();
+      if (!oid || !fid) throw backupValidationError(`Missing labOrderId or fileId at labOrderFiles[${i}].`);
+      const pair = `${oid}\0${fid}`;
+      if (seenPairs.has(pair)) throw backupValidationError(`Duplicate lab_order_files pair ("${oid}", "${fid}").`);
+      seenPairs.add(pair);
+    }
+  }
+}
+
+function resolveRestoredFileStorage(existingFilesById, fileId) {
+  const existing = existingFilesById.get(String(fileId));
+  if (!existing) {
+    return { r2Key: '', thumbR2Key: '', sizeBytes: 0, sha256: '' };
+  }
+  return {
+    r2Key: String(existing.r2Key || ''),
+    thumbR2Key: String(existing.thumbR2Key || ''),
+    sizeBytes: Number(existing.sizeBytes || 0),
+    sha256: String(existing.sha256 || '')
+  };
 }
 
 async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Bucket = null) {
   const tid = requireTenantId(tenantId);
-  const r2Keys = r2Bucket ? await collectTenantR2Keys(db, tid) : [];
+  // Validate complete payload structure, types, and unique IDs BEFORE deleting anything
+  validateBackupPayload(incoming);
+
+  const existingFilesRes = await db.prepare(
+    `SELECT id, r2_key, thumb_r2_key, size_bytes, sha256 FROM patient_files WHERE tenant_id = ?`
+  ).bind(tid).all();
+  const existingFilesById = new Map();
+  const oldR2Keys = [];
+  for (const r of existingFilesRes.results || []) {
+    const info = {
+      r2Key: String(r.r2_key || ''),
+      thumbR2Key: String(r.thumb_r2_key || ''),
+      sizeBytes: Number(r.size_bytes || 0),
+      sha256: String(r.sha256 || '')
+    };
+    existingFilesById.set(String(r.id), info);
+    if (info.r2Key) oldR2Keys.push(info.r2Key);
+    if (info.thumbR2Key) oldR2Keys.push(info.thumbR2Key);
+  }
+  const preservedR2Keys = new Set();
+
   const baseEmpty = store.createEmptyState(doctorMeta);
   const merged = store.migrateState(store.mergeState(baseEmpty, incoming), doctorMeta);
   // Preserve authenticated doctor identity so JSON import cannot spoof another clinic's account ID
@@ -353,7 +604,7 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
     stmts.push(db.prepare(`INSERT INTO appointments (tenant_id, id, patient_id, title, mobile, doctor_id, doctor_name, location_id, location_name, date, time, duration, status, treatment, consultation_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(a.id), String(a.patientId), String(a.title || ''), String(a.mobile || ''), String(a.doctorId || tid), String(a.doctorName || ''), String(a.locationId || 'loc-1'), String(a.locationName || ''), String(a.date || ''), String(a.time || ''), Number(a.duration || 15), String(a.status || 'Confirmed'), String(a.treatment || 'Consultation'), String(a.consultationCode || 'dental')));
   }
   for (const c of merged.checkins || []) {
-    stmts.push(db.prepare(`INSERT OR IGNORE INTO checkins (tenant_id, check_in_id, appointment_id, patient_id, patient_name, mobile, doctor_id, doctor_name, time, checkin_date, consultation_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(c.checkInId), String(c.appointmentId || ''), String(c.patientId), String(c.patientName || ''), String(c.mobile || ''), String(c.doctorId || tid), String(c.doctorName || ''), String(c.time || ''), String(c.checkinDate || ''), String(c.consultationCode || 'dental')));
+    stmts.push(db.prepare(`INSERT INTO checkins (tenant_id, check_in_id, appointment_id, patient_id, patient_name, mobile, doctor_id, doctor_name, time, checkin_date, consultation_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(c.checkInId), String(c.appointmentId || ''), String(c.patientId), String(c.patientName || ''), String(c.mobile || ''), String(c.doctorId || tid), String(c.doctorName || ''), String(c.time || ''), String(c.checkinDate || ''), String(c.consultationCode || 'dental')));
   }
   for (const b of merged.blockedSlots || []) {
     stmts.push(db.prepare(`INSERT INTO blocked_slots (tenant_id, id, start_date, end_date, start_time, end_time, user_id, title) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(b.id), String(b.startDate || ''), String(b.endDate || ''), String(b.startTime || ''), String(b.endTime || ''), String(b.userId || tid), String(b.title || 'Blocked Time')));
@@ -362,7 +613,15 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
     stmts.push(db.prepare(`INSERT INTO dental_conditions (tenant_id, id, patient_id, consultation_id, arch, teeth, condition_id, condition_name, note, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(c.id), String(c.patientId || ''), String(c.consultationId || ''), String(c.arch || ''), String(c.teeth || ''), String(c.conditionId || ''), String(c.conditionName || ''), String(c.note || ''), String(c.date || '')));
   }
   for (const pr of [...(merged.dentalProcedures || [])].reverse()) {
-    stmts.push(db.prepare(`INSERT INTO dental_procedures (tenant_id, id, patient_id, teeth, name, cost, discount, total, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(pr.id), String(pr.patientId || ''), String(pr.teeth || '16'), String(pr.name || ''), Number(pr.cost || 0), Number(pr.discount || 0), Number(pr.total || 0), String(pr.notes || '')));
+    const rawCatCost = pr.catalogCost !== undefined ? pr.catalogCost : pr.catalog_cost;
+    const catCost = rawCatCost === undefined || rawCatCost === null || rawCatCost === '' ? null : Number(rawCatCost);
+    stmts.push(db.prepare(
+      `INSERT INTO dental_procedures (tenant_id, id, patient_id, teeth, name, cost, discount, total, notes, catalog_cost, price_override_reason, price_override_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      tid, String(pr.id), String(pr.patientId || ''), String(pr.teeth || '16'), String(pr.name || ''),
+      Number(pr.cost || 0), Number(pr.discount || 0), Number(pr.total || 0), String(pr.notes || ''),
+      catCost, String(pr.priceOverrideReason || pr.price_override_reason || ''), String(pr.priceOverrideBy || pr.price_override_by || '')
+    ));
   }
   for (const rx of [...(merged.prescriptions || [])].reverse()) {
     stmts.push(db.prepare(`INSERT INTO prescriptions (tenant_id, id, patient_id, medicine, dosage, duration, instruction, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(rx.id), String(rx.patientId || ''), String(rx.medicine || ''), String(rx.dosage || ''), String(rx.duration || ''), String(rx.instruction || ''), String(rx.date || '')));
@@ -376,8 +635,48 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   for (const co of [...(merged.consultations || [])].reverse()) {
     stmts.push(db.prepare(`INSERT INTO consultations (tenant_id, id, patient_id, patient_name, date, followup_date, select_chart, status, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(co.id), String(co.patientId || ''), String(co.patientName || ''), String(co.date || ''), String(co.followupDate || ''), String(co.selectChart || 'adult'), String(co.status || 'Completed'), String(co.completedAt || '')));
   }
+  const seenLabFilePairs = new Set();
+  const labOrderFileRows = [];
   for (const lo of [...(merged.labOrders || [])].reverse()) {
-    stmts.push(db.prepare(`INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(lo.id), String(lo.labId || '1'), String(lo.labName || ''), String(lo.date || ''), String(lo.patientId || ''), String(lo.patientName || ''), String(lo.title || ''), String(lo.tooth || ''), Number(lo.cost || 0), String(lo.status || 'New'), String(lo.message || '')));
+    stmts.push(db.prepare(
+      `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message, due_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      tid, String(lo.id), String(lo.labId || '1'), String(lo.labName || ''), String(lo.date || ''),
+      String(lo.patientId || ''), String(lo.patientName || ''), String(lo.title || ''), String(lo.tooth || ''),
+      Number(lo.cost || 0), String(lo.status || 'New'), String(lo.message || ''), String(lo.dueDate || lo.due_date || '')
+    ));
+    for (const af of lo.allottedFiles || []) {
+      const fid = String(af.id || af.fileId || af.file_id || '').trim();
+      const pairKey = `${lo.id}\0${fid}`;
+      if (!fid || seenLabFilePairs.has(pairKey)) continue;
+      seenLabFilePairs.add(pairKey);
+      labOrderFileRows.push({
+        labOrderId: String(lo.id),
+        fileId: fid,
+        patientId: String(af.patientId || af.patient_id || lo.patientId || ''),
+        allottedAt: String(af.allottedAt || af.allotted_at || lo.date || ''),
+        notes: String(af.notes || '')
+      });
+    }
+  }
+  for (const row of incoming.labOrderFiles || []) {
+    const oid = String(row.labOrderId || row.lab_order_id || '').trim();
+    const fid = String(row.fileId || row.file_id || '').trim();
+    const pairKey = `${oid}\0${fid}`;
+    if (!oid || !fid || seenLabFilePairs.has(pairKey)) continue;
+    seenLabFilePairs.add(pairKey);
+    labOrderFileRows.push({
+      labOrderId: oid,
+      fileId: fid,
+      patientId: String(row.patientId || row.patient_id || ''),
+      allottedAt: String(row.allottedAt || row.allotted_at || ''),
+      notes: String(row.notes || '')
+    });
+  }
+  for (const lof of labOrderFileRows) {
+    stmts.push(db.prepare(
+      `INSERT INTO lab_order_files (tenant_id, lab_order_id, file_id, patient_id, allotted_at, notes) VALUES (?, ?, ?, ?, ?, ?)`
+    ).bind(tid, lof.labOrderId, lof.fileId, lof.patientId, lof.allottedAt, lof.notes));
   }
   for (const cm of [...(merged.communicationsList || [])].reverse()) {
     stmts.push(db.prepare(`INSERT INTO communications (tenant_id, id, patient_id, date, type, lang, recipient, recipient_ids_json, message, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(cm.id), String(cm.patientId || ''), String(cm.date || ''), String(cm.type || 'SMS'), String(cm.lang || ''), String(cm.recipient || ''), JSON.stringify(cm.recipientIds || []), String(cm.message || ''), String(cm.status || 'Saved Locally')));
@@ -397,10 +696,89 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   for (const it of [...(merged.inventoryList || [])].reverse()) {
     stmts.push(db.prepare(`INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(it.id), String(it.sku || ''), String(it.name || ''), String(it.category || ''), Number(it.stock || 0), String(it.unit || 'Units'), Number(it.reorderLevel || 5), String(it.status || 'In Stock')));
   }
+  const insertedPaymentIds = new Set();
+  const billsWithPayments = new Set();
+  const billPaymentRows = [];
   for (const [pid, list] of Object.entries(merged.patientBills || {})) {
     for (const b of [...(list || [])].reverse()) {
-      stmts.push(db.prepare(`INSERT INTO patient_bills (tenant_id, id, patient_id, bill_no, date, title, description, amount, paid, balance, mode, notes, invoice_type, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(b.id), String(pid), String(b.billNo || ''), String(b.date || ''), String(b.title || ''), String(b.description || b.title || ''), Number(b.amount || 0), Number(b.paid || 0), Number(b.balance || 0), String(b.mode || ''), String(b.notes || ''), String(b.invoiceType || 'op'), String(b.status || 'Pending')));
+      stmts.push(db.prepare(
+        `INSERT INTO patient_bills (tenant_id, id, patient_id, bill_no, date, title, description, amount, paid, balance, mode, notes, invoice_type, status, void_reason, voided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        tid, String(b.id), String(pid), String(b.billNo || ''), String(b.date || ''), String(b.title || ''),
+        String(b.description || b.title || ''), Number(b.amount || 0), Number(b.paid || 0), Number(b.balance || 0),
+        String(b.mode || ''), String(b.notes || ''), String(b.invoiceType || 'op'), String(b.status || 'Pending'),
+        String(b.voidReason || b.void_reason || ''), String(b.voidedAt || b.voided_at || '')
+      ));
+      for (const pay of [...(b.payments || [])].reverse()) {
+        const payId = String(pay.id || '').trim();
+        if (!payId || insertedPaymentIds.has(payId)) continue;
+        insertedPaymentIds.add(payId);
+        billsWithPayments.add(String(b.id));
+        billPaymentRows.push({
+          id: payId,
+          billId: String(pay.billId || pay.bill_id || b.id),
+          patientId: String(pay.patientId || pay.patient_id || pid),
+          date: String(pay.date || b.date || ''),
+          amount: Number(pay.amount || 0),
+          mode: String(pay.mode || 'Cash'),
+          notes: String(pay.notes || ''),
+          createdAt: String(pay.createdAt || pay.created_at || pay.date || '')
+        });
+      }
     }
+  }
+  const topBillPayments = Array.isArray(incoming.billPayments)
+    ? [...incoming.billPayments].reverse()
+    : (isPlainObject(incoming.billPayments)
+      ? Object.entries(incoming.billPayments).flatMap(([pid, list]) =>
+          [...(Array.isArray(list) ? list : [])].reverse().map((pay) => ({ ...pay, patientId: pay.patientId || pay.patient_id || pid }))
+        )
+      : []);
+  for (const pay of topBillPayments) {
+    const payId = String(pay.id || '').trim();
+    const billId = String(pay.billId || pay.bill_id || '').trim();
+    if (!payId || !billId || insertedPaymentIds.has(payId)) continue;
+    insertedPaymentIds.add(payId);
+    billsWithPayments.add(billId);
+    billPaymentRows.push({
+      id: payId,
+      billId,
+      patientId: String(pay.patientId || pay.patient_id || ''),
+      date: String(pay.date || ''),
+      amount: Number(pay.amount || 0),
+      mode: String(pay.mode || 'Cash'),
+      notes: String(pay.notes || ''),
+      createdAt: String(pay.createdAt || pay.created_at || pay.date || '')
+    });
+  }
+  // Backfill ledger row for legacy backups that recorded bill.paid without explicit bill_payments
+  for (const [pid, list] of Object.entries(merged.patientBills || {})) {
+    for (const b of list || []) {
+      const paidNum = Number(b.paid || 0);
+      const isVoid = String(b.status || '').toLowerCase() === 'voided';
+      if (paidNum > 0 && !isVoid && !billsWithPayments.has(String(b.id))) {
+        const fallbackId = `restored-pay-${b.id}`;
+        if (!insertedPaymentIds.has(fallbackId)) {
+          insertedPaymentIds.add(fallbackId);
+          const modeStr = String(b.mode || '').trim();
+          billPaymentRows.push({
+            id: fallbackId,
+            billId: String(b.id),
+            patientId: String(pid),
+            date: String(b.date || ''),
+            amount: paidNum,
+            mode: (!modeStr || modeStr.toLowerCase() === 'pending') ? 'Cash' : modeStr,
+            notes: 'Restored payment',
+            createdAt: String(b.date || '')
+          });
+        }
+      }
+    }
+  }
+  for (const bp of billPaymentRows) {
+    stmts.push(db.prepare(
+      `INSERT INTO bill_payments (tenant_id, id, bill_id, patient_id, date, amount, mode, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(tid, bp.id, bp.billId, bp.patientId, bp.date, bp.amount, bp.mode, bp.notes, bp.createdAt));
   }
   for (const [pid, list] of Object.entries(merged.patientConditions || {})) {
     for (const c of list || []) {
@@ -409,7 +787,17 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   }
   for (const [pid, list] of Object.entries(merged.patientFiles || {})) {
     for (const f of [...(list || [])].reverse()) {
-      stmts.push(db.prepare(`INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at, category, tooth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(f.id), String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''), String(f.fileName || ''), String(f.notes || ''), String(f.mimeType || 'application/octet-stream'), String(f.uploadedAt || ''), String(f.category || ''), String(f.tooth || '')));
+      const storage = resolveRestoredFileStorage(existingFilesById, f.id);
+      if (storage.r2Key) preservedR2Keys.add(storage.r2Key);
+      if (storage.thumbR2Key) preservedR2Keys.add(storage.thumbR2Key);
+      stmts.push(db.prepare(
+        `INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at, r2_key, thumb_r2_key, size_bytes, sha256, category, tooth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        tid, String(f.id), String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''),
+        String(f.fileName || ''), String(f.notes || ''), String(f.mimeType || 'application/octet-stream'),
+        String(f.uploadedAt || ''), storage.r2Key, storage.thumbR2Key, storage.sizeBytes, storage.sha256,
+        String(f.category || ''), String(f.tooth || '')
+      ));
     }
   }
   for (const [pid, co] of Object.entries(merged.patientConsents || {})) {
@@ -435,8 +823,10 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
     db.prepare(`INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'lab_order_id', ?) ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = excluded.next_val`).bind(tid, maxNum(merged.labOrders, (x) => x.id, 100))
   );
 
-  await runBatched(db, stmts);
-  await deleteR2KeysSafe(r2Bucket, r2Keys);
+  // Execute full restore atomically; only prune unreferenced R2 objects after DB commit succeeds
+  await runAtomicBatch(db, stmts);
+  const unreferencedR2Keys = oldR2Keys.filter((k) => !preservedR2Keys.has(k));
+  await deleteR2KeysSafe(r2Bucket, unreferencedR2Keys);
 }
 
 async function addWalletCredit(d1, tenantId, tx, returnState = false) {
@@ -483,6 +873,8 @@ module.exports = {
   deleteDoctorAccount,
   touchDoctorLastLogin,
   clearPatientsData,
+  validateBackupPayload,
+  resolveRestoredFileStorage,
   replaceFullState,
   addWalletCredit,
   saveSupportTicket

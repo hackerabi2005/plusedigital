@@ -11,7 +11,7 @@ const { escapeHtml: esc } = store;
 
 const D1_BOOKMARK_COOKIE = 'PulseD1Bookmark';
 const MAX_BODY_BYTES = 512 * 1024;
-const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = 21 * 1024 * 1024;
 const MAX_UPLOAD_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_THUMB_BYTES = 512 * 1024;

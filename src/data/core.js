@@ -25,7 +25,7 @@ const PATIENT_SCOPED_TABLES = [
 
 const ALL_TENANT_TABLES = [
   ...PATIENT_TABLES,
-  'settings_items', 'videos', 'clinic_meta', 'id_sequences'
+  'settings_items', 'videos', 'clinic_meta', 'id_sequences', 'ui_events'
 ];
 
 function requireTenantId(tenantId) {
@@ -45,6 +45,19 @@ function safeJsonParse(raw, fallback) {
   } catch {
     return fallback;
   }
+}
+
+const MAX_ATOMIC_BATCH_STMTS = 5000;
+
+async function runAtomicBatch(db, stmts, maxStmts = MAX_ATOMIC_BATCH_STMTS) {
+  if (!Array.isArray(stmts) || !stmts.length) return [];
+  if (stmts.length > maxStmts) {
+    throw Object.assign(
+      new Error(`Backup exceeds safe atomic batch limit (${maxStmts} statements). Existing clinic data was not modified.`),
+      { status: 413, code: 'BATCH_TOO_LARGE' }
+    );
+  }
+  return db.batch(stmts);
 }
 
 async function runBatched(db, stmts, chunkSize = 40) {
@@ -188,6 +201,8 @@ module.exports = {
   requireTenantId,
   newId,
   safeJsonParse,
+  MAX_ATOMIC_BATCH_STMTS,
+  runAtomicBatch,
   runBatched,
   RESOLVED_PID_SQL,
   cleanRawPid,

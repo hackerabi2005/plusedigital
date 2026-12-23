@@ -1,4 +1,5 @@
 const store = require('../../lib/store');
+const auth = require('../auth');
 const sec = require('../security');
 const messaging = require('../messaging');
 const db = require('../db');
@@ -212,10 +213,31 @@ async function handleMultipartPatientFileUpload({ request, env, d1, tenantId, pa
   };
 }
 
+async function verifyDoctorReauth(d1, tenantId, rawPassword) {
+  const pw = String(rawPassword || '');
+  if (!pw) {
+    return { ok: false, status: 400, error: 'Current password confirmation is required for this action. Existing clinic data was not modified.' };
+  }
+  const row = await d1.prepare(`SELECT password_hash FROM doctor_accounts WHERE id = ? LIMIT 1`).bind(tenantId).first();
+  const valid = Boolean(row && await auth.verifyPassword(pw, row.password_hash));
+  if (!valid) {
+    return { ok: false, status: 403, error: 'Current password is incorrect. Existing clinic data was not modified.' };
+  }
+  return { ok: true };
+}
+
 async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, finish }) {
   // D1 Store Backup/Import/Reset & JSON Data APIs (strictly scoped to tenantId!)
   if (pathname === '/api/local-store') {
-    const { state, lastSavedAt } = await db.loadFullState(d1, tenantId, doctorMeta);
+    const [{ state, lastSavedAt }, bpRes] = await Promise.all([
+      db.loadFullState(d1, tenantId, doctorMeta),
+      d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all()
+    ]);
+    const allBillPayments = (bpRes.results || []).map(db.rowToBillPayment);
+    for (const pid of Object.keys(state.patientBills || {})) {
+      state.patientBills[pid] = db.attachPaymentsToBills(state.patientBills[pid], allBillPayments);
+    }
+    state.billPayments = allBillPayments;
     state.r2Enabled = Boolean(env && env.CLINIC_FILES);
     return finish(sendJson({
       ok: true,
@@ -232,11 +254,11 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
   if (pathname === '/api/local-store/import' && method === 'POST') {
     const cl = parseInt(request.headers.get('content-length') || '0', 10);
     if (Number.isFinite(cl) && cl > MAX_IMPORT_BYTES) {
-      return finish(sendJson({ ok: false, error: 'Payload too large' }, 413));
+      return finish(sendJson({ ok: false, error: 'Payload too large (max 25 MB).' }, 413));
     }
     const rawText = await request.text();
     if (rawText.length > MAX_IMPORT_BYTES) {
-      return finish(sendJson({ ok: false, error: 'Payload too large' }, 413));
+      return finish(sendJson({ ok: false, error: 'Payload too large (max 25 MB).' }, 413));
     }
     if (!rawText.trim()) {
       return finish(sendJson({ ok: false, error: 'Backup file is empty. Existing clinic data was not modified.' }, 400));
@@ -251,22 +273,46 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     if (!clean || typeof clean !== 'object' || Array.isArray(clean)) {
       return finish(sendJson({ ok: false, error: 'Invalid Dentagram clinic backup format. Existing clinic data was not modified.' }, 400));
     }
+    const confirmPw = clean.currentPassword ?? clean.confirmPassword ?? clean.password ?? request.headers.get('x-confirm-password') ?? '';
+    const reauth = await verifyDoctorReauth(d1, tenantId, confirmPw);
+    if (!reauth.ok) {
+      return finish(sendJson({ ok: false, error: reauth.error }, reauth.status));
+    }
     const target = (clean.state && typeof clean.state === 'object' && !Array.isArray(clean.state)) ? clean.state : clean;
     const hasValidSchema = Array.isArray(target.patients) && Array.isArray(target.appointments)
       && (target.patientBills === undefined || (target.patientBills && typeof target.patientBills === 'object' && !Array.isArray(target.patientBills)));
     if (!hasValidSchema) {
       return finish(sendJson({ ok: false, error: 'Invalid Dentagram clinic backup file (missing patients/appointments). Existing clinic data was not modified.' }, 400));
     }
-    await db.replaceFullState(d1, tenantId, target, doctorMeta, env && env.CLINIC_FILES);
+    try {
+      await db.replaceFullState(d1, tenantId, target, doctorMeta, env && env.CLINIC_FILES);
+    } catch (err) {
+      if (err && typeof err.status === 'number' && err.status >= 400 && err.status < 500) {
+        return finish(sendJson({ ok: false, error: err.message }, err.status));
+      }
+      throw err;
+    }
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/reset' && method === 'POST') {
+    const body = await parseBody(request);
+    const confirmPw = body.currentPassword ?? body.confirmPassword ?? body.password ?? request.headers.get('x-confirm-password') ?? '';
+    const reauth = await verifyDoctorReauth(d1, tenantId, confirmPw);
+    if (!reauth.ok) {
+      return finish(sendJson({ ok: false, error: reauth.error }, reauth.status));
+    }
     await db.replaceFullState(d1, tenantId, store.createEmptyState(doctorMeta), doctorMeta, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/clear-patients' && method === 'POST') {
+    const body = await parseBody(request);
+    const confirmPw = body.currentPassword ?? body.confirmPassword ?? body.password ?? request.headers.get('x-confirm-password') ?? '';
+    const reauth = await verifyDoctorReauth(d1, tenantId, confirmPw);
+    if (!reauth.ok) {
+      return finish(sendJson({ ok: false, error: reauth.error }, reauth.status));
+    }
     await db.clearPatientsData(d1, tenantId, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));

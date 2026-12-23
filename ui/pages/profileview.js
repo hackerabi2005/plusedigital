@@ -40,6 +40,137 @@
         if (isError && window.uiNotify) window.uiNotify(text, 'error');
       }
 
+      var pwModalSeq = 0;
+      function promptPasswordConfirm(opts) {
+        var cfg = opts || {};
+        var prevFocus = document.activeElement;
+        pwModalSeq += 1;
+        var titleId = 'pvPwConfirmTitle_' + pwModalSeq;
+        var bodyId = 'pvPwConfirmBody_' + pwModalSeq;
+        var inputId = 'pvPwConfirmInput_' + pwModalSeq;
+        return new Promise(function (resolve) {
+          var backdrop = document.createElement('div');
+          backdrop.className = 'ui-modal-backdrop';
+          backdrop.setAttribute('data-ui-modal', 'open');
+
+          var dialog = document.createElement('div');
+          dialog.className = 'ui-confirm-dialog';
+          dialog.setAttribute('role', 'alertdialog');
+          dialog.setAttribute('aria-modal', 'true');
+          dialog.setAttribute('aria-labelledby', titleId);
+          dialog.setAttribute('aria-describedby', bodyId);
+
+          var header = document.createElement('div');
+          header.className = 'ui-confirm-dialog-header';
+          header.id = titleId;
+          header.textContent = cfg.title || 'Confirm Destructive Action';
+
+          var body = document.createElement('div');
+          body.className = 'ui-confirm-dialog-body';
+          body.id = bodyId;
+
+          var msgP = document.createElement('p');
+          msgP.className = 'mb-2';
+          msgP.textContent = cfg.message || 'Enter your current password to continue.';
+
+          var label = document.createElement('label');
+          label.className = 'small font-weight-bold d-block mb-1';
+          label.setAttribute('for', inputId);
+          label.textContent = 'Current doctor password';
+
+          var input = document.createElement('input');
+          input.id = inputId;
+          input.type = 'password';
+          input.className = 'form-control form-control-sm';
+          input.autocomplete = 'current-password';
+          input.placeholder = 'Enter current password to confirm';
+
+          var errDiv = document.createElement('div');
+          errDiv.className = 'small text-danger mt-1 ui-d-none';
+          errDiv.setAttribute('role', 'alert');
+
+          body.appendChild(msgP);
+          body.appendChild(label);
+          body.appendChild(input);
+          body.appendChild(errDiv);
+
+          var actions = document.createElement('div');
+          actions.className = 'ui-confirm-dialog-actions';
+
+          var cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'ui-btn ui-btn-secondary';
+          cancelBtn.setAttribute('data-ui-modal-close', 'cancel');
+          cancelBtn.textContent = cfg.cancelLabel || 'Cancel';
+
+          var confirmBtn = document.createElement('button');
+          confirmBtn.type = 'button';
+          confirmBtn.className = 'ui-btn ui-btn-danger';
+          confirmBtn.textContent = cfg.confirmLabel || 'Confirm';
+
+          actions.appendChild(cancelBtn);
+          actions.appendChild(confirmBtn);
+          dialog.appendChild(header);
+          dialog.appendChild(body);
+          dialog.appendChild(actions);
+          backdrop.appendChild(dialog);
+          document.body.appendChild(backdrop);
+
+          var finished = false;
+          function finish(val) {
+            if (finished) return;
+            finished = true;
+            if (typeof window.uiCloseModal === 'function') {
+              window.uiCloseModal(backdrop, { openerEl: prevFocus, onClosed: function () { backdrop.remove(); } });
+            } else {
+              if (prevFocus && document.contains(prevFocus) && typeof prevFocus.focus === 'function') {
+                try { prevFocus.focus(); } catch (e) { /* noop */ }
+              }
+              backdrop.remove();
+            }
+            resolve(val);
+          }
+
+          function submit() {
+            var pw = String(input.value || '');
+            if (!pw) {
+              errDiv.textContent = 'Please enter your current password.';
+              errDiv.classList.remove('ui-d-none');
+              input.focus();
+              return;
+            }
+            finish(pw);
+          }
+
+          if (typeof window.uiOpenModal === 'function') {
+            window.uiOpenModal(backdrop, prevFocus);
+          }
+          setTimeout(function () {
+            try { input.focus(); } catch (e) { /* noop */ }
+          }, 30);
+
+          backdrop.addEventListener('click', function (e) {
+            if (e.target === backdrop) finish(null);
+          });
+          backdrop.addEventListener('ui:escape-modal', function (ev) {
+            ev.preventDefault();
+            finish(null);
+          });
+          backdrop.addEventListener('ui:modal-close', function () { finish(null); });
+          cancelBtn.addEventListener('click', function () { finish(null); });
+          confirmBtn.addEventListener('click', submit);
+          input.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              submit();
+            } else if (ev.key === 'Escape') {
+              ev.preventDefault();
+              finish(null);
+            }
+          });
+        });
+      }
+
       document.getElementById('importBackupBtn').addEventListener('click', function () {
         document.getElementById('importBackupInput').click();
       });
@@ -71,23 +202,19 @@
           var ptCnt = target.patients.length;
           var apptCnt = target.appointments.length;
           var curPts = document.getElementById('metricPatients').textContent || '0';
-          var confirmPromise = window.uiConfirm
-            ? window.uiConfirm({
-                title: 'Replace Clinic Data With Backup?',
-                message: 'This backup contains ' + ptCnt + ' patients and ' + apptCnt + ' appointments. Importing it will replace your current ' + curPts + ' patients and overwrite any records added after this backup was exported.',
-                confirmLabel: 'Import & Replace Data',
-                cancelLabel: 'Cancel',
-                danger: true
-              })
-            : Promise.resolve(true);
-
-          confirmPromise.then(function (confirmed) {
-            if (!confirmed) return;
+          promptPasswordConfirm({
+            title: 'Replace Clinic Data With Backup?',
+            message: 'This backup contains ' + ptCnt + ' patients and ' + apptCnt + ' appointments. Importing it will replace your current ' + curPts + ' patients and overwrite any records added after this backup was exported.',
+            confirmLabel: 'Import & Replace Data',
+            cancelLabel: 'Cancel'
+          }).then(function (password) {
+            if (!password) return;
+            var payload = Object.assign({}, parsed, { currentPassword: password });
             fetch('/api/local-store/import', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'same-origin',
-              body: JSON.stringify(parsed)
+              body: JSON.stringify(payload)
             })
               .then(function (r) {
                 if (r.status === 401) throw new Error('Session expired. Please sign in again in a new tab and retry.');
@@ -118,34 +245,37 @@
       });
 
       document.getElementById('clearLocalPatientsBtn').addEventListener('click', function () {
-        var confirmPromise = window.uiConfirm
-          ? window.uiConfirm({
-              title: 'Clear All Patient Data?',
-              message: 'This permanently deletes all patient records, appointments, clinical notes, bills, lab orders, and communication logs from your isolated clinic workspace. Clinic settings and education guides remain intact.',
-              confirmLabel: 'Clear All Patient Data',
-              cancelLabel: 'Cancel',
-              danger: true
-            })
-          : Promise.resolve(true);
-
-        confirmPromise.then(function (confirmed) {
-          if (!confirmed) return;
+        promptPasswordConfirm({
+          title: 'Clear All Patient Data?',
+          message: 'This permanently deletes all patient records, appointments, clinical notes, bills, lab orders, and communication logs from your isolated clinic workspace. Clinic settings and education guides remain intact.',
+          confirmLabel: 'Clear All Patient Data',
+          cancelLabel: 'Cancel'
+        }).then(function (password) {
+          if (!password) return;
           fetch('/api/local-store/clear-patients', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',
-            body: '{}'
+            body: JSON.stringify({ currentPassword: password })
           })
-            .then(function (r) { return r.json(); })
-            .then(function (res) {
-              applyMetrics(res);
-              showFeedback('All patient records cleared. Your clinic workspace is ready for new entries.', false);
-              if (window.uiNotify) window.uiNotify('All patient data cleared');
-              if (window.dentagramSync) window.dentagramSync.notify('clear-patients');
-              if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
+            .then(function (r) {
+              if (r.status === 401) throw new Error('Session expired. Please sign in again in a new tab and retry.');
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
             })
-            .catch(function () {
-              showFeedback('Could not clear patient data.', true);
+            .then(function (wrap) {
+              var res = wrap.data;
+              if (wrap.ok && res && res.ok) {
+                applyMetrics(res);
+                showFeedback('All patient records cleared. Your clinic workspace is ready for new entries.', false);
+                if (window.uiNotify) window.uiNotify('All patient data cleared');
+                if (window.dentagramSync) window.dentagramSync.notify('clear-patients');
+                if (window.pulseLocalStore) window.pulseLocalStore.sync(true);
+              } else {
+                showFeedback((res && res.error) || 'Could not clear patient data. Existing clinic data was not modified.', true);
+              }
+            })
+            .catch(function (err) {
+              showFeedback((err && err.message) || 'Could not clear patient data.', true);
             });
         });
       });
@@ -165,44 +295,25 @@
         || 'INR';
       if (pvCurSel) pvCurSel.value = initCur;
 
-      function updateCurrencyPreview() {
-        if (!pvCurPreview || !pvCurSel) return;
-        var nextCode = pvCurSel.value;
-        var conv = Boolean(pvCurConv && pvCurConv.checked);
-        if (!conv || nextCode === initCur) {
-          pvCurPreview.style.display = 'none';
-          pvCurPreview.textContent = '';
-          return;
-        }
-        pvCurPreview.textContent = 'Calculating conversion preview\u2026';
-        pvCurPreview.style.display = 'block';
-        fetch('/api/currency/convert?amount=1000&from=' + encodeURIComponent(initCur) + '&to=' + encodeURIComponent(nextCode), { credentials: 'same-origin' })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (res) {
-            if (!res || !res.ok || res.converted == null) {
-              pvCurPreview.textContent = 'Existing invoices, fees, and expenses will be converted from ' + initCur + ' to ' + nextCode + ' on save.';
-              return;
-            }
-            var rateTxt = Number(res.rate || 0).toFixed(4);
-            pvCurPreview.textContent = 'Preview: 1,000 ' + initCur + ' \u2192 ' + Number(res.converted).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + nextCode + ' (rate ' + rateTxt + '). Existing records will be converted on save.';
-          })
-          .catch(function () {
-            pvCurPreview.textContent = 'Existing invoices, fees, and expenses will be converted from ' + initCur + ' to ' + nextCode + ' on save.';
-          });
+      if (pvCurConv) {
+        pvCurConv.checked = false;
+        pvCurConv.disabled = true;
+        if (pvCurConv.parentElement) pvCurConv.parentElement.classList.add('ui-d-none');
       }
-      if (pvCurSel) pvCurSel.addEventListener('change', updateCurrencyPreview);
-      if (pvCurConv) pvCurConv.addEventListener('change', updateCurrencyPreview);
+      if (pvCurPreview) {
+        pvCurPreview.classList.add('ui-d-none');
+        pvCurPreview.textContent = '';
+      }
       if (pvCurBtn && pvCurSel) {
         pvCurBtn.addEventListener('click', function () {
           pvCurBtn.disabled = true;
           var nextCode = pvCurSel.value;
-          var conv = Boolean(document.getElementById('pvConvertExistingChk') && document.getElementById('pvConvertExistingChk').checked);
           fetch('/api/currency', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             credentials: 'same-origin',
             cache: 'no-store',
-            body: JSON.stringify({ currencyCode: nextCode, convertExisting: conv })
+            body: JSON.stringify({ currencyCode: nextCode, convertExisting: false })
           }).then(function (r) {
             return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
           }).then(function (wrap) {
