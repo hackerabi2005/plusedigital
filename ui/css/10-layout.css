@@ -938,7 +938,7 @@ main .mainContentRow {
   #uiMobileSearchToggle,
   #mobile-book-appointment,
   #mobilealertsDropdown {
-    min-width: 40px;
+    min-width: var(--ui-tap);
     min-height: var(--ui-tap);
     padding: 0;
   }

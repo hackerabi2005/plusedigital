@@ -26,6 +26,23 @@
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
 }
 
+@media (max-width: 767.98px) {
+  .teethchartContainer .ui-dc-tooth-row,
+  .ui-dc-tooth-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(var(--ui-tap, 44px), 52px);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding: 8px 4px;
+  }
+  .tooth {
+    min-width: var(--ui-tap, 44px);
+    min-height: var(--ui-tap, 44px);
+  }
+}
+
 .tooth:hover {
   background: var(--ui-dental-dentin);
   border-color: var(--ui-teal-border);
@@ -619,11 +636,16 @@
     background: var(--ui-surface-subtle);
     border-left: 1px solid var(--ui-line, rgba(18, 33, 31, 0.14));
     box-shadow: -10px 0 32px rgba(18, 33, 31, 0.18);
-    transform: translateX(100%);
+    transform: translate3d(100%, 0, 0);
     visibility: hidden;
+    pointer-events: none;
     transition: transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 220ms linear;
   }
-  #dcVisitRail.ui-dc-split-rail.is-open { transform: translateX(0); visibility: visible; }
+  #dcVisitRail.ui-dc-split-rail.is-open {
+    transform: translate3d(0, 0, 0);
+    visibility: visible;
+    pointer-events: auto;
+  }
   .ui-rail-head {
     flex: 0 0 auto;
     display: flex;
