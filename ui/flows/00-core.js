@@ -17,6 +17,7 @@ export var coreState = {
 
 var LOCAL_STORE_KEY_PREFIX = 'pulse.clinicStateSnapshot';
 export var SYNC_PULSE_KEY = 'dentagram.syncPulse';
+export var LAST_PATIENT_KEY = 'pulse.lastPatient';
 var SHORTCUTS_PREF_KEY = 'dentagram_single_key_shortcuts';
 
 export function recordUiWarning(ctx, err) {
@@ -182,6 +183,8 @@ export function clearStaleTenantSnapshots() {
     toRemove.forEach(function (k) { window.localStorage.removeItem(k); });
     if (onPublicAuth) {
       window.localStorage.removeItem(SYNC_PULSE_KEY);
+      window.localStorage.removeItem(LAST_PATIENT_KEY);
+      if (window.sessionStorage) window.sessionStorage.removeItem(LAST_PATIENT_KEY);
     } else {
       var rawPulse = window.localStorage.getItem(SYNC_PULSE_KEY);
       if (rawPulse) {
@@ -200,8 +203,12 @@ export function clearStaleTenantSnapshots() {
 
 export function clearAllTenantStorageOnSignOut() {
   try {
+    if (window.sessionStorage) {
+      window.sessionStorage.removeItem(LAST_PATIENT_KEY);
+    }
     if (!window.localStorage) return;
     window.localStorage.removeItem(SYNC_PULSE_KEY);
+    window.localStorage.removeItem(LAST_PATIENT_KEY);
     var toRemove = [];
     for (var i = 0; i < window.localStorage.length; i++) {
       var k = window.localStorage.key(i);
