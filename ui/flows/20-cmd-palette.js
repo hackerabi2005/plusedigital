@@ -150,7 +150,8 @@ export function wireGlobalSearchDropdown() {
           openQuickCollectModal({ opener: input });
         } else if (cmdAction === 'last-patient') {
           try {
-            var lp = JSON.parse(window.localStorage.getItem('pulse.lastPatient') || 'null');
+            var rawLp = (window.sessionStorage && window.sessionStorage.getItem('pulse.lastPatient')) || '';
+            var lp = JSON.parse(rawLp || 'null');
             if (lp && lp.url) { window.location.href = lp.url; return; }
           } catch (_e) { recordUiWarning('cmd.lastPatient', _e); }
           showToast('No recent patient opened yet.', 'info');
@@ -870,11 +871,14 @@ export function wireShortcutsAndSync() {
       var curTitleEl = document.querySelector('h1.ui-page-title, .ui-page-title');
       var curPid = new URLSearchParams(window.location.search).get('patientid') || '';
       if (curPid) {
-        window.localStorage.setItem('pulse.lastPatient', JSON.stringify({
-          id: curPid,
-          name: curTitleEl ? curTitleEl.textContent.trim().slice(0, 60) : 'Patient',
-          url: window.location.pathname + window.location.search
-        }));
+        if (window.sessionStorage) {
+          window.sessionStorage.setItem('pulse.lastPatient', JSON.stringify({
+            id: curPid,
+            name: curTitleEl ? curTitleEl.textContent.trim().slice(0, 60) : 'Patient',
+            url: window.location.pathname + window.location.search
+          }));
+        }
+        if (window.localStorage) window.localStorage.removeItem('pulse.lastPatient');
       }
     }
   } catch (_e) { recordUiWarning('nonfatal', _e); }

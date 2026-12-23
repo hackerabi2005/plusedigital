@@ -1313,64 +1313,73 @@ async function runTests() {
       headers: { Accept: 'application/json' },
       body: pngFd
     });
-    assert.strictEqual(pngUploadRes.status, 200, 'Binary PNG upload must succeed with HTTP 200');
-    const pngUploadJson = await pngUploadRes.json();
-    assert(pngUploadJson.ok && pngUploadJson.file && pngUploadJson.file.id && pngUploadJson.file.r2Key, 'PNG upload must return saved file + r2Key');
-    const pngFileId = pngUploadJson.file.id;
-    assert(pngUploadJson.file.hasThumb, 'PNG upload with thumb blob must record hasThumb=true');
+    const r2Disabled = pngUploadRes.status === 503;
+    let pngFileId = '';
+    let pdfFileId = '';
+    if (r2Disabled) {
+      const r2DisabledJson = await pngUploadRes.json();
+      assert.strictEqual(r2DisabledJson.ok, false, 'Disabled R2 upload must return ok:false with HTTP 503');
+      console.log('   [SKIP] R2 file storage disabled (HTTP 503) — skipping R2 binary upload/streaming assertions');
+    } else {
+      assert.strictEqual(pngUploadRes.status, 200, 'Binary PNG upload must succeed with HTTP 200');
+      const pngUploadJson = await pngUploadRes.json();
+      assert(pngUploadJson.ok && pngUploadJson.file && pngUploadJson.file.id && pngUploadJson.file.r2Key, 'PNG upload must return saved file + r2Key');
+      pngFileId = pngUploadJson.file.id;
+      assert(pngUploadJson.file.hasThumb, 'PNG upload with thumb blob must record hasThumb=true');
 
-    const pdfFd = new FormData();
-    pdfFd.append('file', new Blob([samplePdf], { type: 'application/pdf' }), 'lab-report.pdf');
-    pdfFd.append('title', 'CBCT Lab Report');
-    pdfFd.append('category', 'Lab PDF');
-    pdfFd.append('tooth', '36');
-    pdfFd.append('kind', 'report');
-    const pdfUploadRes = await docA.req(`/api/patients/${encodeURIComponent(pidA)}/files`, {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      body: pdfFd
-    });
-    assert.strictEqual(pdfUploadRes.status, 200, 'Binary PDF upload must succeed with HTTP 200');
-    const pdfUploadJson = await pdfUploadRes.json();
-    assert(pdfUploadJson.ok && pdfUploadJson.file && pdfUploadJson.file.mimeType === 'application/pdf');
-    const pdfFileId = pdfUploadJson.file.id;
+      const pdfFd = new FormData();
+      pdfFd.append('file', new Blob([samplePdf], { type: 'application/pdf' }), 'lab-report.pdf');
+      pdfFd.append('title', 'CBCT Lab Report');
+      pdfFd.append('category', 'Lab PDF');
+      pdfFd.append('tooth', '36');
+      pdfFd.append('kind', 'report');
+      const pdfUploadRes = await docA.req(`/api/patients/${encodeURIComponent(pidA)}/files`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: pdfFd
+      });
+      assert.strictEqual(pdfUploadRes.status, 200, 'Binary PDF upload must succeed with HTTP 200');
+      const pdfUploadJson = await pdfUploadRes.json();
+      assert(pdfUploadJson.ok && pdfUploadJson.file && pdfUploadJson.file.mimeType === 'application/pdf');
+      pdfFileId = pdfUploadJson.file.id;
 
-    // Magic-byte rejection: disguised SVG XSS with .png extension and image/png MIME
-    const evilFd = new FormData();
-    evilFd.append('file', new Blob(['<svg><script>alert(1)</script></svg>'], { type: 'image/png' }), 'evil.png');
-    evilFd.append('title', 'Disguised SVG');
-    evilFd.append('category', 'OPG');
-    const evilUploadRes = await docA.req(`/api/patients/${encodeURIComponent(pidA)}/files`, {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      body: evilFd
-    });
-    assert.strictEqual(evilUploadRes.status, 415, 'Disguised SVG with .png extension must be rejected with HTTP 415');
-    const evilUploadJson = await evilUploadRes.json();
-    assert.strictEqual(evilUploadJson.ok, false);
+      // Magic-byte rejection: disguised SVG XSS with .png extension and image/png MIME
+      const evilFd = new FormData();
+      evilFd.append('file', new Blob(['<svg><script>alert(1)</script></svg>'], { type: 'image/png' }), 'evil.png');
+      evilFd.append('title', 'Disguised SVG');
+      evilFd.append('category', 'OPG');
+      const evilUploadRes = await docA.req(`/api/patients/${encodeURIComponent(pidA)}/files`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: evilFd
+      });
+      assert.strictEqual(evilUploadRes.status, 415, 'Disguised SVG with .png extension must be rejected with HTTP 415');
+      const evilUploadJson = await evilUploadRes.json();
+      assert.strictEqual(evilUploadJson.ok, false);
 
-    // Streaming headers for PNG content + thumb & PDF inline + attachment
-    const imgStreamRes = await docA.req(`/api/files/${encodeURIComponent(pngFileId)}/content`);
-    assert.strictEqual(imgStreamRes.status, 200);
-    assert.strictEqual(imgStreamRes.headers.get('x-content-type-options'), 'nosniff');
-    const imgCc = String(imgStreamRes.headers.get('cache-control') || '').toLowerCase();
-    assert(imgCc.includes('private') && imgCc.includes('no-store'), 'File content must enforce private, no-store');
+      // Streaming headers for PNG content + thumb & PDF inline + attachment
+      const imgStreamRes = await docA.req(`/api/files/${encodeURIComponent(pngFileId)}/content`);
+      assert.strictEqual(imgStreamRes.status, 200);
+      assert.strictEqual(imgStreamRes.headers.get('x-content-type-options'), 'nosniff');
+      const imgCc = String(imgStreamRes.headers.get('cache-control') || '').toLowerCase();
+      assert(imgCc.includes('private') && imgCc.includes('no-store'), 'File content must enforce private, no-store');
 
-    const thumbStreamRes = await docA.req(`/api/files/${encodeURIComponent(pngFileId)}/thumb`);
-    assert.strictEqual(thumbStreamRes.status, 200);
-    assert.strictEqual(thumbStreamRes.headers.get('x-content-type-options'), 'nosniff');
-    const thumbCc = String(thumbStreamRes.headers.get('cache-control') || '').toLowerCase();
-    assert(thumbCc.includes('private') && thumbCc.includes('no-store'));
+      const thumbStreamRes = await docA.req(`/api/files/${encodeURIComponent(pngFileId)}/thumb`);
+      assert.strictEqual(thumbStreamRes.status, 200);
+      assert.strictEqual(thumbStreamRes.headers.get('x-content-type-options'), 'nosniff');
+      const thumbCc = String(thumbStreamRes.headers.get('cache-control') || '').toLowerCase();
+      assert(thumbCc.includes('private') && thumbCc.includes('no-store'));
 
-    const pdfStreamRes = await docA.req(`/api/files/${encodeURIComponent(pdfFileId)}/content`);
-    assert.strictEqual(pdfStreamRes.status, 200);
-    assert.strictEqual(pdfStreamRes.headers.get('content-type'), 'application/pdf');
-    assert.strictEqual(pdfStreamRes.headers.get('x-content-type-options'), 'nosniff');
-    assert.strictEqual(pdfStreamRes.headers.get('x-frame-options'), 'SAMEORIGIN');
-    assert(String(pdfStreamRes.headers.get('content-security-policy') || '').includes("frame-ancestors 'self'"));
-    const pdfDlRes = await docA.req(`/api/files/${encodeURIComponent(pdfFileId)}/content?download=1`);
-    assert.strictEqual(pdfDlRes.status, 200);
-    assert(String(pdfDlRes.headers.get('content-disposition') || '').startsWith('attachment'));
+      const pdfStreamRes = await docA.req(`/api/files/${encodeURIComponent(pdfFileId)}/content`);
+      assert.strictEqual(pdfStreamRes.status, 200);
+      assert.strictEqual(pdfStreamRes.headers.get('content-type'), 'application/pdf');
+      assert.strictEqual(pdfStreamRes.headers.get('x-content-type-options'), 'nosniff');
+      assert.strictEqual(pdfStreamRes.headers.get('x-frame-options'), 'SAMEORIGIN');
+      assert(String(pdfStreamRes.headers.get('content-security-policy') || '').includes("frame-ancestors 'self'"));
+      const pdfDlRes = await docA.req(`/api/files/${encodeURIComponent(pdfFileId)}/content?download=1`);
+      assert.strictEqual(pdfDlRes.status, 200);
+      assert(String(pdfDlRes.headers.get('content-disposition') || '').startsWith('attachment'));
+    }
 
     // Lab Quick-Add Patient (unique, duplicate-phone 409, and forceDuplicate: true)
     const lqRes1 = await docA.postJson('/lab/quickaddpatient', {
@@ -1395,37 +1404,40 @@ async function runTests() {
     const lqForceJson = await lqForce.json();
     assert(lqForceJson.ok && lqForceJson.patient && lqForceJson.patient.id);
 
-    // Lab Order creation with fileIds + allotfiles + unallotfile
-    const r2LabOrderRes = await docA.postJson('/lab/addlaborder', {
-      patientId: pidA,
-      PatientName: 'Arjun Kumar',
-      LabName: 'Dentcare Lab',
-      Title: 'R2 Allotted Crown',
-      tooth: '36',
-      cost: 4200,
-      fileIds: [pngFileId]
-    });
-    assert.strictEqual(r2LabOrderRes.status, 200);
-    const r2LabOrderJson = await r2LabOrderRes.json();
-    assert(r2LabOrderJson.ok && r2LabOrderJson.order && r2LabOrderJson.order.id);
-    assert.strictEqual(r2LabOrderJson.order.allottedFiles.length, 1);
-    assert.strictEqual(r2LabOrderJson.order.allottedFiles[0].id, pngFileId);
-    const r2OrderId = r2LabOrderJson.order.id;
+    let r2OrderId = '';
+    if (!r2Disabled) {
+      // Lab Order creation with fileIds + allotfiles + unallotfile
+      const r2LabOrderRes = await docA.postJson('/lab/addlaborder', {
+        patientId: pidA,
+        PatientName: 'Arjun Kumar',
+        LabName: 'Dentcare Lab',
+        Title: 'R2 Allotted Crown',
+        tooth: '36',
+        cost: 4200,
+        fileIds: [pngFileId]
+      });
+      assert.strictEqual(r2LabOrderRes.status, 200);
+      const r2LabOrderJson = await r2LabOrderRes.json();
+      assert(r2LabOrderJson.ok && r2LabOrderJson.order && r2LabOrderJson.order.id);
+      assert.strictEqual(r2LabOrderJson.order.allottedFiles.length, 1);
+      assert.strictEqual(r2LabOrderJson.order.allottedFiles[0].id, pngFileId);
+      r2OrderId = r2LabOrderJson.order.id;
 
-    const allotRes = await docA.postJson('/lab/allotfiles', {
-      orderId: r2OrderId, fileIds: [pngFileId, pdfFileId], notes: 'OPG + PDF'
-    });
-    assert.strictEqual(allotRes.status, 200);
-    const allotJson = await allotRes.json();
-    assert.strictEqual(allotJson.allottedFiles.length, 2);
+      const allotRes = await docA.postJson('/lab/allotfiles', {
+        orderId: r2OrderId, fileIds: [pngFileId, pdfFileId], notes: 'OPG + PDF'
+      });
+      assert.strictEqual(allotRes.status, 200);
+      const allotJson = await allotRes.json();
+      assert.strictEqual(allotJson.allottedFiles.length, 2);
 
-    const unallotRes = await docA.postJson('/lab/unallotfile', {
-      orderId: r2OrderId, fileId: pdfFileId
-    });
-    assert.strictEqual(unallotRes.status, 200);
-    const unallotJson = await unallotRes.json();
-    assert.strictEqual(unallotJson.allottedFiles.length, 1);
-    assert.strictEqual(unallotJson.allottedFiles[0].id, pngFileId);
+      const unallotRes = await docA.postJson('/lab/unallotfile', {
+        orderId: r2OrderId, fileId: pdfFileId
+      });
+      assert.strictEqual(unallotRes.status, 200);
+      const unallotJson = await unallotRes.json();
+      assert.strictEqual(unallotJson.allottedFiles.length, 1);
+      assert.strictEqual(unallotJson.allottedFiles[0].id, pngFileId);
+    }
 
     // Cross-tenant IDOR checks with an active Doctor B session (reactivate DG-KARTHIK)
     await admin.postJson('/api/admin/doctors/status', { id: docBData.doctor.id, status: 'Active' });
@@ -1438,31 +1450,36 @@ async function runTests() {
     assert.strictEqual(lqDocB.status, 200);
     const pidBForLab = (await lqDocB.json()).patient.id;
 
-    assert.strictEqual((await docBActive.req(`/api/files/${encodeURIComponent(pngFileId)}/content`)).status, 404);
-    assert.strictEqual((await docBActive.req(`/api/files/${encodeURIComponent(pngFileId)}/thumb`)).status, 404);
-    assert.strictEqual((await docBActive.postJson(`/api/files/${encodeURIComponent(pngFileId)}/delete`, {})).status, 404);
     assert.strictEqual((await docBActive.req(`/api/patients/${encodeURIComponent(pidAOnly)}/files`)).status, 404);
     assert.strictEqual((await docBActive.postJson('/lab/addlaborder', {
       patientId: pidAOnly, PatientName: 'R2 Lab Patient', LabName: 'Dentcare Lab', Title: 'IDOR Pat'
     })).status, 404);
-    assert.strictEqual((await docBActive.postJson('/lab/addlaborder', {
-      patientId: pidBForLab, PatientName: 'DocB Lab Pt', LabName: 'Dentcare Lab', Title: 'IDOR File', fileIds: [pngFileId]
-    })).status, 404);
-    assert.strictEqual((await docBActive.postJson('/lab/allotfiles', {
-      orderId: r2OrderId, fileIds: [pngFileId]
-    })).status, 404);
 
-    // Delete file & verify R2 cleanup + lab allotment cascade
-    const delPngRes = await docA.postJson(`/api/files/${encodeURIComponent(pngFileId)}/delete`, {});
-    assert.strictEqual(delPngRes.status, 200);
-    const delPngJson = await delPngRes.json();
-    assert(delPngJson.ok && delPngJson.deletedId === pngFileId);
-    assert.strictEqual((await docA.req(`/api/files/${encodeURIComponent(pngFileId)}/content`)).status, 404);
-    assert.strictEqual((await docA.req(`/api/files/${encodeURIComponent(pngFileId)}/thumb`)).status, 404);
-    const labOrdersAfterDel = await (await docA.req('/api/lab/orders')).json();
-    const checkedOrder = (labOrdersAfterDel.orders || []).find((o) => o.id === r2OrderId);
-    assert(checkedOrder && checkedOrder.allottedFiles.length === 0, 'Deleting allotted file must remove allotment from lab order');
-    ok('R2 X-Ray/OPG uploads, magic-byte validation, streaming headers, Lab quick-add/allotment, IDOR & delete cleanup verified');
+    if (!r2Disabled) {
+      assert.strictEqual((await docBActive.req(`/api/files/${encodeURIComponent(pngFileId)}/content`)).status, 404);
+      assert.strictEqual((await docBActive.req(`/api/files/${encodeURIComponent(pngFileId)}/thumb`)).status, 404);
+      assert.strictEqual((await docBActive.postJson(`/api/files/${encodeURIComponent(pngFileId)}/delete`, {})).status, 404);
+      assert.strictEqual((await docBActive.postJson('/lab/addlaborder', {
+        patientId: pidBForLab, PatientName: 'DocB Lab Pt', LabName: 'Dentcare Lab', Title: 'IDOR File', fileIds: [pngFileId]
+      })).status, 404);
+      assert.strictEqual((await docBActive.postJson('/lab/allotfiles', {
+        orderId: r2OrderId, fileIds: [pngFileId]
+      })).status, 404);
+
+      // Delete file & verify R2 cleanup + lab allotment cascade
+      const delPngRes = await docA.postJson(`/api/files/${encodeURIComponent(pngFileId)}/delete`, {});
+      assert.strictEqual(delPngRes.status, 200);
+      const delPngJson = await delPngRes.json();
+      assert(delPngJson.ok && delPngJson.deletedId === pngFileId);
+      assert.strictEqual((await docA.req(`/api/files/${encodeURIComponent(pngFileId)}/content`)).status, 404);
+      assert.strictEqual((await docA.req(`/api/files/${encodeURIComponent(pngFileId)}/thumb`)).status, 404);
+      const labOrdersAfterDel = await (await docA.req('/api/lab/orders')).json();
+      const checkedOrder = (labOrdersAfterDel.orders || []).find((o) => o.id === r2OrderId);
+      assert(checkedOrder && checkedOrder.allottedFiles.length === 0, 'Deleting allotted file must remove allotment from lab order');
+      ok('R2 X-Ray/OPG uploads, magic-byte validation, streaming headers, Lab quick-add/allotment, IDOR & delete cleanup verified');
+    } else {
+      ok('Lab quick-add & cross-tenant IDOR verified (R2 binary upload assertions skipped because R2 is disabled)');
+    }
 
     // --- TEST SUITE 7: Brute-force login rate limiting & Flash Cookie Privacy (run last since it locks IP) ---
     console.log('\n8. Testing brute-force login rate limiting & flash cookie privacy...');

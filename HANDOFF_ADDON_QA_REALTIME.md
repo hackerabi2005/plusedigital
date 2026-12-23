@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary of What Happened
 
-The user reported two critical production issues on `https://pulse-digital-clinic.pulse-clinic-in.workers.dev`:
+The user reported two critical production issues on the deployed worker (`<production-worker-url>`):
 1. **Wrong values** displayed across KPIs, money totals, appointment counts, dates, and statuses.
 2. **Stale UI** — values did not update in real time after actions (requiring manual reloads or staying wrong after Back navigation).
 
@@ -80,6 +80,6 @@ We executed a full 4-phase engineering & QA cycle (Recon -> Live Browser Reprodu
 ## 5. Known Open Polish / Future Work
 
 1. **Same-tab live KPI latency (~2.3s on remote network):** Return fresh `kpis` directly in mutation JSON / HTMX OOB swaps to drop latency under `< 500ms`.
-2. **Pre-existing demo supplier seed:** `DG-1002` (provisioned before Pass 2) still has `"Apex Dental Craft Lab"` in its D1 `settings_items` (`suppliersList`), and `lib/seed.js` can be updated so new tenants get a neutral default lab name.
-3. **Independent Human QA Protocol (`DG-QA1` / `DG-QA2`):** The user also shared a separate report-only Phases 0–8 QA protocol targeting `C:\Users\Abish\Desktop\Dentagram-QA` (awaiting `DG-QA1` / `DG-QA2` credentials if they ask an agent to run it).
-4. **Live QA Data State:** Our own `QA_Alpha Tester` (`2224003`) and `QA_Beta Edited` (`2224007`) were deleted cleanly; `DG-1001` still holds `Mr. Arjun` (`2224001`) plus the human tester's records (`2224004`–`2224006`), and `DG-1002` holds the human tester's QA patients (`2224001`–`2224005`).
+2. **Pre-existing demo supplier seed:** Older tenant accounts provisioned before Pass 2 may still have `"Apex Dental Craft Lab"` in D1 `settings_items` (`suppliersList`), and `lib/seed.js` can be updated so new tenants get a neutral default lab name.
+3. **Independent Human QA Protocol:** A separate report-only Phases 0–8 QA protocol is tracked in `<local-qa-workspace>` (uses dedicated temporary QA credentials provided out-of-band).
+4. **Live QA Data State:** Automated QA fixture records created during Pass 1/2 verification were deleted cleanly; manual QA tenant data remains managed separately from this repository.

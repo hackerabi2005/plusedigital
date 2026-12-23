@@ -5,6 +5,7 @@ const ADMIN_SESSION_TTL = 8 * 60 * 60;
 const PBKDF2_ITERATIONS = 100000;
 const RATE_WINDOW_SECONDS = 15 * 60;
 const RATE_MAX_ATTEMPTS = 8;
+const RATE_ACCOUNT_WIDE_MAX_ATTEMPTS = 30;
 const RATE_LOCK_SECONDS = 15 * 60;
 
 // Dummy hash used to equalize timing when a login ID is not found
@@ -54,7 +55,7 @@ function importHmacKey(secret, domain = 'doctor') {
       false,
       ['sign', 'verify']
     );
-    if (hmacKeyCache.size >= 4) hmacKeyCache.clear();
+    if (hmacKeyCache.size >= 8) hmacKeyCache.clear();
     hmacKeyCache.set(cacheKey, cached);
   }
   return cached;
@@ -166,24 +167,26 @@ async function getAuthenticatedSession(request, env) {
   return verifySessionToken(token, secret);
 }
 
-async function sha256HexShort(val) {
-  const buf = await crypto.subtle.digest('SHA-256', encoder.encode(String(val || '')));
-  const bytes = new Uint8Array(buf);
+async function adminPasswordFingerprint(adminPw, secret) {
+  const key = await importHmacKey(secret, 'admin-pwfp');
+  const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(String(adminPw || '')));
+  const bytes = new Uint8Array(sig);
   let hex = '';
   for (let i = 0; i < 8; i++) hex += bytes[i].toString(16).padStart(2, '0');
   return hex;
 }
 
 async function getAdminTokenVersion(d1) {
-  if (!d1) return 1;
+  if (!d1) return null;
   try {
     const row = await d1.prepare(
       `SELECT value_json FROM clinic_meta WHERE tenant_id = '__admin__' AND key = 'admin_token_version' LIMIT 1`
     ).first();
-    const v = row ? parseInt(JSON.parse(row.value_json), 10) : 1;
-    return Number.isFinite(v) && v >= 1 ? v : 1;
+    if (!row) return 1;
+    const v = parseInt(JSON.parse(row.value_json), 10);
+    return Number.isFinite(v) && v >= 1 ? v : null;
   } catch {
-    return 1;
+    return null;
   }
 }
 
@@ -203,7 +206,7 @@ async function createAdminSessionToken(env, tokenVersion = 1) {
   const payload = {
     admin: true,
     atv: Number(tokenVersion) || 1,
-    pwfp: await sha256HexShort(adminPw),
+    pwfp: await adminPasswordFingerprint(adminPw, secret),
     exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_TTL
   };
   return signPayload(payload, secret, 'admin');
@@ -217,11 +220,11 @@ async function getAuthenticatedAdmin(request, env, d1 = null) {
   if (!token) return null;
   const p = await verifySignedPayload(token, secret, 'admin');
   if (!p || p.admin !== true) return null;
-  const expectedFp = await sha256HexShort(adminPw);
+  const expectedFp = await adminPasswordFingerprint(adminPw, secret);
   if (!p.pwfp || !(await timingSafeStringEqual(String(p.pwfp), expectedFp))) return null;
   if (d1) {
     const curTv = await getAdminTokenVersion(d1);
-    if (Number(p.atv || 1) !== curTv) return null;
+    if (curTv === null || Number(p.atv || 1) !== curTv) return null;
   }
   return p;
 }
@@ -307,6 +310,69 @@ async function recordFailedLogin(d1, keys) {
   await d1.batch(stmts);
 }
 
+async function consumeRateLimit(d1, entries) {
+  const list = (Array.isArray(entries) ? entries : [entries])
+    .map((e) => (typeof e === 'string'
+      ? { key: e, maxAttempts: RATE_MAX_ATTEMPTS }
+      : (e && e.key ? { key: String(e.key), maxAttempts: Number(e.maxAttempts) || RATE_MAX_ATTEMPTS } : null)))
+    .filter((e) => e && e.key);
+  if (!list.length) return { allowed: true, retryAfter: 0, exceededKeys: [] };
+  const now = Math.floor(Date.now() / 1000);
+  const stmts = list.map((entry) =>
+    d1.prepare(
+      `INSERT INTO login_attempts (key, count, window_start, locked_until)
+       VALUES (?, 1, ?, 0)
+       ON CONFLICT(key) DO UPDATE SET
+         count = CASE
+           WHEN login_attempts.locked_until > ? THEN login_attempts.count
+           WHEN (? - login_attempts.window_start) > ? THEN 1
+           ELSE login_attempts.count + 1
+         END,
+         window_start = CASE
+           WHEN login_attempts.locked_until > ? THEN login_attempts.window_start
+           WHEN (? - login_attempts.window_start) > ? THEN ?
+           ELSE login_attempts.window_start
+         END,
+         locked_until = CASE
+           WHEN login_attempts.locked_until > ? THEN login_attempts.locked_until
+           WHEN (CASE WHEN (? - login_attempts.window_start) > ? THEN 1 ELSE login_attempts.count + 1 END) > ? THEN ? + ?
+           ELSE 0
+         END
+       RETURNING key, count, locked_until`
+    ).bind(
+      entry.key, now,
+      now, now, RATE_WINDOW_SECONDS,
+      now, now, RATE_WINDOW_SECONDS, now,
+      now, now, RATE_WINDOW_SECONDS, entry.maxAttempts, now, RATE_LOCK_SECONDS
+    )
+  );
+  const results = await d1.batch(stmts);
+  let maxRetry = 0;
+  const exceededKeys = [];
+  for (let i = 0; i < results.length; i++) {
+    const row = results[i] && results[i].results && results[i].results[0];
+    if (!row) continue;
+    const lockedUntil = Number(row.locked_until || 0);
+    const count = Number(row.count || 0);
+    if (lockedUntil > now || count > list[i].maxAttempts) {
+      maxRetry = Math.max(maxRetry, lockedUntil > now ? (lockedUntil - now) : RATE_LOCK_SECONDS);
+      exceededKeys.push({ key: list[i].key, count, maxAttempts: list[i].maxAttempts });
+    }
+  }
+  return maxRetry > 0
+    ? { allowed: false, retryAfter: maxRetry, exceededKeys }
+    : { allowed: true, retryAfter: 0, exceededKeys: [] };
+}
+
+async function releaseRateLimitAttempt(d1, keys) {
+  const list = (Array.isArray(keys) ? keys : [keys]).filter(Boolean);
+  if (!list.length) return;
+  const stmts = list.map((k) =>
+    d1.prepare(`UPDATE login_attempts SET count = MAX(0, count - 1) WHERE key = ?`).bind(k)
+  );
+  await d1.batch(stmts);
+}
+
 async function clearRateLimit(d1, keys) {
   const list = (Array.isArray(keys) ? keys : [keys]).filter(Boolean);
   if (!list.length) return;
@@ -371,6 +437,8 @@ function generateStrongPassword(length = 12) {
 module.exports = {
   COOKIE_NAME: DOCTOR_COOKIE_NAME,
   ADMIN_COOKIE_NAME,
+  RATE_MAX_ATTEMPTS,
+  RATE_ACCOUNT_WIDE_MAX_ATTEMPTS,
   getCookieValue,
   hashPassword,
   verifyPassword,
@@ -378,6 +446,7 @@ module.exports = {
   createSessionToken,
   verifySessionToken,
   getAuthenticatedSession,
+  adminPasswordFingerprint,
   getAdminTokenVersion,
   bumpAdminTokenVersion,
   createAdminSessionToken,
@@ -386,6 +455,8 @@ module.exports = {
   verifyDoctorCredentials,
   checkRateLimit,
   recordFailedLogin,
+  consumeRateLimit,
+  releaseRateLimitAttempt,
   clearRateLimit,
   buildSessionCookie,
   buildClearCookie,

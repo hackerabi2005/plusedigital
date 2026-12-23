@@ -3,7 +3,6 @@ const auth = require('../auth');
 const sec = require('../security');
 const messaging = require('../messaging');
 const db = require('../db');
-const mut = require('../mutations');
 const {
   UI_ASSET_HASH,
   esc,
@@ -19,6 +18,28 @@ const {
   isApiOrAjaxRequest,
   attachKpiHeader
 } = require('./shared');
+
+const CTRL_OR_BACKSLASH_RE = /[\u0000-\u001f\u007f\\]/;
+
+function sanitizeReturnUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s || CTRL_OR_BACKSLASH_RE.test(s)) return '';
+  let decoded = '';
+  try {
+    decoded = decodeURIComponent(s);
+  } catch {
+    return '';
+  }
+  if (CTRL_OR_BACKSLASH_RE.test(decoded)) return '';
+  if (!s.startsWith('/') || s.startsWith('//')) return '';
+  if (!decoded.startsWith('/') || decoded.startsWith('//')) return '';
+  const lowRaw = s.toLowerCase();
+  const lowDec = decoded.toLowerCase();
+  if (lowRaw.startsWith('/account/') || lowRaw.startsWith('/admin/') || lowDec.startsWith('/account/') || lowDec.startsWith('/admin/')) {
+    return '';
+  }
+  return s;
+}
 
 function renderLegalPageHtml({ title, updated, otherHref, otherLabel, bodyHtml }) {
   const verSuffix = UI_ASSET_HASH ? `?v=${encodeURIComponent(UI_ASSET_HASH)}` : '';
@@ -253,8 +274,8 @@ async function handlePreAuthRoutes({ request, env, d1, pathname, method, activeK
   }
   if (pathname === '/admin/login' && method === 'POST') {
     const clientIp = sec.getClientIp(request);
-    const rateKeys = [`admin_ip:${clientIp}`];
-    const rl = await auth.checkRateLimit(d1, rateKeys);
+    const adminRateKey = `admin_ip:${clientIp}`;
+    const rl = await auth.consumeRateLimit(d1, [{ key: adminRateKey, maxAttempts: auth.RATE_MAX_ATTEMPTS }]);
     if (!rl.allowed) return finish(redirectResponse('/admin/login?error=locked'));
 
     const body = await parseBody(request);
@@ -264,11 +285,14 @@ async function handlePreAuthRoutes({ request, env, d1, pathname, method, activeK
       return finish(sendPlain('Server authentication secrets are not configured.', 500));
     }
     if (!res.ok) {
-      await auth.recordFailedLogin(d1, rateKeys);
       return finish(redirectResponse('/admin/login?error=1'));
     }
-    await auth.clearRateLimit(d1, rateKeys);
+    await auth.clearRateLimit(d1, [adminRateKey]);
     const adminTv = await auth.getAdminTokenVersion(d1);
+    if (adminTv === null) {
+      console.error(JSON.stringify({ message: 'admin login failed: unable to read admin_token_version' }));
+      return finish(sendPlain('Unable to establish admin session. Please try again.', 503));
+    }
     const token = await auth.createAdminSessionToken(env, adminTv);
     return finish(redirectResponse('/admin/doctors', auth.buildAdminSessionCookie(token, isHttps)));
   }
@@ -281,18 +305,26 @@ async function handleDoctorLoginPost({ request, env, d1, pathname, query, method
   const body = await parseBody(request);
   const loginIdent = sec.clampString(body.UserName || body.username || body.loginId || body.email || '', 120);
   const password = String(body.Password || body.password || '');
-  const rawReturnUrl = String(body.returnUrl || query.returnUrl || '').trim();
-  const safeReturnPath = (rawReturnUrl && rawReturnUrl.startsWith('/') && !rawReturnUrl.startsWith('//') && rawReturnUrl.charAt(1) !== '\\' && !rawReturnUrl.startsWith('/account/') && !rawReturnUrl.startsWith('/admin/'))
-    ? rawReturnUrl
-    : '';
+  const safeReturnPath = sanitizeReturnUrl(body.returnUrl || query.returnUrl || '');
   const failRedirect = safeReturnPath
     ? `/account/login?returnUrl=${encodeURIComponent(safeReturnPath)}`
     : '/account/login';
   const clientIp = sec.getClientIp(request);
-  const rateKeys = [`ip:${clientIp}`, loginIdent ? `acct:${loginIdent.toLowerCase()}` : ''].filter(Boolean);
+  const normIdent = loginIdent ? loginIdent.toLowerCase() : '';
+  const ipKey = `ip:${clientIp}`;
+  const acctIpKey = normIdent ? `acct:${normIdent}|${clientIp}` : '';
+  const acctWideKey = normIdent ? `acct_wide:${normIdent}` : '';
+  const rateEntries = [
+    { key: ipKey, maxAttempts: auth.RATE_MAX_ATTEMPTS },
+    ...(acctIpKey ? [{ key: acctIpKey, maxAttempts: auth.RATE_MAX_ATTEMPTS }] : []),
+    ...(acctWideKey ? [{ key: acctWideKey, maxAttempts: auth.RATE_ACCOUNT_WIDE_MAX_ATTEMPTS }] : [])
+  ];
 
-  const rl = await auth.checkRateLimit(d1, rateKeys);
+  const rl = await auth.consumeRateLimit(d1, rateEntries);
   if (!rl.allowed) {
+    if (acctWideKey && rl.exceededKeys && rl.exceededKeys.some((e) => e.key === acctWideKey)) {
+      console.warn(JSON.stringify({ message: 'account_wide_login_rate_limit_exceeded', loginIdent: normIdent }));
+    }
     if (isJsonRequest(request, query)) {
       return finish(sendJson({ ok: false, error: 'Too many failed attempts. Try again later.', retryAfter: rl.retryAfter }, 429));
     }
@@ -311,13 +343,13 @@ async function handleDoctorLoginPost({ request, env, d1, pathname, query, method
       : redirectResponse(failRedirect, await auth.buildLoginFlashCookie({ error: 'suspended', u: loginIdent }, isHttps, env.AUTH_SECRET)));
   }
   if (!res.ok) {
-    await auth.recordFailedLogin(d1, rateKeys);
     return finish(isJsonRequest(request, query)
       ? sendJson({ ok: false, error: 'Invalid credentials' }, 401)
       : redirectResponse(failRedirect, await auth.buildLoginFlashCookie({ error: 'invalid', u: loginIdent }, isHttps, env.AUTH_SECRET)));
   }
 
-  await auth.clearRateLimit(d1, rateKeys);
+  if (acctIpKey) await auth.clearRateLimit(d1, [acctIpKey]);
+  await auth.releaseRateLimitAttempt(d1, [ipKey, acctWideKey]);
   await db.touchDoctorLastLogin(d1, res.account.id);
   const token = await auth.createSessionToken(res.account, env.AUTH_SECRET);
   const nextPath = res.account.profile_completed ? (safeReturnPath || '/home/index') : '/onboarding/profile';
@@ -365,7 +397,18 @@ async function handleOnboardingRoutes({ request, env, d1, tenantId, doctorAccoun
         return finish(sendHtml(renderOnboardingHtml(draftAccount, 'Please enter a valid clinic contact phone number with at least 10 digits.'), 400, '', null));
       }
       if (newPw) {
-        if (newPw.length < 8) {
+        if (doctorAccount.profileCompleted) {
+          const curPw = String(body.currentPassword || '');
+          if (!curPw) {
+            return finish(sendHtml(renderOnboardingHtml(draftAccount, 'Current password is required to change your password once setup is complete.', { openPasswordDetails: true }), 400, '', null));
+          }
+          const pwRow = await d1.prepare(`SELECT password_hash FROM doctor_accounts WHERE id = ? LIMIT 1`).bind(tenantId).first();
+          const curOk = pwRow && await auth.verifyPassword(curPw, pwRow.password_hash);
+          if (!curOk) {
+            return finish(sendHtml(renderOnboardingHtml(draftAccount, 'Current password is incorrect.', { openPasswordDetails: true }), 403, '', null));
+          }
+        }
+        if (newPw.length < 8 || newPw.length > 128) {
           return finish(sendHtml(renderOnboardingHtml(draftAccount, 'New password must be at least 8 characters.', { openPasswordDetails: true }), 400, '', null));
         }
         if (newPw !== confirmPw) {
@@ -463,11 +506,7 @@ async function handleProfileRoutes({ request, env, d1, tenantId, doctorAccount, 
       }
       const prevCode = doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE;
       const nextRates = (body.rates && typeof body.rates === 'object') ? body.rates : (doctorMeta.currencyRates || {});
-      const convertExisting = store.parseBool(body.convertExisting, false);
-      let convResult = { converted: false, rate: 1 };
-      if (convertExisting && prevCode !== rawCode) {
-        convResult = await mut.convertTenantCurrencyAmounts(d1, tenantId, prevCode, rawCode, nextRates);
-      }
+      // ponytail: bill conversion on currency switch disabled to prevent corrupting historical ledgers with client-supplied rates; bills keep their original amounts.
       const saved = await db.saveTenantCurrency(d1, tenantId, { currencyCode: rawCode, rates: nextRates });
       setCurrency(saved.code);
       const curMeta = store.getCurrencyMeta(saved.code);
@@ -478,8 +517,8 @@ async function handleProfileRoutes({ request, env, d1, tenantId, doctorAccount, 
         currencyCode: saved.code,
         currency: curMeta,
         rates: saved.rates,
-        convertedExisting: Boolean(convResult.converted),
-        rate: convResult.rate,
+        convertedExisting: false,
+        rate: 1,
         kpis
       }), kpis));
     }
@@ -531,6 +570,7 @@ async function handleProfileRoutes({ request, env, d1, tenantId, doctorAccount, 
 }
 
 module.exports = {
+  sanitizeReturnUrl,
   renderLegalPageHtml,
   renderOnboardingHtml,
   buildBranchesFromProfileBody,
