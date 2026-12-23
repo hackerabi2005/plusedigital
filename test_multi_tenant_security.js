@@ -366,7 +366,10 @@ async function runTests() {
     assert.strictEqual(idorLab.status, 404);
 
     await docB.postJson('/calendar/deleteevent', { EventID: apptIdA });
-    await docB.postJson('/api/local-store/clear-patients', {});
+    const clearNoPw = await docB.postJson('/api/local-store/clear-patients', {});
+    assert(clearNoPw.status === 400 || clearNoPw.status === 401 || clearNoPw.status === 403, 'Clear-patients without currentPassword must be rejected');
+    const clearBRes = await docB.postJson('/api/local-store/clear-patients', { currentPassword: 'KarthikPassword#2' });
+    assert.strictEqual(clearBRes.status, 200, 'Doctor B clear-patients with currentPassword must succeed with HTTP 200');
 
     // Verify Doctor A's data is 100% untouched!
     const aStoreVerify = await (await docA.req('/api/local-store')).json();

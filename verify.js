@@ -492,13 +492,15 @@ async function runVerification() {
           `repLen=${repJson.data?.length} csv=${csvRes.statusCode}/${csvRes.body.includes('Ananya')} poster=${posterRes.headers['content-type']}(${posterRes.buffer.length}) vid=${vidJson.ok}/${vidJson.videos?.length} setAdd=${setAdd.statusCode} setAfter=${setAfter.ok}`);
 
         // Clear All Local Patient Data restores 0 patients while preserving videos
-        const clearRes = await fetchUrl('/api/local-store/clear-patients', 'POST', {});
+        const activePassword = EXPLICIT_BASE_URL ? CLINIC_PASSWORD : LOCAL_DOC.pass;
+        const clearRes = await fetchUrl('/api/local-store/clear-patients', 'POST', { currentPassword: activePassword });
         const clearJson = JSON.parse(clearRes.body);
-        const clearedOk = clearJson.ok === true && clearJson.counts.patients === 0 && clearJson.counts.appointments === 0 && clearJson.counts.labOrders === 0;
+        const clearedOk = clearRes.statusCode === 200 && clearJson.ok === true && clearJson.counts.patients === 0 && clearJson.counts.appointments === 0 && clearJson.counts.labOrders === 0;
         record('Stage 2: CRUD E2E', 'Clear All Local Patient Data restores 0 patients/appointments/labs', clearedOk, JSON.stringify(clearJson.counts));
       } catch (err) {
         record('Stage 2: CRUD E2E', 'CRUD workflows', false, err.message);
-        try { await fetchUrl('/api/local-store/clear-patients', 'POST', {}); } catch {}
+        const activePassword = EXPLICIT_BASE_URL ? CLINIC_PASSWORD : LOCAL_DOC.pass;
+        try { await fetchUrl('/api/local-store/clear-patients', 'POST', { currentPassword: activePassword }); } catch {}
       }
     } else {
       // =========================================================================
