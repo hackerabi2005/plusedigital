@@ -64,7 +64,13 @@
       var backdrop = document.getElementById('dcVisitRailBackdrop');
       var toggleBtn = document.getElementById('dcRailToggleBtn');
       var isOpen = Boolean(open) && getLayoutMode() !== 'desktop';
-      if (railEl) railEl.classList.toggle('is-open', isOpen);
+      if (railEl) {
+        if (isOpen) {
+          railEl.classList.remove('d-none');
+          showAllRailCards();
+        }
+        railEl.classList.toggle('is-open', isOpen);
+      }
       if (backdrop) {
         backdrop.classList.toggle('is-open', isOpen);
         backdrop.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
@@ -114,25 +120,46 @@
       }
     }
 
+    function bindProcedureCatalogAutofill(nameInp, dl, costInp) {
+      if (!nameInp || !dl || nameInp.dataset.dcCatalogBound) return;
+      nameInp.dataset.dcCatalogBound = '1';
+      function syncCostFromCatalog() {
+        var cInp = costInp || (nameInp.form ? nameInp.form.querySelector('#procCost') : document.getElementById('procCost'));
+        if (!cInp) return;
+        if (cInp.value && cInp.dataset.dcAutoFilled !== '1') return;
+        var val = String(nameInp.value || '').trim().toLowerCase();
+        if (!val) return;
+        var match = qsa('option', dl).find(function (o) {
+          return String(o.value || '').trim().toLowerCase() === val;
+        });
+        var rawCost = match ? String(match.getAttribute('data-cost') || '').replace(/[^\d.]/g, '') : '';
+        if (rawCost) {
+          cInp.value = rawCost;
+          cInp.dataset.dcAutoFilled = '1';
+        }
+      }
+      nameInp.addEventListener('input', syncCostFromCatalog);
+      nameInp.addEventListener('change', syncCostFromCatalog);
+      var cEl = costInp || (nameInp.form ? nameInp.form.querySelector('#procCost') : document.getElementById('procCost'));
+      if (cEl && !cEl.dataset.dcManualBound) {
+        cEl.dataset.dcManualBound = '1';
+        cEl.addEventListener('input', function () { cEl.dataset.dcAutoFilled = ''; });
+      }
+    }
+
     function hydrateProcedureCatalog() {
       var dl = document.getElementById('dcProcCatalog');
       var nameInp = document.getElementById('procName');
       var costInp = document.getElementById('procCost');
       if (!dl || !nameInp) return;
+      bindProcedureCatalogAutofill(nameInp, dl, costInp);
       function fill(list) {
         if (!Array.isArray(list) || !list.length) return;
         dl.innerHTML = list.map(function (pr) {
           var costNum = String(pr.cost || '').replace(/[^\d.]/g, '');
           return '<option value="' + esc(pr.name) + '" data-cost="' + esc(costNum) + '">' + esc(pr.name) + (pr.cost ? ' (' + esc(pr.cost) + ')' : '') + '</option>';
         }).join('');
-        if (!nameInp.dataset.dcCatalogBound) {
-          nameInp.dataset.dcCatalogBound = '1';
-          nameInp.addEventListener('input', function () {
-            if (!costInp || costInp.value) return;
-            var match = qsa('option', dl).find(function (o) { return o.value === nameInp.value; });
-            if (match && match.getAttribute('data-cost')) costInp.value = match.getAttribute('data-cost');
-          });
-        }
+        bindProcedureCatalogAutofill(nameInp, dl, costInp);
       }
       var pid = resolvePatientId();
       if (!pid) return;
@@ -423,7 +450,7 @@
 
     function preloadVisitRail() {
       var pid = resolvePatientId();
-      if (!pid || getLayoutMode() === 'mobile') return;
+      if (!pid) return;
       var items = [
         { sel: '#section2', url: '/dental/procedures' },
         { sel: '#section3', url: '/dental/prescriptionremedies' },
@@ -522,7 +549,7 @@
           pane.classList.toggle('show', show);
           pane.classList.toggle('d-none', !show);
         });
-      } else if (mode === 'tablet' && splitEl && railEl) {
+      } else if (splitEl && railEl) {
         splitEl.classList.remove('is-full-mode');
         if (chartPane) {
           var showChartTab = isChartTab || isRailTab;
@@ -543,37 +570,6 @@
         } else {
           setRailDrawerOpen(false);
         }
-        ['#section5', '#section6', '#section7'].forEach(function (sel) {
-          var pane = document.querySelector(sel);
-          if (!pane) return;
-          var show = sel === targetSel;
-          pane.classList.toggle('active', show);
-          pane.classList.toggle('show', show);
-          pane.classList.toggle('d-none', !show);
-        });
-      } else {
-        setRailDrawerOpen(false);
-        if (splitEl) splitEl.classList.remove('is-full-mode');
-        if (railEl) railEl.classList.toggle('d-none', !isRailTab);
-        if (chartPane) {
-          chartPane.classList.toggle('active', isChartTab);
-          chartPane.classList.toggle('show', isChartTab);
-          chartPane.classList.toggle('d-none', !isChartTab);
-        }
-        ['2', '3', '4'].forEach(function (n) {
-          var card = document.getElementById('dcRailCard' + n);
-          var pane = document.getElementById('section' + n);
-          var show = ('#section' + n) === targetSel;
-          if (card) {
-            card.classList.toggle('d-none', !show);
-            if (show) card.open = true;
-          }
-          if (pane) {
-            pane.classList.toggle('active', show);
-            pane.classList.toggle('show', show);
-            pane.classList.toggle('d-none', !show);
-          }
-        });
         ['#section5', '#section6', '#section7'].forEach(function (sel) {
           var pane = document.querySelector(sel);
           if (!pane) return;
@@ -638,25 +634,12 @@
         if (railEl) railEl.classList.toggle('d-none', isFullTab);
         if (!isFullTab) showAllRailCards();
         preloadVisitRail();
-      } else if (mode === 'tablet') {
+      } else {
         if (splitEl) splitEl.classList.remove('is-full-mode');
         if (chartPane) chartPane.classList.toggle('d-none', isFullTab);
         if (railEl) railEl.classList.toggle('d-none', isFullTab);
         if (!isFullTab) showAllRailCards();
         preloadVisitRail();
-      } else {
-        setRailDrawerOpen(false);
-        if (splitEl) splitEl.classList.remove('is-full-mode');
-        if (chartPane) chartPane.classList.toggle('d-none', targetSel !== '#section1');
-        if (railEl) railEl.classList.toggle('d-none', !isRailTab);
-        ['2', '3', '4'].forEach(function (n) {
-          var card = document.getElementById('dcRailCard' + n);
-          var show = ('#section' + n) === targetSel;
-          if (card) {
-            card.classList.toggle('d-none', !show);
-            if (show) card.open = true;
-          }
-        });
       }
     }
 
@@ -730,31 +713,33 @@
         var existingBtn = root.querySelector('#dcRepeatLastRxBtn');
         var lastRow = root.querySelector('table tbody tr td');
         var lastMedText = lastRow ? String(lastRow.textContent || '').trim() : '';
-        if (!lastMedText || /no prescriptions/i.test(lastMedText)) {
-          if (existingBtn) existingBtn.remove();
-          return;
+        var hasPriorRx = Boolean(lastMedText && !/no prescriptions/i.test(lastMedText));
+        var btn = existingBtn;
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = 'dcRepeatLastRxBtn';
+          btn.className = 'btn btn-xs btn-outline-secondary ml-1';
+          btn.textContent = 'Repeat Last Rx';
+          btn.addEventListener('click', function () {
+            if (btn.disabled) return;
+            var row = root.querySelector('table tbody tr');
+            if (!row) return;
+            var tds = row.querySelectorAll('td');
+            if (tds[0]) medInput.value = String(tds[0].textContent || '').replace(/\s+/g, ' ').trim();
+            var dosInput = form.querySelector('[name="dosage"], #rxDosageConsult');
+            if (dosInput && tds[1]) dosInput.value = String(tds[1].textContent || '').replace(/\s+/g, ' ').trim();
+            var durInput = form.querySelector('[name="duration"], #rxDurationConsult');
+            if (durInput && tds[2]) durInput.value = String(tds[2].textContent || '').replace(/\s+/g, ' ').trim();
+            medInput.focus();
+          });
+          var submitBtn = form.querySelector('button[type="submit"]');
+          if (submitBtn && submitBtn.parentNode) submitBtn.parentNode.appendChild(btn);
+          else form.appendChild(btn);
         }
-        if (existingBtn) return;
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'dcRepeatLastRxBtn';
-        btn.className = 'btn btn-xs btn-outline-secondary ml-1';
-        btn.textContent = 'Repeat Last Rx';
-        btn.title = 'Copy latest prescription into the form';
-        btn.addEventListener('click', function () {
-          var row = root.querySelector('table tbody tr');
-          if (!row) return;
-          var tds = row.querySelectorAll('td');
-          if (tds[0]) medInput.value = String(tds[0].textContent || '').replace(/\s+/g, ' ').trim();
-          var dosInput = form.querySelector('[name="dosage"], #rxDosageConsult');
-          if (dosInput && tds[1]) dosInput.value = String(tds[1].textContent || '').replace(/\s+/g, ' ').trim();
-          var durInput = form.querySelector('[name="duration"], #rxDurationConsult');
-          if (durInput && tds[2]) durInput.value = String(tds[2].textContent || '').replace(/\s+/g, ' ').trim();
-          medInput.focus();
-        });
-        var submitBtn = form.querySelector('button[type="submit"]');
-        if (submitBtn && submitBtn.parentNode) submitBtn.parentNode.appendChild(btn);
-        else form.appendChild(btn);
+        btn.disabled = !hasPriorRx;
+        btn.setAttribute('aria-disabled', hasPriorRx ? 'false' : 'true');
+        btn.title = hasPriorRx ? 'Copy latest prescription into the form' : 'No prior prescription to repeat';
       }
 
       hydrateProcedureCatalog();
@@ -804,7 +789,7 @@
       var railJumpBtn = document.getElementById('dcRailJumpBillingBtn');
       if (railJumpBtn) {
         railJumpBtn.addEventListener('click', function () {
-          if (getLayoutMode() === 'tablet') setRailDrawerOpen(true);
+          if (getLayoutMode() !== 'desktop') setRailDrawerOpen(true);
           var card4 = document.getElementById('dcRailCard4');
           if (card4) card4.open = true;
           var sec4 = document.getElementById('section4');

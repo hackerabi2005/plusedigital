@@ -107,6 +107,13 @@
     flex: 1 1 auto;
   }
 
+  #DesktopCompleteConsultationDiv > [role="group"][aria-label="Quick follow-up date presets"],
+  [role="group"][aria-label="Quick follow-up date presets"] {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
   #DesktopCompleteConsultationDiv > .ui-dc-follow-group > #followDate {
     flex: 1 1 auto !important;
     width: 1% !important;
@@ -289,7 +296,7 @@
   table.ui-responsive-cards .btn-xs,
   table .btn-xs,
   .ui-card-actions .btn-xs {
-    min-height: var(--ui-ctrl-sm);
+    min-height: var(--ui-tap);
     height: auto;
     padding: 6px 10px;
   }

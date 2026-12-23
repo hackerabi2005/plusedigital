@@ -439,6 +439,23 @@ body.ui-page-admin-login {
   .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { width: 26px; height: 52px; }
   .ui-dc-quadrant-mode .ui-dc-tooth-num { font-size: var(--ui-text-xs); }
 }
+@media (max-width: 767.98px) {
+  .ui-dc-quadrant-mode .ui-dc-tooth-row,
+  .ui-dc-quadrant-mode .ui-dc-tooth-row.ui-dc-tooth-row-ped {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(var(--ui-tap, 44px), 52px);
+    grid-template-columns: none;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding: 6px 4px;
+  }
+  .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth {
+    min-width: var(--ui-tap, 44px);
+    min-height: 88px;
+  }
+}
 
 /* --- cleaned-pages/doctor_onboarding.html --- */
 body.ui-page-onboarding {
@@ -1106,9 +1123,30 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
   #btnGoSubmit,
   #dcFollowPickBtn,
   #uiMobileSearchToggle,
-  .ui-modal-close {
+  .ui-modal-close,
+  [data-ui-date-for] {
     min-width: var(--ui-tap, 44px);
     min-height: var(--ui-tap, 44px);
+  }
+  .ui-recent-avatar {
+    width: var(--ui-tap, 44px);
+    height: var(--ui-tap, 44px);
+    min-width: var(--ui-tap, 44px);
+    min-height: var(--ui-tap, 44px);
+  }
+  #reportFromDate,
+  #reportToDate,
+  #modFromDate,
+  #modToDate {
+    min-height: var(--ui-tap, 44px);
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: var(--ui-tap, 44px);
+    min-height: var(--ui-tap, 44px);
+    width: var(--ui-tap, 44px);
+    height: var(--ui-tap, 44px);
+    flex-shrink: 0;
   }
   .btn-sm,
   .btn-xs,
@@ -1118,7 +1156,18 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
   .ui-doc-chip-btn,
   .ui-settings-cat,
   .ui-settings-tab,
+  .ui-subnav-pill,
+  .pc-chip-btn,
+  .ui-tools-link,
+  .ui-status-step,
+  .ui-status-stepper > .ui-status-step,
+  #tabTodayAppt,
+  #tabTodayCheckin,
   .ui-pd-tab,
+  .ui-pd-filters .btn,
+  .ui-pd-accordion-head,
+  #PatientDetailsAccordions .card-header,
+  #PatientDetailsAccordions [data-toggle="collapse"],
   .js-cal-view,
   .js-settings-quick-add-btn,
   .js-settings-inline-edit,
@@ -1136,6 +1185,11 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+  .ui-pd-accordion-head,
+  #PatientDetailsAccordions .card-header {
+    display: flex;
+    justify-content: space-between;
   }
 }
 
