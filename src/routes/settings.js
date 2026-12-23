@@ -29,7 +29,7 @@ const SETTINGS_REQUIRED = {
   timings: ['day', 'slot1'],
   consents: ['code', 'title'],
   groups: ['name'],
-  procedures: ['code', 'name', 'cost'],
+  procedures: ['name', 'cost'],
   medical: ['name'],
   suppliers: ['name'],
   remedies: ['name'],
@@ -100,7 +100,8 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
       .replace(/(<div id="settingsWorkspacePanel"[^>]*>)[\s\S]*?(<\/div>\s*<\/div>\s*<\/div>\s*<!--new Design End-->)/i, (_, openTag, closeTail) => {
         const tableUrl = `/settings/${encodeURIComponent(initKey)}/table`;
         const updatedOpen = openTag
-          .replace(/hx-get="[^"]*"/i, `hx-get="${tableUrl}"`)
+          .replace(/\s+hx-get="[^"]*"/gi, '')
+          .replace(/\s+hx-swap="[^"]*"/gi, '')
           .replace(/\s+data-initial-tab="[^"]*"/i, '')
           .replace(/\s+data-loaded-url="[^"]*"/i, '')
           .replace(/>$/, ` data-initial-tab="${esc(initKey)}" data-loaded-url="${tableUrl}">`);
@@ -228,9 +229,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
       list = await mut.saveSettingsEntry(d1, tenantId, catalog, entry, true);
     } else if (action === 'update') {
       const targetId = sec.clampString(body.id ?? '', 80);
-      if (key === 'procedures' && !entry.code && entry.name) {
+      if (key === 'procedures' && !String(body.code || '').trim() && String(body.name || '').trim()) {
         const cntRow = await d1.prepare(`SELECT COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? AND catalog = ?`).bind(tenantId, catalog).first();
-        entry.code = `PROC-${String(Number((cntRow && cntRow.cnt) || 0) + 1).padStart(3, '0')}`;
+        body.code = `PROC-${String(Number((cntRow && cntRow.cnt) || 0) + 1).padStart(3, '0')}`;
       }
       for (const reqField of requiredFields) {
         if (body[reqField] !== undefined && !String(body[reqField]).trim()) {

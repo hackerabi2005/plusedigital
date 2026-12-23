@@ -597,7 +597,7 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       '<div class="ui-qb-footer-left" id="uiQbFooterLeft"></div>' +
       '<div class="ui-qb-footer-right">' +
         '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">Cancel</button>' +
-        '<button type="button" class="ui-btn ui-btn-primary ui-process-btn" id="uiQuickBookSubmitBtn" data-ui-process="1">' + (isEdit ? 'Update Appointment' : 'Save Appointment') + '</button>' +
+        '<button type="submit" form="uiQuickBookForm" class="ui-btn ui-btn-primary ui-process-btn" id="uiQuickBookSubmitBtn" data-ui-process="1">' + (isEdit ? 'Update Appointment' : 'Save Appointment') + '</button>' +
       '</div>' +
     '</div>');
 
@@ -824,6 +824,15 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
           renderSuggestions((titleInput.value || '').trim());
         });
         titleInput.addEventListener('blur', function () { setTimeout(hideSuggestions, 160); });
+        titleInput.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' && sugBox && sugBox.style.display === 'block') {
+            var topSug = sugBox.querySelector('.ui-qb-sug-item');
+            if (topSug) {
+              ev.preventDefault();
+              topSug.click();
+            }
+          }
+        });
       }
 
       // Mount Custom Scrollable Time Picker
@@ -936,6 +945,13 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
         })();
       }
 
+        var qbForm = bodyEl.querySelector('#uiQuickBookForm');
+        if (qbForm) {
+          qbForm.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            handleQuickBookModalSubmit();
+          });
+        }
         if (window.uiA11y && window.uiA11y.enhance) window.uiA11y.enhance();
         if (window.uiA11y && window.uiA11y.focusInto) window.uiA11y.focusInto(dialog);
       }
@@ -950,6 +966,11 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
     });
 
   submitBtn.addEventListener('click', function () {
+    if (bodyEl.querySelector('#uiQuickBookForm')) return;
+    handleQuickBookModalSubmit();
+  });
+
+  function handleQuickBookModalSubmit() {
     if (submitBtn && submitBtn.dataset && submitBtn.dataset.uiProcessBusy === '1') return;
     var errEl = bodyEl.querySelector('#uiQuickBookError');
     var isNew = (bodyEl.querySelector('#bookIsNewPatient') && bodyEl.querySelector('#bookIsNewPatient').value === '1');
@@ -984,6 +1005,9 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       if (cleanMob.length !== 10) missing.push({ el: newMobEl, msg: 'Enter a valid 10-digit mobile number.' });
     } else {
       if (!titleVal) missing.push({ el: titleEl, msg: 'Patient name is required.' });
+      else if (!isEdit && !((pidEl && pidEl.value) || cfg.patientId)) {
+        missing.push({ el: titleEl, msg: 'Select an existing patient from the suggestions list, or switch to Walk-in / New.' });
+      }
     }
     if (!dateVal) missing.push({ el: dateEl, msg: 'Appointment date is required.' });
     if (!timeVal) missing.push({ el: timeEl, msg: 'Appointment time is required.' });
@@ -1189,7 +1213,7 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
           }
         }
       });
-  });
+  }
 }
 
 /* Dashboard Slot Helpers: Day Selection, WASM Slot Period Filter & Anchored Booked Slot Popover */
@@ -1674,6 +1698,15 @@ export function openQuickBookPopover(opts) {
   searchEl.addEventListener('focus', function () { renderSug(searchEl.value.trim()); });
   searchEl.addEventListener('input', function () { pidEl.value = ''; if (pmobEl) pmobEl.value = ''; renderSug(searchEl.value.trim()); });
   searchEl.addEventListener('blur', function () { setTimeout(function () { if (sugEl) sugEl.classList.add('ui-d-none'); }, 160); });
+  searchEl.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && sugEl && !sugEl.classList.contains('ui-d-none')) {
+      var topSug = sugEl.querySelector('.ui-qb-sug-item');
+      if (topSug) {
+        ev.preventDefault();
+        topSug.click();
+      }
+    }
+  });
 
   pop.querySelector('#qbpForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
@@ -1719,8 +1752,14 @@ export function openQuickBookPopover(opts) {
     } else {
       var nm = (searchEl.value || '').trim();
       if (!nm) { setFieldError(searchEl, 'Search and select a patient, or switch to Walk-in / New.'); searchEl.focus(); return; }
+      if (!pidEl.value) {
+        setFieldError(searchEl, 'Select a patient from the suggestions list, or switch to Walk-in / New.');
+        searchEl.focus();
+        renderSug(nm);
+        return;
+      }
       payload.IsNewPatient = false;
-      payload.PatientID = pidEl.value || '';
+      payload.PatientID = pidEl.value;
       payload.Title = nm;
       payload.NewEventTitle = nm;
     }

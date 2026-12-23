@@ -253,6 +253,9 @@
           tab.classList.toggle('btn-outline-secondary', !active);
           tab.setAttribute('aria-selected', active ? 'true' : 'false');
           tab.setAttribute('tabindex', active ? '0' : '-1');
+          if (active && typeof tab.scrollIntoView === 'function') {
+            try { tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (e) { tab.scrollIntoView(false); }
+          }
         });
       }
 
@@ -301,9 +304,16 @@
         syncModuleTabs(mod);
         var supportsBranch = (mod === 'appointment' || mod === 'billing' || mod === 'followups');
         var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups');
+        var branchOptCount = branchSel
+          ? Array.prototype.filter.call(branchSel.options, function (o) { return o.value && o.value !== 'all' && o.value !== 'N/A'; }).length
+          : 0;
+        var docLocCount = (window.__DENTAGRAM_DOCTOR__ && Array.isArray(window.__DENTAGRAM_DOCTOR__.locations))
+          ? window.__DENTAGRAM_DOCTOR__.locations.length
+          : branchOptCount;
+        var showBranch = supportsBranch && Math.max(branchOptCount, docLocCount) > 1;
         if (branchWrap) {
-          branchWrap.classList.toggle('d-none', !supportsBranch);
-          branchWrap.classList.toggle('d-flex', supportsBranch);
+          branchWrap.classList.toggle('d-none', !showBranch);
+          branchWrap.classList.toggle('d-flex', showBranch);
         }
         if (modDateBar) {
           modDateBar.style.display = supportsDateRange ? 'block' : 'none';

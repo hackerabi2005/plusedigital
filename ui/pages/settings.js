@@ -38,9 +38,8 @@
     setActiveCategory(target.getAttribute('data-settings-cat') || 'clinic');
     setActiveTab(target);
     var url = '/settings/' + encodeURIComponent(key) + '/table';
-    panel.setAttribute('hx-get', url);
-    if (triggerFetch || !panel.getAttribute('hx-trigger')) {
-      if (panel.getAttribute('data-loading-url') !== url && panel.getAttribute('data-loaded-url') !== url) {
+    if (panel.getAttribute('data-loaded-url') !== url && panel.getAttribute('data-loading-url') !== url) {
+      if (triggerFetch || !panel.getAttribute('data-loaded-url')) {
         if (window.htmx && typeof window.htmx.ajax === 'function') {
           window.htmx.ajax('GET', url, { target: panel, swap: 'innerHTML' });
         } else {
@@ -71,6 +70,7 @@
       var p = e.detail && e.detail.pathInfo && e.detail.pathInfo.requestPath;
       if (p && /\/settings\/[a-z]+\/table$/.test(p)) {
         panel.setAttribute('data-loaded-url', p);
+        panel.removeAttribute('data-loading-url');
       } else if (p && /\/settings\/[a-z]+\/row\/.+\/edit$/.test(p)) {
         var row = (e.detail.elt && e.detail.elt.matches && e.detail.elt.matches('.ui-inline-edit-row'))
           ? e.detail.elt
@@ -209,19 +209,47 @@
         }
       }
     });
+    function clearSettingsValidation(container) {
+      if (!container) return;
+      var prevAlert = container.querySelector('.js-settings-client-error');
+      if (prevAlert) prevAlert.remove();
+      container.querySelectorAll('[aria-invalid="true"]').forEach(function (f) {
+        f.removeAttribute('aria-invalid');
+      });
+    }
+    wsPanel.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t && t.getAttribute && t.getAttribute('aria-invalid') === 'true' && t.checkValidity()) {
+        t.removeAttribute('aria-invalid');
+      }
+    });
     wsPanel.addEventListener('htmx:beforeRequest', function (e) {
       var elt = e.detail && e.detail.elt;
       if (!elt || !elt.classList || !elt.classList.contains('js-settings-quick-add-btn')) return;
       var tr = elt.closest('tr.ui-settings-quick-add');
       if (!tr) return;
+      var tableContainer = wsPanel.querySelector('#settingsTableContainer') || wsPanel;
+      clearSettingsValidation(tableContainer);
       var fields = tr.querySelectorAll('input[required], select[required]');
+      var invalidFields = [];
       for (var i = 0; i < fields.length; i++) {
         if (!fields[i].checkValidity()) {
-          e.preventDefault();
-          fields[i].reportValidity();
-          fields[i].focus();
-          return;
+          fields[i].setAttribute('aria-invalid', 'true');
+          invalidFields.push(fields[i]);
         }
+      }
+      if (invalidFields.length) {
+        e.preventDefault();
+        var names = invalidFields.map(function (f) {
+          var td = f.closest('td');
+          return (td && td.getAttribute('data-label')) || f.getAttribute('name') || 'Required field';
+        });
+        var alertEl = document.createElement('div');
+        alertEl.className = 'ui-alert ui-alert-error mb-2 js-settings-client-error';
+        alertEl.setAttribute('role', 'alert');
+        alertEl.textContent = 'Please complete required fields: ' + names.join(', ') + '.';
+        tableContainer.insertBefore(alertEl, tableContainer.firstChild);
+        invalidFields[0].focus();
       }
     });
   }
