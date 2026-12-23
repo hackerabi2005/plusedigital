@@ -534,7 +534,16 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       if (cands.length === 1) {
         p = cands[0];
       } else if (cands.length > 1) {
-        p = cands.find((c) => c.fullName.toLowerCase() === lowerTitle || (normMobile.length === 10 && c.mobile === normMobile && c.fullName.toLowerCase().includes(cleanNameLower))) || cands[0];
+        const mobileExact = normMobile.length === 10
+          ? cands.filter((c) => c.mobile === normMobile && (c.fullName.toLowerCase() === lowerTitle || c.fullName.toLowerCase().includes(cleanNameLower)))
+          : [];
+        if (mobileExact.length === 1) {
+          p = mobileExact[0];
+        } else {
+          const names = cands.slice(0, 5).map((c) => `${c.fullName}${c.mobile ? ` (${c.mobile})` : ''}`).join(', ');
+          const extra = cands.length > 5 ? ` and ${cands.length - 5} more` : '';
+          return finish(sendPartialHtml(`Multiple patients match: ${names}${extra}. Please select the exact patient from the suggestions list.`, 400));
+        }
       }
     }
 
@@ -726,7 +735,7 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       </div>` : '';
 
     const demoNowMins = (env && env.CLINIC_DEMO_DATE) ? -1 : getClinicNowMinutesIST(env);
-    return finish(sendPartialHtml(`<div class="ui-quick-book-body" data-booked-times="${esc(JSON.stringify(dateInfo.bookedTimes))}" data-booked-details="${esc(JSON.stringify(bookedDetails))}" data-blocked-times="${esc(JSON.stringify(dateInfo.blockedTimes || []))}" data-blocked-slots="${esc(JSON.stringify(dateInfo.blockedSlots || []))}" data-locked-patient="${p ? '1' : '0'}" data-is-today="${dateInfo.isToday ? '1' : '0'}" data-now-mins="${dateInfo.nowMinutesIST}" data-today-now-mins="${demoNowMins}" data-past-times="${esc(JSON.stringify(dateInfo.pastTimes || []))}" data-today-ist="${esc(store.getClinicTodayDDMMYYYY(env))}">
+    return finish(sendPartialHtml(`<form id="uiQuickBookForm" class="ui-quick-book-body" novalidate data-booked-times="${esc(JSON.stringify(dateInfo.bookedTimes))}" data-booked-details="${esc(JSON.stringify(bookedDetails))}" data-blocked-times="${esc(JSON.stringify(dateInfo.blockedTimes || []))}" data-blocked-slots="${esc(JSON.stringify(dateInfo.blockedSlots || []))}" data-locked-patient="${p ? '1' : '0'}" data-is-today="${dateInfo.isToday ? '1' : '0'}" data-now-mins="${dateInfo.nowMinutesIST}" data-today-now-mins="${demoNowMins}" data-past-times="${esc(JSON.stringify(dateInfo.pastTimes || []))}" data-today-ist="${esc(store.getClinicTodayDDMMYYYY(env))}">
       <input type="hidden" id="bookEventId" value="${esc(ex ? ex.id : eid)}">
       <input type="hidden" id="bookPatientId" value="${esc(p ? p.id : '')}">
       <input type="hidden" id="bookIsNewPatient" value="0">
@@ -779,7 +788,7 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         <input class="form-control" id="treatment" list="uiQbTreatmentList" placeholder="Consultation, RCT, Scaling..." value="${esc(ex ? (ex.treatment || 'Consultation') : 'Consultation')}">
         <datalist id="uiQbTreatmentList">${treatmentOpts}</datalist>
       </div>
-    </div>`));
+    </form>`));
   }
 
   return null;
