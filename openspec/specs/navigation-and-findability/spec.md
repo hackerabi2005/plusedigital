@@ -7,30 +7,30 @@ Enable doctors to locate any patient, clinical module, quick action, or setting 
 ## Requirements
 
 ### Requirement: Grouped expanded sidebar with zero-FOUC persistence and subroute active parity
-The desktop sidebar (`>=1200px`) SHALL default to an expanded `220px` labeled rail organized into *Clinical*, *Operations*, *Engagement*, and *Account* sections with compact `36px` desktop item height (`44px` on touch), independent vertical scrolling, a sticky `Collapse` footer, zero-FOUC collapse persistence, a clear visual separator isolating `Sign Out` from `Account & Backup`, a `Compact / Expanded` density toggle, and active highlighting across every child subroute.
+The desktop sidebar (`>=1200px`) SHALL default to an expanded `220px` grouped rail with `36px` desktop items (`44px` touch), independent scrolling, sticky `Collapse` footer, zero-FOUC persistence, separated `Sign Out`, density toggle, and accurate active highlighting across all child subroutes (highlighting `Patients` for `/patientconnect/index`).
 
 #### Scenario: Doctor opens any subroute and sees active navigation feedback
-- **WHEN** a doctor navigates to `/home/profile`, `/home/faq`, `/home/support`, `/home/drugs`, `/home/clinicalnotes`, `/inventory/index`, or `/patient/addpatientfile`
-- **THEN** the corresponding parent navigation item remains visibly active without being cleared after client-side load or HTMX swap
+- **WHEN** a doctor navigates to `/home/profile`, `/home/faq`, `/home/support`, `/home/drugs`, `/home/clinicalnotes`, `/inventory/index`, `/patientconnect/index`, or `/patient/addpatientfile`
+- **THEN** the corresponding parent navigation item remains visibly active (`Patients` for `/patientconnect/index`, never `Settings`) without clearing after client-side load or HTMX swap
 
 #### Scenario: Sidebar Account and Collapse controls stay reachable on 1280x720 laptops
 - **WHEN** a doctor loads any authenticated route at `1440×900` or `1280×720`
 - **THEN** the `Collapse` footer remains pinned inside the viewport, `Sign Out` is visually separated from `Account & Backup`, and all `ACCOUNT` links (`Settings`, `Account & Backup`, `Sign Out`) are visible or cleanly scrollable without clipping
 
 ### Requirement: Single-row mobile topbar and universal Ctrl+K Command + Patient jump bar
-The topbar SHALL occupy a single `56px` bar on mobile (`<992px`) and provide a unified `Ctrl+K` Command + Patient finder (with a concise placeholder that fits cleanly inside the collapsed desktop pill, without a redundant inline `Advanced Search` link) alongside top-level `+ New Patient` and `+ Book` quick triggers and the account menu, while clinic currency configuration lives in Settings / Clinic Profile rather than the global topbar.
+The topbar SHALL occupy a single `56px` mobile bar and open the `Ctrl+K` Command + Patient finder as a centered `640px` keyboard-navigable modal (zero horizontal scroll, unclipped descriptions, `<=2` inline actions per patient row), alongside restrained `+ New Patient` and `+ Book` triggers without currency controls in the topbar.
 
 #### Scenario: Doctor jumps directly to a module or action via Ctrl+K
-- **WHEN** a doctor focuses the top search bar (`Ctrl+K`) and types `"bill"`, `"rx"`, `"lab"`, `"fees"`, `"expense"`, `"payment"`, `"recall"`, or `"add patient"`
-- **THEN** the dropdown surfaces matching Quick Jump Actions (including `+ New Lab Order`, `+ Record Payment`, `+ Log Expense`, `WhatsApp Recall`, `Last Opened Patient`, and `Toggle Sidebar`) with descriptive subtitles alongside matching patient records in one click
+- **WHEN** a doctor presses `Ctrl+K` or clicks the top search bar and types `"bill"`, `"rx"`, `"lab"`, `"fees"`, `"expense"`, `"payment"`, `"recall"`, or a patient name
+- **THEN** a centered `640px` modal surfaces matching Quick Jump Actions and patient rows with zero horizontal scrolling, unclipped subtitles, and `Enter` (Consultation/Action) / `Shift+Enter` (Patient Detail) keyboard navigation
 
 #### Scenario: Collapsed desktop search placeholder fits without clipping
 - **WHEN** a doctor views the topbar on `>=992px` while search is unfocused and empty
 - **THEN** the search placeholder text fits cleanly inside the collapsed pill width with zero mid-word truncation
 
 #### Scenario: Mobile topbar preserves vertical viewport space
-- **WHEN** a user opens any clinic route on a `390x844` mobile screen
-- **THEN** the menu toggle, search trigger, quick action, and account menu fit inside a unified `56px` top bar without a second stacked `48px` search header or topbar currency switcher
+- **WHEN** a user opens any clinic route on a `768×1024` tablet or `390×844` mobile screen
+- **THEN** the menu toggle, search trigger, quick action, and account menu fit inside a unified `56px` top bar without a second stacked search header or 3 competing Add/Book trigger clusters
 
 ### Requirement: Single-viewport Dashboard triage layout
 The Dashboard (`/home/index`) SHALL server-render `Appointment Slots` directly on the active IST time period tab so exactly one tab appears active at load and after swaps, avoid duplicating Add Patient buttons when `+ New Patient` is in the topbar, fit all 7 day tiles cleanly at `1280×720`, show live counters on both `Appointments` and `Check Ins` tabs with an inline `+` Doctor trigger, and place Today's Schedule Queue above slots on mobile.

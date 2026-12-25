@@ -36,7 +36,7 @@ The Book Appointment modal SHALL present a single clean Date + Time Slot/Dropdow
 - **THEN** Date, Time, Duration, Patient, and Treatment fields are all fully visible and accessible without overlapping behind the `Cancel` / `Save Appointment` footer
 
 ### Requirement: Doctor and Date filtering across Calendar and Appointments queue
-The Calendar (`/calendar/index`) SHALL provide a Doctor filter alongside Branch and an inline date-jump control (replacing the separate `Go to Date` modal) in a single compact toolbar without misleading bottom empty-state copy, and Appointments (`/home/appointmentlist`) SHALL provide a Date switcher (`Yesterday / Today / Tomorrow` + date picker), Doctor filter, and 5 queue status stages (`All`, `Scheduled`, `Waiting`, `In Chair`, `Completed / Cancelled`) displaying live counts.
+Calendar (`/calendar/index`) SHALL provide Doctor and Branch filters plus an inline date-jump control in one compact toolbar without wrapped `+ Book` orphans, and Appointments (`/home/appointmentlist`) SHALL provide Date/Doctor filters, 5 live queue status stages, and a direct progressive next-stage action on each active row.
 
 #### Scenario: Receptionist filters tomorrow's queue for a specific doctor
 - **WHEN** a user opens `/home/appointmentlist` and selects Tomorrow and a specific doctor
@@ -45,6 +45,10 @@ The Calendar (`/calendar/index`) SHALL provide a Doctor filter alongside Branch 
 #### Scenario: Inline Calendar date jump avoids modal friction
 - **WHEN** a user jumps to another date from `/calendar/index`
 - **THEN** an inline date-jump pill navigates directly to that date without opening a separate `Go to Date` modal dialog
+
+#### Scenario: Front desk progresses an appointment through stages in single taps
+- **WHEN** a receptionist views a `Confirmed` or `In Chair` appointment in `/home/appointmentlist`
+- **THEN** the row displays the next direct stage button (`Check In` or `Mark Completed`) upfront while secondary actions (`Reschedule`, `No-Show`, `Cancel`) stay inside the `More` menu
 
 ### Requirement: Non-bookable break-gap divider in split session windows
 When a session period spans non-contiguous clinic operating windows separated by a break or closed interval, the system SHALL render a non-bookable visual divider showing the exact break range between the windows while keeping all break-window slots omitted and reporting accurate per-window headers.
@@ -89,3 +93,14 @@ Clicking a booked appointment slot SHALL open a compact popover scoped to the ac
 #### Scenario: Rescheduling on Calendar supports instant Undo
 - **WHEN** a doctor drags an appointment to a new time slot on `/calendar/index`
 - **THEN** the move reflects immediately with an Undo toast lasting `6–8s`, clicking `Undo` (or `Ctrl+Z`) restores the original slot in `1` click, and a failed server write rolls back with a calm error message
+
+### Requirement: Self-conflict-free Edit Appointment modal and deduplicated branch filters
+Clicking an existing appointment SHALL open `Edit Appointment` with a fully visible populated form body, exclude the edited `eventId` from slot conflict checks, label the dismiss action `Close`, dim the backdrop behind floating Quick Book overlays, and deduplicate branch options across all branch `<select>` filters.
+
+#### Scenario: Doctor edits a booked appointment on Calendar without self-conflict
+- **WHEN** a doctor clicks an existing `09:00 AM` appointment on `/calendar/index`
+- **THEN** the `Edit Appointment` modal renders all populated fields visibly, does not warn `"09:00 AM is already booked"` against itself, and labels footer actions clearly (`Cancel Appointment`, `Close`, `Update Appointment`)
+
+#### Scenario: Branch filter dropdowns never show duplicate branch names
+- **WHEN** a clinic configures multiple branches and opens Dashboard, Calendar, Reports, or Patient Directory
+- **THEN** each branch appears strictly once in every branch `<select>` dropdown
