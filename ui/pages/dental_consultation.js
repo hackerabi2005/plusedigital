@@ -704,43 +704,48 @@
         var el = document.getElementById(sid);
         if (el && el.children.length > 0) el.setAttribute('data-dc-ssr-fresh', '1');
       });
-      function wireRepeatLastRxButton(scope) {
-        var root = scope || document.getElementById('section3');
-        if (!root) return;
-        var medInput = root.querySelector('#rxMedConsult');
-        var form = root.querySelector('#uiAddPrescriptionForm_consult');
-        if (!medInput || !form) return;
-        var existingBtn = root.querySelector('#dcRepeatLastRxBtn');
-        var lastRow = root.querySelector('table tbody tr td');
-        var lastMedText = lastRow ? String(lastRow.textContent || '').trim() : '';
-        var hasPriorRx = Boolean(lastMedText && !/no prescriptions/i.test(lastMedText));
-        var btn = existingBtn;
-        if (!btn) {
-          btn = document.createElement('button');
-          btn.type = 'button';
-          btn.id = 'dcRepeatLastRxBtn';
-          btn.className = 'btn btn-xs btn-outline-secondary ml-1';
-          btn.textContent = 'Repeat Last Rx';
-          btn.addEventListener('click', function () {
-            if (btn.disabled) return;
-            var row = root.querySelector('table tbody tr');
-            if (!row) return;
-            var tds = row.querySelectorAll('td');
-            if (tds[0]) medInput.value = String(tds[0].textContent || '').replace(/\s+/g, ' ').trim();
-            var dosInput = form.querySelector('[name="dosage"], #rxDosageConsult');
-            if (dosInput && tds[1]) dosInput.value = String(tds[1].textContent || '').replace(/\s+/g, ' ').trim();
-            var durInput = form.querySelector('[name="duration"], #rxDurationConsult');
-            if (durInput && tds[2]) durInput.value = String(tds[2].textContent || '').replace(/\s+/g, ' ').trim();
-            medInput.focus();
-          });
-          var submitBtn = form.querySelector('button[type="submit"]');
-          if (submitBtn && submitBtn.parentNode) submitBtn.parentNode.appendChild(btn);
-          else form.appendChild(btn);
-        }
-        btn.disabled = !hasPriorRx;
-        btn.setAttribute('aria-disabled', hasPriorRx ? 'false' : 'true');
-        btn.title = hasPriorRx ? 'Copy latest prescription into the form' : 'No prior prescription to repeat';
+      function wireRepeatLastRxButton() {
+        // Canonical "Copy Last Visit Rx" is rendered server-side in lib/views/dental.js
       }
+
+      // Single-open accordion inside Visit Cart rail
+      var railCards = document.querySelectorAll('#dcVisitRail details.ui-rail-card');
+      railCards.forEach(function (card) {
+        card.addEventListener('toggle', function () {
+          if (!card.open) return;
+          railCards.forEach(function (other) {
+            if (other !== card && other.open) other.open = false;
+          });
+        });
+      });
+
+      // Mobile sticky compact patient header toggle
+      var mobHdrToggle = document.getElementById('dcMobileHeaderToggle');
+      var dcHdrCard = document.getElementById('dcHeaderCard');
+      if (mobHdrToggle && dcHdrCard) {
+        mobHdrToggle.addEventListener('click', function () {
+          var next = !dcHdrCard.classList.contains('is-mobile-expanded');
+          dcHdrCard.classList.toggle('is-mobile-expanded', next);
+          mobHdrToggle.setAttribute('aria-expanded', next ? 'true' : 'false');
+          mobHdrToggle.textContent = next ? 'Hide' : 'Details';
+        });
+      }
+
+      // 1-click alert chips inside Consultation Medical Conditions modal
+      document.addEventListener('click', function (e) {
+        var chip = e.target && e.target.closest ? e.target.closest('[data-oi-chip]') : null;
+        if (!chip) return;
+        var val = chip.getAttribute('data-oi-chip') || '';
+        var targetId = chip.getAttribute('data-oi-target') || 'oiAllergies';
+        var inp = document.getElementById(targetId);
+        if (!inp || !val) return;
+        var parts = String(inp.value || '').split(/[,;]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (!parts.some(function (s) { return s.toLowerCase() === val.toLowerCase(); })) {
+          parts.push(val);
+          inp.value = parts.join(', ');
+        }
+        inp.focus();
+      });
 
       hydrateProcedureCatalog();
       wireRepeatLastRxButton(document.getElementById('section3'));

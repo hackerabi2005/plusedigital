@@ -84,7 +84,7 @@
                 <th>X-Rays</th>
                 <th>Notes</th>
                 <th class="ui-min-w-140">Status</th>
-                <th class="ui-min-w-190">Action</th>
+                <th class="ui-min-w-136">Action</th>
               </tr>
             </thead>
             <tbody id="labOrdersBody"></tbody>
@@ -251,10 +251,10 @@
           <div id="labInlineUploadControls" class="border-top pt-2 mt-2" data-r2-upload-gate="1">
             <div class="small font-weight-bold mb-1 ui-text-secondary">Upload &amp; Allot New X-Ray / PDF</div>
             <div class="form-row align-items-center">
-              <div class="col-sm-4 mb-1">
+              <div class="col-12 mb-2">
                 <input id="labInlineUploadFileInput" type="file" class="form-control-file form-control-sm small" accept="image/png,image/jpeg,image/webp,application/pdf" aria-label="Choose X-ray or PDF to upload and allot">
               </div>
-              <div class="col-sm-3 mb-1">
+              <div class="col-sm-5 mb-1">
                 <select id="labInlineUploadCategory" class="form-control form-control-sm" aria-label="X-ray modality">
                   <option value="OPG">OPG</option>
                   <option value="IOPA / RVG">IOPA / RVG</option>
@@ -264,16 +264,16 @@
                   <option value="Lab PDF">Lab PDF</option>
                 </select>
               </div>
-              <div class="col-sm-2 mb-1">
+              <div class="col-sm-3 mb-1">
                 <input id="labInlineUploadTooth" type="text" class="form-control form-control-sm tabular-nums" placeholder="Tooth #" aria-label="Tooth number for upload" maxlength="40">
               </div>
-              <div class="col-sm-3 mb-1">
+              <div class="col-sm-4 mb-1">
                 <button type="button" id="labInlineUploadBtn" class="btn btn-xs btn-outline-primary btn-block" data-ui-event="lab_upload">Upload &amp; Allot</button>
               </div>
             </div>
             <div id="labInlineUploadStatus" class="small text-muted" role="status" aria-live="polite"></div>
             <div id="labR2DisabledNote" class="small text-muted mt-1 ui-d-none" role="status">
-              <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>Binary X-ray/PDF uploads are unavailable until cloud file storage (R2) is enabled.
+              <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>X-ray and PDF file uploads are not enabled for this clinic yet.
             </div>
           </div>
         </div>

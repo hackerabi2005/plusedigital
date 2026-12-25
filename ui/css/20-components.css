@@ -291,6 +291,11 @@ select.ui-dc-select-auto {
   vertical-align: middle;
 }
 
+.ui-select-wrap:has(> select.d-none),
+.ui-select-wrap:has(> select[hidden]) {
+  display: none !important;
+}
+
 .ui-select-wrap.is-auto {
   width: auto;
 }
@@ -883,6 +888,10 @@ table .CustomButton {
 }
 
 .btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:not(:disabled):not(.disabled):active,
+.btn-primary:not(:disabled):not(.disabled).active,
+.show > .btn-primary.dropdown-toggle,
 .ui-btn-primary:hover,
 .CustomButton:hover,
 .btn-success:hover,
@@ -893,6 +902,25 @@ table .CustomButton:hover {
   background: var(--ui-teal-dark);
   border-color: var(--ui-teal-dark);
   color: var(--ui-on-accent);
+}
+
+.btn-outline-primary:not(:disabled):not(.disabled).active,
+.btn-outline-primary:not(:disabled):not(.disabled):active,
+.nav-pills .nav-link.active,
+.nav-pills .show > .nav-link,
+.page-item.active .page-link {
+  background: var(--ui-teal);
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent);
+}
+
+.btn-primary .badge,
+.btn-primary.active .badge,
+.nav-pills .nav-link.active .badge,
+.btn-outline-primary.active .badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--ui-on-accent);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 /* Tier 1b — Teal Outline Secondary/Primary (Crisp contrast vs filled primary, zero drop shadow) */
@@ -1137,7 +1165,7 @@ small.text-muted {
 .ui-flow-toast {
   position: fixed;
   right: var(--ui-s5);
-  bottom: calc(var(--ui-s5) + 56px);
+  bottom: calc(var(--ui-s5) + 68px);
   z-index: var(--ui-z-toast);
   display: none;
   align-items: center;
@@ -1182,7 +1210,16 @@ small.text-muted {
 .ui-flow-toast-action:focus-visible {
   background: rgba(255, 255, 255, 0.28);
   border-color: rgba(255, 255, 255, 0.6);
+  color: var(--ui-on-accent);
   outline: none;
+}
+
+a.ui-flow-toast-action,
+a.ui-flow-toast-action:visited,
+a.ui-flow-toast-action:hover,
+a.ui-flow-toast-action:focus-visible {
+  color: var(--ui-on-accent);
+  text-decoration: none;
 }
 
 .ui-flow-toast small {
@@ -1618,6 +1655,18 @@ body.ui-drawer-open .ui-scroll-top {
 .ui-modal-backdrop[data-ui-modal="open"],
 .ui-modal-backdrop.is-open {
   display: flex !important;
+}
+
+.ui-modal-backdrop[data-ui-modal="open"] .ui-quickbook-dialog,
+.ui-modal-backdrop.is-open .ui-quickbook-dialog {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+#uiQuickBookModalBody.ui-qb-scroll-body {
+  display: block;
+  min-height: 200px;
+  overflow-y: auto;
 }
 
 .ui-confirm-dialog {

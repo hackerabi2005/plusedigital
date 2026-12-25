@@ -217,7 +217,7 @@
                     '<button type="button" class="btn btn-xs btn-outline-secondary al-btn-checkout" data-ui-self-confirm="1" data-appointmentid="' + escAttr(apptId) + '" data-checkinid="' + escAttr(checkinId) + '" data-patientid="' + escAttr(pid) + '">Check Out</button>'
                   : '<button type="button" class="btn btn-xs btn-outline-primary al-btn-checkin" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '">Check In</button>' +
                     '<a href="/dental/consultation?patientid=' + encodeURIComponent(pid) + '" class="btn btn-xs btn-primary">Consult</a>' +
-                    '<button type="button" class="btn btn-xs btn-outline-secondary d-none d-lg-inline-flex al-btn-reschedule" data-appointmentid="' + escAttr(apptId) + '" data-patientid="' + escAttr(pid) + '" data-date="' + escAttr(meta.date || '') + '" data-time="' + escAttr(meta.time || '') + '">Reschedule</button>') +
+                    '<button type="button" class="btn btn-xs btn-outline-success d-none d-lg-inline-flex al-btn-status" data-appointmentid="' + escAttr(apptId) + '" data-next-status="Completed" title="Mark visit completed">Complete</button>') +
                 '<div class="ui-row-more">' +
                   '<button type="button" class="btn btn-xs btn-outline-secondary ui-row-more-btn" data-ui-row-more-toggle="1" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ' + escAttr(patientName) + '">&#8943;</button>' +
                   '<div class="ui-row-more-menu" role="menu">' +

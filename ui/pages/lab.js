@@ -364,17 +364,28 @@
             : '<span class="text-muted small">\u2014</span>';
 
           var stepDefs = [
-            { label: 'Sent', status: 'Ordered' },
+            { label: 'Ordered', status: 'Ordered' },
             { label: 'Try-In', status: 'In Progress' },
             { label: 'Ready', status: 'Received' },
             { label: 'Fitted', status: 'Delivered' }
           ];
           var curStLow = String(o.status || '').toLowerCase();
-          var stepperHtml = '<div class="ui-status-stepper d-flex flex-wrap mb-1 ui-gap-0-5" role="group" aria-label="Status steps">' +
+          var stepperHtml = '<div class="ui-status-stepper d-flex flex-wrap ui-gap-0-5" role="group" aria-label="Lab order stage">' +
             stepDefs.map(function (stDef) {
-              var on = curStLow === stDef.status.toLowerCase();
+              var on = curStLow === stDef.status.toLowerCase() || (stDef.status === 'Ordered' && (curStLow === 'new' || curStLow === 'pending'));
               return '<button type="button" class="btn btn-xs ' + (on ? 'btn-primary' : 'btn-outline-secondary') + ' js-order-step" data-order-id="' + esc(o.id) + '" data-step-status="' + esc(stDef.status) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + stDef.label + '</button>';
             }).join('') + '</div>';
+          var waReadyBtn = (curStLow === 'received')
+            ? (function () {
+                var lp = (patients || []).find(function (pp) { return String(pp.id) === String(o.patientId); });
+                var pdigits = String((lp && (lp.phone || lp.mobile)) || '').replace(/\D/g, '');
+                var dial = getDialCode();
+                var pwa = pdigits.length === 10 ? (dial + pdigits) : pdigits;
+                if (pdigits.length < 10) return '';
+                var waMsg = 'Hi ' + (o.patientName || 'Patient') + ', your ' + (o.title || 'dental appliance') + ' is ready at our clinic. Please reply to schedule your fitting visit.';
+                return '<a href="https://wa.me/' + encodeURIComponent(pwa) + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success mr-1" title="Notify patient on WhatsApp that lab work is ready"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Notify</a>';
+              })()
+            : '';
           return '<tr>' +
             '<td data-label="Date" class="tabular-nums">' + esc(dispDate) + '</td>' +
             '<td data-label="Due Date">' + dueCell + '</td>' +
@@ -383,19 +394,9 @@
             '<td data-label="Work / Prosthesis">' + workCell + '</td>' +
             '<td data-label="X-Rays">' + xraysCell + '</td>' +
             '<td data-label="Notes" class="small text-muted">' + esc(notesDisplay) + '</td>' +
-            '<td data-label="Status">' + stepperHtml + '<select class="form-control form-control-sm js-order-status" data-order-id="' + esc(o.id) + '" data-prev-status="' + esc(o.status) + '" aria-label="Status for ' + esc(o.title) + '">' + opts + '</select></td>' +
+            '<td data-label="Status">' + stepperHtml + '</td>' +
             '<td data-label="Action" class="ui-nowrap">' +
-              ((curStLow !== 'received' && curStLow !== 'delivered')
-                ? '<button type="button" class="btn btn-xs btn-outline-success mr-1 js-order-mark-received" data-order-id="' + esc(o.id) + '">Mark Received</button>'
-                : (function () {
-                    var lp = (patients || []).find(function (pp) { return String(pp.id) === String(o.patientId); });
-                    var pdigits = String((lp && (lp.phone || lp.mobile)) || '').replace(/\D/g, '');
-                    var dial = getDialCode();
-                    var pwa = pdigits.length === 10 ? (dial + pdigits) : pdigits;
-                    if (pdigits.length < 10 || curStLow === 'delivered') return '';
-                    var waMsg = 'Hi ' + (o.patientName || 'Patient') + ', your ' + (o.title || 'dental appliance') + ' is ready at our clinic. Please reply to schedule your fitting visit.';
-                    return '<a href="https://wa.me/' + encodeURIComponent(pwa) + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success mr-1" title="Notify patient on WhatsApp that lab work is ready"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Ready</a>';
-                  })()) +
+              waReadyBtn +
               '<button type="button" class="btn btn-xs btn-outline-primary mr-1 js-order-allot" data-order-id="' + esc(o.id) + '">Allot X-Rays</button>' +
               '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-order-edit" data-order-id="' + esc(o.id) + '">Edit</button>' +
               '<button type="button" class="btn btn-xs btn-outline-danger js-order-delete" data-order-id="' + esc(o.id) + '" data-order-title="' + esc(o.title) + '">Delete</button>' +
@@ -490,7 +491,7 @@
 
       function openModal(el, focusId, openerEl) {
         if (!el) return;
-        el.classList.add('ui-drawer');
+        el.classList.remove('ui-drawer');
         if (window.uiOpenModal) {
           window.uiOpenModal(el, openerEl);
         } else {

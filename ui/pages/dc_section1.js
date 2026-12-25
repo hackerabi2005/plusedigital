@@ -403,9 +403,16 @@
 
     var condWrap = document.getElementById('detailConditionsWrap');
     if (condWrap) {
+      condWrap.addEventListener('htmx:afterSwap', function (e) {
+        var p = e.detail && e.detail.pathInfo && e.detail.pathInfo.requestPath;
+        if (p && p.indexOf('/dental/deletecondition') !== -1) {
+          refreshDentalConditionsTable();
+          if (window.dentagramSync) window.dentagramSync.notify('clinical');
+        }
+      });
       condWrap.addEventListener('click', function (e) {
         var delBtn = e.target && e.target.closest ? e.target.closest('.js-cond-delete') : null;
-        if (!delBtn || delBtn.disabled) return;
+        if (!delBtn || delBtn.disabled || delBtn.hasAttribute('hx-post')) return;
         var condId = delBtn.getAttribute('data-cond-id') || (delBtn.closest('tr') && delBtn.closest('tr').getAttribute('data-cond-id')) || '';
         var pid = (document.getElementById('patientID') || {}).value || '';
         if (!condId || !pid) return;
@@ -505,7 +512,10 @@
           updateSelectedBadge();
           emitTeethSelected();
           refreshDentalConditionsTable();
-          var condLabel = (btn.textContent || '').trim() || 'Condition';
+          var titleEl = btn.querySelector ? btn.querySelector('.title') : null;
+          var condLabel = titleEl
+            ? (titleEl.textContent || '').trim()
+            : ((btn.textContent || '').replace(new RegExp('^' + String(btn.getAttribute('data-cond-code') || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '').trim() || 'Condition');
           if (cid !== '0' && typeof window.showToast === 'function') {
             window.showToast(condLabel + ' applied to tooth ' + selected.join(', ') + '.', {
               variant: 'success',

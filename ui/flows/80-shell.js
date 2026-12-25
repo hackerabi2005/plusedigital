@@ -398,12 +398,14 @@ export function openConfirmModal(opts) {
     dialog.setAttribute('aria-describedby', bodyId);
 
     var confirmClass = cfg.danger !== false ? 'ui-btn ui-btn-danger' : 'ui-btn ui-btn-primary';
+    var useHold = Boolean(cfg.holdToConfirm && window.uiMotion && typeof window.uiMotion.bindHoldConfirm === 'function');
+    var btnLabel = useHold ? (cfg.holdLabel || 'Hold to permanently delete') : (cfg.confirmLabel || 'Confirm');
     uiSwapHtml(dialog, 
       '<div class="ui-confirm-dialog-header" id="' + titleId + '">' + escHtml(cfg.title || 'Confirm Action') + '</div>' +
       '<div class="ui-confirm-dialog-body" id="' + bodyId + '">' + escHtml(cfg.message || 'Are you sure you want to proceed?') + '</div>' +
       '<div class="ui-confirm-dialog-actions">' +
         '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">' + escHtml(cfg.cancelLabel || 'Cancel') + '</button>' +
-        '<button type="button" class="' + confirmClass + '" data-ui-modal-confirm="1">' + escHtml(cfg.confirmLabel || 'Confirm') + '</button>' +
+        '<button type="button" class="' + confirmClass + '" data-ui-modal-confirm="1">' + escHtml(btnLabel) + '</button>' +
       '</div>');
 
     backdrop.appendChild(dialog);
@@ -443,7 +445,7 @@ export function openConfirmModal(opts) {
     backdrop.addEventListener('ui:modal-close', function () { finish(false); });
     dialog.querySelector('[data-ui-modal-close]').addEventListener('click', function () { finish(false); });
     var confirmBtn = dialog.querySelector('[data-ui-modal-confirm]');
-    if (cfg.danger !== false && window.uiMotion && typeof window.uiMotion.bindHoldConfirm === 'function') {
+    if (useHold) {
       window.uiMotion.bindHoldConfirm(confirmBtn, function () { finish(true); });
     } else {
       confirmBtn.addEventListener('click', function () { finish(true); });
@@ -497,6 +499,8 @@ function detectDestructiveControl(el) {
       title: 'Clear All Patient Data',
       message: 'Clear all local patient records, appointments, clinical charts, and bills? Clinic settings and practitioner details remain intact.',
       confirmLabel: 'Clear All Data',
+      holdLabel: 'Hold to permanently clear all data',
+      holdToConfirm: true,
       danger: true
     };
   }

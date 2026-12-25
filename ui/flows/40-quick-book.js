@@ -596,7 +596,7 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
     '<div class="ui-confirm-dialog-actions ui-qb-footer">' +
       '<div class="ui-qb-footer-left" id="uiQbFooterLeft"></div>' +
       '<div class="ui-qb-footer-right">' +
-        '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">Cancel</button>' +
+        '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">' + (isEdit ? 'Close' : 'Cancel') + '</button>' +
         '<button type="submit" form="uiQuickBookForm" class="ui-btn ui-btn-primary ui-process-btn" id="uiQuickBookSubmitBtn" data-ui-process="1">' + (isEdit ? 'Update Appointment' : 'Save Appointment') + '</button>' +
       '</div>' +
     '</div>');
@@ -900,7 +900,8 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
               if (activeLoc && d.locationId && String(d.locationId) !== String(activeLoc)) return false;
               return parseTime12h(d.time || '').label === selTime;
             });
-            var isBookedFallback = !hit && liveBooked.some(function (t) { return parseTime12h(t).label === selTime; });
+            var initLbl = parseTime12h(timeInput.getAttribute('data-initial-time') || '').label;
+            var isBookedFallback = !hit && !liveDetails.length && !(isEdit && selTime === initLbl) && liveBooked.some(function (t) { return parseTime12h(t).label === selTime; });
             var isBlocked = liveBlocked.some(function (t) { return parseTime12h(t).label === selTime; });
             if (isBlocked) {
               conflictBanner.textContent = 'Warning: ' + selTime + ' is a blocked slot.';

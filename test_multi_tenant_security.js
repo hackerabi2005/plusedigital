@@ -921,6 +921,9 @@ async function runTests() {
         return s2 && s2.textContent.includes('Root Canal Treatment');
       }, { timeout: 4000 });
 
+      if (!(await page.isVisible('#rxMedConsult'))) {
+        await page.click('#dcRailCard3 > summary');
+      }
       await page.waitForSelector('#rxMedConsult', { state: 'visible' });
       await page.fill('#rxMedConsult', 'Azithromycin 500mg');
       await page.click('#section3 button[type="submit"]');

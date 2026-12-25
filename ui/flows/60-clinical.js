@@ -9,7 +9,15 @@ export function hydrateDoctorContext(root) {
   var doc = window.__DENTAGRAM_DOCTOR__;
   if (!doc) return;
   var scope = root || document;
-  var locs = Array.isArray(doc.locations) && doc.locations.length ? doc.locations : [{ id: 'loc-1', name: 'Main Clinic' }];
+  var rawLocs = Array.isArray(doc.locations) && doc.locations.length ? doc.locations : [{ id: 'loc-1', name: 'Main Clinic' }];
+  var seenLocNames = {};
+  var locs = rawLocs.filter(function (l) {
+    var key = String((l && l.name) || 'Main Clinic').trim().toLowerCase();
+    if (!key || seenLocNames[key]) return false;
+    seenLocNames[key] = true;
+    return true;
+  });
+  if (!locs.length) locs = [{ id: 'loc-1', name: 'Main Clinic' }];
 
   scope.querySelectorAll('select[data-clinic-locations]').forEach(function (sel) {
     if (sel.getAttribute('data-loc-hydrated') === '1') return;
@@ -37,7 +45,7 @@ export function hydrateDoctorContext(root) {
     sel.setAttribute('data-loc-hydrated', '1');
     // U7: hide branch selector cleanly when clinic has only 1 branch (preserve DOM node)
     var hideSingleBranch = locs.length <= 1;
-    var branchWrap = sel.closest && sel.closest('.ui-branch-group, .ui-cal-branch, #branchFilterWrap, .form-group');
+    var branchWrap = sel.closest && sel.closest('.ui-branch-group, .ui-cal-branch, #branchFilterWrap, .form-group, .ui-select-wrap');
     if (branchWrap) {
       branchWrap.hidden = hideSingleBranch;
       branchWrap.classList.toggle('d-none', hideSingleBranch);

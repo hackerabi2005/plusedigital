@@ -2416,11 +2416,9 @@ button.ui-kpi-cell:hover {
 /* Odontogram Mobile 2x8 Quadrant Grid & Sticky Condition Bar */
 .ui-dc-sticky-cond-bar {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
   padding: 8px 4px;
   background: var(--ui-surface);
   border-bottom: 1px solid var(--ui-line);

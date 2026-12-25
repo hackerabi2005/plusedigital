@@ -84,6 +84,7 @@
             GetRecentActivity();
             refreshDashboardCounts();
             hydrateWeeklyChart(true);
+            hydrateSummaryCards();
           }
         });
         return;
@@ -334,6 +335,7 @@
       refreshDashboardSchedule();
       GetRecentActivity();
       GetAppointmentTimings();
+      loadDayStrip(dayOffset);
       hydrateWeeklyChart(Boolean(forceStore));
       hydrateSummaryCards();
     }
@@ -590,6 +592,7 @@
         GetRecentActivity();
         if (!ev || !ev.detail || !ev.detail.kpisFresh) refreshDashboardCounts();
         hydrateWeeklyChart(true);
+        hydrateSummaryCards();
       });
 
       var recentHost = document.getElementById('recentActivity');

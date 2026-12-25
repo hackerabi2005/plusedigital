@@ -55,11 +55,8 @@
   padding: 4px 6px;
 }
 
-/* Settings Pinned Sticky Inline Quick-Add Row */
+/* Settings Inline Quick-Add Row */
 .ui-settings-quick-add {
-  position: sticky;
-  top: 0;
-  z-index: 3;
   background: var(--ui-mint-soft);
   border-bottom: 2px solid var(--ui-teal-border);
 }
@@ -76,6 +73,9 @@
 .ui-settings-quick-add select {
   min-width: 96px;
   font-size: var(--ui-text-sm);
+}
+.ui-settings-quick-add select {
+  padding-right: 28px;
 }
 
 /* Single-key shortcuts preference toggle pill (Settings header) */

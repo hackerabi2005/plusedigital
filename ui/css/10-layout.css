@@ -1304,3 +1304,20 @@ main .mainContentRow {
   color: var(--ui-wa-ink-dark);
   border-color: rgba(9, 77, 53, 0.45);
 }
+
+@media (min-width: 768px) {
+  .ui-search-dropdown.is-open,
+  #desktopSearch .ui-search-dropdown {
+    position: fixed;
+    top: calc(var(--ui-header-h) + 12px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(640px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    max-height: min(520px, calc(100vh - var(--ui-header-h) - 36px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-shadow: var(--ui-shadow-2);
+  }
+}
