@@ -1,38 +1,55 @@
-# Dentagram — Complete Engineering, Architecture & QA Handoff (`v50`)
+# Dentagram — Complete Engineering, Architecture & QA Handoff (`v51`)
 
 > **Repository:** `c:\Users\Abish\Desktop\REA`  
 > **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System (PMS/EMR) on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (with Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` isolation, PBKDF2-SHA256 (`100,000` iterations) auth with atomic DB rate-limiting, strict **`script-src 'self' 'wasm-unsafe-eval'`** and **`style-src 'self'`** CSP, fail-closed CSRF + centralized `src/router.js`, modular domain architecture (`src/routes/`, `src/data/`, `lib/views/`, `ui/flows/`, `ui/css/`), `esbuild` bundling/minification, automatic `UI_ASSET_HASH` rewriting, static-only PWA (`ui/manifest.webmanifest` + `ui/sw.js`), GitHub Actions CI (`.github/workflows/ci.yml`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
-> **Last Updated:** `2026-12-25 IST`  
+> **Last Updated:** `2026-12-26 IST`  
 > **Companion Files:**
 > - Git-ignored local credentials & account identifiers (**never commit**): `HANDOFF_CREDENTIALS.local.md`
-> - OpenSpec permanent specs (`8` capabilities, `71` requirements, `0` active changes): `openspec/specs/`
-> - Archived OpenSpec changes (`5`): `openspec/changes/archive/*`
+> - OpenSpec permanent specs (`8` capabilities, `78` requirements, `0` active changes): `openspec/specs/`
+> - Archived OpenSpec changes (`6`): `openspec/changes/archive/*`
 > - Marketing video (untracked binary — **keep out of git**): `Dentagram-Doctor-Launch-Demo.mp4`
 > - QA & security suites: `verify.js`, `test_multi_tenant_security.js`, `qa/glass-redesign.js`
 
 ---
 
-## 1. Live Production vs Local `main` (`v50`) State
+## 1. Live Production vs Local `main` (`v51`) State
 
 | Resource | Current Verified State |
 | :--- | :--- |
-| **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (currently serving **`v49`**, `UI_ASSET_HASH=ec7498e0`; **`v50` is ready on local `main` and pending `npm run deploy` + git push**) |
-| **Doctor Sign-In / Admin Portal** | `/account/login` (`HTTP 200`) · `/admin/login` (`HTTP 200`) |
-| **Active Remote Worker** | Deployed via `npm run deploy` (`wrangler deploy`); inspect live versions/rollbacks via `npx wrangler deployments list` (internal Worker UUIDs omitted from tracked repo docs) |
+| **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (**live on `v51`**, `UI_ASSET_HASH=5c99196c`, deployed `2026-12-26 IST`) |
+| **Doctor Sign-In / Admin Portal** | `/account/login` (`HTTP 200`, `5c99196c` verified) · `/admin/login` (`HTTP 200`) |
+| **Active Remote Worker** | Deployed via `npm run deploy` (`wrangler deploy`, startup `21 ms`); inspect live versions/rollbacks via `npx wrangler deployments list` (internal Worker UUIDs omitted from tracked repo docs) |
 | **Remote Cloudflare D1** | `pulse-clinic-db` — migrations **`0001`–`0010` applied** locally and remotely |
-| **Remote Cloudflare R2 (`CLINIC_FILES`)** | **Deferred** until R2 is enabled in Cloudflare Dashboard (`code: 10042`). `r2_buckets` stays commented out in `wrangler.jsonc:26–32`; app exposes `hasFileStorage` / `<meta name="r2-enabled">` and fails closed (`HTTP 503`) on binary upload endpoints |
+| **Remote Cloudflare R2 (`CLINIC_FILES`)** | **Deferred** until R2 is enabled in Cloudflare Dashboard (`code: 10042`). `r2_buckets` stays commented out in `wrangler.jsonc:26–32`; app exposes `hasFileStorage` / `<meta name="r2-enabled">`, displays plain clinic wording (no `"R2"`/`"CLINIC_FILES"` in UI), and fails closed (`HTTP 503`) on binary upload endpoints |
 | **Worker Secrets & Vars** | `AUTH_SECRET`, `ADMIN_PASSWORD`, `CLINIC_PASSWORD` |
-| **Local Git `main`** | **`11bd3cc`** (`v50`, `9` commits ahead of `origin/main` `650ab0e` — not yet pushed/deployed) |
-| **Git `origin` (`hackerabi2005/plusedigital`, `main`)** | **`650ab0e`** (`v49`) |
-| **Git Mirror (`bhu`: `hackerabi2005/bhu`, `maini`)** | **`0b602a2`** (`v49`, exact `650ab0e^{tree}`) |
-| **Built Asset Lockstep (`v50`)** | `UI_ASSET_HASH=93367a2d` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings) |
-| **Built Payload Summary (`v50`)** | `ui.css` `232.05 KiB` · `ui-flows.js` `248.84 KiB` · `tokens.css` `5.42 KiB` · `src/generated/templates.js` `218.53 KiB` |
+| **Local Git `main` & `origin/main`** | **`76d613a`** (`v51`, synced with `hackerabi2005/plusedigital` `main`) |
+| **Git Mirror (`bhu`: `hackerabi2005/bhu`, `maini`)** | **`3d8efe9`** (`v51`, exact `76d613a^{tree}`) |
+| **Built Asset Lockstep (`v51`)** | `UI_ASSET_HASH=5c99196c` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings) |
+| **Built Payload Summary (`v51`)** | `ui.css` `236.95 KiB` (gzip `39.52 KiB`) · `ui-flows.js` `249.23 KiB` (gzip `69.17 KiB`) · `tokens.css` `5.42 KiB` · `src/generated/templates.js` `214.12 KiB` |
 
 ---
 
-## 2. Complete Release History (`Cycle 1` → `v50`)
+## 2. Complete Release History (`Cycle 1` → `v51`)
 
-### `v50` (`11bd3cc` — local `main`, pending deploy/push) — Consolidated 26-Bug Audit Remediation (P0–P3)
+### `v51` (`24b9800` / `76d613a` / `bhu@3d8efe9` — live in prod) — Full UX Overhaul & Live Browser QA Fixes
+- **OpenSpec Change Archived:** `openspec/changes/archive/2026-12-26-full-ux-overhaul/` (`16/16` tasks complete; `+7 added, ~6 modified` synced into `6` permanent specs under `openspec/specs/`; `openspec validate --specs` `8/8 passed`).
+- **Master Settings & Data Entry Fixes (`src/routes/settings.js`, `lib/views/settings.js`, `lib/views/dental.js`, `ui/css/50-settings.css`):**
+  - Made `code` optional with auto-generation (`BRN-###`, `FEE-###`, `PROC-###`, `CON-###`) and `Auto` placeholders across all 4 coded catalogs so users can add entries without typing codes manually.
+  - Formatted `procedures` currency on save/update, in Settings tables, and in Consultation's `#dcProcCatalog` datalist (`₹6,800`, `₹8,500`).
+  - Removed sticky quick-add header clipping and added right padding on Settings `<select>` controls to stop text/chevron overlap.
+- **Chairside Consultation Overhaul (`cleaned-pages/dental_consultation.html`, `cleaned-partials/dc_section1.html`, `lib/views/dental.js`, `ui/pages/dental_consultation.js`, `ui/pages/dc_section1.js`, `ui/css/30-consultation.css`, `ui/css/60-pages.css`, `ui/css/90-pages-inline.css`):**
+  - Converted Visit Cart `#section2` (Procedures) and `#section3` (Rx) tables into compact stacked line-item cards with zero horizontal clipping inside `#dcVisitRail`, and enabled single-open accordion behavior (`Procedures` open by default; expanding another collapses siblings).
+  - Moved clickable color-coded `Apply Condition` chips directly beneath the Odontogram (merging legend swatches + action buttons) above `Recorded Dental Conditions`, fixed `"CCaries"` toast prefix duplication, synced odontogram tooth badges on HTMX condition delete (`htmx:afterSwap`), raised `.ui-flow-toast` above `.ui-rail-toggle-btn` (`bottom: 132px`), and fixed `<1200px` odontogram horizontal overflow.
+  - Removed duplicate `"Repeat Last Rx"` button (keeping canonical `"Copy Last Visit Rx"`), added 1-click alert chips to `Medical History & Allergies` modal (removing redundant `FIELD / VALUE` and 4-row consent summary tables), grouped `History` by visit encounter date, and added a compact mobile sticky patient bar (`Details` toggle).
+- **Scheduling, Edit Modal & Queue Polish (`ui/flows/40-quick-book.js`, `ui/flows/60-clinical.js`, `ui/pages/appointment_list.js`, `cleaned-pages/home_index.html`, `ui/pages/home_index.js`):**
+  - Fixed blank `Edit Appointment` modal body on `/calendar/index`, excluded the edited `eventId` from `isBookedFallback` self-conflict warnings, and renamed the Edit dismiss button to `Close` (distinct from `Cancel Appointment`).
+  - Deduplicated branch options by name in `hydrateDoctorContext()`, hid `.ui-select-wrap` cleanly when single-branch selects are hidden (`:has(> select.d-none)`), surfaced direct `Complete` stage actions on `/home/appointmentlist`, fixed Getting Started `"Add Patient"` first-click attribute (`data-ui-action="new-patient"`), and added live `hydrateSummaryCards()` + `loadDayStrip(dayOffset)` updates on Dashboard mutations.
+- **Patient Timeline, Lab, Reports, Copy & Global Chrome (`lib/views/patients.js`, `cleaned-pages/patient_detail.html`, `ui/pages/lab.js`, `cleaned-pages/lab.html`, `cleaned-pages/reports.html`, `cleaned-pages/patientconnect.html`, `lib/shell.js`, `ui/flows/80-shell.js`, `ui/css/10-layout.css`, `ui/css/20-components.css`):**
+  - Grouped same-day Patient Detail `Timeline` entries into collapsible encounter cards and hid the redundant `Billing Details` right-sidebar accordion (keeping `Medical Conditions & Alerts` accessible).
+  - Collapsed `/lab/laboratory` row status controls into one canonical 4-stage pipeline (`Ordered | Try-In | Ready | Fitted`), removed left-docking `.ui-drawer` class so Lab modals center cleanly inside a `100vw` backdrop, fixed the 2-row inline upload grid, and replaced raw `"R2"` / `"CLINIC_FILES"` UI copy with plain clinic wording.
+  - Removed duplicate `Expenses Log` button on `/report/reports`, fixed `/patientconnect/index` sidebar active key (`patients` instead of `settings`), upgraded `Ctrl+K` Command Palette (`.ui-search-dropdown`) to a centered `640px` overflow-free modal, replaced remaining Bootstrap blue (`#007bff`/`#0d6efd`) active states with Clinic Teal (`var(--ui-teal)`) + high-contrast active badges, separated `Register New Patient` footer buttons (`Cancel` / `Save & Close` / `Save & Book` / `Save & Open Chart`), and scoped `1.2s` hold-to-confirm (`"Hold to permanently clear all data"`) strictly to irreversible permanent deletions while keeping normal row deletes single-click.
+
+### `v50` (`11bd3cc`) — Consolidated 26-Bug Audit Remediation (P0–P3)
 - **P0 Data & Backup Integrity (`src/data/admin.js`, `src/data/core.js`, `src/routes/ops.js`, `src/routes/shared.js`):**
   - Added `validateBackupPayload()` (structure, types, finite numbers, unique IDs per table) before any deletion, and `runAtomicBatch()` (single `db.batch(stmts)` with 5,000-statement cap failing cleanly before touching DB) for `replaceFullState`, `clearPatientsData`, `deleteDoctorAccount`, and `createDoctorAccount`.
   - Restored full schema (`bill_payments`, `lab_order_files`, `dental_procedures` price-override columns `catalog_cost`/`price_override_reason`/`price_override_by`, `lab_orders.due_date`, `patient_bills` void columns), exported `bill_payments` in `GET /api/local-store`, preserved server R2 keys (`r2_key`/`thumb_r2_key`/`size_bytes`/`sha256`) for matching file IDs without trusting uploaded keys, and deleted only unreferenced R2 objects post-commit.
@@ -110,15 +127,18 @@
 
 ---
 
-## 4. Verification Baseline (`v50` — `11bd3cc`)
+## 4. Verification Baseline (`v51` — `76d613a`)
 
 | Check / Suite | Result | Details |
 | :--- | :---: | :--- |
-| `npm run build:assets` | **PASS** | `UI_ASSET_HASH=93367a2d`, `0` `esbuild` warnings |
+| `npm run build:assets` | **PASS** | `UI_ASSET_HASH=5c99196c`, `0` `esbuild` warnings |
+| `openspec validate --specs` | **PASS (`8/8`)** | All `8` permanent OpenSpec capabilities (`78` requirements) valid after archiving `2026-12-26-full-ux-overhaul` |
 | `node --check` | **PASS** | `0` syntax errors across all edited JS files (`src/`, `lib/`, `ui/`, `verify.js`, `test_multi_tenant_security.js`) |
 | Static CSP & Hygiene Audit | **PASS** | `style=`: **`0`** · `<style>`: **`0`** · `.cssText`: **`0`** · `href="javascript:"`: **`0`** · hardcoded hex in `ui/css/`: **`0`** |
 | `npm run verify` | **PASS (`37/37`)** | Isolated local Wrangler + D1 (`0001`–`0010`), `62/62` `ASSETS.json`, Rust WASM runtime + `cargo test --offline`, including `currentPassword` reauth on clear-patients |
-| `npm run test:security` | **PASS (`19/19`)** | Multi-tenant IDOR, XSS/CSV neutralization, CSRF `403`, mutating GET `405`, strict CSP, reauth rejection + 200 clear-patients isolation, graceful R2 `503` skip, brute-force checks, Playwright E2E |
+| `npm run test:security` | **PASS (`19/19`)** | Multi-tenant IDOR, XSS/CSV neutralization, CSRF `403`, mutating GET `405`, strict CSP, reauth rejection + 200 clear-patients isolation, graceful R2 `503` skip, brute-force checks, Chromium Playwright E2E |
+| Live Browser UX Audit (`v51`) | **PASS** | Verified Clinic Teal cohesion, Calendar `Edit Appointment`, Consultation Visit Cart cards + Odontogram chips + History, Lab 4-stage pipeline + centered modal, Patient Detail grouped Timeline, Reports, Patient Connect active nav, and centered `640px` `Ctrl+K` (`0` console errors, `50/50` HTTP OK) |
+| Live Production Smoke Check | **PASS** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev/account/login` (`HTTP 200`, `5c99196c`) · `/admin/login` (`HTTP 200`) |
 
 ---
 
@@ -164,8 +184,8 @@ npx wrangler secret put ADMIN_PASSWORD
 
 ## 7. Remaining External Actions & Future Backlog
 
-### Immediate Release Action (`v50`)
-- Commit `HANDOFF.md`, run `npm run deploy` to ship `v50` (`11bd3cc`) to Cloudflare Workers, and push `origin/main` + `bhu/maini` (note: pre-`v50` admin cookies will need fresh sign-in after deploy).
+### Release State (`v51`)
+- **Live & Synced:** `v51` (`76d613a` / `bhu@3d8efe9`, `UI_ASSET_HASH=5c99196c`) is deployed on Cloudflare Workers and pushed to both GitHub remotes. Pre-`v50` admin cookies require a fresh sign-in at `/admin/login`.
 
 ### Requires External Owner Action
 1. **Enable Cloudflare R2 (`CLINIC_FILES`):** Enable R2 in Cloudflare Dashboard → `npx wrangler r2 bucket create pulse-clinic-files` → uncomment `r2_buckets` in `wrangler.jsonc:26–32` → `npm run deploy` → re-run `npm run test:security` to exercise Section 7b live R2 checks.
