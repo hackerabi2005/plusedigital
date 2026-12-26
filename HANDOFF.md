@@ -22,10 +22,10 @@
 | **Remote Cloudflare D1** | `pulse-clinic-db` — migrations **`0001`–`0010` applied** locally and remotely |
 | **Remote Cloudflare R2 (`CLINIC_FILES`)** | **Deferred** until R2 is enabled in Cloudflare Dashboard (`code: 10042`). `r2_buckets` stays commented out in `wrangler.jsonc:26–32`; app exposes `hasFileStorage` / `<meta name="r2-enabled">`, displays plain clinic wording (no `"R2"`/`"CLINIC_FILES"` in UI), and fails closed (`HTTP 503`) on binary upload endpoints |
 | **Worker Secrets & Vars** | `AUTH_SECRET`, `ADMIN_PASSWORD`, `CLINIC_PASSWORD` |
-| **Local Git `main` & `origin/main`** | **`v52`** (synced with `hackerabi2005/plusedigital` `main`) |
-| **Git Mirror (`bhu`: `hackerabi2005/bhu`, `maini`)** | **`v52`** (exact `HEAD^{tree}` mirror) |
+| **Local Git `main` & `origin/main`** | **`de220bd`** (`v52`, synced with `hackerabi2005/plusedigital` `main`) |
+| **Git Mirror (`bhu`: `hackerabi2005/bhu`, `maini`)** | **`97287ac`** (`v52`, exact `de220bd^{tree}` mirror) |
 | **Built Asset Lockstep (`v52`)** | `UI_ASSET_HASH=d4d5352a` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings) |
-| **Built Payload Summary (`v51`)** | `ui.css` `236.95 KiB` (gzip `39.52 KiB`) · `ui-flows.js` `249.23 KiB` (gzip `69.17 KiB`) · `tokens.css` `5.42 KiB` · `src/generated/templates.js` `214.12 KiB` |
+| **Built Payload Summary (`v52`)** | `ui.css` `239.13 KiB` · `ui-flows.js` `250.66 KiB` · `tokens.css` `5.46 KiB` · `src/generated/templates.js` `214.32 KiB` |
 
 ---
 
@@ -152,6 +152,7 @@
 | `npm run verify` | **PASS (`37/37`)** | Isolated local Wrangler + D1 (`0001`–`0010`), `62/62` `ASSETS.json`, Rust WASM runtime + `cargo test --offline` |
 | `npm run test:security` | **PASS (`19/19`)** | Multi-tenant IDOR, XSS/CSV neutralization, CSRF `403`, mutating GET `405`, strict CSP, reauth isolation, graceful R2 `503` skip, Chromium Playwright E2E |
 | Live Browser UX Audit (`v52`) | **PASS** | `20` routes × `4` viewports (`1440×900`, `900×800`, `768×1024`, `390×844`): `0` console/page/HTTP errors, `0` offscreen Tab hits, `0` `<44×44px` touch targets at `<=768px`, `0` horizontal overflow, all 8 Round 2 UX upgrades verified |
+| Live Production `/browser` Check (`v52`) | **PASS** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (`/account/login` & `/admin/login` at `1440×900`, `768×1024`, `390×844`): `d4d5352a` live, `#togglePasswordBtn` `44×44px`, `#toggleAdminPw` `54.9×44px` / `50.9×44px`, single-row mobile footer, `0` overflow, `0` console errors |
 
 ---
 
@@ -179,6 +180,7 @@ npm run build:assets
 npm run db:migrate:local
 npm run verify
 npm run test:security
+node qa/glass-redesign.js
 
 # Deploy to Cloudflare Workers + remote D1
 npm run db:migrate:remote
@@ -186,7 +188,7 @@ npm run deploy
 
 # Push both GitHub remotes (origin = plusedigital/main, bhu = bhu/maini)
 git push origin main
-$bhuCommit = git commit-tree "HEAD^{tree}" -p "bhu/maini" -m "feat(v50): <summary>"
+$bhuCommit = git commit-tree "HEAD^{tree}" -p "bhu/maini" -m "feat(v52): <summary>"
 git push bhu "${bhuCommit}:refs/heads/maini"
 
 # Rotate Admin password (update gitignored HANDOFF_CREDENTIALS.local.md afterwards)
