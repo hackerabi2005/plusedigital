@@ -16,9 +16,25 @@
             box.style.display = 'block';
             document.getElementById('editInvName').focus();
           });
-          document.getElementById('cancelInvEditBtn').addEventListener('click', function(){ box.style.display = 'none'; });
+          function closeInvEdit(refocus) {
+            box.style.display = 'none';
+            if (refocus) {
+              var primaryInp = document.getElementById('invName');
+              if (primaryInp && typeof primaryInp.focus === 'function') primaryInp.focus();
+            }
+          }
+          document.getElementById('cancelInvEditBtn').addEventListener('click', function(){ closeInvEdit(true); });
+          document.addEventListener('keydown', function(e){
+            if (e.key === 'Escape' && box.style.display !== 'none' && window.getComputedStyle(box).display !== 'none') {
+              e.preventDefault();
+              closeInvEdit(true);
+            }
+          });
           form.addEventListener('submit', function(e){
             e.preventDefault();
+            var sb = form.querySelector('button[type="submit"]');
+            if (sb && sb.disabled) return;
+            if (sb) { sb.disabled = true; sb.setAttribute('aria-busy', 'true'); }
             var data = Object.fromEntries(new FormData(form).entries());
             fetch('/inventory/update', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify(data) })
               .then(function(r){
@@ -32,7 +48,7 @@
                 });
               })
               .then(function(html){
-                box.style.display = 'none';
+                closeInvEdit(true);
                 if (window.uiSwapHtml) {
                   window.uiSwapHtml(wrap, html);
                 } else {
@@ -43,6 +59,9 @@
               })
               .catch(function(err){
                 if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not update inventory item.', 'error');
+              })
+              .finally(function(){
+                if (sb) { sb.disabled = false; sb.removeAttribute('aria-busy'); }
               });
           });
         })();

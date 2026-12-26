@@ -43,9 +43,28 @@ function pulseDrawerAnim() {
   }, 240);
 }
 
+function getSidebarDrawer() {
+  return document.getElementById('dekstopmenu') || document.querySelector('aside.main-sidebar');
+}
+
+export function syncDrawerInert() {
+  var drawer = getSidebarDrawer();
+  if (!drawer) return;
+  if (window.innerWidth <= 991) {
+    var open = document.body.classList.contains('sidebar-open') ||
+      document.body.classList.contains('ui-drawer-open') ||
+      drawer.classList.contains('is-open');
+    drawer.inert = !open;
+    drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+  } else {
+    drawer.inert = false;
+    drawer.removeAttribute('aria-hidden');
+  }
+}
+
 export function openDrawer(trigger) {
   if (window.innerWidth > 991) return;
-  var drawer = document.getElementById('dekstopmenu') || document.querySelector('aside.main-sidebar');
+  var drawer = getSidebarDrawer();
   if (!drawer) return;
   closeAccountMenu(false);
   closeAlertsMenu(false);
@@ -57,6 +76,7 @@ export function openDrawer(trigger) {
   drawer.classList.add('is-open');
   bd.classList.add('is-open');
   setDrawerTriggersExpanded(true);
+  syncDrawerInert();
   setTimeout(function () {
     if (window.uiA11y && window.uiA11y.focusInto) {
       window.uiA11y.focusInto(drawer);
@@ -68,7 +88,7 @@ export function openDrawer(trigger) {
 }
 
 export function closeDrawer(restoreFocus) {
-  var drawer = document.getElementById('dekstopmenu') || document.querySelector('aside.main-sidebar');
+  var drawer = getSidebarDrawer();
   var bd = document.querySelector('.ui-sidebar-backdrop');
   if (document.body.classList.contains('sidebar-open') || document.body.classList.contains('ui-drawer-open')) {
     pulseDrawerAnim();
@@ -77,6 +97,7 @@ export function closeDrawer(restoreFocus) {
   if (drawer) drawer.classList.remove('is-open');
   if (bd) bd.classList.remove('is-open');
   setDrawerTriggersExpanded(false);
+  syncDrawerInert();
   if (restoreFocus) {
     var trig = lastDrawerTrigger || document.getElementById('dekstopMenuIcon') || document.querySelector('[data-toggle="offcanvas"]');
     if (trig && document.contains(trig)) {
@@ -93,6 +114,8 @@ export function toggleDrawer(trigger) {
 }
 
 export function wireMobileDrawer() {
+  syncDrawerInert();
+
   document.addEventListener('click', function (e) {
     if (window.innerWidth > 991) return;
     var trig = e.target && e.target.closest ? e.target.closest('#dekstopMenuIcon, [data-toggle="offcanvas"]') : null;
@@ -133,6 +156,7 @@ export function wireMobileDrawer() {
     if (window.innerWidth > 991 && (document.body.classList.contains('sidebar-open') || document.body.classList.contains('ui-drawer-open'))) {
       closeDrawer(false);
     }
+    syncDrawerInert();
   });
 }
 
@@ -783,6 +807,13 @@ export function wireGlobalQuickTriggers() {
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      var tgt = e.target;
+      if (tgt && tgt.tagName === 'INPUT' && tgt.type === 'search' && tgt.value) {
+        e.preventDefault();
+        tgt.value = '';
+        tgt.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
       document.querySelectorAll('.ui-row-more.is-open').forEach(function (openWrap) {
         openWrap.classList.remove('is-open');
         var ob = openWrap.querySelector('.ui-row-more-btn, [data-ui-row-more-toggle]');

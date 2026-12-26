@@ -50,16 +50,15 @@
             <label for="labStatusFilter" class="sr-only">Filter by status</label>
             <select id="labStatusFilter" class="form-control form-control-sm">
               <option value="all">All Statuses</option>
-              <option value="New">New</option>
               <option value="Ordered">Ordered</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Pending">Pending</option>
-              <option value="Received">Received</option>
-              <option value="Delivered">Delivered</option>
+              <option value="Try-In">Try-In</option>
+              <option value="Ready">Ready</option>
+              <option value="Fitted">Fitted</option>
             </select>
             <button type="button" id="labOverdueOnlyBtn" class="btn btn-sm btn-outline-danger ui-nowrap" aria-pressed="false" data-overdue-only="0">Overdue (0)</button>
             <label for="labSearchInput" class="sr-only">Search lab orders</label>
             <input id="labSearchInput" type="search" class="form-control form-control-sm" placeholder="Search patient or work">
+            <button type="button" id="labClearFiltersBtn" class="btn btn-sm btn-outline-secondary d-none ui-nowrap">Clear</button>
           </div>
         </div>
 

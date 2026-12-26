@@ -432,7 +432,11 @@
         loadPatientReport();
       });
       keywordInput.addEventListener('input', function () { renderPatientRows(); syncExportCsvLink(); });
-      ['reportGender', 'reportLocation', 'reportStatus', 'reportFromDate', 'reportToDate'].forEach(function (id) {
+      ['reportGender', 'reportLocation', 'reportStatus'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('change', function () { syncExportCsvLink(); loadPatientReport(); });
+      });
+      ['reportFromDate', 'reportToDate'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.addEventListener('change', syncExportCsvLink);
       });

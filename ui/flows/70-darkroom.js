@@ -269,7 +269,7 @@ function buildUploaderErrorMsg(status, data) {
   if (status === 401) return 'Your session has expired. Please sign in again and retry.';
   if (status === 413) return 'File exceeds the 20 MB limit or your clinic storage quota.';
   if (status === 415) return 'Unsupported or unsafe file type. Only PNG, JPEG, WebP, and PDF files are allowed.';
-  if (status === 503) return 'Cloud file storage (R2) is temporarily unavailable. Please try again shortly.';
+  if (status === 503) return 'Clinic file storage is temporarily unavailable. Please try again shortly.';
   if (status >= 500) return 'Server error (HTTP ' + status + '). Please try again.';
   return status ? ('Upload failed (HTTP ' + status + ').') : 'Network error or offline — upload failed. Your entered details were preserved.';
 }

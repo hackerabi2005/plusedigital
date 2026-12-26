@@ -155,3 +155,10 @@ The `1.2s` hold-to-confirm safeguard SHALL remain active under `prefers-reduced-
 #### Scenario: Admin Delete Doctor cannot happen in a single click
 - **WHEN** an admin triggers permanent deletion of a doctor account on `/admin/doctors`
 - **THEN** the dialog displays concrete impact counts and requires a continuous `1.2s` hold before deleting
+
+### Requirement: Instant visual pending feedback on async controls
+Interactive controls and forms executing asynchronous requests (`.htmx-request` or `[aria-busy="true"]`) SHALL display immediate (`<16ms`) visual pending feedback and block duplicate pointer activation until the request settles.
+
+#### Scenario: In-flight HTMX or async button shows pending state and blocks double-clicks
+- **WHEN** a user triggers an async status update, inline edit save, or HTMX stock adjustment
+- **THEN** the control immediately dims with a progress cursor and ignores duplicate clicks until the request completes or fails

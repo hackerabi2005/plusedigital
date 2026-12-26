@@ -1256,7 +1256,7 @@ a.ui-flow-toast-action:focus-visible {
 /* Anchored inline Quick-Book popover */
 .ui-qb-popover {
   position: fixed;
-  z-index: calc(var(--ui-z-modal) + 12);
+  z-index: var(--ui-z-popover);
   width: min(380px, calc(100vw - 24px));
   max-height: calc(100vh - 32px);
   overflow-y: auto;
@@ -1416,7 +1416,7 @@ a.ui-flow-toast-action:focus-visible {
   position: fixed;
   right: var(--ui-s5);
   bottom: var(--ui-s5);
-  z-index: calc(var(--ui-z-sticky) + 5);
+  z-index: var(--ui-z-fab);
   width: var(--ui-tap);
   height: var(--ui-tap);
   border-radius: var(--ui-r-pill);
@@ -1639,7 +1639,7 @@ body.ui-drawer-open .ui-scroll-top {
   position: fixed;
   inset: 0;
   background: var(--ui-backdrop);
-  z-index: calc(var(--ui-z-modal) + 1010);
+  z-index: var(--ui-z-modal);
   display: none;
   align-items: center;
   justify-content: center;
@@ -2321,7 +2321,7 @@ input[type="checkbox"]:not(:checked) {
   border: 1px solid var(--ui-line-strong);
   border-radius: var(--ui-r-card);
   box-shadow: var(--ui-shadow-2);
-  z-index: calc(var(--ui-z-modal) + 40);
+  z-index: var(--ui-z-popover);
   padding: var(--ui-s1);
 }
 
@@ -2419,7 +2419,7 @@ a.text-danger {
 .ui-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: calc(var(--ui-z-modal) - 2);
+  z-index: var(--ui-z-backdrop);
   background: var(--ui-backdrop);
   opacity: 0;
   visibility: hidden;
@@ -2436,7 +2436,7 @@ a.text-danger {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: calc(var(--ui-z-modal) - 1);
+  z-index: var(--ui-z-drawer);
   width: min(520px, 94vw);
   max-width: 100vw;
   display: flex;
@@ -2607,4 +2607,14 @@ a.text-danger {
   background: var(--ui-ok-soft);
   border-color: var(--ui-ok-border);
   color: var(--ui-ok-dark);
+}
+
+/* Doherty-threshold <16ms async/HTMX pending feedback */
+button.htmx-request,
+.btn.htmx-request,
+[aria-busy="true"] {
+  opacity: 0.72;
+  pointer-events: none;
+  cursor: progress;
+  transition: opacity var(--ui-fast) var(--ui-ease);
 }

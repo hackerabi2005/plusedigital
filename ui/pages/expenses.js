@@ -25,16 +25,33 @@
             box.style.display = 'block';
             document.getElementById('editExpCat').focus();
           });
-          document.getElementById('cancelExpEditBtn').addEventListener('click', function(){ clearExpErr(); box.style.display = 'none'; });
+          function closeExpEdit(refocus) {
+            clearExpErr();
+            box.style.display = 'none';
+            if (refocus) {
+              var primaryInp = document.getElementById('expCat');
+              if (primaryInp && typeof primaryInp.focus === 'function') primaryInp.focus();
+            }
+          }
+          document.getElementById('cancelExpEditBtn').addEventListener('click', function(){ closeExpEdit(true); });
+          document.addEventListener('keydown', function(e){
+            if (e.key === 'Escape' && box.style.display !== 'none' && window.getComputedStyle(box).display !== 'none') {
+              e.preventDefault();
+              closeExpEdit(true);
+            }
+          });
           form.addEventListener('submit', function(e){
             e.preventDefault();
             clearExpErr();
+            var sb = form.querySelector('button[type="submit"]');
+            if (sb && sb.disabled) return;
             var data = Object.fromEntries(new FormData(form).entries());
             var amtNum = Number(data.amount);
             if (!Number.isFinite(amtNum) || amtNum <= 0) {
               showExpErr('Expense amount must be greater than zero.');
               return;
             }
+            if (sb) { sb.disabled = true; sb.setAttribute('aria-busy', 'true'); }
             fetch('/expense/update', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify(data) })
               .then(function(r){
                 return r.text().then(function(txt){
@@ -47,7 +64,7 @@
                 });
               })
               .then(function(html){
-                box.style.display = 'none';
+                closeExpEdit(true);
                 var tmp = document.createElement('div');
                 tmp.innerHTML = html;
                 var oobBadge = tmp.querySelector('#expenseTotalBadge');
@@ -66,6 +83,9 @@
               })
               .catch(function(err){
                 showExpErr((err && err.message) || 'Could not update expense.');
+              })
+              .finally(function(){
+                if (sb) { sb.disabled = false; sb.removeAttribute('aria-busy'); }
               });
           });
         })();

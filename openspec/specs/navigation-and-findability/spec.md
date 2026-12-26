@@ -7,7 +7,7 @@ Enable doctors to locate any patient, clinical module, quick action, or setting 
 ## Requirements
 
 ### Requirement: Grouped expanded sidebar with zero-FOUC persistence and subroute active parity
-The desktop sidebar (`>=1200px`) SHALL default to an expanded `220px` grouped rail with `36px` desktop items (`44px` touch), independent scrolling, sticky `Collapse` footer, zero-FOUC persistence, separated `Sign Out`, density toggle, and accurate active highlighting across all child subroutes (highlighting `Patients` for `/patientconnect/index`).
+The desktop sidebar (`>=1200px`) SHALL default to an expanded `220px` grouped rail with `36px` items (`44px` touch), independent scrolling, sticky `Collapse` footer, zero-FOUC persistence, separated `Sign Out`, density toggle, and accurate active highlighting across subroutes (`Patients` for `/patientconnect/index`). On `<=991px`, a closed off-canvas sidebar drawer SHALL be non-interactive and excluded from keyboard focus order.
 
 #### Scenario: Doctor opens any subroute and sees active navigation feedback
 - **WHEN** a doctor navigates to `/home/profile`, `/home/faq`, `/home/support`, `/home/drugs`, `/home/clinicalnotes`, `/inventory/index`, `/patientconnect/index`, or `/patient/addpatientfile`
@@ -17,8 +17,12 @@ The desktop sidebar (`>=1200px`) SHALL default to an expanded `220px` grouped ra
 - **WHEN** a doctor loads any authenticated route at `1440×900` or `1280×720`
 - **THEN** the `Collapse` footer remains pinned inside the viewport, `Sign Out` is visually separated from `Account & Backup`, and all `ACCOUNT` links (`Settings`, `Account & Backup`, `Sign Out`) are visible or cleanly scrollable without clipping
 
+#### Scenario: Closed offscreen sidebar drawer is unreachable via keyboard Tab on tablet and mobile
+- **WHEN** a user presses `Tab` on any authenticated route at `900×800`, `768×1024`, or `390×844` while the sidebar drawer is closed
+- **THEN** focus never lands on the drawer close button or offscreen sidebar navigation links, and opening the drawer restores visibility and keyboard focusability cleanly
+
 ### Requirement: Single-row mobile topbar and universal Ctrl+K Command + Patient jump bar
-The topbar SHALL occupy a single `56px` mobile bar and open the `Ctrl+K` Command + Patient finder as a centered `640px` keyboard-navigable modal (zero horizontal scroll, unclipped descriptions, `<=2` inline actions per patient row), alongside restrained `+ New Patient` and `+ Book` triggers without currency controls in the topbar.
+The topbar SHALL occupy a single `56px` mobile bar and open the `Ctrl+K` Command + Patient finder as a centered `640px` keyboard-navigable modal (zero horizontal scroll, unclipped descriptions, `<=2` inline actions per patient row), alongside restrained `+ New Patient` and `+ Book` triggers without currency controls. On `<=991px` viewports where desktop search is hidden, `Ctrl+K` (or `Cmd+K`) SHALL open and focus mobile search.
 
 #### Scenario: Doctor jumps directly to a module or action via Ctrl+K
 - **WHEN** a doctor presses `Ctrl+K` or clicks the top search bar and types `"bill"`, `"rx"`, `"lab"`, `"fees"`, `"expense"`, `"payment"`, `"recall"`, or a patient name
@@ -31,6 +35,10 @@ The topbar SHALL occupy a single `56px` mobile bar and open the `Ctrl+K` Command
 #### Scenario: Mobile topbar preserves vertical viewport space
 - **WHEN** a user opens any clinic route on a `768×1024` tablet or `390×844` mobile screen
 - **THEN** the menu toggle, search trigger, quick action, and account menu fit inside a unified `56px` top bar without a second stacked search header or 3 competing Add/Book trigger clusters
+
+#### Scenario: Ctrl+K opens and focuses mobile search on tablet and mobile viewports
+- **WHEN** a user presses `Ctrl+K` (or `Cmd+K`) on an authenticated route at `900×800`, `768×1024`, or `390×844`
+- **THEN** the mobile search bar opens, its search input receives keyboard focus, and typing a patient name displays live results
 
 ### Requirement: Single-viewport Dashboard triage layout
 The Dashboard (`/home/index`) SHALL server-render `Appointment Slots` directly on the active IST time period tab so exactly one tab appears active at load and after swaps, avoid duplicating Add Patient buttons when `+ New Patient` is in the topbar, fit all 7 day tiles cleanly at `1280×720`, show live counters on both `Appointments` and `Check Ins` tabs with an inline `+` Doctor trigger, and place Today's Schedule Queue above slots on mobile.
@@ -85,3 +93,14 @@ Navigation and modal workflows SHALL preserve familiar spatial order across all 
 #### Scenario: Existing routes and preferences survive version upgrades
 - **WHEN** a returning doctor opens the app after an asset version bump
 - **THEN** primary sidebar section order remains consistent, existing deep links resolve, per-doctor pinned patients remain intact, and the doctor can toggle sidebar density freely
+
+### Requirement: Keyboard-first search clearing and directory jump
+All search inputs (`input[type="search"]`) across authenticated modules SHALL clear their query and refresh results on `Escape` when non-empty. On desktop (`>=992px`), Patients Directory (`/home/search`) SHALL auto-focus its search input on load and open the top matching patient's Consultation on `Enter` (or Patient Detail on `Shift+Enter`).
+
+#### Scenario: Pressing Escape clears active search filter across modules
+- **WHEN** a user types a query into any module search input (Directory, Appointments, Lab, Reports, Posters, Guides, FAQ) and presses `Escape`
+- **THEN** the search input clears immediately and the filtered list refreshes without requiring mouse clicks
+
+#### Scenario: Doctor opens top matching patient chart from Directory via keyboard
+- **WHEN** a doctor opens `/home/search` on desktop (`>=992px`), types a patient name or mobile number, and presses `Enter` (or `Shift+Enter`)
+- **THEN** the search input is already focused on load and pressing `Enter` navigates to the top matching patient's Consultation (`Shift+Enter` opens Patient Detail)

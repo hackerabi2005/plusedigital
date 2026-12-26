@@ -37,7 +37,25 @@ export function openUnifiedAddPatientModal(opts) {
   var dupWarn = document.getElementById('dupPhoneWarn');
   if (dupWarn) { dupWarn.classList.add('d-none'); dupWarn.textContent = ''; }
   var fn = document.getElementById('firstName2');
+  var ln = document.getElementById('lastName2');
   var mob = document.getElementById('cellPhone2');
+  var pq = String(unifiedAddPatientOpts.prefillQuery || '').trim();
+  if (!pq && !unifiedAddPatientOpts.prefillName && !unifiedAddPatientOpts.prefillMobile) {
+    var dirInp = document.getElementById('firstName');
+    if (dirInp && dirInp.closest && dirInp.closest('#searchPatientForm')) {
+      pq = String(dirInp.value || '').trim();
+    }
+  }
+  if (pq && !unifiedAddPatientOpts.prefillName && !unifiedAddPatientOpts.prefillMobile) {
+    var pqDigits = pq.replace(/\D/g, '');
+    if (pqDigits.length >= 7 && !/[a-zA-Z]/.test(pq)) {
+      if (mob) mob.value = pqDigits;
+    } else {
+      var parts = pq.split(/\s+/);
+      if (fn) fn.value = parts[0] || '';
+      if (ln && parts.length > 1) ln.value = parts.slice(1).join(' ');
+    }
+  }
   if (fn && unifiedAddPatientOpts.prefillName) fn.value = String(unifiedAddPatientOpts.prefillName);
   if (mob && unifiedAddPatientOpts.prefillMobile) mob.value = String(unifiedAddPatientOpts.prefillMobile);
   var saveBookBtn = document.getElementById('btnSaveAndBook');

@@ -116,6 +116,10 @@ class CookieClient {
     const headers = new Headers(opts.headers || {});
     const c = this.cookieHeader();
     if (c) headers.set('Cookie', c);
+    const method = String(opts.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD' && !headers.has('Origin')) {
+      headers.set('Origin', this.baseUrl);
+    }
     const res = await fetch(`${this.baseUrl}${pathStr}`, { redirect: 'manual', ...opts, headers });
     this.captureCookies(res);
     return res;
@@ -695,7 +699,7 @@ async function run() {
 
       // Reduced transparency + disabled backdrop-filter fallback on Login
       {
-        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, bypassCSP: true });
         const page = await ctx.newPage();
         const cdp = await ctx.newCDPSession(page);
         await cdp.send('Emulation.setEmulatedMedia', {
@@ -836,7 +840,7 @@ async function run() {
           if (!window.uiMotion || typeof window.uiMotion.handoff !== 'function') return { ok: false, reason: 'missing handoff' };
           const box = document.createElement('div');
           box.id = 'qaHandoffBox';
-          box.innerHTML = '<div class="ui-loading-skeleton" style="height:24px;"></div>';
+          box.innerHTML = '<div class="ui-loading-skeleton"></div>';
           document.body.appendChild(box);
           window.uiMotion.handoff(box, '<span class="qa-loaded">Loaded Content</span>');
           await new Promise((r) => setTimeout(r, 40));
@@ -860,6 +864,7 @@ async function run() {
               title: 'Delete Test Record',
               message: 'This action cannot be undone.',
               confirmLabel: 'Delete',
+              holdToConfirm: true,
               danger: true
             }).then((ok) => {
               window.__qaLastResult = ok;
@@ -1203,7 +1208,8 @@ async function run() {
         // Liquid heart doctor isolation check (isolated mode only, since we have DOC_B)
         if (usingIsolated && pinnedPid) {
           const docAKey = dashGlass.doctorId;
-          await page.goto(`${baseUrl}/account/logoff`, { waitUntil: 'networkidle' });
+          await page.context().clearCookies();
+          await page.goto(`${baseUrl}/account/login`, { waitUntil: 'networkidle' });
           await page.fill('#UserName', DOC_B.loginId);
           await page.fill('#Password', DOC_B.pass);
           await Promise.all([
@@ -1223,7 +1229,8 @@ async function run() {
             `docA=${docAKey} docB=${docBState.bKey} domPinned=${docBState.anyPinnedDom} ls=${docBState.bPins}`);
 
           // Re-login as Doctor A for inherited page spot-checks
-          await page.goto(`${baseUrl}/account/logoff`, { waitUntil: 'networkidle' });
+          await page.context().clearCookies();
+          await page.goto(`${baseUrl}/account/login`, { waitUntil: 'networkidle' });
           await page.fill('#UserName', DOC_A.loginId);
           await page.fill('#Password', DOC_A.pass);
           await Promise.all([

@@ -592,11 +592,13 @@
     backdrop-filter: none !important;
   }
   .ui-rail-toggle-btn {
-    position: fixed;
-    right: 16px;
-    bottom: 76px;
-    z-index: 1030;
-    display: inline-flex;
+    position: relative;
+    right: auto;
+    bottom: auto;
+    z-index: var(--ui-z-fab);
+    display: flex;
+    width: fit-content;
+    margin: 12px 0 16px auto;
     align-items: center;
     gap: 4px;
     min-height: 44px;
@@ -619,7 +621,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 1044;
+    z-index: var(--ui-z-backdrop);
     background: rgba(18, 33, 31, 0.36);
     opacity: 0;
     pointer-events: none;
@@ -633,7 +635,7 @@
     bottom: 0;
     width: min(520px, 95vw);
     max-width: 100vw;
-    z-index: 1045;
+    z-index: var(--ui-z-drawer);
     display: flex;
     flex-direction: column;
     background: var(--ui-surface-subtle);

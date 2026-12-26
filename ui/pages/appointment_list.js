@@ -291,6 +291,12 @@
       else if (activeDateMode === 'tomorrow') targetIso = getIstIsoOffset(1);
       else if (activeDateMode === 'custom' && activeCustomDateIso) targetIso = activeCustomDateIso;
 
+      var clearBtn = document.getElementById('apptClearFiltersBtn');
+      if (clearBtn) {
+        var hasFilters = Boolean(query || (docVal && docVal !== 'all') || activeDateMode !== 'all' || activeStatus !== 'all');
+        clearBtn.classList.toggle('d-none', !hasFilters);
+      }
+
       var rows = qsa('tr[data-appointmentid]', tbody);
       if (!rows.length) { updateStatusCounts([]); return; }
 
@@ -436,8 +442,15 @@
         });
       }
 
+      function setBtnBusy(btn, busy) {
+        if (!btn) return;
+        btn.disabled = busy;
+        if (busy) btn.setAttribute('aria-busy', 'true');
+        else btn.removeAttribute('aria-busy');
+      }
+
       document.addEventListener('click', function (e) {
-        var resetBtn = e.target && e.target.closest ? e.target.closest('#resetApptFilters') : null;
+        var resetBtn = e.target && e.target.closest ? e.target.closest('#resetApptFilters, #apptClearFiltersBtn') : null;
         if (resetBtn) {
           if (searchEl) searchEl.value = '';
           if (docFilterEl) docFilterEl.value = 'all';
@@ -446,11 +459,14 @@
           setDatePillState('all');
           var allPill = qs('.appt-status-pill[data-status="all"]', pillsWrap);
           if (allPill) allPill.click();
+          else { activeStatus = 'all'; applyAppointmentFilters(); }
           return;
         }
 
         var inBtn = e.target && e.target.closest ? e.target.closest('.al-btn-checkin') : null;
         if (inBtn) {
+          if (inBtn.disabled) return;
+          setBtnBusy(inBtn, true);
           var pid = inBtn.getAttribute('data-patientid') || '';
           var apptIdIn = inBtn.getAttribute('data-appointmentid') || '';
           fetch('/home/patientcheckin?patientID=' + encodeURIComponent(pid) + '&appointmentID=' + encodeURIComponent(apptIdIn), { method: 'POST', credentials: 'same-origin', cache: 'no-store' })
@@ -465,12 +481,16 @@
               reloadAppointments();
             }).catch(function (err) {
               if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not check in patient.', 'error');
+            }).finally(function () {
+              if (document.contains(inBtn)) setBtnBusy(inBtn, false);
             });
           return;
         }
 
         var outBtn = e.target && e.target.closest ? e.target.closest('.al-btn-checkout') : null;
         if (outBtn) {
+          if (outBtn.disabled) return;
+          setBtnBusy(outBtn, true);
           var cid = outBtn.getAttribute('data-checkinid') || '';
           var pidOut = outBtn.getAttribute('data-patientid') || '';
           var apptIdOut = outBtn.getAttribute('data-appointmentid') || '';
@@ -485,6 +505,8 @@
               reloadAppointments();
             }).catch(function (err) {
               if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not check out patient.', 'error');
+            }).finally(function () {
+              if (document.contains(outBtn)) setBtnBusy(outBtn, false);
             });
           return;
         }
@@ -504,6 +526,8 @@
 
         var statusBtn = e.target && e.target.closest ? e.target.closest('.al-btn-status') : null;
         if (statusBtn) {
+          if (statusBtn.disabled) return;
+          setBtnBusy(statusBtn, true);
           var stApptId = statusBtn.getAttribute('data-appointmentid') || '';
           var nextSt = statusBtn.getAttribute('data-next-status') || '';
           fetch('/home/appointmentstatus', {
@@ -523,6 +547,8 @@
               reloadAppointments();
             }).catch(function (err) {
               if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not update appointment status.', 'error');
+            }).finally(function () {
+              if (document.contains(statusBtn)) setBtnBusy(statusBtn, false);
             });
           return;
         }
@@ -533,7 +559,7 @@
           var pName = cancelBtn.getAttribute('data-patient') || 'this patient';
           var doCancel = function () {
             if (cancelBtn.disabled) return;
-            cancelBtn.disabled = true;
+            setBtnBusy(cancelBtn, true);
             fetch('/calendar/deleteevent', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -549,8 +575,9 @@
               if (window.dentagramSync) window.dentagramSync.notify('appointments', { skipSelfKpiFetch: true });
               reloadAppointments();
             }).catch(function (err) {
-              cancelBtn.disabled = false;
               if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not cancel appointment.', 'error');
+            }).finally(function () {
+              if (document.contains(cancelBtn)) setBtnBusy(cancelBtn, false);
             });
           };
           if (typeof window.uiConfirm === 'function') {

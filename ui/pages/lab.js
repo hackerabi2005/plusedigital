@@ -263,7 +263,7 @@
               '<button type="button" class="btn btn-xs btn-outline-danger js-partner-delete" data-ui-self-confirm="1" data-partner-id="' + esc(l.id) + '" data-partner-name="' + esc(l.name) + '">Delete</button>' +
             '</td>' +
             '</tr>';
-        }).join('') || '<tr><td colspan="6" data-label="Dental Labs" class="text-center text-muted">No dental labs added yet.</td></tr>';
+        }).join('') || '<tr><td colspan="6" data-label="Dental Labs" class="text-center py-3"><div class="text-muted mb-2">No dental labs added yet.</div><button type="button" class="btn btn-sm btn-primary js-empty-add-lab">+ Add Lab Partner</button></td></tr>';
 
         var prevFilterVal = partnerFilter.value;
         partnerFilter.innerHTML = '<option value="all">All Lab Partners</option>' +
@@ -280,6 +280,15 @@
         }
       }
 
+      function normalizeLabStage(raw) {
+        var s = String(raw || '').trim().toLowerCase();
+        if (s === 'new' || s === 'pending' || s === 'ordered') return 'ordered';
+        if (s === 'in progress' || s === 'try-in' || s === 'try in') return 'try-in';
+        if (s === 'received' || s === 'ready') return 'ready';
+        if (s === 'delivered' || s === 'fitted') return 'fitted';
+        return s;
+      }
+
       function renderOrders() {
         var labQ = partnerFilter.value;
         var stQ = statusFilter.value;
@@ -290,9 +299,14 @@
         var overdueTotal = labOrders.filter(isOrderOverdue).length;
         if (overdueOnlyBtn) overdueOnlyBtn.textContent = 'Overdue (' + overdueTotal + ')';
 
+        var clearFiltersBtn = document.getElementById('labClearFiltersBtn');
+        if (clearFiltersBtn) {
+          clearFiltersBtn.classList.toggle('d-none', !(labQ !== 'all' || stQ !== 'all' || Boolean(q) || overdueOnly));
+        }
+
         var baseFiltered = labOrders.filter(function (o) {
           if (labQ !== 'all' && String(o.labName || '').toLowerCase() !== labQ.toLowerCase()) return false;
-          if (stQ !== 'all' && String(o.status || '').toLowerCase() !== stQ.toLowerCase()) return false;
+          if (stQ !== 'all' && normalizeLabStage(o.status) !== normalizeLabStage(stQ)) return false;
           if (overdueOnly && !isOrderOverdue(o)) return false;
           return true;
         });
@@ -966,6 +980,11 @@
       });
 
       document.getElementById('labPartnersBody').addEventListener('click', function (e) {
+        var emptyAddBtn = e.target.closest('.js-empty-add-lab');
+        if (emptyAddBtn) {
+          openPartnerDialog(null, emptyAddBtn, false);
+          return;
+        }
         var editBtn = e.target.closest('.js-partner-edit');
         if (editBtn) {
           var epId = editBtn.getAttribute('data-partner-id');
@@ -1227,7 +1246,7 @@
       }
       statusFilter.addEventListener('change', renderOrders);
       searchInput.addEventListener('input', renderOrders);
-      document.getElementById('labResetFiltersBtn').addEventListener('click', function () {
+      function resetLabFilters() {
         partnerFilter.value = 'all';
         statusFilter.value = 'all';
         searchInput.value = '';
@@ -1238,7 +1257,10 @@
           overdueToggleEl.classList.add('btn-outline-danger');
         }
         renderOrders();
-      });
+      }
+      document.getElementById('labResetFiltersBtn').addEventListener('click', resetLabFilters);
+      var labClearFiltersEl = document.getElementById('labClearFiltersBtn');
+      if (labClearFiltersEl) labClearFiltersEl.addEventListener('click', resetLabFilters);
 
       updateOrderCostCurrencyLabel();
       document.addEventListener('keydown', function (ev) {

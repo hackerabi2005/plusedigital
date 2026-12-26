@@ -120,6 +120,21 @@
     min-width: 112px;
   }
 
+  #DesktopCompleteConsultationDiv > .ui-dc-follow-group > .input-group-append {
+    display: flex;
+    align-items: stretch;
+  }
+
+  #DesktopCompleteConsultationDiv > .ui-dc-follow-group > .input-group-append > .btn,
+  #DesktopCompleteConsultationDiv #dcFollowPickBtn {
+    align-self: stretch;
+    height: auto;
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   #followupdateMobile,
   #mobileCompleteConsultation {
     flex: 0 0 100%;
@@ -261,6 +276,7 @@
     max-width: none;
     white-space: nowrap;
     text-align: center;
+    min-width: var(--ui-tap);
     min-height: var(--ui-tap);
     display: inline-flex;
     align-items: center;
@@ -285,14 +301,6 @@
     min-height: var(--ui-tap);
   }
 
-  input.form-control-sm:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-  select.form-control-sm,
-  .btn-sm,
-  .ui-btn-sm {
-    min-height: var(--ui-ctrl-sm);
-    height: auto;
-  }
-
   table.ui-responsive-cards .btn-xs,
   table .btn-xs,
   .ui-card-actions .btn-xs {
@@ -303,8 +311,10 @@
 
   label:has(> input[type="radio"]),
   label:has(> input[type="checkbox"]),
-  .form-check-label {
+  .form-check-label,
+  .custom-control-label {
     min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -563,7 +573,7 @@
 }
 
 /* Chairside tablet & mobile touch target ergonomics (WCAG 2.5.8 / A7 >= 44px) */
-@media (pointer: coarse), (max-width: 767.98px) {
+@media (pointer: coarse), (max-width: 768px) {
   button,
   .btn,
   .ui-btn,

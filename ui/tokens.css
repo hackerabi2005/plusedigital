@@ -209,10 +209,12 @@
 
   /* Z-Index Layers */
   --ui-z-sticky: 20;
-  --ui-z-backdrop: 34;
-  --ui-z-drawer: 35;
-  --ui-z-modal: 50;
-  --ui-z-toast: 60;
+  --ui-z-fab: 30;
+  --ui-z-backdrop: 1040;
+  --ui-z-drawer: 1045;
+  --ui-z-popover: 1055;
+  --ui-z-modal: 1060;
+  --ui-z-toast: 1080;
 
   /* Motion & Touch Targets */
   --ui-fast: 140ms;

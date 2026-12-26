@@ -1,37 +1,52 @@
-# Dentagram — Complete Engineering, Architecture & QA Handoff (`v51`)
+# Dentagram — Complete Engineering, Architecture & QA Handoff (`v52`)
 
 > **Repository:** `c:\Users\Abish\Desktop\REA`  
 > **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System (PMS/EMR) on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (with Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` isolation, PBKDF2-SHA256 (`100,000` iterations) auth with atomic DB rate-limiting, strict **`script-src 'self' 'wasm-unsafe-eval'`** and **`style-src 'self'`** CSP, fail-closed CSRF + centralized `src/router.js`, modular domain architecture (`src/routes/`, `src/data/`, `lib/views/`, `ui/flows/`, `ui/css/`), `esbuild` bundling/minification, automatic `UI_ASSET_HASH` rewriting, static-only PWA (`ui/manifest.webmanifest` + `ui/sw.js`), GitHub Actions CI (`.github/workflows/ci.yml`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
 > **Last Updated:** `2026-12-26 IST`  
 > **Companion Files:**
 > - Git-ignored local credentials & account identifiers (**never commit**): `HANDOFF_CREDENTIALS.local.md`
-> - OpenSpec permanent specs (`8` capabilities, `78` requirements, `0` active changes): `openspec/specs/`
-> - Archived OpenSpec changes (`6`): `openspec/changes/archive/*`
+> - OpenSpec permanent specs (`8` capabilities, `81` requirements, `0` active changes): `openspec/specs/`
+> - Archived OpenSpec changes (`8`): `openspec/changes/archive/*`
 > - Marketing video (untracked binary — **keep out of git**): `Dentagram-Doctor-Launch-Demo.mp4`
 > - QA & security suites: `verify.js`, `test_multi_tenant_security.js`, `qa/glass-redesign.js`
 
 ---
 
-## 1. Live Production vs Local `main` (`v51`) State
+## 1. Live Production vs Local `main` (`v52`) State
 
 | Resource | Current Verified State |
 | :--- | :--- |
-| **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (**live on `v51`**, `UI_ASSET_HASH=5c99196c`, deployed `2026-12-26 IST`) |
-| **Doctor Sign-In / Admin Portal** | `/account/login` (`HTTP 200`, `5c99196c` verified) · `/admin/login` (`HTTP 200`) |
-| **Active Remote Worker** | Deployed via `npm run deploy` (`wrangler deploy`, startup `21 ms`); inspect live versions/rollbacks via `npx wrangler deployments list` (internal Worker UUIDs omitted from tracked repo docs) |
+| **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (**live on `v52`**, `UI_ASSET_HASH=d4d5352a`, deployed `2026-12-26 IST`) |
+| **Doctor Sign-In / Admin Portal** | `/account/login` (`HTTP 200`, `d4d5352a` verified) · `/admin/login` (`HTTP 200`) |
+| **Active Remote Worker** | Deployed via `npm run deploy` (`wrangler deploy`); inspect live versions/rollbacks via `npx wrangler deployments list` (internal Worker UUIDs omitted from tracked repo docs) |
 | **Remote Cloudflare D1** | `pulse-clinic-db` — migrations **`0001`–`0010` applied** locally and remotely |
 | **Remote Cloudflare R2 (`CLINIC_FILES`)** | **Deferred** until R2 is enabled in Cloudflare Dashboard (`code: 10042`). `r2_buckets` stays commented out in `wrangler.jsonc:26–32`; app exposes `hasFileStorage` / `<meta name="r2-enabled">`, displays plain clinic wording (no `"R2"`/`"CLINIC_FILES"` in UI), and fails closed (`HTTP 503`) on binary upload endpoints |
 | **Worker Secrets & Vars** | `AUTH_SECRET`, `ADMIN_PASSWORD`, `CLINIC_PASSWORD` |
-| **Local Git `main` & `origin/main`** | **`76d613a`** (`v51`, synced with `hackerabi2005/plusedigital` `main`) |
-| **Git Mirror (`bhu`: `hackerabi2005/bhu`, `maini`)** | **`3d8efe9`** (`v51`, exact `76d613a^{tree}`) |
-| **Built Asset Lockstep (`v51`)** | `UI_ASSET_HASH=5c99196c` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings) |
+| **Local Git `main` & `origin/main`** | **`v52`** (synced with `hackerabi2005/plusedigital` `main`) |
+| **Git Mirror (`bhu`: `hackerabi2005/bhu`, `maini`)** | **`v52`** (exact `HEAD^{tree}` mirror) |
+| **Built Asset Lockstep (`v52`)** | `UI_ASSET_HASH=d4d5352a` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings) |
 | **Built Payload Summary (`v51`)** | `ui.css` `236.95 KiB` (gzip `39.52 KiB`) · `ui-flows.js` `249.23 KiB` (gzip `69.17 KiB`) · `tokens.css` `5.42 KiB` · `src/generated/templates.js` `214.12 KiB` |
 
 ---
 
-## 2. Complete Release History (`Cycle 1` → `v51`)
+## 2. Complete Release History (`Cycle 1` → `v52`)
 
-### `v51` (`24b9800` / `76d613a` / `bhu@3d8efe9` — live in prod) — Full UX Overhaul & Live Browser QA Fixes
+### `v52` (`UI_ASSET_HASH=d4d5352a` — live in prod) — UI/UX Accessibility Fixes & Human-Psychology UX Upgrades
+- **OpenSpec Changes Archived:**
+  - `openspec/changes/archive/2026-12-26-ui-ux-accessibility-and-layout-fixes/` (`13/13` tasks complete; `+1 added, ~5 modified`).
+  - `openspec/changes/archive/2026-12-26-human-psychology-ux-upgrade/` (`12/12` tasks complete; `+2 added, ~4 modified`; `openspec validate --specs` `8/8 passed`, `81` requirements).
+- **Round 1 — Accessibility, Responsive Touch Targets, Z-Index & Spec Hygiene (`ui/tokens.css`, `ui/css/*.css`, `ui/flows/20-cmd-palette.js`, `ui/flows/70-darkroom.js`, `ui/flows/80-shell.js`, `lib/views/dental.js`, `lib/views/settings.js`, `qa/glass-redesign.js`):**
+  - Hid closed off-canvas sidebar drawer (`<=991px`) via `visibility: hidden; pointer-events: none` + `syncDrawerInert()` (`inert`/`aria-hidden`) eliminating all offscreen Tab stops (`.ui-modal-close` at `left=-59` and sidebar links).
+  - Closed the `767.98px` → `768px` tablet touch-target breakpoint hole, raised all remaining `<=768px` controls (`#togglePasswordBtn`, `#toggleAdminPw`, `.social-pill`, `.vid-pill`, `#searchPageSize`, `.page-link`, `a.AlPatientName.ui-srch-name-link`, `a.ui-recent-avatar`, `select#LnameC`, `a#tab3`) to `>=44×44px`, and kept raw checkboxes/radios compact (`24×24px`) inside `>=44px` labels.
+  - Wired `Ctrl+K` / `Cmd+K` on `<=991px` to open and focus `#mobSearch`.
+  - Normalized monotonic z-index tokens (`fab: 30 < backdrop: 1040 < drawer: 1045 < popover: 1055 < modal: 1060 < toast: 1080`).
+  - Cleared Consultation `Visit Cart` FAB overlap over odontogram teeth (`#28`, `#44`, `#45`), aligned Follow-Up calendar button flush with `#followDate`, fixed Mobile Login `.login-legal` orphaned separator wrap, removed remaining `"R2"` UI copy, replaced hardcoded `fas fa-rupee-sign` with `fas fa-money-bill-alt`, and fixed `qa/glass-redesign.js` CSRF `Origin` + `bypassCSP` + `holdToConfirm: true`.
+- **Round 2 — Human-Psychology UX Upgrades (`ui/css/20-components.css`, `cleaned-pages/{lab,reports,appointment_list}.html`, `ui/flows/{30-patients,80-shell}.js`, `ui/pages/{search,lab,reports,appointment_list,expenses,inventory}.js`, `lib/views/reports.js`):**
+  - Added delegated `Escape`-to-clear on all `input[type="search"]` bars and desktop `/home/search` auto-focus with `Enter` (Consultation) / `Shift+Enter` (Patient Detail).
+  - Added zero-retype search-to-create prefill from `/home/search` into `openUnifiedAddPatientModal` (Mobile if `>=7` digits, else First/Last Name).
+  - Aligned `#labStatusFilter` to canonical 4 stages (`Ordered`, `Try-In`, `Ready`, `Fitted`), added 1-click `Clear` filter chips on Lab & Appointments, added 1-click empty-state recovery CTAs (Lab Partners, Appointments, Reports), isolated Reports `#GenerateReport` (`btn-outline-primary`) with auto-apply selects, added `<16ms` pending CSS (`.htmx-request`, `[aria-busy="true"]`), and added double-submit guards + `Escape` dismissal + batch-entry focus return on Expenses & Inventory.
+
+### `v51` (`24b9800` / `76d613a` / `bhu@3d8efe9`) — Full UX Overhaul & Live Browser QA Fixes
 - **OpenSpec Change Archived:** `openspec/changes/archive/2026-12-26-full-ux-overhaul/` (`16/16` tasks complete; `+7 added, ~6 modified` synced into `6` permanent specs under `openspec/specs/`; `openspec validate --specs` `8/8 passed`).
 - **Master Settings & Data Entry Fixes (`src/routes/settings.js`, `lib/views/settings.js`, `lib/views/dental.js`, `ui/css/50-settings.css`):**
   - Made `code` optional with auto-generation (`BRN-###`, `FEE-###`, `PROC-###`, `CON-###`) and `Auto` placeholders across all 4 coded catalogs so users can add entries without typing codes manually.
@@ -127,18 +142,16 @@
 
 ---
 
-## 4. Verification Baseline (`v51` — `76d613a`)
+## 4. Verification Baseline (`v52`)
 
 | Check / Suite | Result | Details |
 | :--- | :---: | :--- |
-| `npm run build:assets` | **PASS** | `UI_ASSET_HASH=5c99196c`, `0` `esbuild` warnings |
-| `openspec validate --specs` | **PASS (`8/8`)** | All `8` permanent OpenSpec capabilities (`78` requirements) valid after archiving `2026-12-26-full-ux-overhaul` |
-| `node --check` | **PASS** | `0` syntax errors across all edited JS files (`src/`, `lib/`, `ui/`, `verify.js`, `test_multi_tenant_security.js`) |
-| Static CSP & Hygiene Audit | **PASS** | `style=`: **`0`** · `<style>`: **`0`** · `.cssText`: **`0`** · `href="javascript:"`: **`0`** · hardcoded hex in `ui/css/`: **`0`** |
-| `npm run verify` | **PASS (`37/37`)** | Isolated local Wrangler + D1 (`0001`–`0010`), `62/62` `ASSETS.json`, Rust WASM runtime + `cargo test --offline`, including `currentPassword` reauth on clear-patients |
-| `npm run test:security` | **PASS (`19/19`)** | Multi-tenant IDOR, XSS/CSV neutralization, CSRF `403`, mutating GET `405`, strict CSP, reauth rejection + 200 clear-patients isolation, graceful R2 `503` skip, brute-force checks, Chromium Playwright E2E |
-| Live Browser UX Audit (`v51`) | **PASS** | Verified Clinic Teal cohesion, Calendar `Edit Appointment`, Consultation Visit Cart cards + Odontogram chips + History, Lab 4-stage pipeline + centered modal, Patient Detail grouped Timeline, Reports, Patient Connect active nav, and centered `640px` `Ctrl+K` (`0` console errors, `50/50` HTTP OK) |
-| Live Production Smoke Check | **PASS** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev/account/login` (`HTTP 200`, `5c99196c`) · `/admin/login` (`HTTP 200`) |
+| `npm run build:assets` | **PASS** | `UI_ASSET_HASH=d4d5352a`, `0` `esbuild` warnings (`104` assets, `19` pages, `9` partials) |
+| `openspec validate --specs` | **PASS (`8/8`)** | All `8` permanent OpenSpec capabilities (`81` requirements) valid after archiving `2026-12-26-ui-ux-accessibility-and-layout-fixes` & `2026-12-26-human-psychology-ux-upgrade` |
+| `node qa/glass-redesign.js` | **PASS (`41/41`)** | Login glass/motion, Dashboard glass/tabs/handoff/hold-to-confirm/origin-modal/pin-isolation, CSP & 6 inherited pages |
+| `npm run verify` | **PASS (`37/37`)** | Isolated local Wrangler + D1 (`0001`–`0010`), `62/62` `ASSETS.json`, Rust WASM runtime + `cargo test --offline` |
+| `npm run test:security` | **PASS (`19/19`)** | Multi-tenant IDOR, XSS/CSV neutralization, CSRF `403`, mutating GET `405`, strict CSP, reauth isolation, graceful R2 `503` skip, Chromium Playwright E2E |
+| Live Browser UX Audit (`v52`) | **PASS** | `20` routes × `4` viewports (`1440×900`, `900×800`, `768×1024`, `390×844`): `0` console/page/HTTP errors, `0` offscreen Tab hits, `0` `<44×44px` touch targets at `<=768px`, `0` horizontal overflow, all 8 Round 2 UX upgrades verified |
 
 ---
 
@@ -184,8 +197,8 @@ npx wrangler secret put ADMIN_PASSWORD
 
 ## 7. Remaining External Actions & Future Backlog
 
-### Release State (`v51`)
-- **Live & Synced:** `v51` (`76d613a` / `bhu@3d8efe9`, `UI_ASSET_HASH=5c99196c`) is deployed on Cloudflare Workers and pushed to both GitHub remotes. Pre-`v50` admin cookies require a fresh sign-in at `/admin/login`.
+### Release State (`v52`)
+- **Live & Synced:** `v52` (`UI_ASSET_HASH=d4d5352a`) is deployed on Cloudflare Workers and pushed to both GitHub remotes (`origin/main` and `bhu/maini`). Pre-`v50` admin cookies require a fresh sign-in at `/admin/login`.
 
 ### Requires External Owner Action
 1. **Enable Cloudflare R2 (`CLINIC_FILES`):** Enable R2 in Cloudflare Dashboard → `npx wrangler r2 bucket create pulse-clinic-files` → uncomment `r2_buckets` in `wrangler.jsonc:26–32` → `npm run deploy` → re-run `npm run test:security` to exercise Section 7b live R2 checks.

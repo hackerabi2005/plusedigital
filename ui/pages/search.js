@@ -52,9 +52,11 @@
 
     function openAddModal(opener) {
       if (typeof window.openUnifiedAddPatientModal === 'function') {
+        var qEl = document.getElementById('firstName');
         window.openUnifiedAddPatientModal({
           mode: 'directory',
           opener: opener,
+          prefillQuery: qEl ? (qEl.value || '').trim() : '',
           onSuccess: function () {
             viewMode = 'active';
             loadLivePatients();
@@ -247,6 +249,19 @@
       if (qInp) {
         qInp.addEventListener('input', function () { requestAnimationFrame(applyFilters); });
         qInp.addEventListener('search', applyFilters);
+        qInp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && filteredPatients.length > 0) {
+            e.preventDefault();
+            var topPt = filteredPatients[0];
+            var pidEnc = encodeURIComponent(topPt.id);
+            window.location.href = e.shiftKey
+              ? ('/patient/detail?patientid=' + pidEnc)
+              : ('/dental/consultation?patientid=' + pidEnc);
+          }
+        });
+        if (window.innerWidth >= 992 && (!document.activeElement || document.activeElement === document.body) && !document.querySelector('.ui-modal-backdrop.is-open, [data-ui-modal="open"]')) {
+          try { qInp.focus(); } catch (_e) {}
+        }
       }
       document.getElementById('searchBranchFilter').addEventListener('change', applyFilters);
       document.getElementById('btnResetSearch').addEventListener('click', clearAllSearchFilters);

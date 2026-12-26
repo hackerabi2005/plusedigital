@@ -545,7 +545,31 @@ function findVisibleSearchInput() {
   for (var i = 0; i < candidates.length; i++) {
     if (isElementVisible(candidates[i])) return candidates[i];
   }
-  return candidates[0] || null;
+  return null;
+}
+
+function openMobileSearchAndFocus() {
+  var mobBar = document.getElementById('mobSearch');
+  if (!mobBar) return false;
+  var toggle = document.getElementById('uiMobileSearchToggle') || document.querySelector('[data-ui-mob-search-toggle]');
+  if (!mobBar.classList.contains('is-open') && window.getComputedStyle(mobBar).display === 'none') {
+    if (toggle) {
+      toggle.click();
+    } else {
+      mobBar.classList.add('is-open');
+      mobBar.style.display = 'flex';
+      mobBar.setAttribute('aria-hidden', 'false');
+    }
+  }
+  var inp = mobBar.querySelector('input[type="search"], input[type="text"], input');
+  if (inp) {
+    try {
+      inp.focus();
+      if (typeof inp.select === 'function') inp.select();
+    } catch (_e) { recordUiWarning('nonfatal', _e); }
+    return true;
+  }
+  return false;
 }
 
 export function wireShortcutsAndSync() {
@@ -892,6 +916,8 @@ export function wireShortcutsAndSync() {
         e.preventDefault();
         box.focus();
         if (typeof box.select === 'function') box.select();
+      } else if (openMobileSearchAndFocus()) {
+        e.preventDefault();
       }
       return;
     }
@@ -932,6 +958,7 @@ export function wireShortcutsAndSync() {
     if (key === '/') {
       var boxSlash = findVisibleSearchInput();
       if (boxSlash) { e.preventDefault(); boxSlash.focus(); if (typeof boxSlash.select === 'function') boxSlash.select(); }
+      else if (openMobileSearchAndFocus()) { e.preventDefault(); }
       return;
     }
     if (e.key === '?') {

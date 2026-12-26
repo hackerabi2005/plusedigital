@@ -117,10 +117,11 @@ body.ui-page-login {
   outline: 2px solid var(--ui-teal); outline-offset: 2px;
 }
 @media (max-width: 768px) {
-  .login-password-wrap #Password.login-input { padding-right: 52px; }
+  .login-password-wrap #Password.login-input { padding-right: 56px; min-height: 48px; }
   .login-password-wrap #togglePasswordBtn.login-toggle-pw {
-    right: 6px; top: 50%; transform: translateY(-50%);
-    width: 36px; min-width: 36px; height: 32px !important; min-height: 32px !important; padding: 0;
+    right: 2px; top: 50%; transform: translateY(-50%);
+    width: var(--ui-tap, 44px); min-width: var(--ui-tap, 44px);
+    height: var(--ui-tap, 44px) !important; min-height: var(--ui-tap, 44px) !important; padding: 0;
   }
 }
 .login-row-between {
@@ -162,6 +163,8 @@ body.ui-page-login {
 .login-legal a:hover { text-decoration: underline; }
 @media (max-width: 480px) {
   .login-footer { flex-direction: column; justify-content: center; text-align: center; gap: 6px; }
+  .login-legal { gap: 6px 14px; }
+  .login-legal > span[aria-hidden="true"] { display: none; }
   .login-legal a { min-height: 44px; padding: 8px 6px; }
 }
 .login-error {
@@ -402,8 +405,10 @@ body.ui-page-admin-login {
 .ui-dc-gap-sm { gap: 8px; }
 .ui-dc-avatar { width: 40px; height: 40px; border-radius: 999px; background: var(--ui-mint); color: var(--ui-teal); border: 1px solid var(--ui-teal-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
 .ui-dc-follow-input { width: 124px; min-height: 36px; }
-.ui-dc-follow-group { width: auto; flex-wrap: nowrap; }
+.ui-dc-follow-group { width: auto; flex-wrap: nowrap; align-items: stretch; }
 .ui-dc-follow-group > .form-control.ui-dc-follow-input { width: 118px !important; flex: 0 0 auto; }
+.ui-dc-follow-group > .input-group-append { display: flex; align-items: stretch; }
+.ui-dc-follow-group > .input-group-append > .btn { align-self: stretch; height: auto; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
 .ui-dc-select-auto { width: auto; min-width: 170px; }
 .ui-dc-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--ui-line); }
 .ui-dc-tabs .nav-link { white-space: nowrap; flex: 0 0 auto; border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--ui-ink-secondary); min-height: 38px; display: inline-flex; align-items: center; }
@@ -723,7 +728,7 @@ body.ui-page-home #main-content .card > .card-header { background: rgba(255, 255
 
 /* --- cleaned-pages/patient_detail.html --- */
 .ui-pd-workspace { width: 100%; min-width: 0; }
-.ui-pd-sticky-hdr { position: sticky; top: 56px; z-index: 20; padding: 10px 14px !important; }
+.ui-pd-sticky-hdr { position: sticky; top: 56px; z-index: var(--ui-z-sticky); padding: 10px 14px !important; }
 .ui-pd-sticky-hdr .ui-pd-avatar { width: 38px; height: 38px; font-size: 15px; }
 @media (max-width: 991px) { .ui-pd-sticky-hdr { position: static; } }
 .ui-pd-avatar { width: 46px; height: 46px; border-radius: 999px; background: var(--ui-mint); color: var(--ui-teal); border: 1px solid var(--ui-teal-border); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
@@ -1124,7 +1129,7 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
 .ui-fill-w-100 { width: 100%; }
 
 /* v49: Ensure 44x44px touch targets win cascade over desktop inline rules on mobile/coarse */
-@media (pointer: coarse), (max-width: 767.98px) {
+@media (pointer: coarse), (max-width: 768px) {
   .ui-header-action-btn,
   .ui-dash-daynav,
   #calPrevBtn,
@@ -1137,25 +1142,85 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
     min-width: var(--ui-tap, 44px);
     min-height: var(--ui-tap, 44px);
   }
-  .ui-recent-avatar {
+  .ui-recent-avatar,
+  table.table td a.ui-recent-avatar:not(.btn) {
     width: var(--ui-tap, 44px);
     height: var(--ui-tap, 44px);
     min-width: var(--ui-tap, 44px);
     min-height: var(--ui-tap, 44px);
+    flex: 0 0 var(--ui-tap, 44px);
+    flex-shrink: 0;
+  }
+  .admin-pw-wrap .admin-input {
+    padding-right: 76px;
+    min-height: 48px;
+  }
+  .admin-pw-wrap #toggleAdminPw.admin-toggle-pw,
+  #toggleAdminPw,
+  .admin-toggle-pw {
+    right: 2px;
+    min-width: var(--ui-tap, 44px);
+    min-height: var(--ui-tap, 44px);
+    height: var(--ui-tap, 44px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   #reportFromDate,
   #reportToDate,
   #modFromDate,
-  #modToDate {
+  #modToDate,
+  select#LnameC,
+  select#searchPageSize,
+  select.ui-srch-size {
     min-height: var(--ui-tap, 44px);
+    height: auto;
   }
   input[type="checkbox"],
   input[type="radio"] {
+    min-width: 24px;
+    min-height: 24px;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]),
+  .form-check-label,
+  .custom-control-label {
+    min-height: var(--ui-tap, 44px);
+    min-width: var(--ui-tap, 44px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  #searchStatusPills .btn,
+  .pagination .page-link,
+  #searchPagination .page-link,
+  a.page-link,
+  .social-pill,
+  .vid-pill,
+  #tabs1 .nav-link,
+  #tabs1 .tsTabs,
+  a#tab3 {
     min-width: var(--ui-tap, 44px);
     min-height: var(--ui-tap, 44px);
-    width: var(--ui-tap, 44px);
-    height: var(--ui-tap, 44px);
-    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  a.AlPatientName,
+  .ui-srch-name-link,
+  #searchTable td a.AlPatientName.ui-srch-name-link,
+  .table td a.ui-srch-name-link:not(.btn):not(.IconButtons),
+  #divLabOrder td a:not(.btn),
+  #labOrdersBody td a:not(.btn),
+  table.table.ui-responsive-cards td[data-label="Patient"] a:not(.btn):not(.IconButtons),
+  table.table.ui-responsive-cards td[data-label="Name"] a:not(.btn):not(.IconButtons) {
+    min-height: var(--ui-tap, 44px);
+    display: inline-flex;
+    align-items: center;
   }
   .btn-sm,
   .btn-xs,
@@ -1202,9 +1267,9 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
   }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 768px) {
   #dcRailToggleBtn.ui-rail-toggle-btn {
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-    z-index: 1043;
+    bottom: auto;
+    z-index: var(--ui-z-fab);
   }
 }

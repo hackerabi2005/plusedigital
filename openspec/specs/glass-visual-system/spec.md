@@ -59,7 +59,7 @@ The system SHALL render opaque surfaces with the same layout, borders, and shado
 - **THEN** content cards render without backdrop blur and the header and drawer use reduced blur
 
 ### Requirement: Glass Login page
-The Login page SHALL present the sign-in form on a centered glass card over the ambient background, with the Dentagram logo, title, privacy note, fields, and primary Sign In button styled in the glass system, while preserving all existing fields, labels, links, and validation behavior.
+The Login page SHALL present the sign-in form on a centered glass card over the ambient background with the Dentagram logo, title, privacy note, fields, and primary Sign In button styled in the glass system, preserving all existing controls and validation. On `<=768px`, the password visibility toggle SHALL meet `>=44×44px` touch target sizing and the legal/admin footer SHALL wrap cleanly without orphaned separator dots.
 
 #### Scenario: Login renders in glass
 - **WHEN** a visitor opens `/account/login` at 1440x900
@@ -68,6 +68,10 @@ The Login page SHALL present the sign-in form on a centered glass card over the 
 #### Scenario: Login fits a phone
 - **WHEN** a visitor opens `/account/login` at 390x844
 - **THEN** the card fits the viewport width with no horizontal scroll
+
+#### Scenario: Mobile login keeps password toggle reachable and footer free of orphaned separators
+- **WHEN** a visitor opens `/account/login` at 390x844
+- **THEN** the password Show/Hide toggle measures `>=44×44px` and the footer links (`Privacy Policy`, `Terms of Service`, `Admin Portal`) wrap cleanly with zero trailing orphaned `·` separator
 
 ### Requirement: Glass Clinic Dashboard
 The Clinic Dashboard SHALL render its header bar, actionable KPI strip, Appointment Slots, Clinic Schedule, Recently Added Patients, and 15-Day Clinic Activity panels as glass cards with clear section headings and consistent spacing, while keeping the existing single-viewport triage layout, ambient gradient, `-webkit-backdrop-filter` + `backdrop-filter` declarations, opaque fallbacks, and mobile `<=768px` card blur cap.
