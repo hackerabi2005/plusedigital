@@ -906,11 +906,16 @@ async function runTests() {
       }, { timeout: 5000 });
       assert(await page.isVisible('#pdInlineSection .ui-billing-ledger'), 'Inline Billing tab must stay open after invoice creation');
 
-      // A-05: Consultation Add Procedure & Add Rx update tables immediately in place (CSP-safe HTMX!)
+      // A-05 + UX V2: Consultation full-width tabs (Procedures, Rx, Billing), sticky summary bar & tap-to-peek
       await page.click('a[href*="/dental/consultation"]');
       await page.waitForURL('**/dental/consultation**');
-      assert(!(await page.isVisible('#tab2')), 'v46 desktop Visit Cart must hide duplicate Procedures tab #tab2');
-      assert(!(await page.isVisible('#tab3')), 'v46 desktop Visit Cart must hide duplicate Rx tab #tab3');
+      assert(await page.evaluate(() => document.body.classList.contains('ui-ux-v2')), 'UX V2 must be active on body by default');
+      assert(await page.isVisible('#tab2'), 'UX V2 must expose full-width Procedures tab #tab2');
+      assert(await page.isVisible('#tab3'), 'UX V2 must expose full-width Rx tab #tab3');
+      assert(await page.isVisible('#tab4'), 'UX V2 must expose full-width Billing tab #tab4');
+      assert(!(await page.isVisible('#dcVisitRail')), 'UX V2 must retire the narrow Visit Cart rail');
+
+      await page.click('#tab2');
       await page.waitForSelector('#procName', { state: 'visible' });
       await page.fill('#procTooth', '16');
       await page.fill('#procName', 'Root Canal Treatment');
@@ -921,9 +926,7 @@ async function runTests() {
         return s2 && s2.textContent.includes('Root Canal Treatment');
       }, { timeout: 4000 });
 
-      if (!(await page.isVisible('#rxMedConsult'))) {
-        await page.click('#dcRailCard3 > summary');
-      }
+      await page.click('#tab3');
       await page.waitForSelector('#rxMedConsult', { state: 'visible' });
       await page.fill('#rxMedConsult', 'Azithromycin 500mg');
       await page.click('#section3 button[type="submit"]');
@@ -932,12 +935,29 @@ async function runTests() {
         return s3 && s3.textContent.includes('Azithromycin 500mg');
       }, { timeout: 4000 });
 
-      // Complete consultation in UI (modal-free with Peak-End bar & Undo toast) and verify 15-Day Activity Chart plots Consultation (B-05 / A-08)
-      await page.click('#completeConsultation');
+      // Verify sticky summary bar tap-to-peek & full-width Billing tab
+      await page.click('#dcStickyPeekBtn');
+      await page.waitForSelector('#dcPeekSheet:not(.d-none)', { state: 'visible' });
+      await page.click('#dcPeekCloseBtn');
+      await page.click('#dcStickyBillingBtn');
+      await page.waitForSelector('#section4:not(.d-none)', { state: 'visible' });
+
+      // Complete consultation in UI via UX V2 sticky bar (modal-free with Peak-End bar & Undo toast) and verify 15-Day Activity Chart plots Consultation (B-05 / A-08)
+      await page.click('#dcStickyCompleteBtn');
       await page.waitForFunction(() => {
         const btn = document.getElementById('completeConsultation');
-        return btn && /Completed/i.test(btn.textContent || '');
+        const sticky = document.getElementById('dcStickyCompleteBtn');
+        const peak = document.getElementById('dcPeakEndBar');
+        return (btn && /Completed/i.test(btn.textContent || '')) ||
+          (sticky && /Completed/i.test(sticky.textContent || '')) ||
+          (peak && !peak.classList.contains('d-none'));
       }, { timeout: 4000 });
+
+      // Verify ?uxv2=0 cleanly disables body.ui-ux-v2 fallback
+      const consultUrl = page.url();
+      const uxOffUrl = consultUrl + (consultUrl.includes('?') ? '&uxv2=0' : '?uxv2=0');
+      await page.goto(uxOffUrl, { waitUntil: 'networkidle' });
+      assert(await page.evaluate(() => !document.body.classList.contains('ui-ux-v2')), '?uxv2=0 must remove body.ui-ux-v2');
 
       // Navigate to Dashboard and verify live KPIs reflect ₹500.50 collected & ₹2,000 pending + Branch Switcher (BUG-016)
       await page.goto(`${BASE_URL}/home/index`, { waitUntil: 'networkidle' });
@@ -1091,12 +1111,13 @@ async function runTests() {
       }, { timeout: 3000 });
       await page.click('#uiQuickBookBackdrop [data-ui-modal-close="cancel"]');
 
-      // Off-hours 03:00 AM appointment must be rejected with HTTP 400
-      const offHoursStatus = await page.evaluate(async ({ pid, dt }) => {
+      // Task 2.3: Off-hours 03:00 AM emergency booking is allowed with non-blocking after-hours override header & audit log
+      const offHoursRes = await page.evaluate(async ({ pid, dt }) => {
         const r = await fetch('/calendar/saveevent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ PatientID: pid, Location: 'loc-1', NewEventDate: dt, NewEventTime: '03:00 AM', Treatment: 'Emergency' }) });
-        return r.status;
+        return { status: r.status, afterHours: r.headers.get('x-dentagram-after-hours') };
       }, { pid: seq1Row.id, dt: todayIstStr });
-      assert.strictEqual(offHoursStatus, 400, 'Off-hours 03:00 AM booking must be rejected with HTTP 400');
+      assert.strictEqual(offHoursRes.status, 200, 'After-hours 03:00 AM emergency booking must succeed with HTTP 200');
+      assert.strictEqual(offHoursRes.afterHours, '1', 'After-hours 03:00 AM booking must return X-Dentagram-After-Hours: 1');
 
       // B-02 (No 0 flash on SSR) & RT-001 (Idle polling <= 6 req/min, 0 when hidden)
       await page.evaluate(async ({ pid }) => {
@@ -1486,6 +1507,102 @@ async function runTests() {
     } else {
       ok('Lab quick-add & cross-tenant IDOR verified (R2 binary upload assertions skipped because R2 is disabled)');
     }
+
+    // --- TEST SUITE 6d: Clinic Logo Multi-Tenant Isolation, PNG/JPG Validation & Caching ---
+    console.log('\n7b. Testing clinic logo multi-tenant isolation, PNG/JPG magic-byte validation & ETag caching...');
+    const tinyPngBytes = Uint8Array.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+      0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89,
+      0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54,
+      0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01,
+      0x0d, 0x0a, 0x2d, 0xb4,
+      0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
+    ]);
+    const tinyJpgBytes = Uint8Array.from([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9
+    ]);
+
+    // Reject SVG, HTML, spoofed MIME, and oversized (>250KB) uploads with HTTP 400
+    const svgFd = new FormData();
+    svgFd.append('logo', new Blob(['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'], { type: 'image/svg+xml' }), 'evil.svg');
+    const svgUploadRes = await docA.req('/api/clinic-logo', { method: 'POST', body: svgFd });
+    assert.strictEqual(svgUploadRes.status, 400, 'SVG clinic logo upload must be rejected with HTTP 400');
+
+    const htmlFd = new FormData();
+    htmlFd.append('logo', new Blob(['<!DOCTYPE html><html><script>alert(1)</script></html>'], { type: 'text/html' }), 'evil.html');
+    const htmlUploadRes = await docA.req('/api/clinic-logo', { method: 'POST', body: htmlFd });
+    assert.strictEqual(htmlUploadRes.status, 400, 'HTML clinic logo upload must be rejected with HTTP 400');
+
+    const spoofFd = new FormData();
+    spoofFd.append('logo', new Blob(['<svg xmlns="http://www.w3.org/2000/svg"></svg>'], { type: 'image/png' }), 'spoof.png');
+    const spoofUploadRes = await docA.req('/api/clinic-logo', { method: 'POST', body: spoofFd });
+    assert.strictEqual(spoofUploadRes.status, 400, 'SVG masquerading as image/png must be rejected with HTTP 400');
+
+    const oversizedPng = new Uint8Array(251 * 1024);
+    oversizedPng.set(tinyPngBytes, 0);
+    const bigFd = new FormData();
+    bigFd.append('logo', new Blob([oversizedPng], { type: 'image/png' }), 'too-big.png');
+    const bigUploadRes = await docA.req('/api/clinic-logo', { method: 'POST', body: bigFd });
+    assert.strictEqual(bigUploadRes.status, 400, 'Clinic logo > 250KB must be rejected with HTTP 400');
+
+    // Clinic A uploads valid PNG logo
+    const pngLogoFd = new FormData();
+    pngLogoFd.append('logo', new Blob([tinyPngBytes], { type: 'image/png' }), 'pearlsmile.png');
+    const logoUpA = await docA.req('/api/clinic-logo', { method: 'POST', body: pngLogoFd });
+    assert.strictEqual(logoUpA.status, 200, 'Valid PNG clinic logo upload must return HTTP 200');
+    const logoUpAJson = await logoUpA.json();
+    assert(logoUpAJson.ok && logoUpAJson.hasClinicLogo && logoUpAJson.etag && logoUpAJson.clinicLogoUrl.includes(logoUpAJson.etag));
+
+    // Clinic A GET /api/clinic-logo returns PNG + strict private cache headers + ETag + 304
+    const logoGetA = await docA.req('/api/clinic-logo');
+    assert.strictEqual(logoGetA.status, 200);
+    assert.strictEqual(logoGetA.headers.get('content-type'), 'image/png');
+    assert.strictEqual(logoGetA.headers.get('cache-control'), 'private, max-age=3600, must-revalidate');
+    assert((logoGetA.headers.get('vary') || '').toLowerCase().includes('cookie'), 'GET /api/clinic-logo must include Vary: Cookie');
+    const etagA = logoGetA.headers.get('etag');
+    assert(etagA && etagA.includes(logoUpAJson.etag), 'GET /api/clinic-logo must return ETag header');
+    const gotBytesA = new Uint8Array(await logoGetA.arrayBuffer());
+    assert.deepStrictEqual(Array.from(gotBytesA), Array.from(tinyPngBytes));
+
+    const logo304A = await docA.req('/api/clinic-logo', { headers: { 'If-None-Match': etagA } });
+    assert.strictEqual(logo304A.status, 304, 'Matching If-None-Match must return HTTP 304');
+
+    // Clinic A HTML exposes hasClinicLogo, clinicLogoUrl with ?v=<etag>, and UX V2 body class/attr
+    const pvHtmlA = await (await docA.req('/home/profileview')).text();
+    assert(pvHtmlA.includes(`"hasClinicLogo":true`), 'dentagram-doctor-ctx must expose hasClinicLogo: true');
+    assert(pvHtmlA.includes(`/api/clinic-logo?v=${logoUpAJson.etag}`), 'dentagram-doctor-ctx must expose versioned clinicLogoUrl');
+    assert(pvHtmlA.includes('data-ux-v2="1"') && pvHtmlA.includes('ui-ux-v2'), 'SSR shell must enable UX V2 by default');
+
+    // Multi-tenant isolation: Clinic B cannot read Clinic A's logo or probe Clinic A's ETag
+    const logoGetBEmpty = await docBActive.req('/api/clinic-logo');
+    assert.strictEqual(logoGetBEmpty.status, 404, 'Clinic B must NOT see Clinic A logo');
+    const logoProbeBEtag = await docBActive.req('/api/clinic-logo', { headers: { 'If-None-Match': etagA } });
+    assert.strictEqual(logoProbeBEtag.status, 404, 'Clinic B must NOT get 304 for Clinic A ETag');
+
+    // Clinic B uploads its own JPG logo -> completely isolated from Clinic A
+    const jpgLogoFd = new FormData();
+    jpgLogoFd.append('logo', new Blob([tinyJpgBytes], { type: 'image/jpeg' }), 'apex.jpg');
+    const logoUpB = await docBActive.req('/api/clinic-logo', { method: 'POST', body: jpgLogoFd });
+    assert.strictEqual(logoUpB.status, 200);
+    const logoUpBJson = await logoUpB.json();
+    assert.notStrictEqual(logoUpBJson.etag, logoUpAJson.etag);
+    const logoGetB = await docBActive.req('/api/clinic-logo');
+    assert.strictEqual(logoGetB.status, 200);
+    assert.strictEqual(logoGetB.headers.get('content-type'), 'image/jpeg');
+
+    // Clinic B DELETE does not affect Clinic A
+    const logoDelB = await docBActive.req('/api/clinic-logo', { method: 'DELETE' });
+    assert.strictEqual(logoDelB.status, 200);
+    assert.strictEqual((await docBActive.req('/api/clinic-logo')).status, 404);
+    assert.strictEqual((await docA.req('/api/clinic-logo')).status, 200, 'Clinic B DELETE must not affect Clinic A logo');
+
+    // Clinic A DELETE removes Clinic A logo
+    const logoDelA = await docA.req('/api/clinic-logo', { method: 'DELETE' });
+    assert.strictEqual(logoDelA.status, 200);
+    assert.strictEqual((await docA.req('/api/clinic-logo')).status, 404);
+    ok('Clinic logo multi-tenant isolation, PNG/JPG magic-byte validation, ETag/304 caching & UX V2 SSR verified');
 
     // --- TEST SUITE 7: Brute-force login rate limiting & Flash Cookie Privacy (run last since it locks IP) ---
     console.log('\n8. Testing brute-force login rate limiting & flash cookie privacy...');

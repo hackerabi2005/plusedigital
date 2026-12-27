@@ -1,35 +1,48 @@
-# Dentagram — Complete Engineering, Architecture & QA Handoff (`v52`)
+# Dentagram — Complete Engineering, Architecture & QA Handoff (`v53`)
 
 > **Repository:** `c:\Users\Abish\Desktop\REA`  
 > **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System (PMS/EMR) on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (with Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` isolation, PBKDF2-SHA256 (`100,000` iterations) auth with atomic DB rate-limiting, strict **`script-src 'self' 'wasm-unsafe-eval'`** and **`style-src 'self'`** CSP, fail-closed CSRF + centralized `src/router.js`, modular domain architecture (`src/routes/`, `src/data/`, `lib/views/`, `ui/flows/`, `ui/css/`), `esbuild` bundling/minification, automatic `UI_ASSET_HASH` rewriting, static-only PWA (`ui/manifest.webmanifest` + `ui/sw.js`), GitHub Actions CI (`.github/workflows/ci.yml`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
-> **Last Updated:** `2026-12-26 IST`  
+> **Last Updated:** `2026-12-27 IST`  
 > **Companion Files:**
 > - Git-ignored local credentials & account identifiers (**never commit**): `HANDOFF_CREDENTIALS.local.md`
-> - OpenSpec permanent specs (`8` capabilities, `81` requirements, `0` active changes): `openspec/specs/`
-> - Archived OpenSpec changes (`8`): `openspec/changes/archive/*`
+> - OpenSpec permanent specs (`8` capabilities, `84` requirements, `0` active changes): `openspec/specs/`
+> - Archived OpenSpec changes (`9`): `openspec/changes/archive/*`
 > - Marketing video (untracked binary — **keep out of git**): `Dentagram-Doctor-Launch-Demo.mp4`
 > - QA & security suites: `verify.js`, `test_multi_tenant_security.js`, `qa/glass-redesign.js`
 
 ---
 
-## 1. Live Production vs Local `main` (`v52`) State
+## 1. Live Production vs Local `main` (`v53`) State
 
 | Resource | Current Verified State |
 | :--- | :--- |
-| **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (**live on `v52`**, `UI_ASSET_HASH=d4d5352a`, deployed `2026-12-26 IST`) |
-| **Doctor Sign-In / Admin Portal** | `/account/login` (`HTTP 200`, `d4d5352a` verified) · `/admin/login` (`HTTP 200`) |
+| **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (**ready for `v53` deploy**, `UI_ASSET_HASH=d8411837`, `2026-12-27 IST`) |
+| **Doctor Sign-In / Admin Portal** | `/account/login` (`HTTP 200`, `d8411837`) · `/admin/login` (`HTTP 200`) |
 | **Active Remote Worker** | Deployed via `npm run deploy` (`wrangler deploy`); inspect live versions/rollbacks via `npx wrangler deployments list` (internal Worker UUIDs omitted from tracked repo docs) |
-| **Remote Cloudflare D1** | `pulse-clinic-db` — migrations **`0001`–`0010` applied** locally and remotely |
+| **Remote Cloudflare D1** | `pulse-clinic-db` — migrations **`0001`–`0011`** (`0011_clinic_logos_and_audit.sql` applied locally; apply remotely via `npm run db:migrate:remote`) |
 | **Remote Cloudflare R2 (`CLINIC_FILES`)** | **Deferred** until R2 is enabled in Cloudflare Dashboard (`code: 10042`). `r2_buckets` stays commented out in `wrangler.jsonc:26–32`; app exposes `hasFileStorage` / `<meta name="r2-enabled">`, displays plain clinic wording (no `"R2"`/`"CLINIC_FILES"` in UI), and fails closed (`HTTP 503`) on binary upload endpoints |
 | **Worker Secrets & Vars** | `AUTH_SECRET`, `ADMIN_PASSWORD`, `CLINIC_PASSWORD` |
-| **Local Git `main` & `origin/main`** | **`de220bd`** (`v52`, synced with `hackerabi2005/plusedigital` `main`) |
-| **Git Mirror (`bhu`: `hackerabi2005/bhu`, `maini`)** | **`97287ac`** (`v52`, exact `de220bd^{tree}` mirror) |
-| **Built Asset Lockstep (`v52`)** | `UI_ASSET_HASH=d4d5352a` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings) |
-| **Built Payload Summary (`v52`)** | `ui.css` `239.13 KiB` · `ui-flows.js` `250.66 KiB` · `tokens.css` `5.46 KiB` · `src/generated/templates.js` `214.32 KiB` |
+| **Built Asset Lockstep (`v53`)** | `UI_ASSET_HASH=d8411837` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings) |
+| **Verification (`v53`)** | `npm run verify` **37/37** · `npm run test:security` **20/20** · `node qa/glass-redesign.js` **41/41** · `openspec validate --specs` **8/8** · `0` CSP violations |
 
 ---
 
-## 2. Complete Release History (`Cycle 1` → `v52`)
+## 2. Complete Release History (`Cycle 1` → `v53`)
+
+### `v53` (`UI_ASSET_HASH=d8411837`) — Human Inspection UX Rewrite, Clinic Logo API, Full-Width Consultation & Billing
+- **OpenSpec Change Archived:** `openspec/changes/archive/2026-12-27-human-inspection-ux-rewrite/` (`16/16` tasks complete; `+4 added, ~14 modified, -1 removed` synced across `6` permanent specs; `openspec validate --specs` `8/8 passed`, `84` requirements).
+- **Database Migration (`migrations/0011_clinic_logos_and_audit.sql`):** Added dedicated tenant-scoped `clinic_logos (tenant_id PRIMARY KEY, mime_type, data, etag, updated_at)` table (wired into `ALL_TENANT_TABLES` cleanup) and `idx_ui_events_tenant_name_date` index on `ui_events (tenant_id, event_name, event_date)` for after-hours booking override auditing.
+- **Tenant-Scoped Clinic Logo API & Unified Print Letterhead (`src/routes/settings.js`, `src/data/{admin,core,mappers}.js`, `lib/shell.js`, `cleaned-pages/profileview.html`, `ui/pages/profileview.js`, `ui/flows/60-clinical.js`, `lib/views/billing.js`, `print.css`, `80-mobile.css`):**
+  - Added `GET`/`HEAD`/`POST`/`DELETE /api/clinic-logo` and `POST /api/clinic-logo/delete` validating PNG/JPG magic bytes + MIME (250 KB cap, rejecting SVG/HTML with HTTP 400), serving with `Cache-Control: private, max-age=3600, must-revalidate`, `Vary: Cookie`, and `ETag`/`304`, verified by new Suite 6d multi-tenant isolation tests in `test_multi_tenant_security.js`.
+  - Reused the unified clinic letterhead across Onboarding, `Print Rx`, `Invoice/Receipt`, and `Case Paper`, hid sticky Consultation chrome (`#dcHeaderCard`, `#dcPeakEndBar`, `#dcStickySummaryBar`, `#dcPeekSheet`, `#tabs1`) in `@media print` to eliminate patient-name overlap, and added direct `View Invoice` + `Print Receipt` actions on invoice cards.
+- **Full-Width Consultation Tabs, Odontogram & 3-Choice Condition → Procedure Pop-up (`cleaned-pages/dental_consultation.html`, `cleaned-partials/dc_section1.html`, `ui/pages/{dental_consultation,dc_section1}.js`, `src/routes/dental.js`, `lib/views/dental.js`, `ui/css/{30-consultation,90-pages-inline}.css`):**
+  - Retired the narrow Visit Cart rail under feature flag `consultationUxV2`/`patientsUxV2` (`body.ui-ux-v2`, default on, `?uxv2=0` fallback), promoting `Procedures`, `Rx`, and `Billing` to full-width tabs with a compact sticky bottom bar (`#dcStickySummaryBar` + `#dcPeekSheet` tap-to-peek, mobile bottom-nav offset) and fixed full-width Billing jump.
+  - CSS-cropped baked-in SVG tooth numbers for ~1.8× larger teeth with one crisp FDI label + 52 anatomical `aria-label`s, enforced three distinct section names (`Tooth Conditions`, `Clinical Exam & Patient Notes`, `Medical History & Allergies`), removed `"Click to toggle"`, `"Save Information"`, and empty Vitals boxes, and applied `>=1200px` 2-column chart+notes layout.
+  - Added explicit 3-choice Condition → Procedure pop-up (`Add to Procedures`, `Add to treatment plan`, `Record Condition Only (Nil Cost)`) with `Missing` recording directly at ₹0/Nil, explicit `unitPrice × toothCount = total`, zero hidden `₹1,000` default, and UI + server-side role-gated cost enforcement.
+- **Booking, Walk-in, Clinic Hours, Check-in Priority Queue & Patients Rewrite (`ui/flows/40-quick-book.js`, `src/routes/{schedule,patients}.js`, `lib/views/{home,patients}.js`, `ui/pages/home_index.js`, `cleaned-pages/{search,patient_detail}.html`):**
+  - Fixed Walk-in orphaned selectors, full-name splitting, `dialCode` phone normalization, unique existing-patient auto-resolution, date-change `#eventTime` slot rebuild, and popover fallback clamping.
+  - Replaced hardcoded `09:00 AM–08:30 PM` server bounds with tenant `timingsList` validation (hydrated on all pages), allowing after-hours bookings with a non-blocking warning (`X-Dentagram-After-Hours: 1`) + `ui_events` audit log.
+  - Pinned `In Chair → Checked In` patients at the top of Today's Queue and Appointments List with 1-click `Consult`, restored desktop `+ New Patient` on `/home/search`, and tightened Patient Detail spacing.
 
 ### `v52` (`UI_ASSET_HASH=d4d5352a` — live in prod) — UI/UX Accessibility Fixes & Human-Psychology UX Upgrades
 - **OpenSpec Changes Archived:**

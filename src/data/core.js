@@ -25,7 +25,7 @@ const PATIENT_SCOPED_TABLES = [
 
 const ALL_TENANT_TABLES = [
   ...PATIENT_TABLES,
-  'settings_items', 'videos', 'clinic_meta', 'id_sequences', 'ui_events'
+  'settings_items', 'videos', 'clinic_meta', 'id_sequences', 'ui_events', 'clinic_logos'
 ];
 
 function requireTenantId(tenantId) {

@@ -355,6 +355,118 @@
         });
       }
 
+      var pvLogoImg = document.getElementById('pvClinicLogoImg');
+      var pvLogoEmpty = document.getElementById('pvClinicLogoEmpty');
+      var pvLogoInput = document.getElementById('pvClinicLogoInput');
+      var pvUploadLogoBtn = document.getElementById('pvUploadLogoBtn');
+      var pvRemoveLogoBtn = document.getElementById('pvRemoveLogoBtn');
+      var pvLogoFb = document.getElementById('pvLogoFeedback');
+
+      function showLogoFeedback(text, isError) {
+        if (!pvLogoFb) return;
+        pvLogoFb.className = isError ? 'ui-error-banner mt-2 mb-0' : 'ui-alert ui-alert-success mt-2 mb-0';
+        pvLogoFb.setAttribute('role', isError ? 'alert' : 'status');
+        pvLogoFb.textContent = text;
+        pvLogoFb.classList.remove('ui-d-none');
+      }
+
+      function applyLogoState(hasLogo, logoUrl, etag) {
+        if (window.__DENTAGRAM_DOCTOR__ && typeof window.__DENTAGRAM_DOCTOR__ === 'object') {
+          window.__DENTAGRAM_DOCTOR__.hasClinicLogo = Boolean(hasLogo);
+          window.__DENTAGRAM_DOCTOR__.clinicLogoUrl = hasLogo ? String(logoUrl || '/api/clinic-logo') : '';
+          window.__DENTAGRAM_DOCTOR__.clinicLogoEtag = hasLogo ? String(etag || '') : '';
+        }
+        if (pvLogoImg) {
+          if (hasLogo && logoUrl) {
+            pvLogoImg.setAttribute('src', logoUrl);
+            pvLogoImg.classList.remove('ui-d-none');
+          } else {
+            pvLogoImg.removeAttribute('src');
+            pvLogoImg.classList.add('ui-d-none');
+          }
+        }
+        if (pvLogoEmpty) pvLogoEmpty.classList.toggle('ui-d-none', Boolean(hasLogo));
+        if (pvRemoveLogoBtn) pvRemoveLogoBtn.classList.toggle('ui-d-none', !hasLogo);
+      }
+
+      var initDoc = window.__DENTAGRAM_DOCTOR__ || {};
+      applyLogoState(Boolean(initDoc.hasClinicLogo), initDoc.clinicLogoUrl || '', initDoc.clinicLogoEtag || '');
+
+      if (pvUploadLogoBtn && pvLogoInput) {
+        pvUploadLogoBtn.addEventListener('click', function () {
+          pvLogoInput.click();
+        });
+        pvLogoInput.addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          if (file.size > 250 * 1024) {
+            showLogoFeedback('Clinic logo must be 250 KB or smaller.', true);
+            return;
+          }
+          var t = String(file.type || '').toLowerCase();
+          if (t && t !== 'image/png' && t !== 'image/jpeg' && t !== 'image/jpg') {
+            showLogoFeedback('Only PNG and JPG/JPEG clinic logos are supported.', true);
+            return;
+          }
+          pvUploadLogoBtn.disabled = true;
+          var fd = new FormData();
+          fd.append('logo', file, file.name || 'clinic-logo.png');
+          fetch('/api/clinic-logo', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: fd
+          })
+            .then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (wrap) {
+              if (!wrap.ok || !wrap.data || !wrap.data.ok) {
+                throw new Error((wrap.data && wrap.data.error) || 'Could not upload clinic logo.');
+              }
+              applyLogoState(true, wrap.data.clinicLogoUrl, wrap.data.etag);
+              showLogoFeedback('Clinic logo updated. It will appear on Print Rx, Invoices, Receipts, and Case Papers.', false);
+              if (window.uiNotify) window.uiNotify('Clinic logo uploaded.', 'success');
+            })
+            .catch(function (err) {
+              showLogoFeedback((err && err.message) || 'Could not upload clinic logo.', true);
+            })
+            .finally(function () {
+              pvUploadLogoBtn.disabled = false;
+            });
+        });
+      }
+
+      if (pvRemoveLogoBtn) {
+        pvRemoveLogoBtn.addEventListener('click', function () {
+          pvRemoveLogoBtn.disabled = true;
+          fetch('/api/clinic-logo', {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store'
+          })
+            .then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (wrap) {
+              if (!wrap.ok || !wrap.data || !wrap.data.ok) {
+                throw new Error((wrap.data && wrap.data.error) || 'Could not remove clinic logo.');
+              }
+              applyLogoState(false, '', '');
+              showLogoFeedback('Clinic logo removed. Text letterhead will be used.', false);
+              if (window.uiNotify) window.uiNotify('Clinic logo removed.', 'success');
+            })
+            .catch(function (err) {
+              showLogoFeedback((err && err.message) || 'Could not remove clinic logo.', true);
+            })
+            .finally(function () {
+              pvRemoveLogoBtn.disabled = false;
+            });
+        });
+      }
+
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { refreshMetrics(); });
       else refreshMetrics();
     })();

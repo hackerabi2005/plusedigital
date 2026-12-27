@@ -910,3 +910,206 @@
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   UX V2: FULL-WIDTH TABS, RETIRED VISIT RAIL, STICKY BOTTOM BAR & LETTERHEAD
+   ========================================================================== */
+body:not(.ui-ux-v2) #dcStickySummaryBar,
+body:not(.ui-ux-v2) #dcPeekSheet {
+  display: none !important;
+}
+
+body.ui-ux-v2 #tabs1 .dc-tab-rail-dup,
+body.ui-ux-v2 .dc-tab-rail-dup {
+  display: inline-flex;
+}
+
+body.ui-ux-v2 #dcVisitRail,
+body.ui-ux-v2 #dcRailToggleBtn,
+body.ui-ux-v2 #dcVisitRailBackdrop {
+  display: none !important;
+}
+
+body.ui-ux-v2 #dcSplitLayout.ui-dc-split {
+  display: block;
+}
+
+body.ui-ux-v2 #dcSplitLayout.ui-dc-split > .ui-dc-split-chart {
+  position: static;
+  border-right: 0;
+}
+
+body.ui-ux-v2 #dcWorkspace {
+  padding-bottom: 72px;
+}
+
+.ui-dc-sticky-bar {
+  position: fixed;
+  left: var(--ui-sidebar-rail, 64px);
+  right: 0;
+  bottom: 0;
+  z-index: var(--ui-z-sticky, 20);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--ui-surface);
+  border-top: 1px solid var(--ui-line-strong);
+  box-shadow: 0 -4px 18px rgba(18, 33, 31, 0.08);
+}
+
+html.ui-sidebar-expanded .ui-dc-sticky-bar,
+body.ui-sidebar-expanded .ui-dc-sticky-bar {
+  left: var(--ui-sidebar-w, 224px);
+}
+
+.ui-dc-sticky-peek-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-dc-sticky-peek-btn:hover {
+  background: var(--ui-mint-soft);
+  border-color: var(--ui-teal-border);
+}
+
+.ui-dc-peek-caret {
+  transition: transform 160ms ease;
+}
+
+.ui-dc-sticky-peek-btn.is-open .ui-dc-peek-caret {
+  transform: rotate(180deg);
+}
+
+.ui-dc-sticky-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ui-dc-peek-sheet {
+  position: fixed;
+  left: calc(var(--ui-sidebar-rail, 64px) + 16px);
+  bottom: 62px;
+  width: min(440px, calc(100vw - 32px));
+  max-height: 50vh;
+  z-index: calc(var(--ui-z-sticky, 20) + 2);
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 12px;
+  box-shadow: 0 -8px 28px rgba(18, 33, 31, 0.16);
+  overflow: hidden;
+}
+
+html.ui-sidebar-expanded .ui-dc-peek-sheet,
+body.ui-sidebar-expanded .ui-dc-peek-sheet {
+  left: calc(var(--ui-sidebar-w, 224px) + 16px);
+}
+
+.ui-dc-peek-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--ui-surface-subtle);
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.ui-dc-peek-body {
+  padding: 8px 12px;
+  overflow-y: auto;
+}
+
+.ui-dc-peek-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: var(--ui-text-sm);
+  border-bottom: 1px dashed var(--ui-line);
+}
+
+.ui-dc-peek-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  font-size: var(--ui-text-sm);
+  font-weight: 700;
+  color: var(--ui-ink);
+}
+
+@media (max-width: 991.98px) {
+  .ui-dc-sticky-bar {
+    left: 0;
+  }
+  .ui-dc-peek-sheet {
+    left: 16px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  body.ui-ux-v2 #dcWorkspace {
+    padding-bottom: 136px;
+  }
+  .ui-dc-sticky-bar {
+    bottom: calc(var(--ui-mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px));
+    padding: 8px 12px;
+  }
+  .ui-dc-peek-sheet {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: calc(var(--ui-mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px) + 58px);
+  }
+}
+
+/* Unified Clinic Print Letterhead (Print Rx, Invoice/Receipt, Preview/Case Paper) */
+.ui-print-logo {
+  display: block;
+  max-height: 52px;
+  max-width: 148px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ui-print-popup-letterhead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 2px solid var(--ui-line-strong);
+}
+
+.ui-print-popup-brand {
+  min-width: 0;
+}
+
+.ui-print-popup-doc {
+  font-size: var(--ui-fs-sm);
+  font-weight: 600;
+  color: var(--ui-ink-secondary);
+}
+
+.ui-print-popup-contact {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}

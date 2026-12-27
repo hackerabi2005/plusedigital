@@ -11,9 +11,72 @@ const {
   sendHtml,
   sendPartialHtml,
   sendJson,
-  parseBody
+  parseBody,
+  methodNotAllowed
 } = require('./shared');
 const mut = require('../mutations');
+
+const MAX_CLINIC_LOGO_BYTES = 250 * 1024;
+const MAX_CLINIC_LOGO_REQ_BYTES = 450 * 1024;
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function storedLogoToBytes(raw) {
+  if (!raw) return new Uint8Array(0);
+  if (raw instanceof Uint8Array) return raw;
+  if (raw instanceof ArrayBuffer) return new Uint8Array(raw);
+  if (Array.isArray(raw)) return new Uint8Array(raw);
+  if (typeof raw === 'string') {
+    const bin = atob(raw);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  return new Uint8Array(0);
+}
+
+async function computeLogoEtag(bytes) {
+  const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
+  const hex = Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return hex.slice(0, 16);
+}
+
+function validateClinicLogoBytes(bytes, declaredMime = '', fileName = '') {
+  if (!bytes || bytes.byteLength <= 0) {
+    return { ok: false, error: 'Please select a non-empty PNG or JPG clinic logo.' };
+  }
+  if (bytes.byteLength > MAX_CLINIC_LOGO_BYTES) {
+    return { ok: false, error: 'Clinic logo must be 250 KB or smaller.' };
+  }
+  const fmt = sec.detectSafeFileFormat(bytes, declaredMime, fileName);
+  if (!fmt.ok) {
+    return { ok: false, error: fmt.error };
+  }
+  if (fmt.mime !== 'image/png' && fmt.mime !== 'image/jpeg') {
+    return { ok: false, error: 'Only PNG and JPG/JPEG clinic logos are supported.' };
+  }
+  return { ok: true, mime: fmt.mime };
+}
+
+function matchesIfNoneMatch(headerVal, rawEtag) {
+  const raw = String(headerVal || '').trim();
+  if (!raw || !rawEtag) return false;
+  if (raw === '*') return true;
+  const target = String(rawEtag).replace(/^W\//i, '').replace(/^"+|"+$/g, '');
+  return raw.split(',').some((part) => {
+    const cleaned = part.trim().replace(/^W\//i, '').replace(/^"+|"+$/g, '');
+    return cleaned === target;
+  });
+}
 
 const SETTINGS_TAB_CAT = {
   users: 'clinic', locations: 'clinic', timings: 'clinic',
@@ -45,6 +108,122 @@ const SETTINGS_AUTO_CODE_PREFIX = {
 };
 
 async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
+  if (pathname === '/api/clinic-logo' || pathname === '/api/clinic-logo/delete') {
+    if (pathname === '/api/clinic-logo' && (method === 'GET' || method === 'HEAD')) {
+      const row = await d1.prepare(
+        `SELECT mime_type, data, etag, updated_at FROM clinic_logos WHERE tenant_id = ? LIMIT 1`
+      ).bind(tenantId).first();
+      if (!row || !row.data) {
+        return finish(sendJson({ ok: false, error: 'Clinic logo not found' }, 404));
+      }
+      const rawEtag = String(row.etag || '').trim();
+      const etagHeader = `"${rawEtag}"`;
+      const cacheHeaders = {
+        'Cache-Control': 'private, max-age=3600, must-revalidate',
+        'Vary': 'Cookie',
+        'ETag': etagHeader
+      };
+      if (matchesIfNoneMatch(request.headers.get('If-None-Match'), rawEtag)) {
+        return finish(new Response(null, { status: 304, headers: cacheHeaders }), { isHtml: false, noStore: false });
+      }
+      const bytes = storedLogoToBytes(row.data);
+      const mime = String(row.mime_type || 'image/png');
+      const resp = new Response(method === 'HEAD' ? null : bytes, {
+        status: 200,
+        headers: {
+          ...cacheHeaders,
+          'Content-Type': mime,
+          'Content-Length': String(bytes.byteLength)
+        }
+      });
+      return finish(resp, { isHtml: false, noStore: false });
+    }
+
+    if (
+      (pathname === '/api/clinic-logo' && method === 'DELETE') ||
+      (pathname === '/api/clinic-logo/delete' && method === 'POST')
+    ) {
+      await d1.prepare(`DELETE FROM clinic_logos WHERE tenant_id = ?`).bind(tenantId).run();
+      return finish(sendJson({ ok: true, hasClinicLogo: false, clinicLogoUrl: '' }));
+    }
+
+    if (pathname === '/api/clinic-logo' && method === 'POST') {
+      const cl = parseInt(request.headers.get('content-length') || '0', 10);
+      if (Number.isFinite(cl) && cl > MAX_CLINIC_LOGO_REQ_BYTES) {
+        return finish(sendJson({ ok: false, error: 'Clinic logo must be 250 KB or smaller.' }, 400));
+      }
+      const ct = String(request.headers.get('content-type') || '').toLowerCase();
+      let bytes = null;
+      let declaredMime = '';
+      let fileName = '';
+
+      if (ct.includes('multipart/form-data')) {
+        let fd;
+        try {
+          fd = await request.formData();
+        } catch {
+          return finish(sendJson({ ok: false, error: 'Invalid multipart upload.' }, 400));
+        }
+        const entry = fd.get('logo') || fd.get('file');
+        if (!entry || typeof entry === 'string' || typeof entry.arrayBuffer !== 'function') {
+          return finish(sendJson({ ok: false, error: 'Please select a PNG or JPG clinic logo file.' }, 400));
+        }
+        if (entry.size > MAX_CLINIC_LOGO_BYTES) {
+          return finish(sendJson({ ok: false, error: 'Clinic logo must be 250 KB or smaller.' }, 400));
+        }
+        bytes = new Uint8Array(await entry.arrayBuffer());
+        declaredMime = String(entry.type || '');
+        fileName = String(entry.name || '');
+      } else if (ct.includes('application/json')) {
+        const body = await parseBody(request, MAX_CLINIC_LOGO_REQ_BYTES);
+        const rawB64 = String(body.dataBase64 || body.data || '').trim();
+        if (!rawB64) {
+          return finish(sendJson({ ok: false, error: 'Missing logo data.' }, 400));
+        }
+        const stripped = rawB64.replace(/^data:[^;]+;base64,/i, '');
+        try {
+          bytes = storedLogoToBytes(stripped);
+        } catch {
+          return finish(sendJson({ ok: false, error: 'Invalid base64 logo payload.' }, 400));
+        }
+        declaredMime = String(body.mimeType || body.contentType || '');
+        fileName = String(body.fileName || '');
+      } else {
+        const buf = await request.arrayBuffer();
+        bytes = new Uint8Array(buf);
+        declaredMime = ct.split(';')[0].trim();
+        fileName = String(request.headers.get('x-file-name') || '');
+      }
+
+      const check = validateClinicLogoBytes(bytes, declaredMime, fileName);
+      if (!check.ok) {
+        return finish(sendJson({ ok: false, error: check.error }, 400));
+      }
+      const etag = await computeLogoEtag(bytes);
+      const now = new Date().toISOString();
+      const encoded = bytesToBase64(bytes);
+      await d1.prepare(
+        `INSERT INTO clinic_logos (tenant_id, mime_type, data, etag, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(tenant_id) DO UPDATE SET
+           mime_type = excluded.mime_type,
+           data = excluded.data,
+           etag = excluded.etag,
+           updated_at = excluded.updated_at`
+      ).bind(tenantId, check.mime, encoded, etag, now).run();
+      return finish(sendJson({
+        ok: true,
+        hasClinicLogo: true,
+        etag,
+        mimeType: check.mime,
+        sizeBytes: bytes.byteLength,
+        clinicLogoUrl: `/api/clinic-logo?v=${encodeURIComponent(etag)}`
+      }));
+    }
+
+    return finish(methodNotAllowed('GET, HEAD, POST, DELETE'));
+  }
+
   if (pathname === '/api/settings/counts' && method === 'GET') {
     const [cntRes, savedRow] = await d1.batch([
       d1.prepare(`SELECT catalog, COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? GROUP BY catalog`).bind(tenantId),

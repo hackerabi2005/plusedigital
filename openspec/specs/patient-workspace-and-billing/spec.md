@@ -18,15 +18,15 @@ The Patient Detail route (`/patient/detail`) SHALL expose `Timeline`, `Billing &
 - **THEN** the active tab shows clear themed highlight/underline styling (never raw browser-default grey button borders), no duplicate `Quick Profile Updates` card appears, and Billing/Rx render with a single card header
 
 ### Requirement: Unified duplicate-safe Billing Ledger across Patient Detail and Consultation
-Both Patient Detail Billing and Consultation Tab 4 SHALL share a unified Billing Ledger that tracks unbilled consultation procedures, prevents accidental duplicate invoicing, keeps the workspace open after invoice creation for immediate payment capture and receipt printing, and enforces labeled payment inputs without prefilled dummy amounts.
+Patient Detail Billing and Consultation `Billing` (Tab 4) SHALL render at full workspace width (never in a narrow rail), share a duplicate-safe Billing Ledger for unbilled procedures, keep Billing open after invoice creation, expose direct `View Invoice`, `Record Payment`, and `Print Receipt` actions per invoice, render the shared clinic letterhead on printouts, and use neutral payment placeholders.
 
 #### Scenario: Creating an invoice keeps Billing open for payment or receipt printing
-- **WHEN** a doctor creates an invoice from Patient Billing
-- **THEN** the invoice form uses neutral `placeholder` prompts (no hardcoded `1500` or prefilled `0`), sets Payment Mode to `Pending` while paid is empty with a clear disabled-reason hint, and keeps the Billing view open with the new invoice card ready for `Record Payment` or `Print Receipt`
+- **WHEN** a doctor creates an invoice from Patient Billing or Consultation Billing
+- **THEN** the invoice form uses neutral `placeholder` prompts (no hardcoded `1500` or prefilled `0`), sets Payment Mode to `Pending` while paid is empty with a clear disabled-reason hint, keeps the full-width Billing view open, and renders the new invoice card with direct `View Invoice`, `Record Payment`, and `Print Receipt` controls
 
 #### Scenario: Consultation Billing selects unbilled procedures without duplicating invoices
 - **WHEN** a doctor opens Consultation Tab 4 (`Billing`) with unbilled procedures from Tab 2
-- **THEN** the doctor sees selectable unbilled procedures, generates one invoice marking those items as billed, and can immediately record payment or print a receipt without overflowing on `390px` mobile
+- **THEN** the Billing pane renders at full workspace width showing selectable unbilled procedures, generates one invoice marking those items as billed, and allows immediate `View Invoice`, payment capture, or `Print Receipt` (with shared clinic letterhead) without overflowing on `390px` mobile
 
 ### Requirement: Estimate-to-Invoice conversion and responsive invoice editing
 Active Treatment Estimates SHALL support one-click conversion into an invoice, and inline invoice/payment edits SHALL stack cleanly at two columns on desktop and single column on mobile.
@@ -36,11 +36,11 @@ Active Treatment Estimates SHALL support one-click conversion into an invoice, a
 - **THEN** a new invoice is created with the estimate's description and amount and appears immediately in the patient's invoice ledger
 
 ### Requirement: Streamlined single-bar Patient Directory
-The Patients Directory (`/home/search`) SHALL provide a single full-width live search bar (`Name, mobile, or file #`) with compact filters (`Branch` and segmented `Active | Deactivated | All` pills), hide pagination chrome when zero patients exist, expose `>=36px` desktop / `>=44px` mobile row actions (`Consult`, `Book`, `Bill`), and prefill the Add Patient modal from any active search query to eliminate re-typing.
+Patients Directory (`/home/search`) SHALL provide a single full-width live search bar (`Name, mobile, or file #`), compact `Branch` and `Active | Deactivated | All` filters, a visible `+ New Patient` CTA on both desktop and mobile, hidden pagination when empty, `>=36px` desktop / `>=44px` mobile row actions (`Consult`, `Book`, `Bill`), and search-query prefill into Add Patient.
 
 #### Scenario: Directory search and empty state stay clutter-free
-- **WHEN** a clinic with 0 patients opens `/home/search`
-- **THEN** only the single live search bar, segmented status pills, and one clean empty-state `+ Add Patient` CTA are shown without a 5-field sidebar, fake sample patients, or `Show 10 entries` pagination controls
+- **WHEN** a clinic opens `/home/search` on desktop (`1440×900`) or mobile (`390×844`)
+- **THEN** the single live search bar, segmented status pills, and a visible `+ New Patient` button are shown on both desktop and mobile, and a 0-patient clinic omits fake sample patients and `Show 10 entries` pagination controls
 
 #### Scenario: Searching an unregistered patient prefills Add Patient modal
 - **WHEN** a receptionist types a phone number (e.g., `9876543210`) or full name (e.g., `Ananya Rao`) into `/home/search` and clicks `+ New Patient`
@@ -88,3 +88,10 @@ Patient Detail `Timeline` SHALL group same-day clinical events into a single col
 #### Scenario: Patient Detail avoids duplicate right-hand panels and Profile repetition
 - **WHEN** a doctor opens `/patient/detail` and switches to `Profile & Consents`
 - **THEN** no redundant Billing/Profile right-sidebar accordion duplicates the top tabs, and `Allergies / Alerts`, `Edit Info`, and consent checkboxes render once without repeated summary tables
+
+### Requirement: Feature-flagged Patients and Consultation UX rollout
+The full-width, low-scroll UX rewrite across Patients Directory (`/home/search`), Patient Chart (`/patient/detail`), Consultation (`/dental/consultation`), and unified Create/Book modals SHALL be gated behind a toggleable feature flag (`consultationUxV2` / `patientsUxV2`, default on, overridable via config, query parameter, or local storage).
+
+#### Scenario: Feature flag defaults to V2 and supports safe override
+- **WHEN** a doctor opens `/dental/consultation` or `/patient/detail` with default settings vs with the feature flag disabled via query/storage override
+- **THEN** default sessions load the full-width V2 workspace while disabling the flag restores legacy layout behavior without breaking data routes

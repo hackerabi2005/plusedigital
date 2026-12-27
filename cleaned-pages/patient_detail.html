@@ -13,15 +13,15 @@
 <body>
   <!-- UI_CLINIC_CHROME:active=patients -->
   <main id="main-content" class="content-wrapper" role="main" tabindex="-1">
-    <div class="container-fluid py-3">
+    <div class="container-fluid py-2">
       <div id="pdEmptyState" class="d-none"></div>
 
       <div id="pdWorkspaceWrap" class="ui-pd-workspace">
         <input type="hidden" id="patientID" name="patientID" value="0000000">
 
         <section class="ui-pd-workspace">
-          <div class="card p-3 mb-3 ui-pd-sticky-hdr" id="HideShowMenu">
-            <div class="d-flex flex-wrap align-items-start justify-content-between pb-2 border-bottom ui-pd-gap-sm">
+          <div class="card p-2 mb-2 ui-pd-sticky-hdr" id="HideShowMenu">
+            <div class="d-flex flex-wrap align-items-start justify-content-between pb-1 border-bottom ui-pd-gap-sm">
               <div class="d-flex flex-wrap align-items-center ui-pd-gap-sm" id="divpatienttitle">
                 <span id="pdPatientAvatar" class="ui-pd-avatar" aria-hidden="true">P</span>
                 <div>
@@ -52,7 +52,7 @@
               </div>
             </div>
 
-            <nav class="ui-pd-tabs nav pt-2" id="pdPrimaryTabs" role="tablist" aria-label="Patient chart sections">
+            <nav class="ui-pd-tabs nav pt-1" id="pdPrimaryTabs" role="tablist" aria-label="Patient chart sections">
               <button type="button" role="tab" id="pdTabTimeline" class="ui-pd-tab nav-link active is-active" data-pd-tab="timeline" aria-selected="true" aria-controls="pdTimelineSection">Timeline</button>
               <button type="button" role="tab" id="pdTabBilling" class="ui-pd-tab nav-link" data-pd-tab="billing" aria-selected="false" aria-controls="pdInlineSection">Billing &amp; Estimates</button>
               <button type="button" role="tab" id="pdTabRx" class="ui-pd-tab nav-link" data-pd-tab="rx" aria-selected="false" aria-controls="pdInlineSection">Prescriptions (Rx)</button>
@@ -63,7 +63,7 @@
           </div>
 
           <div id="pdTimelineSection" role="tabpanel" aria-labelledby="pdTabTimeline">
-            <div class="card p-2 mb-3 d-flex flex-row flex-wrap align-items-center justify-content-between ui-pd-gap-sm">
+            <div class="card p-2 mb-2 d-flex flex-row flex-wrap align-items-center justify-content-between ui-pd-gap-sm">
               <div class="btn-group" role="group" aria-label="Timeline view mode">
                 <button type="button" id="BtnBoardView" class="btn btn-sm btn-primary active" aria-pressed="true">Board</button>
                 <button type="button" id="BtnTableView" class="btn btn-sm btn-outline-secondary" aria-pressed="false">Table</button>
@@ -78,7 +78,7 @@
             </div>
 
             <div class="row">
-              <div class="col-lg-8 col-12 mb-3 mb-lg-0">
+              <div class="col-lg-8 col-12 mb-2 mb-lg-0">
                 <div id="divid"></div>
               </div>
 

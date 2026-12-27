@@ -563,6 +563,26 @@ function buildCustomScrollableTimePicker(hostEl, timeInput, dateInput, initialBo
   syncVisualState();
 }
 
+function resolveUniqueCachedPatient(query) {
+  var q = String(query || '').trim().toLowerCase();
+  if (!q || !Array.isArray(coreState.patientsCache) || !coreState.patientsCache.length) return null;
+  var qNoTitle = q.replace(/^(mr|ms|mrs|dr)\.?\s+/i, '').trim();
+  var exact = coreState.patientsCache.filter(function (p) {
+    if (!p) return false;
+    var fn = String(p.fullName || '').trim().toLowerCase();
+    var fnNoTitle = fn.replace(/^(mr|ms|mrs|dr)\.?\s+/i, '').trim();
+    var first = String(p.firstName || '').trim().toLowerCase();
+    return fn === q || fnNoTitle === qNoTitle || (first && first === qNoTitle);
+  });
+  if (exact.length === 1) return exact[0];
+  var partial = coreState.patientsCache.filter(function (p) {
+    if (!p) return false;
+    var hay = (String(p.fullName || '') + ' ' + String(p.mobile || '') + ' ' + String(p.fileNumber || '')).toLowerCase();
+    return hay.indexOf(qNoTitle || q) !== -1;
+  });
+  return partial.length === 1 ? partial[0] : null;
+}
+
 export function openQuickBookModal(opts, dateArg, timeArg) {
   var cfg = (opts && typeof opts === 'object') ? opts : { patientId: opts, date: dateArg, time: timeArg };
   var prevFocus = document.activeElement;
@@ -653,6 +673,17 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       function hydrateQuickBookBody() {
         uiSwapHtml(bodyEl, html);
         var wrap = bodyEl.querySelector('.ui-quick-book-body');
+        if (wrap) {
+          var rawTimings = wrap.getAttribute('data-clinic-timings');
+          if (rawTimings) {
+            try {
+              var parsedTimings = JSON.parse(rawTimings);
+              if (Array.isArray(parsedTimings) && parsedTimings.length) {
+                window.__CLINIC_TIMINGS__ = parsedTimings;
+              }
+            } catch (e) { recordUiWarning('quickbook.timingsParse', e); }
+          }
+        }
         var pidInput = bodyEl.querySelector('#bookPatientId');
         var isNewInput = bodyEl.querySelector('#bookIsNewPatient');
         var resolvedPid = (pidInput && pidInput.value) || cfg.patientId || '';
@@ -875,12 +906,38 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
           var liveBlocked = initialBlockedTimes.slice();
           var livePast = initialPastTimes.slice();
           var curEid = String((eidInput && eidInput.value) || '0');
+          function rebuildSelectOptions(slotsArr, nextOpen) {
+            if (timeInput.tagName !== 'SELECT' || !Array.isArray(slotsArr)) return;
+            var prevSel = parseTime12h(timeInput.value || '').label;
+            var bookedMap = {};
+            liveBooked.forEach(function (t) { bookedMap[parseTime12h(t).label] = true; });
+            var blockedMap = {};
+            liveBlocked.forEach(function (t) { blockedMap[parseTime12h(t).label] = true; });
+            var buckets = { morning: [], afternoon: [], evening: [] };
+            slotsArr.forEach(function (s) {
+              var tp = parseTime12h(s);
+              var mins = ((tp.hour % 12) + (tp.period === 'PM' ? 12 : 0)) * 60 + tp.minute;
+              if (mins < 12 * 60) buckets.morning.push(tp.label);
+              else if (mins < 17 * 60) buckets.afternoon.push(tp.label);
+              else buckets.evening.push(tp.label);
+            });
+            var chosen = slotsArr.indexOf(prevSel) !== -1 ? prevSel : (nextOpen || slotsArr[0] || prevSel);
+            function renderGroup(label, arr) {
+              if (!arr.length) return '';
+              return '<optgroup label="' + escHtml(label) + '">' + arr.map(function (t) {
+                var tag = bookedMap[t] ? ' (Booked)' : (blockedMap[t] ? ' (Blocked)' : '');
+                return '<option value="' + escHtml(t) + '"' + (t === chosen ? ' selected' : '') + '>' + escHtml(t + tag) + '</option>';
+              }).join('') + '</optgroup>';
+            }
+            var customOpt = (chosen && slotsArr.indexOf(chosen) === -1)
+              ? '<option value="' + escHtml(chosen) + '" selected>' + escHtml(chosen) + ' (Custom)</option>'
+              : '';
+            uiSwapHtml(timeInput, customOpt + renderGroup('Morning', buckets.morning) + renderGroup('Afternoon', buckets.afternoon) + renderGroup('Evening', buckets.evening));
+          }
           function refreshSelectOptions() {
             if (timeInput.tagName !== 'SELECT') return;
             var pastSet = {};
             livePast.forEach(function (t) { pastSet[parseTime12h(t).label] = true; });
-            var bookedSet = {};
-            liveBooked.forEach(function (t) { bookedSet[parseTime12h(t).label] = true; });
             var opts = timeInput.querySelectorAll('option');
             opts.forEach(function (opt) {
               var lbl = parseTime12h(opt.value || '').label;
@@ -903,14 +960,25 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
             var initLbl = parseTime12h(timeInput.getAttribute('data-initial-time') || '').label;
             var isBookedFallback = !hit && !liveDetails.length && !(isEdit && selTime === initLbl) && liveBooked.some(function (t) { return parseTime12h(t).label === selTime; });
             var isBlocked = liveBlocked.some(function (t) { return parseTime12h(t).label === selTime; });
+            var smSel = buildClinicSlotsForDateClient((dateInput && dateInput.value || '').trim());
+            var tpCur = parseTime12h(selTime);
+            var curMins = ((tpCur.hour % 12) + (tpCur.period === 'PM' ? 12 : 0)) * 60 + tpCur.minute;
+            var isOutsideHours = smSel.closed || curMins < smSel.minStart || curMins > smSel.maxEnd;
             if (isBlocked) {
               conflictBanner.textContent = 'Warning: ' + selTime + ' is a blocked slot.';
+              conflictBanner.classList.remove('ui-d-none');
               conflictBanner.style.display = 'block';
             } else if (hit || isBookedFallback) {
               conflictBanner.textContent = 'Warning: ' + selTime + ' is already booked' + (hit && hit.title ? ' (' + hit.title + ')' : '') + '. Choose another slot or confirm double-booking.';
+              conflictBanner.classList.remove('ui-d-none');
+              conflictBanner.style.display = 'block';
+            } else if (isOutsideHours) {
+              conflictBanner.textContent = 'Note: ' + selTime + ' is outside configured clinic hours — saving will proceed as an after-hours booking.';
+              conflictBanner.classList.remove('ui-d-none');
               conflictBanner.style.display = 'block';
             } else {
               conflictBanner.textContent = '';
+              conflictBanner.classList.add('ui-d-none');
               conflictBanner.style.display = 'none';
             }
           }
@@ -935,6 +1003,7 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
                     wrap.setAttribute('data-is-today', d.isToday ? '1' : '0');
                     wrap.setAttribute('data-now-mins', String(d.nowMinutesIST !== undefined ? d.nowMinutesIST : -1));
                   }
+                  if (Array.isArray(d.slots)) rebuildSelectOptions(d.slots, d.nextOpenSlot || '');
                   refreshSelectOptions();
                   checkSelectConflict();
                 }).catch(function (err) {
@@ -994,20 +1063,47 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
     var timeVal = parseTime12h((timeEl && timeEl.value || '').trim()).label;
     if (timeEl) timeEl.value = timeVal;
 
-    var firstNameVal = (fnEl && fnEl.value || '').trim();
-    var lastNameVal = (lnEl && lnEl.value || '').trim();
+    [titleEl, mobileEl, fnEl, newMobEl, dateEl, timeEl].forEach(function (fEl) {
+      if (fEl) clearFieldError(fEl);
+    });
+
+    var nameFieldEl = fnEl || titleEl;
+    var mobFieldEl = newMobEl || mobileEl;
+    var firstNameVal = '';
+    var lastNameVal = '';
+    if (isNew) {
+      if (fnEl) {
+        firstNameVal = (fnEl.value || '').trim();
+        lastNameVal = (lnEl && lnEl.value || '').trim();
+      } else {
+        var rawWalkinName = (titleEl && titleEl.value || '').trim();
+        var nameParts = rawWalkinName ? rawWalkinName.split(/\s+/) : [];
+        firstNameVal = nameParts[0] || '';
+        lastNameVal = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+      }
+    }
     var titleVal = isNew ? (firstNameVal + (lastNameVal ? ' ' + lastNameVal : '')).trim() : (titleEl && titleEl.value || '').trim();
-    var rawMob = isNew ? (newMobEl && newMobEl.value || '') : (mobileEl && mobileEl.value || '');
-    var cleanMob = rawMob.replace(/\D/g, '').slice(-10);
+    var rawMob = isNew ? (mobFieldEl && mobFieldEl.value || '') : (mobileEl && mobileEl.value || '');
+    var cleanMob = normalizePhoneDigits(rawMob);
 
     var missing = [];
     if (isNew) {
-      if (!firstNameVal) missing.push({ el: fnEl, msg: 'First name is required.' });
-      if (cleanMob.length !== 10) missing.push({ el: newMobEl, msg: 'Enter a valid 10-digit mobile number.' });
+      if (!firstNameVal) missing.push({ el: nameFieldEl, msg: 'First name is required.' });
+      if (cleanMob.length !== 10) missing.push({ el: mobFieldEl, msg: 'Enter a valid 10-digit mobile number (+' + getClinicDialCode() + '/spaces auto-stripped).' });
     } else {
-      if (!titleVal) missing.push({ el: titleEl, msg: 'Patient name is required.' });
-      else if (!isEdit && !((pidEl && pidEl.value) || cfg.patientId)) {
-        missing.push({ el: titleEl, msg: 'Select an existing patient from the suggestions list, or switch to Walk-in / New.' });
+      if (!titleVal) {
+        missing.push({ el: titleEl, msg: 'Patient name is required.' });
+      } else if (!isEdit && !((pidEl && pidEl.value) || cfg.patientId)) {
+        var autoPt = resolveUniqueCachedPatient(titleVal);
+        if (autoPt && autoPt.id) {
+          if (pidEl) pidEl.value = String(autoPt.id);
+          titleVal = autoPt.fullName || titleVal;
+          if (titleEl) titleEl.value = titleVal;
+          if (mobileEl && autoPt.mobile && !mobileEl.value.trim()) mobileEl.value = autoPt.mobile;
+          if (!cleanMob && autoPt.mobile) cleanMob = normalizePhoneDigits(autoPt.mobile);
+        } else {
+          missing.push({ el: titleEl, msg: 'Select an existing patient from the suggestions list, or switch to Walk-in / New.' });
+        }
       }
     }
     if (!dateVal) missing.push({ el: dateEl, msg: 'Appointment date is required.' });
@@ -1077,13 +1173,15 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
     var selMinsQb = tpSel ? (((tpSel.hour % 12) + (tpSel.period === 'PM' ? 12 : 0)) * 60 + tpSel.minute) : -1;
     var initialEditTime = (timeEl && timeEl.getAttribute('data-initial-time')) || '';
     var smQb = buildClinicSlotsForDateClient(dateVal);
-    if (timeVal && selMinsQb >= 0 && (selMinsQb < smQb.minStart || selMinsQb > smQb.maxEnd)) {
-      missing.push({ el: timeEl, msg: 'Selected time (' + timeVal + ') is outside configured clinic working hours.' });
-    } else if (dateVal && timeVal && isTodayQb && nowMinsQb >= 0 && selMinsQb >= 0 && selMinsQb < nowMinsQb && (!isEdit || timeVal !== initialEditTime)) {
+    var isAfterHoursQb = Boolean(timeVal && selMinsQb >= 0 && (smQb.closed || selMinsQb < smQb.minStart || selMinsQb > smQb.maxEnd));
+    if (dateVal && timeVal && isTodayQb && nowMinsQb >= 0 && selMinsQb >= 0 && selMinsQb < nowMinsQb && (!isEdit || timeVal !== initialEditTime)) {
       missing.push({ el: timeEl, msg: 'Selected time slot has already passed today. Choose a future slot or tomorrow\'s date.' });
     }
 
     if (missing.length) {
+      missing.forEach(function (m) {
+        if (m.el) setFieldError(m.el, m.msg);
+      });
       if (errEl) {
         errEl.textContent = missing.map(function (m) { return m.msg; }).join(' ');
         errEl.classList.remove('ui-d-none'); errEl.style.display = 'block';
@@ -1092,7 +1190,7 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       if (missing[0].el) try { missing[0].el.focus(); } catch (e) { recordUiWarning('nonfatal', e); }
       return;
     }
-    if (errEl) errEl.classList.add('ui-d-none'); errEl.style.display = 'none';
+    if (errEl) { errEl.classList.add('ui-d-none'); errEl.style.display = 'none'; }
 
     var useMotionProcess = !!(submitBtn && window.uiMotion && typeof window.uiMotion.process === 'function');
     var origSubmitLabel = isEdit ? 'Update Appointment' : 'Save Appointment';
@@ -1128,7 +1226,8 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       NewEventTime: timeVal,
       NewEventDuration: (durEl && durEl.value) || '15',
       Treatment: (treatEl && treatEl.value || 'Consultation').trim(),
-      CheckConflict: true
+      CheckConflict: true,
+      AllowAfterHours: isAfterHoursQb
     };
 
     function submitSaveEvent(reqPayload) {
@@ -1456,19 +1555,17 @@ export function openQuickBookPopover(opts) {
       var nowParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
       var hh = Number((nowParts.find(function (p) { return p.type === 'hour'; }) || {}).value || 10);
       var mm = Number((nowParts.find(function (p) { return p.type === 'minute'; }) || {}).value || 0);
-      var rounded = Math.ceil((hh * 60 + mm + 1) / 15) * 15;
-      if (rounded >= 24 * 60) {
+      var nowMinsPop = hh * 60 + mm;
+      var todaySlots = computeNextOpenSlots(selDate, [], [], true, nowMinsPop, 1);
+      if (todaySlots.length) {
+        selTime = todaySlots[0];
+      } else {
         var tmr = new Date(Date.now() + 86400000);
         selDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' }).format(tmr);
-        selTime = '09:00 AM';
-      } else {
-        var rh = Math.floor(rounded / 60);
-        var rm = rounded % 60;
-        var ampm = rh >= 12 ? 'PM' : 'AM';
-        var h12 = rh % 12 || 12;
-        selTime = (h12 < 10 ? '0' : '') + h12 + ':' + (rm < 10 ? '0' : '') + rm + ' ' + ampm;
+        var tmrSlots = computeNextOpenSlots(selDate, [], [], false, -1, 1);
+        selTime = tmrSlots[0] || '09:00 AM';
       }
-    } catch (_e) { recordUiWarning('qbp.timeFmt', _e); selTime = '04:00 PM'; }
+    } catch (_e) { recordUiWarning('qbp.timeFmt', _e); selTime = '09:00 AM'; }
   }
   var activeLoc = cfg.locationId || getDashboardBranchId() || '';
   var docs = (window.__DENTAGRAM_DOCTOR__ && Array.isArray(window.__DENTAGRAM_DOCTOR__.locations)) ? window.__DENTAGRAM_DOCTOR__.locations : [];
@@ -1744,8 +1841,10 @@ export function openQuickBookPopover(opts) {
       var wm = normalizePhoneDigits(walkinMobEl.value);
       if (!wn) { setFieldError(walkinNameEl, 'Enter the patient full name.'); walkinNameEl.focus(); return; }
       if (wm.length !== 10) { setFieldError(walkinMobEl, 'Enter a valid 10-digit mobile number.'); walkinMobEl.focus(); return; }
+      var wnParts = wn.split(/\s+/);
       payload.IsNewPatient = true;
-      payload.FirstName = wn;
+      payload.FirstName = wnParts[0] || wn;
+      payload.LastName = wnParts.length > 1 ? wnParts.slice(1).join(' ') : '';
       payload.Title = wn;
       payload.NewEventTitle = wn;
       payload.Mobile = wm;
@@ -1754,10 +1853,21 @@ export function openQuickBookPopover(opts) {
       var nm = (searchEl.value || '').trim();
       if (!nm) { setFieldError(searchEl, 'Search and select a patient, or switch to Walk-in / New.'); searchEl.focus(); return; }
       if (!pidEl.value) {
-        setFieldError(searchEl, 'Select a patient from the suggestions list, or switch to Walk-in / New.');
-        searchEl.focus();
-        renderSug(nm);
-        return;
+        var autoMatch = resolveUniqueCachedPatient(nm);
+        if (autoMatch && autoMatch.id) {
+          pidEl.value = String(autoMatch.id);
+          nm = autoMatch.fullName || nm;
+          searchEl.value = nm;
+          if (pmobEl && autoMatch.mobile) {
+            pmobEl.value = autoMatch.mobile;
+            patientMobile = autoMatch.mobile;
+          }
+        } else {
+          setFieldError(searchEl, 'Select a patient from the suggestions list, or switch to Walk-in / New.');
+          searchEl.focus();
+          renderSug(nm);
+          return;
+        }
       }
       payload.IsNewPatient = false;
       payload.PatientID = pidEl.value;

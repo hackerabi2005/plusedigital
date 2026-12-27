@@ -866,7 +866,64 @@ export function wireDatePickers() {
 }
 
 
+function parseUxFlagValue(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  var s = String(raw).trim().toLowerCase();
+  if (s === '0' || s === 'false' || s === 'off' || s === 'no') return false;
+  if (s === '1' || s === 'true' || s === 'on' || s === 'yes') return true;
+  return null;
+}
+
+export function isUxV2Enabled(flagName) {
+  try {
+    var sp = new URLSearchParams(window.location.search || '');
+    var qVal = parseUxFlagValue(sp.get('uxv2'));
+    if (qVal !== null) return qVal;
+    if (flagName) {
+      var qSpecific = parseUxFlagValue(sp.get(flagName));
+      if (qSpecific !== null) return qSpecific;
+    }
+  } catch (_e) { /* noop */ }
+  try {
+    if (window.localStorage) {
+      if (flagName) {
+        var lsSpecific = parseUxFlagValue(window.localStorage.getItem('dentagram_ux_v2_' + flagName));
+        if (lsSpecific !== null) return lsSpecific;
+      }
+      var lsVal = parseUxFlagValue(window.localStorage.getItem('dentagram_ux_v2'));
+      if (lsVal !== null) return lsVal;
+    }
+  } catch (_e) { /* noop */ }
+  if (document.body) {
+    var bodyVal = parseUxFlagValue(document.body.getAttribute('data-ux-v2'));
+    if (bodyVal !== null) return bodyVal;
+  }
+  return true;
+}
+
+export function applyUxV2BodyClass() {
+  var consultOn = isUxV2Enabled('consultationUxV2');
+  var patientsOn = isUxV2Enabled('patientsUxV2');
+  var enabled = consultOn || patientsOn;
+  if (document.documentElement) {
+    document.documentElement.classList.toggle('ui-ux-v2', enabled);
+  }
+  if (document.body) {
+    document.body.classList.toggle('ui-ux-v2', enabled);
+    document.body.setAttribute('data-ux-v2', enabled ? '1' : '0');
+  }
+  return enabled;
+}
+
 export function wireDelegatedActions() {
+  window.isUxV2Enabled = isUxV2Enabled;
+  window.dentagramUxV2 = {
+    isEnabled: isUxV2Enabled,
+    apply: applyUxV2BodyClass,
+    consultationUxV2: function () { return isUxV2Enabled('consultationUxV2'); },
+    patientsUxV2: function () { return isUxV2Enabled('patientsUxV2'); }
+  };
+  applyUxV2BodyClass();
   if (document.documentElement.dataset.uiDelegatedBound) return;
   document.documentElement.dataset.uiDelegatedBound = '1';
   document.addEventListener('click', function (e) {

@@ -592,19 +592,41 @@ export function wireUnifiedClinicalWorkspaces() {
     if (totalInp && sum > 0) totalInp.value = String(Math.round(sum * 100) / 100);
   }
 
+  function buildPrintLetterheadHtml() {
+    var doc = window.__DENTAGRAM_DOCTOR__ || {};
+    var clinicName = doc.clinicName || 'Dentagram Dental Clinic';
+    var logoUrl = String(doc.clinicLogoUrl || '').trim();
+    var docName = doc.name ? (doc.name.indexOf('Dr') === 0 ? doc.name : ('Dr. ' + doc.name)) : '';
+    var docSub = [docName, doc.qualification, doc.registrationNo ? ('Reg. No: ' + doc.registrationNo) : ''].filter(Boolean).join(' \u00B7 ');
+    var contactLine = [doc.address || doc.city || '', doc.phone ? ('Tel: ' + doc.phone) : ''].filter(Boolean).join(' \u00B7 ');
+    var logoHtml = logoUrl
+      ? '<img src="' + escHtml(logoUrl) + '" alt="' + escHtml(clinicName) + ' logo" class="ui-print-logo">'
+      : '';
+    return '<header class="ui-print-popup-letterhead">' +
+      logoHtml +
+      '<div class="ui-print-popup-brand">' +
+        '<h1>' + escHtml(clinicName) + '</h1>' +
+        (docSub ? '<div class="ui-print-popup-doc">' + escHtml(docSub) + '</div>' : '') +
+        (contactLine ? '<div class="ui-print-popup-contact">' + escHtml(contactLine) + '</div>' : '') +
+      '</div>' +
+    '</header>';
+  }
+
   function openPrintWindow(title, bodyHtml) {
     var w = window.open('', '_blank', 'width=760,height=680');
     if (!w) {
       window.print();
       return;
     }
-    var docName = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'Dentagram Dental Clinic';
+    var assetHash = (document.querySelector('meta[name="ui-asset-hash"]') && document.querySelector('meta[name="ui-asset-hash"]').content) || '';
+    var vQs = assetHash ? ('?v=' + encodeURIComponent(assetHash)) : '';
+    var origin = (window.location && window.location.origin) ? window.location.origin : '';
     w.document.open();
     w.document.write(
       '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + escHtml(title) + '</title>' +
-      '<link rel="stylesheet" href="' + escHtml(((window.location && window.location.origin) ? window.location.origin : '') + '/ui/tokens.css' + ((document.querySelector('meta[name="ui-asset-hash"]') && document.querySelector('meta[name="ui-asset-hash"]').content) ? ('?v=' + encodeURIComponent(document.querySelector('meta[name="ui-asset-hash"]').content)) : '')) + '">' +
-      '<link rel="stylesheet" href="' + escHtml(((window.location && window.location.origin) ? window.location.origin : '') + '/ui/ui.css' + ((document.querySelector('meta[name="ui-asset-hash"]') && document.querySelector('meta[name="ui-asset-hash"]').content) ? ('?v=' + encodeURIComponent(document.querySelector('meta[name="ui-asset-hash"]').content)) : '')) + '">' +
-      '</head><body class="ui-print-popup"><h1>' + escHtml(docName) + '</h1>' + bodyHtml +
+      '<link rel="stylesheet" href="' + escHtml(origin + '/ui/tokens.css' + vQs) + '">' +
+      '<link rel="stylesheet" href="' + escHtml(origin + '/ui/ui.css' + vQs) + '">' +
+      '</head><body class="ui-print-popup">' + buildPrintLetterheadHtml() + bodyHtml +
       '<div class="foot"><span>Generated via Dentagram</span><span>Authorized Signature</span></div>' +
       '</body></html>'
     );
@@ -711,6 +733,50 @@ export function wireUnifiedClinicalWorkspaces() {
     if (fillBtn) {
       e.preventDefault();
       fillSelectedUnbilledProcedures(fillBtn.closest('.ui-billing-ledger'));
+      return;
+    }
+
+    var viewInvBtn = e.target && e.target.closest ? e.target.closest('.js-bill-view-invoice') : null;
+    if (viewInvBtn) {
+      e.preventDefault();
+      var vNo = viewInvBtn.getAttribute('data-bill-no') || '';
+      var vTitle = viewInvBtn.getAttribute('data-bill-title') || 'Dental Invoice';
+      var vAmt = viewInvBtn.getAttribute('data-bill-amount') || '0';
+      var vPaid = viewInvBtn.getAttribute('data-bill-paid') || '0';
+      var vBal = viewInvBtn.getAttribute('data-bill-balance') || '0';
+      var vDate = viewInvBtn.getAttribute('data-bill-date') || '';
+      var vStatus = viewInvBtn.getAttribute('data-bill-status') || '';
+      var vNotes = viewInvBtn.getAttribute('data-bill-notes') || '';
+      var vPat = viewInvBtn.getAttribute('data-patient-name') || (window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.fullName) || (window.__DC_CURRENT_PATIENT__ && window.__DC_CURRENT_PATIENT__.fullName) || 'Patient';
+      var vFile = viewInvBtn.getAttribute('data-patient-file') || '';
+      var vMob = viewInvBtn.getAttribute('data-patient-mobile') || '';
+      var modalSel = document.getElementById('dcClinicalModal') ? '#dcClinicalModal' : (document.getElementById('pdActionModal') ? '#pdActionModal' : '');
+      var titleNode = modalSel ? document.querySelector(modalSel + 'Title') : null;
+      var bodyNode = modalSel ? document.querySelector(modalSel + 'Body') : null;
+      if (modalSel && bodyNode) {
+        if (titleNode) titleNode.textContent = 'Invoice #' + vNo;
+        var invHtml =
+          '<div class="ui-invoice-preview">' +
+            buildPrintLetterheadHtml() +
+            '<div class="small text-muted mb-3 tabular-nums"><strong>Invoice #' + escHtml(vNo) + '</strong> &middot; Date: ' + escHtml(vDate) + ' &middot; Status: <strong>' + escHtml(vStatus) + '</strong><br>' +
+            'Patient: <strong>' + escHtml(vPat) + '</strong>' + (vFile ? (' &middot; File #' + escHtml(vFile)) : '') + (vMob ? (' &middot; ' + escHtml(vMob)) : '') + '</div>' +
+            '<table class="table table-sm table-bordered mb-3"><thead><tr><th>Description</th><th>Total</th><th>Paid</th><th>Balance Due</th></tr></thead>' +
+            '<tbody class="tabular-nums"><tr><td>' + escHtml(vTitle) + '</td><td>' + escHtml(formatMoney(vAmt)) + '</td><td class="text-success">' + escHtml(formatMoney(vPaid)) + '</td><td class="font-weight-bold">' + escHtml(formatMoney(vBal)) + '</td></tr></tbody></table>' +
+            (vNotes ? '<div class="small text-muted mb-3"><strong>Notes:</strong> ' + escHtml(vNotes) + '</div>' : '') +
+            '<div class="d-flex justify-content-end ui-gap-1-5">' +
+              '<button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Close</button>' +
+              '<button type="button" class="btn btn-sm btn-primary js-bill-print-receipt" data-bill-no="' + escHtml(vNo) + '" data-bill-title="' + escHtml(vTitle) + '" data-bill-date="' + escHtml(vDate) + '" data-bill-amount="' + escHtml(vAmt) + '" data-bill-paid="' + escHtml(vPaid) + '" data-bill-balance="' + escHtml(vBal) + '" data-patient-name="' + escHtml(vPat) + '" data-patient-file="' + escHtml(vFile) + '" data-patient-mobile="' + escHtml(vMob) + '"><i class="fas fa-print mr-1" aria-hidden="true"></i>Print Receipt</button>' +
+            '</div>' +
+          '</div>';
+        uiSwapHtml(bodyNode, invHtml);
+        if (typeof window.uiOpenModal === 'function') window.uiOpenModal(modalSel, viewInvBtn);
+        return;
+      }
+      openPrintWindow('Invoice #' + vNo + ' — ' + vPat,
+        '<div class="meta"><strong>Invoice #' + escHtml(vNo) + '</strong> &middot; Date: ' + escHtml(vDate) + '<br>Patient: <strong>' + escHtml(vPat) + '</strong>' + (vMob ? (' &middot; ' + escHtml(vMob)) : '') + '</div>' +
+        '<table><thead><tr><th>Description</th><th>Total</th><th>Paid</th><th>Balance Due</th></tr></thead>' +
+        '<tbody><tr><td>' + escHtml(vTitle) + '</td><td>' + escHtml(formatMoney(vAmt)) + '</td><td>' + escHtml(formatMoney(vPaid)) + '</td><td class="tot">' + escHtml(formatMoney(vBal)) + '</td></tr></tbody></table>'
+      );
       return;
     }
 
@@ -850,6 +916,7 @@ export function wireUnifiedClinicalWorkspaces() {
       e.preventDefault();
       var rxWs = printRxBtn.closest('.ui-rx-workspace') || document;
       var pNameRx = printRxBtn.getAttribute('data-patient-name') || (window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.fullName) || (window.__DC_CURRENT_PATIENT__ && window.__DC_CURRENT_PATIENT__.fullName) || 'Patient';
+      var pFileRx = printRxBtn.getAttribute('data-patient-file') || (window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.fileNumber) || (window.__DC_CURRENT_PATIENT__ && window.__DC_CURRENT_PATIENT__.fileNumber) || '';
       var rowsHtml = '';
       rxWs.querySelectorAll('table tbody tr').forEach(function (tr) {
         var tds = tr.querySelectorAll('td');
@@ -859,7 +926,7 @@ export function wireUnifiedClinicalWorkspaces() {
       });
       if (!rowsHtml) { showToast('Add at least one prescription before printing.', 'error'); return; }
       openPrintWindow('Prescription (Rx) — ' + pNameRx,
-        '<div class="meta"><strong>Prescription (Rx)</strong> &middot; Date: ' + escHtml(new Date().toLocaleDateString('en-IN')) + '<br>Patient: <strong>' + escHtml(pNameRx) + '</strong></div>' +
+        '<div class="meta"><strong>Prescription (Rx)</strong> &middot; Date: ' + escHtml(new Date().toLocaleDateString('en-IN')) + '<br>Patient: <strong>' + escHtml(pNameRx) + '</strong>' + (pFileRx ? (' &middot; File #' + escHtml(pFileRx)) : '') + '</div>' +
         '<table><thead><tr><th>Medicine</th><th>Dosage</th><th>Duration</th><th>Instruction</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>'
       );
       return;

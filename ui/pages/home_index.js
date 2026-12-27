@@ -619,6 +619,8 @@
                 }
                 if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(wrap.resObj);
                 refreshDashboardSchedule();
+                var chkTab = document.getElementById('tabTodayCheckin');
+                if (chkTab && !chkTab.classList.contains('active')) chkTab.click();
                 if (window.uiNotify) {
                   window.uiNotify(String(wrap.resp).trim() === 'False' ? 'Patient is already checked in.' : 'Patient checked in.', 'success');
                 }

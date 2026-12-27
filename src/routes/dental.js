@@ -58,6 +58,8 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       views.buildConsultationHistoryHtml(pid)
     ];
     let html = readPage('dental_consultation.html');
+    const canEditPrice = isPriceOverrideAuthorized(doctorAccount.role);
+    html = html.replace('id="dcWorkspace"', `id="dcWorkspace" data-can-edit-price="${canEditPrice ? '1' : '0'}"`);
     tabs.forEach((content, i) => {
       html = html.replace(
         new RegExp(`(<div id="section${i + 1}"[^>]*>)\\s*<\\/div>`),
@@ -85,15 +87,25 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       const match = catRows.map((r) => db.safeJsonParse(r.data_json, {})).find((p) => String(p.name || '').trim().toLowerCase() === procName.toLowerCase());
       const rawCatCost = match ? Number(String(match.cost || '').replace(/[^\d.]/g, '')) : Number.NaN;
       const matchedCatalogCost = (Number.isFinite(rawCatCost) && rawCatCost >= 0) ? store.roundCurrency(rawCatCost) : null;
-      let cost = matchedCatalogCost !== null ? matchedCatalogCost : 1000;
+      const teethStr = sec.clampString(body.teeth || '16', 40) || '16';
+      const toothList = teethStr.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
+      const parsedCount = Number(body.toothCount || 0);
+      const toothCount = (Number.isFinite(parsedCount) && parsedCount >= 1) ? Math.floor(parsedCount) : Math.max(1, toothList.length);
+      const expectedCatalogTotal = matchedCatalogCost !== null ? store.roundCurrency(matchedCatalogCost * toothCount) : null;
       const hasClientCost = body.cost !== undefined && String(body.cost).trim() !== '';
+      let cost;
       if (hasClientCost) {
         const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
         if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
-        if (matchedCatalogCost !== null && costCheck.value !== matchedCatalogCost && !isPriceOverrideAuthorized(doctorAccount.role)) {
+        const matchesCatalog = matchedCatalogCost !== null && (costCheck.value === matchedCatalogCost || costCheck.value === expectedCatalogTotal);
+        if (!matchesCatalog && !isPriceOverrideAuthorized(doctorAccount.role)) {
           return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
         }
         cost = costCheck.value;
+      } else if (expectedCatalogTotal !== null) {
+        cost = expectedCatalogTotal;
+      } else {
+        return finish(sendJson({ ok: false, error: 'Procedure cost is required when not listed in the clinic fee catalog.' }, 400));
       }
       let discount = 0;
       if (body.discount !== undefined && String(body.discount).trim() !== '') {
@@ -476,15 +488,25 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     const match = catRows.map((r) => db.safeJsonParse(r.data_json, {})).find((p) => String(p.name || '').trim().toLowerCase() === procName.toLowerCase());
     const rawCatCost = match ? Number(String(match.cost || '').replace(/[^\d.]/g, '')) : Number.NaN;
     const matchedCatalogCost = (Number.isFinite(rawCatCost) && rawCatCost >= 0) ? store.roundCurrency(rawCatCost) : null;
-    let cost = matchedCatalogCost !== null ? matchedCatalogCost : 1000;
+    const teethStr = sec.clampString(body.teeth || '16', 40) || '16';
+    const toothList = teethStr.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
+    const parsedCount = Number(body.toothCount || 0);
+    const toothCount = (Number.isFinite(parsedCount) && parsedCount >= 1) ? Math.floor(parsedCount) : Math.max(1, toothList.length);
+    const expectedCatalogTotal = matchedCatalogCost !== null ? store.roundCurrency(matchedCatalogCost * toothCount) : null;
     const hasClientCost = body.cost !== undefined && String(body.cost).trim() !== '';
+    let cost;
     if (hasClientCost) {
       const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
-      if (matchedCatalogCost !== null && costCheck.value !== matchedCatalogCost && !isPriceOverrideAuthorized(doctorAccount.role)) {
+      const matchesCatalog = matchedCatalogCost !== null && (costCheck.value === matchedCatalogCost || costCheck.value === expectedCatalogTotal);
+      if (!matchesCatalog && !isPriceOverrideAuthorized(doctorAccount.role)) {
         return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
       }
       cost = costCheck.value;
+    } else if (expectedCatalogTotal !== null) {
+      cost = expectedCatalogTotal;
+    } else {
+      return finish(sendJson({ ok: false, error: 'Procedure cost is required when not listed in the clinic fee catalog.' }, 400));
     }
     let discount = 0;
     if (body.discount !== undefined && String(body.discount).trim() !== '') {

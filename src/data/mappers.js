@@ -48,6 +48,7 @@ function rowToDoctorAccount(r) {
     state: String(r.state || ''),
     currencyCode,
     currencyRates,
+    clinicLogoEtag: String(r.clinic_logo_etag || '').trim(),
     branches: normalizedBranches,
     createdAt: String(r.created_at || ''),
     updatedAt: String(r.updated_at || ''),
@@ -77,6 +78,9 @@ function accountToDoctorMeta(acc) {
     currencySymbol: curMeta.symbol,
     currencyRates: (acc.currencyRates && typeof acc.currencyRates === 'object') ? acc.currencyRates : {},
     dialCode: String(acc.dialCode || '').replace(/\D/g, '').slice(0, 4) || '91',
+    hasClinicLogo: Boolean(acc.clinicLogoEtag),
+    clinicLogoEtag: String(acc.clinicLogoEtag || '').trim(),
+    clinicLogoUrl: acc.clinicLogoEtag ? `/api/clinic-logo?v=${encodeURIComponent(String(acc.clinicLogoEtag).trim())}` : '',
     profileCompleted: Boolean(acc.profileCompleted),
     locations: (acc.branches || []).map((b) => ({
       id: String(b.id),

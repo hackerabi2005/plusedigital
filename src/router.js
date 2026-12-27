@@ -67,8 +67,9 @@ const MUTATING_POST_ONLY_PATHS = new Set([
   '/dental/patientdentaldetailconditions',
   '/dental/deletecondition',
 
-  // First-party aggregate telemetry
+  // First-party aggregate telemetry & clinic logo delete (GET/POST/DELETE /api/clinic-logo handled directly)
   '/api/events',
+  '/api/clinic-logo/delete',
 
   // Lab mutations
   '/lab/quickaddpatient',

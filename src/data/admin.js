@@ -20,13 +20,19 @@ const { buildInsertPatientStmt } = require('./patients');
 async function getDoctorAccountById(db, tenantId) {
   const tid = requireTenantId(tenantId);
   const row = await db.prepare(
-    `SELECT da.*, cm.value_json AS currency_json, dc.value_json AS dial_code_json
+    `SELECT da.*, cm.value_json AS currency_json, dc.value_json AS dial_code_json,
+            cl.etag AS clinic_logo_etag
      FROM doctor_accounts da
      LEFT JOIN clinic_meta cm ON cm.tenant_id = da.id AND cm.key = 'currency'
      LEFT JOIN clinic_meta dc ON dc.tenant_id = da.id AND dc.key = 'dialCode'
+     LEFT JOIN clinic_logos cl ON cl.tenant_id = da.id
      WHERE da.id = ? LIMIT 1`
   ).bind(tid).first();
-  return rowToDoctorAccount(row);
+  const acc = rowToDoctorAccount(row);
+  if (acc && row && row.clinic_logo_etag) {
+    acc.clinicLogoEtag = String(row.clinic_logo_etag);
+  }
+  return acc;
 }
 
 async function listDoctorAccountsWithStats(db) {

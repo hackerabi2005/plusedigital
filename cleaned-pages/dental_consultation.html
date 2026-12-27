@@ -14,12 +14,12 @@
 <body>
   <!-- UI_CLINIC_CHROME:active=patients -->
   <main id="main-content" class="content-wrapper" role="main">
-    <div class="container-fluid py-3">
+    <div class="container-fluid pt-1 pb-3">
       <div id="dcEmptyState" class="d-none"></div>
 
       <div id="dcWorkspace">
-        <div id="dcHeaderCard" class="card p-3 mb-3 ui-dc-header-card">
-          <div class="d-flex flex-wrap align-items-center justify-content-between pb-3 border-bottom ui-dc-gap-sm ui-dc-header-top">
+        <div id="dcHeaderCard" class="card p-2 px-3 mb-2 ui-dc-header-card">
+          <div class="d-flex flex-wrap align-items-center justify-content-between pb-2 border-bottom ui-dc-gap-sm ui-dc-header-top">
             <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm">
               <span id="dcPatientAvatar" class="ui-dc-avatar" aria-hidden="true">P</span>
               <div>
@@ -56,7 +56,7 @@
 
           <div class="d-flex flex-wrap align-items-center justify-content-between pt-2 ui-dc-gap-sm ui-dc-header-actions">
             <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm" role="group" aria-label="Patient quick actions">
-              <button type="button" id="medicalConditions" class="btn btn-sm btn-outline-secondary"><i class="fas fa-medkit mr-1" aria-hidden="true"></i>Medical Conditions</button>
+              <button type="button" id="medicalConditions" class="btn btn-sm btn-outline-secondary"><i class="fas fa-medkit mr-1" aria-hidden="true"></i>Medical History &amp; Allergies</button>
               <button type="button" id="dcBtnVitals" class="btn btn-sm btn-outline-secondary"><i class="fas fa-heartbeat mr-1" aria-hidden="true"></i>Vitals</button>
               <button type="button" id="scheduleAppointmentTop" class="btn btn-sm btn-outline-secondary"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Schedule Appointment</button>
             </div>
@@ -67,9 +67,9 @@
         <div class="card ui-dc-workspace-card">
           <nav class="ui-dc-tabs nav" id="tabs1" role="tablist" aria-label="Dental Consultation Sections">
             <a class="nav-link tsTabs active" role="tab" aria-selected="true" aria-controls="section1" id="tab1" href="#section1" title="Alt+1">Odontogram</a>
-            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section2" id="tab2" href="#section2" data-dc-url="/dental/procedures" title="Alt+2">Procedures</a>
-            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section3" id="tab3" href="#section3" data-dc-url="/dental/prescriptionremedies" title="Alt+3">Rx</a>
-            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section4" id="tab4" href="#section4" data-dc-url="/dental/billing" title="Alt+4">Billing</a>
+            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section2" id="tab2" href="#section2" data-dc-url="/dental/procedures" title="Alt+2">Procedures <span id="dcTabProcCount" class="badge badge-light border ml-1 tabular-nums d-none">0</span></a>
+            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section3" id="tab3" href="#section3" data-dc-url="/dental/prescriptionremedies" title="Alt+3">Rx <span id="dcTabRxCount" class="badge badge-light border ml-1 tabular-nums d-none">0</span></a>
+            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section4" id="tab4" href="#section4" data-dc-url="/dental/billing" title="Alt+4">Billing <span id="dcTabBillBadge" class="badge badge-light border ml-1 tabular-nums d-none"></span></a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section5" id="tab5" href="#section5" data-dc-url="/dental/previewandprint" title="Alt+5">Preview</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section6" id="tab6" href="#section6" data-dc-url="/dental/consultationhistory" title="Alt+6">History</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section7" id="tab7" href="#section7" data-dc-url="/patient/addpatientfile" title="Alt+7">X-Rays &amp; Files</a>
@@ -146,6 +146,25 @@
           </div>
         </div>
       </div>
+      <div id="dcPeekSheet" class="ui-dc-peek-sheet d-none" role="region" aria-label="Current visit procedures and totals">
+        <div class="ui-dc-peek-head">
+          <strong class="small"><i class="fas fa-list-ul mr-1 text-info" aria-hidden="true"></i>Visit Procedures &amp; Totals</strong>
+          <button type="button" id="dcPeekCloseBtn" class="ui-modal-close" aria-label="Close summary peek">&times;</button>
+        </div>
+        <div id="dcPeekBody" class="ui-dc-peek-body"></div>
+      </div>
+
+      <div id="dcStickySummaryBar" class="ui-dc-sticky-bar" role="region" aria-label="Visit summary and completion bar">
+        <button type="button" id="dcStickyPeekBtn" class="ui-dc-sticky-peek-btn" aria-expanded="false" aria-controls="dcPeekSheet">
+          <i class="fas fa-chevron-up ui-dc-peek-caret" aria-hidden="true"></i>
+          <span id="dcStickySummaryText" class="tabular-nums">0 procedures · Ready to bill</span>
+        </button>
+        <div class="ui-dc-sticky-actions">
+          <button type="button" id="dcStickyBillingBtn" class="btn btn-sm btn-outline-secondary">Billing</button>
+          <button type="button" id="dcStickyCompleteBtn" class="btn btn-sm btn-primary" data-ui-event="complete_consultation"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Collect &amp; Complete</button>
+        </div>
+      </div>
+
       <div id="dcVisitRailBackdrop" class="ui-rail-backdrop" aria-hidden="true"></div>
       <button type="button" id="dcRailToggleBtn" class="ui-rail-toggle-btn" aria-expanded="false" aria-controls="dcVisitRail">
         <i class="fas fa-clipboard-list mr-1" aria-hidden="true"></i>Visit Cart

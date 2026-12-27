@@ -44,7 +44,7 @@ function applyPatientFieldEdit(patient, fieldName, rawVal, state, doctorMeta = n
   else if (key === 'nochildren' || key === 'children') patient.children = Math.max(0, Math.min(20, parseInt(val || '0', 10) || 0));
   else if (key === 'patientadded' || key === 'addeddate') patient.addedDate = store.normalizeDateDDMMYYYY(val);
   else if (key === 'cellphone' || key === 'calling' || key === 'mobile') {
-    const mob = store.normalizePhone(val);
+    const mob = store.normalizePhone(val, doctorMeta && doctorMeta.dialCode);
     if (mob.length === 10) patient.mobile = mob;
   } else if (key === 'email') patient.email = val;
   else if (key === 'ph1' || key === 'phone') patient.phone = val;
@@ -203,7 +203,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     const ln = sec.clampString(body.LastName || body.lastName2 || '', 80);
     const gender = normalizeGenderCode(body.Gender ?? body.Gender2, '1');
     const title = sec.clampString(body.Title || defaultTitleForGender(gender), 20);
-    const mobile = store.normalizePhone(body.CellPhone || body.cellPhone2 || '');
+    const mobile = store.normalizePhone(body.CellPhone || body.cellPhone2 || '', doctorMeta.dialCode);
     if (!fn || mobile.length !== 10) return finish(sendJson({ error: 'Enter first name and a 10-digit mobile number' }, 400));
     const reqFileNumber = sec.clampString(body.FileNumber || body.fileNumber2 || '', 40);
     if (body.CheckDuplicates === true || String(body.CheckDuplicates || '') === '1') {
@@ -266,7 +266,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
   }
 
   if (pathname === '/home/checkduplicatephone') {
-    const mob = store.normalizePhone(query.cellPhone || query.mobile || '');
+    const mob = store.normalizePhone(query.cellPhone || query.mobile || '', doctorMeta.dialCode);
     if (mob.length !== 10) return finish(sendJson({ duplicate: false, count: 0, matches: [] }));
     const rows = await d1.prepare(`SELECT id, full_name, file_number, active FROM patients WHERE tenant_id = ? AND mobile = ? ORDER BY rowid DESC LIMIT 5`).bind(tenantId, mob).all();
     const matches = (rows.results || []).map((r) => ({ id: String(r.id), fullName: String(r.full_name || ''), fileNumber: String(r.file_number || ''), active: r.active !== 0 }));
@@ -275,7 +275,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
 
   if (pathname === '/home/checkduplicatepatient') {
     const fn = sec.clampString(query.firstname || '', 80).toLowerCase();
-    const mob = store.normalizePhone(query.cellPhone || '');
+    const mob = store.normalizePhone(query.cellPhone || '', doctorMeta.dialCode);
     if (!fn || !mob) return finish(sendJson(''));
     const dup = await d1.prepare(`SELECT id FROM patients WHERE tenant_id = ? AND mobile = ? AND lower(first_name) = ? LIMIT 1`).bind(tenantId, mob, fn).first();
     return finish(sendJson(dup ? 'True' : ''));

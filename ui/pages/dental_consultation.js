@@ -48,6 +48,42 @@
       return '';
     }
 
+    function isUxV2() {
+      if (document.body && document.body.classList.contains('ui-ux-v2')) return true;
+      var params = new URLSearchParams(window.location.search);
+      var q = params.get('uxv2');
+      if (q === '0' || q === 'false') return false;
+      if (q === '1' || q === 'true') return true;
+      try {
+        var ls = window.localStorage && window.localStorage.getItem('dentagram_ux_v2');
+        if (ls === '0' || ls === 'false') return false;
+      } catch (_e) {}
+      if (document.body && document.body.getAttribute('data-ux-v2') === '0') return false;
+      return true;
+    }
+
+    function promoteFullWidthTabsForUxV2() {
+      if (!isUxV2()) return;
+      if (document.body) document.body.classList.add('ui-ux-v2');
+      var splitEl = document.getElementById('dcSplitLayout');
+      var railEl = document.getElementById('dcVisitRail');
+      var sec5 = document.getElementById('section5');
+      if (splitEl) {
+        ['section2', 'section3', 'section4'].forEach(function (sid) {
+          var pane = document.getElementById(sid);
+          if (!pane) return;
+          if (pane.parentElement !== splitEl) {
+            pane.classList.remove('active', 'show');
+            pane.classList.add('d-none', 'ui-dc-split-full');
+            if (sec5 && sec5.parentElement === splitEl) splitEl.insertBefore(pane, sec5);
+            else splitEl.appendChild(pane);
+          }
+        });
+        splitEl.classList.add('is-full-mode');
+      }
+      if (railEl) railEl.classList.add('d-none');
+    }
+
     function getLayoutMode() {
       if (window.innerWidth >= 1200) return 'desktop';
       if (window.innerWidth >= 768) return 'tablet';
@@ -117,6 +153,58 @@
         if (rxCount > 0) parts.push(rxCount + ' Rx');
         if (dueText) parts.push(dueText);
         sumEl.textContent = parts.length ? parts.join(' \u00B7 ') : 'Ready to bill';
+      }
+
+      var tabProcBadge = document.getElementById('dcTabProcCount');
+      if (tabProcBadge) {
+        tabProcBadge.textContent = String(procCount);
+        tabProcBadge.classList.toggle('d-none', procCount === 0);
+      }
+      var tabRxBadge = document.getElementById('dcTabRxCount');
+      if (tabRxBadge) {
+        tabRxBadge.textContent = String(rxCount);
+        tabRxBadge.classList.toggle('d-none', rxCount === 0);
+      }
+      var tabBillBadge = document.getElementById('dcTabBillBadge');
+      if (tabBillBadge) {
+        var tabBillTxt = dueText || (unbilledCount > 0 ? (unbilledCount + ' unbilled') : '');
+        tabBillBadge.textContent = tabBillTxt;
+        tabBillBadge.classList.toggle('d-none', !tabBillTxt);
+      }
+
+      var procRows = sec2 ? qsa('tbody tr[data-proc-id]', sec2) : [];
+      var procTotal = 0;
+      var peekRowsHtml = '';
+      procRows.forEach(function (tr) {
+        var editBtn = tr.querySelector('.js-proc-edit');
+        var tNum = (editBtn && editBtn.getAttribute('data-teeth')) || '';
+        var pName = (editBtn && editBtn.getAttribute('data-name')) || '';
+        var pCost = Number((editBtn && editBtn.getAttribute('data-cost')) || 0);
+        var pDisc = Number((editBtn && editBtn.getAttribute('data-discount')) || 0);
+        var net = Math.max(0, pCost - pDisc);
+        procTotal += net;
+        var netFmt = (window.dentagramCurrency && typeof window.dentagramCurrency.formatMoney === 'function')
+          ? window.dentagramCurrency.formatMoney(net)
+          : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '\u20B9') + net.toLocaleString('en-IN'));
+        peekRowsHtml += '<div class="ui-dc-peek-row"><span><strong>' + (tNum ? ('#' + esc(tNum) + ' ') : '') + '</strong>' + esc(pName) + '</span><strong class="tabular-nums">' + esc(netFmt) + '</strong></div>';
+      });
+      var totalFmt = (window.dentagramCurrency && typeof window.dentagramCurrency.formatMoney === 'function')
+        ? window.dentagramCurrency.formatMoney(procTotal)
+        : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '\u20B9') + procTotal.toLocaleString('en-IN'));
+      var stickyTxt = document.getElementById('dcStickySummaryText');
+      if (stickyTxt) {
+        var sParts = [procCount + (procCount === 1 ? ' procedure' : ' procedures')];
+        if (procTotal > 0) sParts.push('Total ' + totalFmt);
+        if (dueText) sParts.push(dueText);
+        else if (unbilledCount > 0) sParts.push(unbilledCount + ' unbilled');
+        stickyTxt.textContent = sParts.join(' \u00B7 ');
+      }
+      var peekBody = document.getElementById('dcPeekBody');
+      if (peekBody) {
+        var peekHtml = peekRowsHtml
+          ? (peekRowsHtml + '<div class="ui-dc-peek-total"><span>Procedures Subtotal</span><strong class="tabular-nums">' + esc(totalFmt) + '</strong></div>')
+          : '<div class="small text-muted py-2">No procedures added yet. Select teeth on the odontogram or open the Procedures tab.</div>';
+        swapHtml(peekBody, peekHtml);
       }
     }
 
@@ -521,12 +609,27 @@
       });
 
       var splitEl = document.getElementById('dcSplitLayout');
+      var wsCard = document.querySelector('.ui-dc-workspace-card');
       var railEl = document.getElementById('dcVisitRail');
       var chartPane = document.getElementById('section1');
 
-      if (mode === 'desktop' && splitEl && railEl) {
+      if (isUxV2()) {
+        promoteFullWidthTabsForUxV2();
+        if (splitEl) splitEl.classList.add('is-full-mode');
+        if (wsCard) wsCard.classList.add('is-full-mode');
+        if (railEl) railEl.classList.add('d-none');
+        ['#section1', '#section2', '#section3', '#section4', '#section5', '#section6', '#section7'].forEach(function (sel) {
+          var pane = document.querySelector(sel);
+          if (!pane) return;
+          var show = sel === targetSel;
+          pane.classList.toggle('active', show);
+          pane.classList.toggle('show', show);
+          pane.classList.toggle('d-none', !show);
+        });
+      } else if (mode === 'desktop' && splitEl && railEl) {
         setRailDrawerOpen(false);
         splitEl.classList.toggle('is-full-mode', isFullTab);
+        if (wsCard) wsCard.classList.toggle('is-full-mode', isFullTab);
         if (chartPane) {
           var showChart = isChartTab || isRailTab;
           chartPane.classList.toggle('active', showChart);
@@ -551,6 +654,7 @@
         });
       } else if (splitEl && railEl) {
         splitEl.classList.remove('is-full-mode');
+        if (wsCard) wsCard.classList.remove('is-full-mode');
         if (chartPane) {
           var showChartTab = isChartTab || isRailTab;
           chartPane.classList.toggle('active', showChartTab);
@@ -619,23 +723,30 @@
     function syncRailResponsiveLayout() {
       var activeTab = document.querySelector('#tabs1 .tsTabs.active') || document.getElementById('tab1');
       if (!activeTab) return;
+      if (isUxV2()) {
+        promoteFullWidthTabsForUxV2();
+        preloadVisitRail();
+        return;
+      }
       var targetSel = activeTab.getAttribute('href') || '#section1';
-      var isRailTab = targetSel === '#section2' || targetSel === '#section3' || targetSel === '#section4';
       var isFullTab = targetSel === '#section5' || targetSel === '#section6' || targetSel === '#section7';
       var mode = getLayoutMode();
       var splitEl = document.getElementById('dcSplitLayout');
+      var wsCard = document.querySelector('.ui-dc-workspace-card');
       var railEl = document.getElementById('dcVisitRail');
       var chartPane = document.getElementById('section1');
 
       if (mode === 'desktop') {
         setRailDrawerOpen(false);
         if (splitEl) splitEl.classList.toggle('is-full-mode', isFullTab);
+        if (wsCard) wsCard.classList.toggle('is-full-mode', isFullTab);
         if (chartPane) chartPane.classList.toggle('d-none', isFullTab);
         if (railEl) railEl.classList.toggle('d-none', isFullTab);
         if (!isFullTab) showAllRailCards();
         preloadVisitRail();
       } else {
         if (splitEl) splitEl.classList.remove('is-full-mode');
+        if (wsCard) wsCard.classList.remove('is-full-mode');
         if (chartPane) chartPane.classList.toggle('d-none', isFullTab);
         if (railEl) railEl.classList.toggle('d-none', isFullTab);
         if (!isFullTab) showAllRailCards();
@@ -794,18 +905,40 @@
       var railJumpBtn = document.getElementById('dcRailJumpBillingBtn');
       if (railJumpBtn) {
         railJumpBtn.addEventListener('click', function () {
-          if (getLayoutMode() !== 'desktop') setRailDrawerOpen(true);
-          var card4 = document.getElementById('dcRailCard4');
-          if (card4) card4.open = true;
-          var sec4 = document.getElementById('section4');
-          if (card4 && typeof card4.scrollIntoView === 'function') {
-            card4.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }
-          if (sec4) {
-            var firstInp = sec4.querySelector('input:not([type="hidden"]):not([disabled])');
-            if (firstInp && typeof firstInp.focus === 'function') firstInp.focus();
-          }
+          var t4 = document.getElementById('tab4');
+          if (t4) activateTab(t4);
         });
+      }
+      var stickyBillBtn = document.getElementById('dcStickyBillingBtn');
+      if (stickyBillBtn) {
+        stickyBillBtn.addEventListener('click', function () {
+          var t4 = document.getElementById('tab4');
+          if (t4) activateTab(t4);
+        });
+      }
+      var stickyCompleteBtn = document.getElementById('dcStickyCompleteBtn');
+      if (stickyCompleteBtn) {
+        stickyCompleteBtn.addEventListener('click', function () {
+          var mainBtn = document.getElementById('completeConsultation');
+          if (mainBtn && !mainBtn.disabled) mainBtn.click();
+        });
+      }
+      var stickyPeekBtn = document.getElementById('dcStickyPeekBtn');
+      var peekSheet = document.getElementById('dcPeekSheet');
+      var peekCloseBtn = document.getElementById('dcPeekCloseBtn');
+      function setPeekOpen(open) {
+        if (!peekSheet || !stickyPeekBtn) return;
+        peekSheet.classList.toggle('d-none', !open);
+        stickyPeekBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        stickyPeekBtn.classList.toggle('is-open', open);
+      }
+      if (stickyPeekBtn && peekSheet) {
+        stickyPeekBtn.addEventListener('click', function () {
+          setPeekOpen(peekSheet.classList.contains('d-none'));
+        });
+      }
+      if (peekCloseBtn) {
+        peekCloseBtn.addEventListener('click', function () { setPeekOpen(false); });
       }
       var railCompleteBtn = document.getElementById('dcRailCompleteBtn');
       if (railCompleteBtn) {
@@ -865,6 +998,22 @@
           });
       }
       window.dcRefreshBillingPane = refreshConsultBillingPane;
+
+      window.dcRefreshAfterProcedure = function () {
+        var curPid = resolvePatientId();
+        var sec2 = document.getElementById('section2');
+        if (curPid && sec2) {
+          fetch('/dental/procedures?patientid=' + encodeURIComponent(curPid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .then(function (html) {
+              if (html && !isEditableFocusedIn(sec2)) {
+                swapHtml(sec2, html);
+                hydrateRailPane(sec2);
+              }
+            }).catch(function () {});
+        }
+        refreshConsultBillingPane();
+      };
 
       document.body.addEventListener('htmx:afterSwap', function (evt) {
         var tid = evt.detail && evt.detail.target && evt.detail.target.id;
@@ -969,18 +1118,10 @@
         lastSelectedTeeth = teeth;
         var card2 = document.getElementById('dcRailCard2');
         var sec2 = document.getElementById('section2');
-        if (teeth.length && card2 && getLayoutMode() !== 'mobile') card2.open = true;
+        if (!isUxV2() && teeth.length && card2 && getLayoutMode() !== 'mobile') card2.open = true;
         var toothInp = document.getElementById('procTooth') || (sec2 && sec2.querySelector('input[name="teeth"]'));
         if (toothInp) toothInp.value = teeth.join(',');
         renderSuggestedProcChips(teeth);
-        if (teeth.length) {
-          var ae = document.activeElement;
-          var inExam = ae && ae.closest && ae.closest('#dcQuickExamForm');
-          if (!inExam) {
-            var procInp = document.getElementById('procName') || (sec2 && sec2.querySelector('input[name="name"]'));
-            if (procInp && typeof procInp.focus === 'function') procInp.focus();
-          }
-        }
       });
 
       document.addEventListener('dentagram:conditions-updated', function () {

@@ -2,37 +2,6 @@
   <input type="hidden" id="selectChart" value="adult">
   <div id="dcChartAlert" class="alert alert-danger d-none mb-2 py-2 px-3" role="alert"></div>
 
-  <details id="dcExamCard" class="card mb-3">
-    <summary class="card-header py-2 px-3 d-flex align-items-center justify-content-between ui-cursor-pointer ui-list-none-bare">
-      <span class="font-weight-bold small"><i class="fas fa-notes-medical mr-1 text-info" aria-hidden="true"></i>Chief Complaint, Diagnosis &amp; Treatment Plan</span>
-      <span class="small text-muted">Click to toggle</span>
-    </summary>
-    <form id="dcQuickExamForm" class="p-3">
-      <div class="form-row">
-        <div class="col-12 col-md-6 mb-2">
-          <label for="dcExamComplaint" class="small text-muted mb-1">Chief Complaint</label>
-          <textarea id="dcExamComplaint" name="chiefComplaint" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Pain in lower right molar for 3 days"></textarea>
-        </div>
-        <div class="col-12 col-md-6 mb-2">
-          <label for="dcExamFindings" class="small text-muted mb-1">Oral Examination / Findings</label>
-          <textarea id="dcExamFindings" name="oralExam" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Deep occlusal caries #46, tender on percussion"></textarea>
-        </div>
-        <div class="col-12 col-md-6 mb-2">
-          <label for="dcExamDiagnosis" class="small text-muted mb-1">Diagnosis</label>
-          <textarea id="dcExamDiagnosis" name="diagnosis" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Irreversible pulpitis #46"></textarea>
-        </div>
-        <div class="col-12 col-md-6 mb-2">
-          <label for="dcExamPlan" class="small text-muted mb-1">Treatment Plan</label>
-          <textarea id="dcExamPlan" name="treatmentPlan" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., RCT + Zirconia Crown #46"></textarea>
-        </div>
-      </div>
-      <div class="d-flex flex-wrap align-items-center justify-content-between mt-1 ui-dc-gap-sm">
-        <span id="dcExamFeedback" class="small text-muted" role="status" aria-live="polite">Auto-saves exam notes</span>
-        <button type="submit" id="dcSaveExamBtn" class="btn btn-xs btn-primary">Save Exam Notes</button>
-      </div>
-    </form>
-  </details>
-
   <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-dc-gap-sm">
     <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm">
       <label for="dcChartTypeSelect" class="small font-weight-bold mb-0">Dentition:</label>
@@ -54,39 +23,77 @@
     </div>
   </div>
 
-  <div class="row">
-    <div class="col-12">
-      <div id="dcChartFocusWrap" class="teethchartContainer border rounded p-2 mb-3 ui-dc-quadrant-mode" tabindex="-1">
-        <div id="desktopDentalChart" class="chart" role="region" aria-label="32-tooth permanent dental odontogram"></div>
-        <div id="desktopPediatricChart" class="chart d-none" role="region" aria-label="20-tooth pediatric dental odontogram"></div>
-        <div id="desktopBothDentalChart" class="chart d-none" role="region" aria-label="Mixed permanent and pediatric odontogram"></div>
+  <div id="dcChartFocusWrap" class="teethchartContainer border rounded p-2 mb-3 ui-dc-quadrant-mode" tabindex="-1">
+    <div id="desktopDentalChart" class="chart" role="region" aria-label="32-tooth permanent dental odontogram"></div>
+    <div id="desktopPediatricChart" class="chart d-none" role="region" aria-label="20-tooth pediatric dental odontogram"></div>
+    <div id="desktopBothDentalChart" class="chart d-none" role="region" aria-label="Mixed permanent and pediatric odontogram"></div>
+  </div>
 
-        <div class="ConditionListContainer mt-2 pt-2 border-top" id="diseasebutton">
-          <div class="d-flex flex-wrap align-items-center justify-content-between mb-1 ui-gap-1">
-            <span class="small font-weight-bold text-muted text-uppercase">Apply Condition <span class="font-weight-normal text-lowercase" id="dcStickySelCount">(select teeth above, then click)</span></span>
-            <button type="button" id="removeConditions" class="btn btn-xs btn-outline-danger action" data-condition-id="0">Remove All Conditions</button>
+  <div class="ui-dc-sec1-grid">
+    <section class="ui-dc-sec1-col" aria-labelledby="dcToothCondHeading">
+      <div class="ConditionListContainer border rounded p-3 mb-3" id="diseasebutton">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-gap-1">
+          <div class="d-flex flex-wrap align-items-center ui-gap-1-5">
+            <h2 id="dcToothCondHeading" class="h6 m-0">Tooth Conditions</h2>
+            <span class="small text-muted" id="dcStickySelCount">(select teeth above, then click)</span>
           </div>
-          <div class="ConditionList ui-dc-cond-grid d-flex flex-wrap ui-gap-1-5" role="group" aria-label="Dental conditions">
-            <button type="button" id="caries" class="btn btn-xs btn-outline-secondary action" data-condition-id="1" data-cond-code="C" data-cond-cls="ui-tooth-caries"><span class="ui-tooth-badge ui-tooth-badge--caries mr-1" data-cond="caries" aria-hidden="true">C</span><span class="title">Caries</span></button>
-            <button type="button" id="fracture" class="btn btn-xs btn-outline-secondary action" data-condition-id="2" data-cond-code="F" data-cond-cls="ui-tooth-fracture"><span class="ui-tooth-badge ui-tooth-badge--fracture mr-1" data-cond="fracture" aria-hidden="true">F</span><span class="title">Fracture</span></button>
-            <button type="button" id="mobility" class="btn btn-xs btn-outline-secondary action" data-condition-id="3" data-cond-code="M" data-cond-cls="ui-tooth-mobility"><span class="ui-tooth-badge ui-tooth-badge--mobility mr-1" data-cond="mobility" aria-hidden="true">M</span><span class="title">Mobility</span></button>
-            <button type="button" id="rootStump" class="btn btn-xs btn-outline-secondary action" data-condition-id="4" data-cond-code="RS" data-cond-cls="ui-tooth-rootstump"><span class="ui-tooth-badge ui-tooth-badge--rootstump mr-1" data-cond="rootstump" aria-hidden="true">RS</span><span class="title">Root Stump</span></button>
-            <button type="button" id="missingTooth" class="btn btn-xs btn-outline-secondary action" data-condition-id="5" data-cond-code="X" data-cond-cls="ui-tooth-missing"><span class="ui-tooth-badge ui-tooth-badge--missing mr-1" data-cond="missing" aria-hidden="true">X</span><span class="title">Missing</span></button>
-            <button type="button" id="abrasion" class="btn btn-xs btn-outline-secondary action" data-condition-id="6" data-cond-code="AB" data-cond-cls="ui-tooth-abrasion"><span class="ui-tooth-badge ui-tooth-badge--abrasion mr-1" data-cond="abrasion" aria-hidden="true">AB</span><span class="title">Abrasion</span></button>
-            <button type="button" id="attrition" class="btn btn-xs btn-outline-secondary action" data-condition-id="7" data-cond-code="AT" data-cond-cls="ui-tooth-attrition"><span class="ui-tooth-badge ui-tooth-badge--attrition mr-1" data-cond="attrition" aria-hidden="true">AT</span><span class="title">Attrition</span></button>
-            <button type="button" id="impacted" class="btn btn-xs btn-outline-secondary action" data-condition-id="8" data-cond-code="I" data-cond-cls="ui-tooth-impacted"><span class="ui-tooth-badge ui-tooth-badge--impacted mr-1" data-cond="impacted" aria-hidden="true">I</span><span class="title">Impacted</span></button>
-            <button type="button" id="supraErupted" class="btn btn-xs btn-outline-secondary action" data-condition-id="9" data-cond-code="SE" data-cond-cls="ui-tooth-supraerupted"><span class="ui-tooth-badge ui-tooth-badge--supraerupted mr-1" data-cond="supraerupted" aria-hidden="true">SE</span><span class="title">Supra Erupted</span></button>
-            <button type="button" id="periapicalAbscess" class="btn btn-xs btn-outline-secondary action" data-condition-id="10" data-cond-code="PA" data-cond-cls="ui-tooth-abscess"><span class="ui-tooth-badge ui-tooth-badge--abscess mr-1" data-cond="abscess" aria-hidden="true">PA</span><span class="title">Abscess</span></button>
+          <div class="d-flex flex-wrap align-items-center ui-gap-1">
+            <button type="button" id="dcLinkProcToggle" class="btn btn-xs btn-outline-primary active" aria-pressed="true" title="When active, applying a treatable condition opens the Procedure &amp; Plan pop-up">Link Procedure / Plan</button>
+            <button type="button" id="removeConditions" class="btn btn-xs btn-outline-danger action" data-condition-id="0">Remove All</button>
           </div>
+        </div>
+        <div class="ConditionList ui-dc-cond-grid d-flex flex-wrap ui-gap-1-5" role="group" aria-label="Tooth conditions">
+          <button type="button" id="caries" class="btn btn-xs btn-outline-secondary action" data-condition-id="1" data-cond-code="C" data-cond-cls="ui-tooth-caries"><span class="ui-tooth-badge ui-tooth-badge--caries mr-1" data-cond="caries" aria-hidden="true">C</span><span class="title">Caries</span></button>
+          <button type="button" id="fracture" class="btn btn-xs btn-outline-secondary action" data-condition-id="2" data-cond-code="F" data-cond-cls="ui-tooth-fracture"><span class="ui-tooth-badge ui-tooth-badge--fracture mr-1" data-cond="fracture" aria-hidden="true">F</span><span class="title">Fracture</span></button>
+          <button type="button" id="mobility" class="btn btn-xs btn-outline-secondary action" data-condition-id="3" data-cond-code="M" data-cond-cls="ui-tooth-mobility"><span class="ui-tooth-badge ui-tooth-badge--mobility mr-1" data-cond="mobility" aria-hidden="true">M</span><span class="title">Mobility</span></button>
+          <button type="button" id="rootStump" class="btn btn-xs btn-outline-secondary action" data-condition-id="4" data-cond-code="RS" data-cond-cls="ui-tooth-rootstump"><span class="ui-tooth-badge ui-tooth-badge--rootstump mr-1" data-cond="rootstump" aria-hidden="true">RS</span><span class="title">Root Stump</span></button>
+          <button type="button" id="missingTooth" class="btn btn-xs btn-outline-secondary action" data-condition-id="5" data-cond-code="X" data-cond-cls="ui-tooth-missing"><span class="ui-tooth-badge ui-tooth-badge--missing mr-1" data-cond="missing" aria-hidden="true">X</span><span class="title">Missing</span></button>
+          <button type="button" id="abrasion" class="btn btn-xs btn-outline-secondary action" data-condition-id="6" data-cond-code="AB" data-cond-cls="ui-tooth-abrasion"><span class="ui-tooth-badge ui-tooth-badge--abrasion mr-1" data-cond="abrasion" aria-hidden="true">AB</span><span class="title">Abrasion</span></button>
+          <button type="button" id="attrition" class="btn btn-xs btn-outline-secondary action" data-condition-id="7" data-cond-code="AT" data-cond-cls="ui-tooth-attrition"><span class="ui-tooth-badge ui-tooth-badge--attrition mr-1" data-cond="attrition" aria-hidden="true">AT</span><span class="title">Attrition</span></button>
+          <button type="button" id="impacted" class="btn btn-xs btn-outline-secondary action" data-condition-id="8" data-cond-code="I" data-cond-cls="ui-tooth-impacted"><span class="ui-tooth-badge ui-tooth-badge--impacted mr-1" data-cond="impacted" aria-hidden="true">I</span><span class="title">Impacted</span></button>
+          <button type="button" id="supraErupted" class="btn btn-xs btn-outline-secondary action" data-condition-id="9" data-cond-code="SE" data-cond-cls="ui-tooth-supraerupted"><span class="ui-tooth-badge ui-tooth-badge--supraerupted mr-1" data-cond="supraerupted" aria-hidden="true">SE</span><span class="title">Supra Erupted</span></button>
+          <button type="button" id="periapicalAbscess" class="btn btn-xs btn-outline-secondary action" data-condition-id="10" data-cond-code="PA" data-cond-cls="ui-tooth-abscess"><span class="ui-tooth-badge ui-tooth-badge--abscess mr-1" data-cond="abscess" aria-hidden="true">PA</span><span class="title">Abscess</span></button>
         </div>
       </div>
 
       <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-dc-gap-sm">
-        <h2 class="h6 m-0">Recorded Dental Conditions</h2>
+        <h3 class="h6 m-0">Recorded Tooth Conditions</h3>
         <button type="button" id="dcSaveAndContinue" class="btn btn-sm btn-primary">Save &amp; Continue to Procedures <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i></button>
       </div>
       <div id="detailConditionsWrap"></div>
-    </div>
+    </section>
+
+    <section class="ui-dc-sec1-col" aria-labelledby="dcExamHeading">
+      <div id="dcExamCard" class="card">
+        <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between">
+          <h2 id="dcExamHeading" class="h6 m-0"><i class="fas fa-notes-medical mr-1 text-info" aria-hidden="true"></i>Clinical Exam &amp; Patient Notes</h2>
+          <span id="dcExamFeedback" class="small text-muted" role="status" aria-live="polite">Auto-saves</span>
+        </div>
+        <form id="dcQuickExamForm" class="p-3">
+          <div class="form-row">
+            <div class="col-12 col-md-6 mb-2">
+              <label for="dcExamComplaint" class="small text-muted mb-1">Chief Complaint</label>
+              <textarea id="dcExamComplaint" name="chiefComplaint" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Pain in lower right molar for 3 days"></textarea>
+            </div>
+            <div class="col-12 col-md-6 mb-2">
+              <label for="dcExamFindings" class="small text-muted mb-1">Oral Examination / Findings</label>
+              <textarea id="dcExamFindings" name="oralExam" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Deep occlusal caries #46, tender on percussion"></textarea>
+            </div>
+            <div class="col-12 col-md-6 mb-2">
+              <label for="dcExamDiagnosis" class="small text-muted mb-1">Diagnosis</label>
+              <textarea id="dcExamDiagnosis" name="diagnosis" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Irreversible pulpitis #46"></textarea>
+            </div>
+            <div class="col-12 col-md-6 mb-2">
+              <label for="dcExamPlan" class="small text-muted mb-1">Treatment Plan</label>
+              <textarea id="dcExamPlan" name="treatmentPlan" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., RCT + Zirconia Crown #46"></textarea>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-1">
+            <button type="submit" id="dcSaveExamBtn" class="btn btn-xs btn-primary">Save Exam Notes</button>
+          </div>
+        </form>
+      </div>
+    </section>
   </div>
 </div>
 

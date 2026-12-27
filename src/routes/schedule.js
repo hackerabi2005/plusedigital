@@ -396,8 +396,8 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     }
     const eventTime = normalizeTime12h(body.NewEventTime || body.NewAppointmentTime || '09:00 AM');
     const startMins = store.parseTimeMinutes(eventTime);
-    if (!Number.isFinite(startMins) || startMins < 540 || startMins > 1230) {
-      return finish(sendPartialHtml('Appointments must be scheduled within clinic working hours (09:00 AM – 08:30 PM).', 400));
+    if (!Number.isFinite(startMins) || startMins < 0 || startMins >= 1440) {
+      return finish(sendPartialHtml('Please enter a valid appointment time.', 400));
     }
     if (apptDateUtc === todayDateUtc && !(env && env.CLINIC_DEMO_DATE) && startMins < getClinicNowMinutesIST(env)) {
       return finish(sendPartialHtml('Cannot schedule an appointment for a past time today. Please choose an upcoming time slot.', 400));
@@ -407,25 +407,41 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     const locRaw = sec.clampString(body.Location || body.LocationID || '', 120);
     const locId = store.resolveLocationId(locRaw, doctorMeta.locations);
     const locName = store.resolveLocationName(locId, doctorMeta.locations);
-    const normMobile = store.normalizePhone(body.Mobile || body.MobileNumber || '');
+    const normMobile = store.normalizePhone(body.Mobile || body.MobileNumber || '', doctorMeta.dialCode);
     const doctorId = doctorMeta.userId;
     const doctorName = doctorMeta.name;
 
     const forceDoubleBook = body.ForceDoubleBook === true || String(body.ForceDoubleBook || '') === '1' || String(body.ForceDoubleBook || '').toLowerCase() === 'true';
+    const allowAfterHours = forceDoubleBook || body.AllowAfterHours === true || String(body.AllowAfterHours || '') === '1' || String(body.AllowAfterHours || '').toLowerCase() === 'true';
     const [allBlocked, timingsList] = await Promise.all([
       db.loadBlockedSlotsWithMeta(d1, tenantId),
       loadTenantTimings(d1, tenantId)
     ]);
-    if (!forceDoubleBook && Array.isArray(timingsList) && timingsList.length) {
-      const dayPlan = buildClinicSlotsForDate(timingsList, normDate);
-      if (dayPlan && dayPlan.closed) {
-        return finish(sendJson({
-          ok: false,
-          closed: true,
-          error: `Clinic is closed on ${store.formatDisplayDate(normDate)}. Choose an open day or update Appointment Timings in Settings.`
-        }, 409));
-      }
+    const dayPlan = buildClinicSlotsForDate(Array.isArray(timingsList) && timingsList.length ? timingsList : null, normDate);
+    if (!allowAfterHours && dayPlan && dayPlan.closed) {
+      return finish(sendJson({
+        ok: false,
+        closed: true,
+        error: `Clinic is closed on ${store.formatDisplayDate(normDate)}. Choose an open day or update Appointment Timings in Settings.`
+      }, 409));
     }
+    const inConfiguredWindow = !dayPlan.closed && Array.isArray(dayPlan.windows) && dayPlan.windows.length
+      ? dayPlan.windows.some((w) => startMins >= w.startMins && startMins <= w.endMins)
+      : (!dayPlan.closed && startMins >= (dayPlan.minMins ?? 540) && startMins <= (dayPlan.maxMins ?? 1230));
+    const isAfterHoursOverride = Boolean(dayPlan.closed || !inConfiguredWindow);
+    const logAfterHoursOverride = async () => {
+      if (!isAfterHoursOverride) return;
+      try {
+        const parts = store.getClinicTodayDDMMYYYY(env).split('/');
+        const evDate = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : store.getClinicTodayDDMMYYYY(env);
+        await d1.prepare(
+          `INSERT INTO ui_events (tenant_id, event_name, event_date, device_type, screen_bucket, count)
+           VALUES (?, ?, ?, 'server', 'booking', 1)
+           ON CONFLICT(tenant_id, event_date, event_name, device_type, screen_bucket)
+           DO UPDATE SET count = ui_events.count + 1`
+        ).bind(tenantId, 'after_hours_booking_override', evDate).run();
+      } catch {}
+    };
     const blockedConflict = findBlockedSlotConflict(allBlocked, normDate, locId, startMins, newEndMins);
     if (blockedConflict) {
       return finish(sendJson({
@@ -476,8 +492,11 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         });
         if (normMobile.length === 10) ex.mobile = normMobile;
         await db.updateAppointment(d1, tenantId, ex);
+        await logAfterHoursOverride();
         const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
-        return finish(attachKpiHeader(sendPartialHtml('True'), kpis));
+        const updResp = attachKpiHeader(sendPartialHtml('True'), kpis);
+        if (isAfterHoursOverride) updResp.headers.set('X-Dentagram-After-Hours', '1');
+        return finish(updResp);
       }
     }
 
@@ -488,8 +507,13 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     if (!isNewPatient && body.PatientID) {
       p = await db.getPatientRowByRawId(d1, tenantId, body.PatientID);
     }
-    const fn = sec.clampString(body.FirstName || '', 80) || (isNewPatient ? rawTitle : '');
-    const ln = sec.clampString(body.LastName || '', 80);
+    let fn = sec.clampString(body.FirstName || '', 80) || (isNewPatient ? rawTitle : '');
+    let ln = sec.clampString(body.LastName || '', 80);
+    if (fn && !ln && /\s+/.test(fn)) {
+      const parts = fn.split(/\s+/);
+      fn = parts[0] || fn;
+      ln = parts.slice(1).join(' ');
+    }
 
     if (!p && (isNewPatient || fn)) {
       const firstName = fn || rawTitle;
@@ -567,8 +591,11 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         error: `${eventTime} on ${store.formatDisplayDate(normDate)} is already booked at ${locName}.`
       }, 409));
     }
+    await logAfterHoursOverride();
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
-    return finish(attachKpiHeader(sendPartialHtml('True'), kpis));
+    const insResp = attachKpiHeader(sendPartialHtml('True'), kpis);
+    if (isAfterHoursOverride) insResp.headers.set('X-Dentagram-After-Hours', '1');
+    return finish(insResp);
   }
 
   if (pathname === '/calendar/deleteevent') {
@@ -735,7 +762,7 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       </div>` : '';
 
     const demoNowMins = (env && env.CLINIC_DEMO_DATE) ? -1 : getClinicNowMinutesIST(env);
-    return finish(sendPartialHtml(`<form id="uiQuickBookForm" class="ui-quick-book-body" novalidate data-booked-times="${esc(JSON.stringify(dateInfo.bookedTimes))}" data-booked-details="${esc(JSON.stringify(bookedDetails))}" data-blocked-times="${esc(JSON.stringify(dateInfo.blockedTimes || []))}" data-blocked-slots="${esc(JSON.stringify(dateInfo.blockedSlots || []))}" data-locked-patient="${p ? '1' : '0'}" data-is-today="${dateInfo.isToday ? '1' : '0'}" data-now-mins="${dateInfo.nowMinutesIST}" data-today-now-mins="${demoNowMins}" data-past-times="${esc(JSON.stringify(dateInfo.pastTimes || []))}" data-today-ist="${esc(store.getClinicTodayDDMMYYYY(env))}">
+    return finish(sendPartialHtml(`<form id="uiQuickBookForm" class="ui-quick-book-body" novalidate data-booked-times="${esc(JSON.stringify(dateInfo.bookedTimes))}" data-booked-details="${esc(JSON.stringify(bookedDetails))}" data-blocked-times="${esc(JSON.stringify(dateInfo.blockedTimes || []))}" data-blocked-slots="${esc(JSON.stringify(dateInfo.blockedSlots || []))}" data-clinic-timings="${esc(JSON.stringify(Array.isArray(timingsList) ? timingsList : []))}" data-locked-patient="${p ? '1' : '0'}" data-is-today="${dateInfo.isToday ? '1' : '0'}" data-now-mins="${dateInfo.nowMinutesIST}" data-today-now-mins="${demoNowMins}" data-past-times="${esc(JSON.stringify(dateInfo.pastTimes || []))}" data-today-ist="${esc(store.getClinicTodayDDMMYYYY(env))}">
       <input type="hidden" id="bookEventId" value="${esc(ex ? ex.id : eid)}">
       <input type="hidden" id="bookPatientId" value="${esc(p ? p.id : '')}">
       <input type="hidden" id="bookIsNewPatient" value="0">

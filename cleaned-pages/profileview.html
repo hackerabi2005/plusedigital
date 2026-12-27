@@ -41,6 +41,30 @@
         </div>
       </div>
 
+      <!-- Clinic Logo Card -->
+      <section class="card p-3 mb-3" aria-labelledby="profileLogoHeading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-3">
+          <div class="d-flex align-items-center ui-gap-3">
+            <img id="pvClinicLogoImg" class="img-thumbnail ui-d-none" src="" alt="Clinic logo preview" width="72" height="72">
+            <div>
+              <h2 id="profileLogoHeading" class="h6 m-0 ui-fw-700 ui-text-ink">Clinic Logo (Print Letterhead)</h2>
+              <p class="small text-muted m-0">PNG or JPG only (max 250 KB). Displayed on Print Rx, Invoices, Receipts, and Case Papers.</p>
+              <p id="pvClinicLogoEmpty" class="small text-muted mb-0 mt-1">No clinic logo uploaded yet. Text letterhead will be used.</p>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center ui-gap-2">
+            <input id="pvClinicLogoInput" class="ui-d-none" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" aria-label="Upload clinic logo PNG or JPG file" tabindex="-1">
+            <button type="button" id="pvUploadLogoBtn" class="btn btn-sm btn-primary">
+              <i class="fas fa-image mr-1" aria-hidden="true"></i>Upload Logo
+            </button>
+            <button type="button" id="pvRemoveLogoBtn" class="btn btn-sm btn-outline-danger ui-d-none">
+              <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Remove
+            </button>
+          </div>
+        </div>
+        <div id="pvLogoFeedback" class="small mt-2 ui-d-none" role="status"></div>
+      </section>
+
       <!-- Clinic Currency Card -->
       <section class="card p-3 mb-3" aria-labelledby="profileCurrencyHeading">
         <div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-3">
