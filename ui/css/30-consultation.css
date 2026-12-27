@@ -26,7 +26,7 @@
   transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 768px) {
   .teethchartContainer .ui-dc-tooth-row,
   .ui-dc-tooth-row {
     display: grid;
@@ -401,7 +401,6 @@
 .ui-dc-cond-grid .action:focus-visible {
   border-color: var(--ui-dental-accent, var(--ui-teal));
   box-shadow: 0 0 0 2px var(--ui-teal-ring);
-  outline: none;
 }
 
 /* Exact 1:1 indicator match between condition buttons and .tooth.ui-tooth-* styles */
@@ -548,8 +547,8 @@
   background: transparent;
 }
 
-/* Mobile (<768px): clean single-pane tab layout with 0px overflow + A3 iOS auto-zoom fix (16px inputs) */
-@media (max-width: 767px) {
+/* Mobile (<=768px): clean single-pane tab layout with 0px overflow + A3 iOS auto-zoom fix (16px inputs) */
+@media (max-width: 768px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="range"]),
   input.form-control,
   input.form-control-sm,
@@ -563,7 +562,9 @@
   textarea.form-control,
   .ui-input,
   .ui-input-sm,
-  .ui-textarea {
+  .ui-textarea,
+  .login-input,
+  .admin-input {
     font-size: 16px;
   }
   .ui-dc-workspace-card,
@@ -894,8 +895,8 @@
   border-top: 1px dashed var(--ui-line);
 }
 
-/* Mobile compact sticky patient bar (<=767.98px) */
-@media (max-width: 767.98px) {
+/* Mobile compact sticky patient bar (<=768px) */
+@media (max-width: 768px) {
   #dcHeaderCard:not(.is-mobile-expanded) {
     padding: 8px 12px !important;
     margin-bottom: 8px !important;
@@ -1054,7 +1055,7 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
   color: var(--ui-ink);
 }
 
-@media (max-width: 991.98px) {
+@media (max-width: 991px) {
   .ui-dc-sticky-bar {
     left: 0;
   }
@@ -1063,7 +1064,7 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
   }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 768px) {
   body.ui-ux-v2 #dcWorkspace {
     padding-bottom: 136px;
   }

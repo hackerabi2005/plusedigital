@@ -118,8 +118,7 @@ button:focus-visible,
    ========================================================================== */
 #PulseNavLogo,
 #desktopLogo,
-#mobileLogo,
-img[src*="clinic-logo.svg"] {
+#mobileLogo {
   display: none !important;
 }
 

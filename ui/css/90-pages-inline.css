@@ -457,7 +457,11 @@ body.ui-page-admin-login {
   .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art.lower img { transform: translateY(-28px); }
   .ui-dc-quadrant-mode .ui-dc-tooth-num { font-size: var(--ui-text-xs); }
 }
-@media (max-width: 767.98px) {
+@media (max-width: 768px) {
+  .login-input,
+  .admin-input {
+    font-size: 16px;
+  }
   .ui-dc-quadrant-mode .ui-dc-tooth-row,
   .ui-dc-quadrant-mode .ui-dc-tooth-row.ui-dc-tooth-row-ped {
     display: grid;
@@ -568,7 +572,7 @@ body.ui-page-onboarding {
 /* --- cleaned-pages/home_index.html --- */
 .ui-dash-daybar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: rgba(255, 255, 255, 0.36); border-bottom: 1px solid var(--ui-glass-border-subtle); max-width: 100%; overflow: hidden; }
 .ui-dash-daynav { flex: 0 0 auto; min-width: 32px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ui-glass-border-subtle); border-radius: 8px; background: var(--ui-glass-bg-3); color: var(--ui-ink); cursor: pointer; }
-.ui-dash-daynav:hover, .ui-dash-daynav:focus-visible { background: var(--ui-mint-soft); border-color: var(--ui-teal-border); outline: none; }
+.ui-dash-daynav:hover, .ui-dash-daynav:focus-visible { background: var(--ui-mint-soft); border-color: var(--ui-teal-border); }
 .ui-dash-header { padding-bottom: 2px; }
 body.ui-page-home #main-content .card > .card-header { background: rgba(255, 255, 255, 0.30); border-bottom: 1px solid var(--ui-glass-border-subtle); }
 @media (prefers-reduced-transparency: reduce) {

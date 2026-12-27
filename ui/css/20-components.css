@@ -199,7 +199,6 @@ textarea:focus,
 .ui-textarea:focus {
   border-color: var(--ui-teal);
   box-shadow: var(--ui-focus);
-  outline: none;
 }
 
 .has-error .form-control,
@@ -457,7 +456,7 @@ input[type="checkbox"]:not(.custom-control-input)::before {
   content: "";
   width: 18px;
   height: 18px;
-  border: 1.5px solid var(--ui-line-strong);
+  border: 1.5px solid var(--ui-border-control);
   background: var(--ui-surface);
   transition: border-color var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
 }
@@ -1211,7 +1210,6 @@ small.text-muted {
   background: rgba(255, 255, 255, 0.28);
   border-color: rgba(255, 255, 255, 0.6);
   color: var(--ui-on-accent);
-  outline: none;
 }
 
 a.ui-flow-toast-action,
@@ -1742,7 +1740,7 @@ body.ui-drawer-open .ui-scroll-top {
   margin: 0;
   padding: 6px 8px;
   min-height: 38px;
-  border: 1px solid var(--ui-line-strong);
+  border: 1px solid var(--ui-border-control);
   border-radius: var(--ui-r-control);
   background: var(--ui-surface);
   color: var(--ui-ink-secondary);
@@ -1833,7 +1831,7 @@ body.ui-drawer-open .ui-scroll-top {
   padding: 4px 10px;
   min-height: 30px;
   border-radius: 6px;
-  border: 1px solid var(--ui-line-strong);
+  border: 1px solid var(--ui-border-control);
   background: var(--ui-surface);
   color: var(--ui-ink);
   cursor: pointer;
@@ -2195,7 +2193,7 @@ input[type="checkbox"]:not(:checked) {
   min-height: 32px;
   padding: 4px 6px;
   border-radius: 6px;
-  border: 1px solid var(--ui-line-strong);
+  border: 1px solid var(--ui-border-control);
   background: var(--ui-surface);
   color: var(--ui-teal-dark);
   font-size: var(--ui-text-xs);
@@ -2228,7 +2226,7 @@ input[type="checkbox"]:not(:checked) {
 
 .ui-tp-slot.is-blocked {
   border-style: dashed;
-  border-color: var(--ui-line-strong);
+  border-color: var(--ui-border-control);
   text-decoration: line-through;
 }
 

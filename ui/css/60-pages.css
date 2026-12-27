@@ -287,7 +287,6 @@
 }
 
 .ui-slot-filter:focus-visible {
-  outline: none;
   box-shadow: 0 0 0 3px var(--ui-teal-ring);
 }
 
@@ -519,7 +518,6 @@
 }
 
 .AppointmentTime:focus-visible {
-  outline: none;
   box-shadow: 0 0 0 3px var(--ui-teal-ring);
 }
 
@@ -1024,7 +1022,6 @@ button.ui-kpi-cell:hover {
 }
 
 .ui-kpi-cell:focus-visible {
-  outline: none;
   z-index: 2;
   box-shadow: var(--ui-focus);
 }
@@ -1283,7 +1280,7 @@ button.ui-kpi-cell:hover {
   }
 }
 
-@media (max-width: 575px) {
+@media (max-width: 576px) {
   .ui-kpi-cell {
     padding: 12px 14px;
   }

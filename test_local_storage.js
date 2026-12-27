@@ -5,25 +5,33 @@ const os = require('os');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 const { chromium } = require('playwright');
+const store = require('./lib/store');
 
 const PORT = 3099;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WRANGLER_BIN = path.join(__dirname, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 const TEST_PERSIST_DIR = path.join(os.tmpdir(), `pulse_d1_test_${Date.now()}`);
 const TEST_AUTH_SECRET = process.env.TEST_AUTH_SECRET || 'local-dev-only-test-secret-do-not-use-in-prod';
-const TEST_PASSWORD = 'test-clinic-password-2026';
+const TEST_ADMIN_PASSWORD = 'TestAdminPass#2026!';
+const TEST_DOC_LOGIN = 'DG-PERSIST';
+const TEST_PASSWORD = 'PersistDoctorPass#2026';
 
 let sessionCookie = '';
 
 const request = (pathname, method = 'GET', body = null, headers = {}, skipCookie = false) => new Promise((resolve, reject) => {
   const isForm = typeof body === 'string';
   const payload = body === null || body === undefined ? null : (isForm ? body : JSON.stringify(body));
+  const upperMethod = String(method || 'GET').toUpperCase();
+  const originHeader = upperMethod !== 'GET' && upperMethod !== 'HEAD' && upperMethod !== 'OPTIONS'
+    ? { Origin: BASE }
+    : {};
   const req = http.request({
     hostname: '127.0.0.1',
     port: PORT,
     path: pathname,
-    method,
+    method: upperMethod,
     headers: {
+      ...originHeader,
       ...(!skipCookie && sessionCookie ? { Cookie: sessionCookie } : {}),
       ...(payload !== null ? {
         'Content-Type': isForm ? 'application/x-www-form-urlencoded' : 'application/json',
@@ -63,9 +71,8 @@ const startServer = () => spawn(
     '--local',
     '--show-interactive-dev-session', 'false',
     '--persist-to', TEST_PERSIST_DIR,
-    '--var', 'REQUIRE_AUTH:true',
     '--var', `AUTH_SECRET:${TEST_AUTH_SECRET}`,
-    '--var', `CLINIC_PASSWORD:${TEST_PASSWORD}`
+    '--var', `ADMIN_PASSWORD:${TEST_ADMIN_PASSWORD}`
   ],
   { cwd: __dirname, stdio: ['ignore', 'pipe', 'pipe'] }
 );
@@ -119,13 +126,34 @@ async function main() {
   try {
     await waitForServer(server);
 
-    // Stage 0: Verify PulseAuth blocks unauthenticated access and signs in cleanly
+    // Stage 0: Verify PulseAuth blocks unauthenticated access, provision a multi-tenant doctor, and sign in cleanly
     const unauth = await request('/api/local-store', 'GET', null, {}, true);
     assert.strictEqual(unauth.status, 401, 'Unauthenticated API call must return 401');
+
+    const adminLogin = await request(
+      '/admin/login',
+      'POST',
+      `Password=${encodeURIComponent(TEST_ADMIN_PASSWORD)}`,
+      {},
+      true
+    );
+    assert.strictEqual(adminLogin.status, 302, 'Admin login must redirect');
+    const adminCookie = [].concat(adminLogin.headers['set-cookie'] || []).find((c) => c.startsWith('DentagramAdmin='));
+    assert.ok(adminCookie, 'Admin login must issue DentagramAdmin cookie');
+
+    const createDocRes = await request(
+      '/api/admin/doctors',
+      'POST',
+      { loginId: TEST_DOC_LOGIN, password: TEST_PASSWORD, email: 'persist-doc@example.com' },
+      { Cookie: adminCookie.split(';')[0] },
+      true
+    );
+    assert.strictEqual(createDocRes.status, 200, 'Admin must provision test doctor account');
+
     const loginRes = await request(
       '/account/login',
       'POST',
-      `UserName=${encodeURIComponent('clinic-admin@example.com')}&Password=${encodeURIComponent(TEST_PASSWORD)}`,
+      `UserName=${encodeURIComponent(TEST_DOC_LOGIN)}&Password=${encodeURIComponent(TEST_PASSWORD)}`,
       {},
       true
     );
@@ -133,6 +161,22 @@ async function main() {
     const cookieHeader = [].concat(loginRes.headers['set-cookie'] || []).find((c) => c.startsWith('PulseAuth='));
     assert.ok(cookieHeader, 'Login must issue PulseAuth cookie');
     sessionCookie = cookieHeader.split(';')[0];
+
+    const onboardRes = await request(
+      '/onboarding/profile',
+      'POST',
+      new URLSearchParams({
+        doctorName: 'Dr. Persist Test',
+        clinicName: 'Persist Dental Studio',
+        qualification: 'BDS',
+        phone: '9876543210',
+        email: 'persist-doc@example.com',
+        branch1Name: 'Main Clinic',
+        city: 'Bengaluru',
+        state: 'Karnataka'
+      }).toString()
+    );
+    assert.strictEqual(onboardRes.status, 302, 'Doctor onboarding must redirect to /home/index');
 
     // Stage 1: Verify zero-patient clean startup in D1
     const initial = (await request('/api/local-store')).json;
@@ -147,8 +191,18 @@ async function main() {
     })).json);
     assert.ok(pid && pid !== '2223997');
 
-    await request('/calendar/saveevent', 'POST', { PatientID: pid, NewEventDate: '25/10/2026', NewEventTime: '11:30 AM', NewEventDuration: '30', Location: '1395', Treatment: 'Persist RCT' });
-    assert.strictEqual((await request(`/home/patientcheckin?patientID=${encodeURIComponent(pid)}`)).text, 'True');
+    const futureDt1 = store.parseDDMMYYYY(store.getClinicTodayDDMMYYYY());
+    futureDt1.setDate(futureDt1.getDate() + 2);
+    const futureDate1 = store.formatDDMMYYYY(futureDt1);
+    const futureDt2 = store.parseDDMMYYYY(store.getClinicTodayDDMMYYYY());
+    futureDt2.setDate(futureDt2.getDate() + 3);
+    const futureDate2 = store.formatDDMMYYYY(futureDt2);
+
+    const saveApptRes = await request('/calendar/saveevent', 'POST', { PatientID: pid, NewEventDate: futureDate1, NewEventTime: '11:30 AM', NewEventDuration: '30', Location: 'loc-1', Treatment: 'Persist RCT' });
+    assert.strictEqual(saveApptRes.status, 200, `Expected saveevent 200, got ${saveApptRes.status}: ${saveApptRes.text}`);
+    const checkinRes = await request(`/home/patientcheckin?patientID=${encodeURIComponent(pid)}`, 'POST', {});
+    assert.strictEqual(checkinRes.status, 200);
+    assert.ok(checkinRes.text === 'True' || (checkinRes.json && checkinRes.json.ok === true), 'Check-in must succeed');
     await request('/patient/getclinicalexamination', 'POST', { patientId: pid, chiefComplaint: 'Cold sensitivity #16', diagnosis: 'Pulpitis' });
     await request('/patient/getpatientnotes', 'POST', { patientId: pid, arch: 'Upper', note: 'Persisted note' });
     await request('/patient/getaddbill', 'POST', { patientId: pid, description: 'Persisted Crown', total: 4500, paid: 1000, mode: 'UPI' });
@@ -188,7 +242,7 @@ async function main() {
     page.on('pageerror', (e) => errors.push(e.message));
 
     await page.goto(`${BASE}/account/login`, { waitUntil: 'networkidle' });
-    await page.fill('#UserName', 'clinic-admin@example.com');
+    await page.fill('#UserName', TEST_DOC_LOGIN);
     await page.fill('#Password', TEST_PASSWORD);
     await Promise.all([
       page.waitForURL((u) => u.pathname === '/home/index'),
@@ -209,9 +263,10 @@ async function main() {
     }
 
     await page.goto(`${BASE}/home/index`, { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => Boolean(localStorage.getItem('pulse.clinicStateSnapshot')), null, { timeout: 5000 });
-    const snap = await page.evaluate(() => JSON.parse(localStorage.getItem('pulse.clinicStateSnapshot')));
-    assert.ok(snap.state.patients.some((p) => p.id === pid));
+    await page.waitForFunction(() => Boolean(window.pulseLocalStore && typeof window.pulseLocalStore.sync === 'function'), null, { timeout: 5000 });
+    await page.evaluate(() => window.pulseLocalStore.sync(true));
+    const snap = await page.evaluate(() => window.pulseLocalStore.getSnapshot());
+    assert.ok(snap && snap.ok && snap.counts && snap.counts.patients === 1, 'Dashboard summary sync must report 1 active patient');
 
     await page.waitForFunction(() => Boolean(window.pulseWasm && window.pulseWasm.isLoaded()), null, { timeout: 5000 });
     const wasmRes = await page.evaluate(() => ({
@@ -245,8 +300,12 @@ async function main() {
     await page.keyboard.press('Escape');
 
     const beforeAppts = (await request('/api/local-store')).json.counts.appointments;
-    await page.evaluate((id) => window.uiOpenQuickBook({ patientId: id, date: '26/10/2026', time: '03:00 PM' }), pid);
+    await page.evaluate(({ id, dt }) => window.uiOpenQuickBook({ patientId: id, date: dt, time: '11:30 AM' }), { id: pid, dt: futureDate2 });
     await page.waitForSelector('#uiQuickBookSubmitBtn', { state: 'visible', timeout: 5000 });
+    await page.waitForFunction(() => {
+      const t = document.getElementById('eventTitle');
+      return t && t.value && t.value.trim().length > 0;
+    }, null, { timeout: 5000 });
     await page.click('#uiQuickBookSubmitBtn');
     await page.waitForSelector('#uiQuickBookBackdrop', { state: 'detached', timeout: 5000 });
     const afterAppts = (await request('/api/local-store')).json.counts.appointments;
@@ -259,8 +318,9 @@ async function main() {
 
     await page.goto(`${BASE}/home/profileview`, { waitUntil: 'networkidle' });
     await page.click('#clearLocalPatientsBtn');
-    await page.waitForSelector('[data-ui-modal-confirm]', { state: 'visible', timeout: 3000 });
-    await page.click('[data-ui-modal-confirm]');
+    await page.waitForSelector('.ui-confirm-dialog input[type="password"]', { state: 'visible', timeout: 3000 });
+    await page.fill('.ui-confirm-dialog input[type="password"]', TEST_PASSWORD);
+    await page.click('.ui-confirm-dialog .ui-btn-danger');
     await page.waitForFunction(() => document.getElementById('metricPatients')?.textContent?.trim() === '0', null, { timeout: 5000 });
 
     assert.strictEqual(externalRequests.length, 0, `External requests blocked: ${externalRequests.join(', ')}`);
