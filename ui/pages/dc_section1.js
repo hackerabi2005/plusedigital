@@ -519,6 +519,108 @@
         e.preventDefault();
         saveExamNotesNow({ manual: true });
       });
+
+      var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      var voiceBtns = qsa('.js-dc-voice-btn', quickExamForm);
+      if (SpeechRec && voiceBtns.length) {
+        var activeRec = null;
+        var activeBtn = null;
+
+        function resetVoiceUi() {
+          if (activeBtn) {
+            activeBtn.classList.remove('btn-danger', 'is-listening');
+            activeBtn.classList.add('btn-outline-secondary');
+            activeBtn.setAttribute('aria-pressed', 'false');
+            activeBtn.innerHTML = '<i class="fas fa-microphone" aria-hidden="true"></i>';
+          }
+          activeBtn = null;
+          activeRec = null;
+        }
+
+        function stopActiveVoice() {
+          if (activeRec) {
+            try { activeRec.stop(); } catch (_e) {}
+          }
+          resetVoiceUi();
+        }
+
+        voiceBtns.forEach(function (vBtn) {
+          vBtn.classList.remove('d-none');
+          vBtn.addEventListener('click', function () {
+            var targetId = vBtn.getAttribute('data-voice-target') || '';
+            var ta = targetId ? document.getElementById(targetId) : null;
+            if (!ta) return;
+            if (activeBtn === vBtn) {
+              stopActiveVoice();
+              return;
+            }
+            stopActiveVoice();
+            var rec;
+            try {
+              rec = new SpeechRec();
+            } catch (_e) {
+              if (window.uiNotify) window.uiNotify('Voice dictation could not be started in this browser.', 'error');
+              return;
+            }
+            rec.lang = (document.documentElement && document.documentElement.lang) || navigator.language || 'en-IN';
+            rec.continuous = true;
+            rec.interimResults = true;
+            var fb = document.getElementById('dcExamFeedback');
+            activeRec = rec;
+            activeBtn = vBtn;
+            vBtn.classList.remove('btn-outline-secondary');
+            vBtn.classList.add('btn-danger', 'is-listening');
+            vBtn.setAttribute('aria-pressed', 'true');
+            vBtn.innerHTML = '<i class="fas fa-stop" aria-hidden="true"></i>';
+            if (fb) { fb.className = 'small text-danger'; fb.textContent = 'Listening...'; }
+            ta.focus();
+
+            rec.onresult = function (ev) {
+              var finalTxt = '';
+              var interimTxt = '';
+              for (var i = ev.resultIndex; i < ev.results.length; i++) {
+                var chunk = ev.results[i] && ev.results[i][0] ? String(ev.results[i][0].transcript || '') : '';
+                if (ev.results[i].isFinal) finalTxt += chunk;
+                else interimTxt += chunk;
+              }
+              if (finalTxt.trim()) {
+                var cur = String(ta.value || '');
+                var sep = cur && !/\s$/.test(cur) ? ' ' : '';
+                ta.value = cur + sep + finalTxt.trim();
+                ta.dispatchEvent(new Event('input', { bubbles: true }));
+              } else if (fb && interimTxt.trim()) {
+                fb.className = 'small text-muted';
+                fb.textContent = interimTxt.trim().slice(0, 60) + '...';
+              }
+            };
+            rec.onerror = function (ev) {
+              var code = ev && ev.error ? String(ev.error) : 'error';
+              if (code !== 'aborted' && fb) {
+                fb.className = 'small text-danger';
+                fb.textContent = code === 'not-allowed' ? 'Microphone access blocked' : 'Voice dictation unavailable';
+              }
+              resetVoiceUi();
+            };
+            rec.onend = function () {
+              if (activeRec === rec) {
+                resetVoiceUi();
+                if (fb && fb.textContent === 'Listening...') {
+                  fb.className = 'small text-muted';
+                  fb.textContent = examDirty ? 'Unsaved changes...' : 'Auto-saves';
+                }
+              }
+            };
+            try {
+              rec.start();
+            } catch (_e) {
+              resetVoiceUi();
+              if (window.uiNotify) window.uiNotify('Could not access microphone.', 'error');
+            }
+          });
+        });
+
+        window.addEventListener('pagehide', stopActiveVoice);
+      }
     }
 
     function highlightConditionRowsForTeeth(teethList) {

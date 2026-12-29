@@ -103,19 +103,31 @@
         <form id="dcQuickExamForm" class="p-3">
           <div class="form-row">
             <div class="col-12 col-md-6 mb-2">
-              <label for="dcExamComplaint" class="small text-muted mb-1">Chief Complaint</label>
+              <div class="d-flex align-items-center justify-content-between mb-1 ui-gap-1">
+                <label for="dcExamComplaint" class="small text-muted mb-0">Chief Complaint</label>
+                <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-voice-btn js-dc-voice-btn d-none" data-voice-target="dcExamComplaint" aria-pressed="false" aria-label="Dictate Chief Complaint. Uses your browser's speech recognition; audio may be processed by the browser provider." title="Dictate (uses browser speech recognition; audio may be processed externally)"><i class="fas fa-microphone" aria-hidden="true"></i></button>
+              </div>
               <textarea id="dcExamComplaint" name="chiefComplaint" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Pain in lower right molar for 3 days"></textarea>
             </div>
             <div class="col-12 col-md-6 mb-2">
-              <label for="dcExamFindings" class="small text-muted mb-1">Oral Examination / Findings</label>
+              <div class="d-flex align-items-center justify-content-between mb-1 ui-gap-1">
+                <label for="dcExamFindings" class="small text-muted mb-0">Oral Examination / Findings</label>
+                <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-voice-btn js-dc-voice-btn d-none" data-voice-target="dcExamFindings" aria-pressed="false" aria-label="Dictate Oral Examination / Findings. Uses your browser's speech recognition; audio may be processed by the browser provider." title="Dictate (uses browser speech recognition; audio may be processed externally)"><i class="fas fa-microphone" aria-hidden="true"></i></button>
+              </div>
               <textarea id="dcExamFindings" name="oralExam" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Deep occlusal caries #46, tender on percussion"></textarea>
             </div>
             <div class="col-12 col-md-6 mb-2">
-              <label for="dcExamDiagnosis" class="small text-muted mb-1">Diagnosis</label>
+              <div class="d-flex align-items-center justify-content-between mb-1 ui-gap-1">
+                <label for="dcExamDiagnosis" class="small text-muted mb-0">Diagnosis</label>
+                <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-voice-btn js-dc-voice-btn d-none" data-voice-target="dcExamDiagnosis" aria-pressed="false" aria-label="Dictate Diagnosis. Uses your browser's speech recognition; audio may be processed by the browser provider." title="Dictate (uses browser speech recognition; audio may be processed externally)"><i class="fas fa-microphone" aria-hidden="true"></i></button>
+              </div>
               <textarea id="dcExamDiagnosis" name="diagnosis" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., Irreversible pulpitis #46"></textarea>
             </div>
             <div class="col-12 col-md-6 mb-2">
-              <label for="dcExamPlan" class="small text-muted mb-1">Treatment Plan</label>
+              <div class="d-flex align-items-center justify-content-between mb-1 ui-gap-1">
+                <label for="dcExamPlan" class="small text-muted mb-0">Treatment Plan</label>
+                <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-voice-btn js-dc-voice-btn d-none" data-voice-target="dcExamPlan" aria-pressed="false" aria-label="Dictate Treatment Plan. Uses your browser's speech recognition; audio may be processed by the browser provider." title="Dictate (uses browser speech recognition; audio may be processed externally)"><i class="fas fa-microphone" aria-hidden="true"></i></button>
+              </div>
               <textarea id="dcExamPlan" name="treatmentPlan" rows="2" class="form-control form-control-sm ui-dc-exam-textarea" placeholder="e.g., RCT + Zirconia Crown #46"></textarea>
             </div>
           </div>

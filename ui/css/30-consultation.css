@@ -1232,3 +1232,71 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
 #dcStickySummaryBar.d-none {
   display: none !important;
 }
+
+/* Optional Web Speech dictation buttons inside #dcExamCard */
+.ui-dc-voice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: var(--ui-text-xs);
+  border-color: var(--ui-border-control);
+  flex-shrink: 0;
+}
+.ui-dc-voice-btn.is-listening {
+  border-color: var(--ui-danger);
+  box-shadow: var(--ui-focus-danger);
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-dc-voice-btn {
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+  }
+}
+
+/* Post-Op Care selector & printable sheet */
+.ui-dc-postop-select {
+  width: auto;
+  min-width: 136px;
+  max-width: 180px;
+  height: var(--ui-ctrl-xs);
+  padding: 2px 8px;
+  font-size: var(--ui-text-xs);
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-dc-postop-select {
+    min-height: var(--ui-tap);
+    height: auto;
+    font-size: var(--ui-fs-base);
+  }
+}
+.ui-postop-title {
+  margin: var(--ui-s3) 0 var(--ui-s3);
+  font-size: var(--ui-fs-lg);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-print-ink);
+}
+.ui-postop-section {
+  margin-bottom: var(--ui-s3);
+  break-inside: avoid;
+}
+.ui-postop-heading {
+  margin: 0 0 var(--ui-s1);
+  padding-bottom: var(--ui-s1);
+  border-bottom: 1px solid var(--ui-line-strong);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-print-ink);
+}
+.ui-postop-list {
+  margin: 0;
+  padding-left: var(--ui-s5);
+  font-size: var(--ui-text-sm);
+  line-height: var(--ui-leading);
+  color: var(--ui-print-ink);
+}
+.ui-postop-list li {
+  margin-bottom: var(--ui-s1);
+}
