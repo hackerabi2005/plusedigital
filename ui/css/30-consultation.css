@@ -1135,10 +1135,14 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
 }
 
 @media (max-width: 991px) {
-  .ui-dc-sticky-bar {
+  .ui-dc-sticky-bar,
+  html.ui-sidebar-expanded .ui-dc-sticky-bar,
+  body.ui-sidebar-expanded .ui-dc-sticky-bar {
     left: 0;
   }
-  .ui-dc-peek-sheet {
+  .ui-dc-peek-sheet,
+  html.ui-sidebar-expanded .ui-dc-peek-sheet,
+  body.ui-sidebar-expanded .ui-dc-peek-sheet {
     left: 16px;
   }
 }

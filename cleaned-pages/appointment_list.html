@@ -84,10 +84,10 @@
               <h2 class="h5 m-0">Waitlist</h2>
               <p class="small text-muted mb-0">Patients waiting for an earlier slot when appointments cancel.</p>
             </div>
-            <button type="button" id="wlOpenAddBtn" class="btn btn-sm btn-primary">+ Add to Waitlist</button>
+            <button type="button" id="wlOpenAddBtn" class="btn btn-sm btn-outline-primary">+ Add to Waitlist</button>
           </div>
           <div class="ui-al-pills" id="wlStatusFilters" role="group" aria-label="Filter waitlist by status">
-            <button type="button" class="btn btn-sm btn-primary wl-status-pill active" data-wl-status="Waiting" aria-pressed="true">Waiting <span class="badge badge-light ml-1 tabular-nums" data-wl-count="waiting">0</span></button>
+            <button type="button" class="btn btn-sm ui-chip-teal wl-status-pill active" data-wl-status="Waiting" aria-pressed="true">Waiting <span class="badge badge-light ml-1 tabular-nums" data-wl-count="waiting">0</span></button>
             <button type="button" class="btn btn-sm btn-outline-secondary wl-status-pill" data-wl-status="Notified" aria-pressed="false">Notified <span class="badge badge-secondary ml-1 tabular-nums" data-wl-count="notified">0</span></button>
             <button type="button" class="btn btn-sm btn-outline-secondary wl-status-pill" data-wl-status="Booked" aria-pressed="false">Booked <span class="badge badge-secondary ml-1 tabular-nums" data-wl-count="booked">0</span></button>
             <button type="button" class="btn btn-sm btn-outline-secondary wl-status-pill" data-wl-status="all" aria-pressed="false">All <span class="badge badge-secondary ml-1 tabular-nums" data-wl-count="total">0</span></button>
@@ -148,13 +148,13 @@
         <div class="mb-2">
           <span class="small font-weight-semibold d-block mb-1">Preferred days <span class="text-muted font-weight-normal">(leave unchecked for any day)</span></span>
           <div class="d-flex flex-wrap ui-gap-2" id="wlDaysGroup" role="group" aria-label="Preferred days">
-            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="mon">Mon</label>
-            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="tue">Tue</label>
-            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="wed">Wed</label>
-            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="thu">Thu</label>
-            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="fri">Fri</label>
-            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="sat">Sat</label>
-            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="sun">Sun</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1 ui-wl-day-chk"><input type="checkbox" name="wlDay" value="mon">Mon</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1 ui-wl-day-chk"><input type="checkbox" name="wlDay" value="tue">Tue</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1 ui-wl-day-chk"><input type="checkbox" name="wlDay" value="wed">Wed</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1 ui-wl-day-chk"><input type="checkbox" name="wlDay" value="thu">Thu</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1 ui-wl-day-chk"><input type="checkbox" name="wlDay" value="fri">Fri</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1 ui-wl-day-chk"><input type="checkbox" name="wlDay" value="sat">Sat</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1 ui-wl-day-chk"><input type="checkbox" name="wlDay" value="sun">Sun</label>
           </div>
         </div>
         <div class="mb-2">

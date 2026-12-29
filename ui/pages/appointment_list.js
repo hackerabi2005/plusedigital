@@ -545,12 +545,12 @@
           ? '<a href="' + escAttr(waUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>'
           : '';
         var bookBtn = e.status !== 'Booked'
-          ? '<button type="button" class="btn btn-xs btn-primary js-wl-book" data-wl-id="' + escAttr(e.id) + '" data-patientid="' + escAttr(e.patientId || '') + '" data-patientname="' + escAttr(e.patientName || '') + '">Book</button>'
+          ? '<button type="button" class="btn btn-xs btn-outline-primary js-wl-book" data-wl-id="' + escAttr(e.id) + '" data-patientid="' + escAttr(e.patientId || '') + '" data-patientname="' + escAttr(e.patientName || '') + '">Book</button>'
           : '';
         var notifyBtn = e.status === 'Waiting'
-          ? '<button type="button" class="btn btn-xs btn-outline-secondary js-wl-status" data-wl-id="' + escAttr(e.id) + '" data-wl-next="Notified">Mark Notified</button>'
+          ? '<button type="button" class="btn btn-xs btn-outline-secondary js-wl-status" data-wl-id="' + escAttr(e.id) + '" data-wl-next="Notified">Notified</button>'
           : (e.status === 'Notified'
-            ? '<button type="button" class="btn btn-xs btn-outline-success js-wl-status" data-wl-id="' + escAttr(e.id) + '" data-wl-next="Booked">Mark Booked</button>'
+            ? '<button type="button" class="btn btn-xs btn-outline-success js-wl-status" data-wl-id="' + escAttr(e.id) + '" data-wl-next="Booked">Booked</button>'
             : '');
         var delBtn = '<button type="button" class="btn btn-xs btn-outline-danger js-wl-delete" data-wl-id="' + escAttr(e.id) + '" data-patient="' + escAttr(e.patientName || 'this patient') + '">Remove</button>';
         var docLabel = e.doctorName || 'Any doctor';
@@ -566,7 +566,7 @@
           '<td data-label="Preferred Window">' + escHtml(winLabel) + '</td>' +
           '<td data-label="Reason">' + escHtml(e.reason || '—') + (e.notes ? '<div class="small text-muted">' + escHtml(e.notes) + '</div>' : '') + '</td>' +
           '<td data-label="Status">' + formatWaitlistStatusBadge(e.status) + '</td>' +
-          '<td data-label="Actions" class="ui-card-actions"><div class="d-flex flex-wrap align-items-center ui-gap-1">' + waBtn + bookBtn + notifyBtn + delBtn + '</div></td>' +
+          '<td data-label="Actions" class="ui-card-actions"><div class="d-flex flex-wrap flex-lg-nowrap align-items-center ui-gap-1 ui-nowrap">' + waBtn + bookBtn + notifyBtn + delBtn + '</div></td>' +
         '</tr>';
       }).join('');
       host.innerHTML =
@@ -748,7 +748,7 @@
           waitlistFilterStatus = pill.getAttribute('data-wl-status') || 'Waiting';
           qsa('.wl-status-pill', wlStatusWrap).forEach(function (b) {
             var on = b === pill;
-            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('ui-chip-teal', on);
             b.classList.toggle('active', on);
             b.classList.toggle('btn-outline-secondary', !on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -847,7 +847,7 @@
         if (dateCtrlWrap) {
           qsa('.appt-date-pill', dateCtrlWrap).forEach(function (b) {
             var on = b.getAttribute('data-date-mode') === activeDateMode;
-            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('ui-chip-teal', on);
             b.classList.toggle('active', on);
             b.classList.toggle('btn-outline-secondary', !on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -883,7 +883,7 @@
           currentPage = 1;
           qsa('.appt-status-pill', pillsWrap).forEach(function (b) {
             var on = b === pill;
-            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('ui-chip-teal', on);
             b.classList.toggle('active', on);
             b.classList.toggle('btn-outline-secondary', !on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');

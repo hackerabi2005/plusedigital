@@ -1554,10 +1554,17 @@ body.ui-drawer-open .ui-scroll-top {
   pointer-events: none !important;
 }
 
-@media (max-width: 640px) {
+body.ui-ux-v2 .ui-scroll-top {
+  bottom: 76px;
+}
+
+@media (max-width: 991px) {
   .ui-scroll-top {
     right: 12px;
-    bottom: 12px;
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  body.ui-ux-v2 .ui-scroll-top {
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 84px);
   }
 }
 

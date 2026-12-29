@@ -1608,9 +1608,9 @@ function ensureXrayLightbox() {
             '<button type="button" class="ui-xray-btn" data-cmp-mode="slider" aria-pressed="false"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Split Slider</button>' +
           '</div>' +
           '<div class="ui-xray-ctrl-group ui-xray-cmp-pickers">' +
-            '<label class="ui-xray-cmp-label" for="uiXrayCmpBefore"><span>Before</span><select id="uiXrayCmpBefore" class="ui-xray-cmp-select" data-cmp-before aria-label="Select before image"></select></label>' +
+            '<label class="ui-xray-cmp-label" for="uiXrayCmpBefore"><span>Before</span><select id="uiXrayCmpBefore" class="ui-xray-cmp-select" data-cmp-before></select></label>' +
             '<button type="button" class="ui-xray-btn" data-cmp-action="swap" title="Swap before and after images" aria-label="Swap before and after images"><i class="fas fa-exchange-alt" aria-hidden="true"></i></button>' +
-            '<label class="ui-xray-cmp-label" for="uiXrayCmpAfter"><span>After</span><select id="uiXrayCmpAfter" class="ui-xray-cmp-select" data-cmp-after aria-label="Select after image"></select></label>' +
+            '<label class="ui-xray-cmp-label" for="uiXrayCmpAfter"><span>After</span><select id="uiXrayCmpAfter" class="ui-xray-cmp-select" data-cmp-after></select></label>' +
           '</div>' +
           '<div class="ui-xray-ctrl-group">' +
             '<button type="button" class="ui-xray-btn" data-cmp-action="zoom-out" aria-label="Zoom out comparison">-</button>' +
@@ -1719,9 +1719,20 @@ function ensureXrayLightbox() {
         renderAnnotCanvas();
         announceViewerState(xrayAnnotState.active ? 'Annotation mode enabled. Drag on image to mark.' : 'Annotation mode exited.');
       }
-      else if (act === 'compare') setCompareActive(!xrayCompareState.active);
-      else if (act === 'prev') { if (xrayCompareState.active) setCompareActive(false); viewerStep(-1); }
-      else if (act === 'next') { if (xrayCompareState.active) setCompareActive(false); viewerStep(1); }
+      else if (act === 'compare') {
+        if (!xrayCompareState.active && xrayAnnotState.dirty && !window.confirm('Discard unsaved X-ray annotations and open Compare?')) return;
+        setCompareActive(!xrayCompareState.active);
+      }
+      else if (act === 'prev') {
+        if (xrayAnnotState.dirty && !window.confirm('Discard unsaved X-ray annotations?')) return;
+        if (xrayCompareState.active) setCompareActive(false);
+        viewerStep(-1);
+      }
+      else if (act === 'next') {
+        if (xrayAnnotState.dirty && !window.confirm('Discard unsaved X-ray annotations?')) return;
+        if (xrayCompareState.active) setCompareActive(false);
+        viewerStep(1);
+      }
       else if (act === 'zoom-in') viewerSetZoom(xrayViewerState.zoom + (xrayViewerState.zoom < 1 ? 0.15 : 0.25));
       else if (act === 'zoom-out') viewerSetZoom(xrayViewerState.zoom - (xrayViewerState.zoom <= 1 ? 0.15 : 0.25));
       else if (act === 'zoom-fit') {
@@ -1756,6 +1767,7 @@ function ensureXrayLightbox() {
     if (stripBtn) {
       var idx = parseInt(stripBtn.getAttribute('data-lb-index') || '0', 10);
       if (Number.isFinite(idx) && idx >= 0 && idx < xrayViewerState.items.length) {
+        if (idx !== xrayViewerState.index && xrayAnnotState.dirty && !window.confirm('Discard unsaved X-ray annotations?')) return;
         if (xrayCompareState.active) xrayCompareState.active = false;
         xrayViewerState.index = idx;
         viewerResetTransforms(true);
@@ -2435,6 +2447,8 @@ export function openXrayViewer(items, startId, openerEl) {
 
 export function closeXrayViewer() {
   if (!xrayLightboxEl) return;
+  if (xrayAnnotState.dirty && !window.confirm('Discard unsaved X-ray annotations and close viewer?')) return;
+  xrayAnnotState.dirty = false;
   xrayCompareState.active = false;
   xrayAnnotState.active = false;
   xrayAnnotState.drawing = false;

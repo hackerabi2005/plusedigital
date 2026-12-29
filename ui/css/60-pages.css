@@ -3401,6 +3401,7 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
   .ui-xray-cmp-select,
   .ui-xray-compare-controls .ui-xray-btn {
     min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
   }
   .ui-xray-cmp-pickers {
     flex: 1 1 100%;

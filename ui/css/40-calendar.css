@@ -624,6 +624,15 @@ main #txtGotodate {
     min-height: var(--ui-tap);
     min-width: var(--ui-tap);
   }
+  .ui-wl-day-chk {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    padding: 0 6px;
+  }
+  .ui-wl-day-chk input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 /* v45: Booked-slot popover & lab inline status stepper */
@@ -637,6 +646,11 @@ main #txtGotodate {
   background: var(--ui-surface-subtle);
   border: 1px solid var(--ui-line);
   max-width: 100%;
+}
+@media (max-width: 1366px) {
+  .ui-status-stepper {
+    flex-wrap: wrap;
+  }
 }
 .ui-cal-quick-popover .ui-status-stepper {
   flex-wrap: wrap;

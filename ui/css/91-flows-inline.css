@@ -446,3 +446,13 @@ body.ui-print-popup-centered {
     align-items: flex-start;
   }
 }
+
+/* Match horizontal-only print rules inside on-screen Rx preview popup */
+.ui-rx-print-table th,
+.ui-rx-print-table td {
+  border: none;
+  border-bottom: 1px solid var(--ui-line);
+}
+.ui-rx-print-table th {
+  border-bottom: 1.5px solid var(--ui-line-strong);
+}

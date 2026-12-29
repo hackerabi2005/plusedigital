@@ -240,7 +240,7 @@
             : String(rawVal == null ? '—' : rawVal);
           return '<li><strong>' + esc(lbl) + ':</strong> <span class="ui-tabular-nums">' + esc(valStr) + '</span></li>';
         }).join('');
-        return '<details class="mt-1"><summary class="small ui-text-teal ui-cursor-pointer">View details (' + entries.length + ')</summary><ul class="small text-muted mb-0 pl-3 mt-1">' + lis + '</ul></details>';
+        return '<details class="ui-disclosure mt-1"><summary class="ui-disclosure-summary small ui-text-teal">View details (' + entries.length + ')</summary><ul class="small text-muted mb-0 pl-3 mt-1">' + lis + '</ul></details>';
       }
 
       function buildAuditQueryString(includePaging) {
@@ -300,7 +300,7 @@
             '<div class="col-6 col-md-3 mb-2"><label for="auditEntityFilter" class="small text-muted mb-1">Record Type</label><select id="auditEntityFilter" class="form-control form-control-sm">' + entityOpts + '</select></div>' +
             '<div class="col-12 col-md-6 mb-2"><label for="auditSearchInput" class="small text-muted mb-1">Search</label><div class="d-flex ui-gap-1-5"><input id="auditSearchInput" type="search" class="form-control form-control-sm" value="' + esc(auditState.q) + '" placeholder="Actor, record name, or action"><button type="submit" id="auditApplyBtn" class="btn btn-sm btn-primary text-nowrap">Filter</button><button type="button" id="auditResetBtn" class="btn btn-sm btn-outline-secondary text-nowrap">Reset</button></div></div>' +
           '</form>' +
-          '<div class="table-responsive" tabindex="0" aria-label="Clinic audit log table"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody id="auditLogBody">' + rowsHtml + '</tbody></table></div>' +
+          '<div class="table-responsive" tabindex="0" aria-label="Clinic audit log table"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Time (IST)</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody id="auditLogBody">' + rowsHtml + '</tbody></table></div>' +
           '<div id="auditPagerWrap" class="d-flex flex-wrap justify-content-between align-items-center mt-3 ui-gap-2' + (showPager ? '' : ' ui-d-none') + '">' +
             '<span id="auditPagerInfo" class="small text-muted ui-tabular-nums">Showing ' + startNum + '–' + endNum + ' of ' + auditState.total + '</span>' +
             '<div class="d-inline-flex ui-gap-1-5">' +
