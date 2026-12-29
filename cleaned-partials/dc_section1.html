@@ -15,7 +15,7 @@
       <span id="dcChartedSummaryBadge" class="badge badge-pill badge-secondary tabular-nums">0 charted</span>
     </div>
     <div class="d-flex flex-wrap align-items-center ui-dc-gap-sm">
-      <button type="button" id="dcQuadrantToggleBtn" class="btn btn-xs btn-outline-primary d-lg-none" aria-pressed="true"><i class="fas fa-th mr-1" aria-hidden="true"></i>2x8 Grid</button>
+      <button type="button" id="dcQuadrantToggleBtn" class="btn btn-xs btn-outline-primary d-lg-none" aria-pressed="true"><i class="fas fa-th mr-1" aria-hidden="true"></i>Wrap Arch</button>
       <button type="button" id="selectAll" class="btn btn-sm btn-outline-secondary">Select All</button>
       <button type="button" id="clearSelection" class="btn btn-sm btn-outline-secondary">Clear</button>
       <button type="button" id="teethNotesUpper" class="btn btn-sm btn-outline-secondary"><i class="far fa-sticky-note mr-1" aria-hidden="true"></i>Upper Notes</button>
@@ -85,6 +85,7 @@
           <span id="dcExamFeedback" class="small text-muted" role="status" aria-live="polite">Auto-saves</span>
         </div>
         <form id="dcQuickExamForm" class="p-3">
+          <input type="hidden" id="dcExamId" name="examId" value="">
           <div class="form-row">
             <div class="col-12 col-md-6 mb-2">
               <div class="d-flex align-items-center justify-content-between mb-1 ui-gap-1">

@@ -542,20 +542,50 @@
   }
 }
 
-/* v45: Consultation compact scrolled sticky header */
+/* v45: Consultation compact scrolled sticky header (~46px single row) */
 .ui-dc-header-card {
   position: sticky;
   top: 56px;
   z-index: 18;
   transition: box-shadow 160ms ease;
 }
-.ui-dc-header-card.is-scrolled {
-  padding: 8px 14px !important;
-  box-shadow: 0 6px 18px rgba(18, 33, 31, 0.12);
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) {
+  padding: 6px 14px !important;
+  box-shadow: var(--ui-shadow-2);
 }
-.ui-dc-header-card.is-scrolled .ui-dc-header-top { padding-bottom: 6px !important; }
-.ui-dc-header-card.is-scrolled .ui-dc-header-actions { padding-top: 6px !important; }
-.ui-dc-header-card.is-scrolled .ui-dc-avatar { width: 32px; height: 32px; font-size: 13px; }
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top {
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+  flex-wrap: nowrap;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top > div:first-child {
+  flex-wrap: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top > div:first-child > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top > div:first-child > div > div {
+  margin-top: 0 !important;
+  flex-wrap: nowrap;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top > div:first-child > div > div > span:first-child,
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) #dcHeaderAddedWrap,
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) #DesktopCompleteConsultationDiv,
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-actions {
+  display: none !important;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: var(--ui-text-xs);
+  flex-shrink: 0;
+}
 
 /* v45: Stacked Live Visit Cart (#dcVisitRail) */
 .ui-rail-head,

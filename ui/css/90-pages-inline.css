@@ -447,33 +447,35 @@ body.ui-page-admin-login {
 #section4 [data-billing-badges] { max-width: 100%; flex-wrap: wrap; gap: 6px; }
 #section4 .badge { white-space: normal; text-align: left; }
 @media (max-width: 1024px) {
-  .ui-dc-quadrant-mode .ui-dc-tooth-row { display: grid; grid-auto-flow: row; grid-template-columns: repeat(8, minmax(0, 1fr)); overflow-x: visible; gap: 4px; padding: 6px 2px; }
-  .ui-dc-quadrant-mode .ui-dc-tooth-row.ui-dc-tooth-row-ped { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth { min-width: 0; min-height: 94px; padding: 4px 1px 4px; }
-  .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth.ui-dc-mid-left { margin-right: 0; }
-  .ui-dc-quadrant-mode .ui-dc-tooth-art { width: 34px; height: 66px; margin-top: 2px; }
-  .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { width: 38px; height: 127px; }
-  .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art.upper img { transform: translateY(-29px); }
-  .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art.lower img { transform: translateY(-28px); }
-  .ui-dc-quadrant-mode .ui-dc-tooth-num { font-size: var(--ui-text-xs); }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row { display: grid; grid-auto-flow: row; grid-template-columns: repeat(8, minmax(0, 1fr)); overflow-x: visible; gap: 4px; padding: 6px 2px; }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row.ui-dc-tooth-row-ped { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth { min-width: 0; min-height: 94px; padding: 4px 1px 4px; }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth.ui-dc-mid-left { margin-right: 0; }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-art { width: 34px; height: 66px; margin-top: 2px; }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art img { width: 38px; height: 127px; }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art.upper img { transform: translateY(-29px); }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art.lower img { transform: translateY(-28px); }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-num { font-size: var(--ui-text-xs); }
 }
 @media (max-width: 768px) {
   .login-input,
   .admin-input {
     font-size: 16px;
   }
-  .ui-dc-quadrant-mode .ui-dc-tooth-row,
-  .ui-dc-quadrant-mode .ui-dc-tooth-row.ui-dc-tooth-row-ped {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(var(--ui-tap, 44px), 52px);
-    grid-template-columns: none;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    gap: 6px;
-    padding: 6px 4px;
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth {
+    min-height: 88px;
   }
-  .ui-dc-quadrant-mode .ui-dc-tooth-row .tooth {
+}
+@media (max-width: 520px) {
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 2px;
+  }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row.ui-dc-tooth-row-ped {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth {
     min-width: var(--ui-tap, 44px);
     min-height: 88px;
   }
