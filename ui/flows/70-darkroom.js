@@ -843,7 +843,681 @@ var xrayViewerState = {
   panStartY: 0,
   activePointerId: null
 };
+var xrayCompareState = {
+  active: false,
+  mode: 'side-by-side',
+  beforeId: '',
+  afterId: '',
+  sliderPct: 50,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  dragMode: '',
+  dragStartX: 0,
+  dragStartY: 0,
+  panStartX: 0,
+  panStartY: 0,
+  activePointerId: null,
+  imageCache: new Map(),
+  resizeObserver: null
+};
+var MAX_XRAY_ANNOTATIONS = 100;
+var xrayAnnotState = {
+  active: false,
+  tool: 'arrow',
+  color: 'red',
+  lineWidth: 3,
+  fileId: '',
+  items: [],
+  undoStack: [],
+  dirty: false,
+  saving: false,
+  drawing: false,
+  currentPoints: [],
+  activePointerId: null,
+  cache: new Map()
+};
 export var xrayLightboxEl = null;
+
+function resolveAnnotColor(colorName, tokens) {
+  if (colorName === 'amber') return tokens.amber;
+  if (colorName === 'teal') return tokens.accentBright;
+  if (colorName === 'sky') return tokens.sky;
+  if (colorName === 'white') return tokens.ink;
+  return tokens.red;
+}
+
+function getAnnotCanvas() {
+  if (!xrayLightboxEl) return null;
+  return xrayLightboxEl.querySelector('[data-lb-annot-canvas]');
+}
+
+function stagePointToNormalized(sx, sy, stageW, stageH) {
+  var natW = xrayViewerState.naturalWidth || 0;
+  var natH = xrayViewerState.naturalHeight || 0;
+  if (!natW || !natH) return null;
+  var zoom = Math.max(0.05, xrayViewerState.zoom || 1);
+  var fx = (sx - (stageW / 2 + xrayViewerState.panX)) / zoom;
+  var fy = (sy - (stageH / 2 + xrayViewerState.panY)) / zoom;
+  var rx = xrayViewerState.flipH ? -fx : fx;
+  var ry = fy;
+  var rad = (xrayViewerState.rotation * Math.PI) / 180;
+  var cos = Math.cos(rad);
+  var sin = Math.sin(rad);
+  var ix = rx * cos + ry * sin;
+  var iy = -rx * sin + ry * cos;
+  var nx = Math.max(0, Math.min(1, ix / natW + 0.5));
+  var ny = Math.max(0, Math.min(1, iy / natH + 0.5));
+  return {
+    x: Math.round(nx * 10000) / 10000,
+    y: Math.round(ny * 10000) / 10000
+  };
+}
+
+function normalizedToStagePoint(nx, ny, stageW, stageH) {
+  var natW = xrayViewerState.naturalWidth || 0;
+  var natH = xrayViewerState.naturalHeight || 0;
+  var ix = (nx - 0.5) * natW;
+  var iy = (ny - 0.5) * natH;
+  var rad = (xrayViewerState.rotation * Math.PI) / 180;
+  var cos = Math.cos(rad);
+  var sin = Math.sin(rad);
+  var rx = ix * cos - iy * sin;
+  var ry = ix * sin + iy * cos;
+  var fx = xrayViewerState.flipH ? -rx : rx;
+  return {
+    x: stageW / 2 + xrayViewerState.panX + fx * xrayViewerState.zoom,
+    y: stageH / 2 + xrayViewerState.panY + ry * xrayViewerState.zoom
+  };
+}
+
+function drawSingleAnnotation(ctx, ann, stageW, stageH, tokens) {
+  var pts = ann && ann.points;
+  if (!Array.isArray(pts) || pts.length < 4) return;
+  var lw = Math.max(1, Math.min(10, Number(ann.lineWidth) || 3));
+  ctx.save();
+  ctx.strokeStyle = resolveAnnotColor(ann.color, tokens);
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (ann.type === 'freehand') {
+    var p0 = normalizedToStagePoint(pts[0], pts[1], stageW, stageH);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    for (var i = 2; i < pts.length; i += 2) {
+      var pi = normalizedToStagePoint(pts[i], pts[i + 1], stageW, stageH);
+      ctx.lineTo(pi.x, pi.y);
+    }
+    ctx.stroke();
+  } else if (ann.type === 'line') {
+    var l1 = normalizedToStagePoint(pts[0], pts[1], stageW, stageH);
+    var l2 = normalizedToStagePoint(pts[2], pts[3], stageW, stageH);
+    ctx.beginPath();
+    ctx.moveTo(l1.x, l1.y);
+    ctx.lineTo(l2.x, l2.y);
+    ctx.stroke();
+  } else if (ann.type === 'arrow') {
+    var a1 = normalizedToStagePoint(pts[0], pts[1], stageW, stageH);
+    var a2 = normalizedToStagePoint(pts[2], pts[3], stageW, stageH);
+    ctx.beginPath();
+    ctx.moveTo(a1.x, a1.y);
+    ctx.lineTo(a2.x, a2.y);
+    ctx.stroke();
+    var ang = Math.atan2(a2.y - a1.y, a2.x - a1.x);
+    var head = 11 + lw * 2;
+    ctx.beginPath();
+    ctx.moveTo(a2.x, a2.y);
+    ctx.lineTo(a2.x - head * Math.cos(ang - Math.PI / 6), a2.y - head * Math.sin(ang - Math.PI / 6));
+    ctx.moveTo(a2.x, a2.y);
+    ctx.lineTo(a2.x - head * Math.cos(ang + Math.PI / 6), a2.y - head * Math.sin(ang + Math.PI / 6));
+    ctx.stroke();
+  } else if (ann.type === 'circle') {
+    var cx = (pts[0] + pts[2]) / 2;
+    var cy = (pts[1] + pts[3]) / 2;
+    var rx = Math.abs(pts[2] - pts[0]) / 2;
+    var ry = Math.abs(pts[3] - pts[1]) / 2;
+    var steps = 48;
+    ctx.beginPath();
+    for (var s = 0; s <= steps; s++) {
+      var theta = (s / steps) * Math.PI * 2;
+      var ep = normalizedToStagePoint(cx + rx * Math.cos(theta), cy + ry * Math.sin(theta), stageW, stageH);
+      if (s === 0) ctx.moveTo(ep.x, ep.y);
+      else ctx.lineTo(ep.x, ep.y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function renderAnnotCanvas() {
+  if (!xrayLightboxEl) return;
+  var canvas = getAnnotCanvas();
+  var stage = xrayLightboxEl.querySelector('[data-lb-stage]');
+  if (!canvas || !stage) return;
+  var hasShapes = xrayAnnotState.items.length > 0 || xrayAnnotState.currentPoints.length >= 4;
+  var showCanvas = !xrayCompareState.active && xrayViewerState.naturalWidth > 0 && (xrayAnnotState.active || hasShapes);
+  canvas.classList.toggle('ui-d-none', !showCanvas);
+  canvas.classList.toggle('is-drawing', xrayAnnotState.active);
+  if (!showCanvas) return;
+
+  var stageW = Math.max(1, Math.round(stage.clientWidth || 0));
+  var stageH = Math.max(1, Math.round(stage.clientHeight || 0));
+  if (stageW <= 1 || stageH <= 1) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var bufW = Math.round(stageW * dpr);
+  var bufH = Math.round(stageH * dpr);
+  if (canvas.width !== bufW || canvas.height !== bufH) {
+    canvas.width = bufW;
+    canvas.height = bufH;
+  }
+  var ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, stageW, stageH);
+  var tokens = readDarkroomTokens(xrayLightboxEl);
+  for (var i = 0; i < xrayAnnotState.items.length; i++) {
+    drawSingleAnnotation(ctx, xrayAnnotState.items[i], stageW, stageH, tokens);
+  }
+  if (xrayAnnotState.currentPoints.length >= 4) {
+    drawSingleAnnotation(ctx, {
+      id: 'temp',
+      type: xrayAnnotState.tool,
+      color: xrayAnnotState.color,
+      lineWidth: xrayAnnotState.lineWidth,
+      points: xrayAnnotState.currentPoints
+    }, stageW, stageH, tokens);
+  }
+}
+
+function syncAnnotUi() {
+  if (!xrayLightboxEl) return;
+  var cur = xrayViewerState.items[xrayViewerState.index];
+  var canAnnot = Boolean(cur && !isPdfItem(cur) && cur.contentUrl && cur.id && !xrayCompareState.active);
+  var btn = xrayLightboxEl.querySelector('[data-lb-action="annotate"]');
+  var bar = xrayLightboxEl.querySelector('[data-lb-annot-controls]');
+  var stage = xrayLightboxEl.querySelector('[data-lb-stage]');
+  if (btn) {
+    btn.classList.toggle('ui-d-none', !canAnnot);
+    btn.classList.toggle('is-active', canAnnot && xrayAnnotState.active);
+    btn.setAttribute('aria-pressed', (canAnnot && xrayAnnotState.active) ? 'true' : 'false');
+    btn.textContent = (canAnnot && xrayAnnotState.active) ? 'Done Annotating' : 'Annotate';
+  }
+  if (!canAnnot && xrayAnnotState.active) xrayAnnotState.active = false;
+  if (bar) bar.classList.toggle('ui-d-none', !xrayAnnotState.active || !canAnnot);
+  if (stage) stage.classList.toggle('is-annotating', xrayAnnotState.active && canAnnot);
+
+  xrayLightboxEl.querySelectorAll('[data-annot-tool]').forEach(function (tBtn) {
+    var on = tBtn.getAttribute('data-annot-tool') === xrayAnnotState.tool;
+    tBtn.classList.toggle('is-active', on);
+    tBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  xrayLightboxEl.querySelectorAll('[data-annot-color]').forEach(function (cBtn) {
+    var on = cBtn.getAttribute('data-annot-color') === xrayAnnotState.color;
+    cBtn.classList.toggle('is-active', on);
+    cBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  var countEl = xrayLightboxEl.querySelector('[data-annot-count]');
+  if (countEl) countEl.textContent = xrayAnnotState.items.length + ' / ' + MAX_XRAY_ANNOTATIONS;
+  var dirtyEl = xrayLightboxEl.querySelector('[data-annot-dirty]');
+  if (dirtyEl) dirtyEl.classList.toggle('ui-d-none', !xrayAnnotState.dirty);
+  var undoBtn = xrayLightboxEl.querySelector('[data-annot-action="undo"]');
+  if (undoBtn) undoBtn.disabled = xrayAnnotState.undoStack.length === 0 || xrayAnnotState.saving;
+  var clearBtn = xrayLightboxEl.querySelector('[data-annot-action="clear"]');
+  if (clearBtn) clearBtn.disabled = xrayAnnotState.items.length === 0 || xrayAnnotState.saving;
+  var saveBtn = xrayLightboxEl.querySelector('[data-annot-action="save"]');
+  if (saveBtn) saveBtn.disabled = !xrayAnnotState.dirty || xrayAnnotState.saving || !xrayAnnotState.fileId;
+}
+
+function loadAnnotationsForItem(item) {
+  var fid = (item && item.id && !isPdfItem(item) && item.contentUrl) ? String(item.id) : '';
+  xrayAnnotState.fileId = fid;
+  xrayAnnotState.undoStack = [];
+  xrayAnnotState.currentPoints = [];
+  xrayAnnotState.drawing = false;
+  xrayAnnotState.dirty = false;
+  if (!fid) {
+    xrayAnnotState.items = [];
+    syncAnnotUi();
+    renderAnnotCanvas();
+    return;
+  }
+  if (xrayAnnotState.cache.has(fid)) {
+    xrayAnnotState.items = xrayAnnotState.cache.get(fid).slice();
+    syncAnnotUi();
+    renderAnnotCanvas();
+    return;
+  }
+  xrayAnnotState.items = [];
+  syncAnnotUi();
+  renderAnnotCanvas();
+  window.fetch('/patient/getannotations?fileId=' + encodeURIComponent(fid), {
+    credentials: 'same-origin',
+    cache: 'no-store'
+  }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d || d.ok === false || !Array.isArray(d.annotations)) return;
+    xrayAnnotState.cache.set(fid, d.annotations.slice());
+    if (xrayAnnotState.fileId === fid && !xrayAnnotState.dirty) {
+      xrayAnnotState.items = d.annotations.slice();
+      syncAnnotUi();
+      renderAnnotCanvas();
+    }
+  }).catch(function (err) {
+    recordUiWarning('nonfatal', err);
+  });
+}
+
+function undoLastAnnotation() {
+  if (!xrayAnnotState.undoStack.length) return;
+  xrayAnnotState.items = xrayAnnotState.undoStack.pop();
+  xrayAnnotState.dirty = true;
+  syncAnnotUi();
+  renderAnnotCanvas();
+  announceViewerState('Undid last annotation.');
+}
+
+function saveCurrentAnnotations() {
+  var fid = xrayAnnotState.fileId;
+  if (!fid || xrayAnnotState.saving) return;
+  xrayAnnotState.saving = true;
+  syncAnnotUi();
+  window.fetch('/patient/saveannotations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    credentials: 'same-origin',
+    cache: 'no-store',
+    body: JSON.stringify({ fileId: fid, annotations: xrayAnnotState.items })
+  }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+  }).then(function (wrap) {
+    if (!wrap.ok || !wrap.data || wrap.data.ok === false) {
+      throw new Error((wrap.data && wrap.data.error) || 'Could not save annotations.');
+    }
+    var saved = Array.isArray(wrap.data.annotations) ? wrap.data.annotations : xrayAnnotState.items.slice();
+    xrayAnnotState.cache.set(fid, saved.slice());
+    if (xrayAnnotState.fileId === fid) {
+      xrayAnnotState.items = saved.slice();
+      xrayAnnotState.dirty = false;
+    }
+    showToast('Annotations saved.', 'success');
+    announceViewerState('Annotations saved.');
+  }).catch(function (err) {
+    showToast(formatFriendlyError(err, 'Could not save annotations.'), 'error');
+  }).finally(function () {
+    xrayAnnotState.saving = false;
+    syncAnnotUi();
+    renderAnnotCanvas();
+  });
+}
+
+function readDarkroomTokens(el) {
+  var cs = window.getComputedStyle(el || document.documentElement);
+  var pick = function (name, fallback) {
+    return String(cs.getPropertyValue(name) || '').trim() || fallback;
+  };
+  return {
+    bg: pick('--ui-dark-bg', 'black'),
+    surface: pick('--ui-dark-surface', 'black'),
+    surface2: pick('--ui-dark-surface-2', 'black'),
+    elevated: pick('--ui-dark-elevated', 'black'),
+    border: pick('--ui-dark-btn-hover', 'gray'),
+    accent: pick('--ui-dark-accent-border', 'white'),
+    accentBright: pick('--ui-dark-accent', 'white'),
+    ink: pick('--ui-dark-ink', 'white'),
+    muted: pick('--ui-dark-ink-subtle', 'lightgray'),
+    teal: pick('--ui-teal', 'teal'),
+    red: pick('--ui-dark-danger-border', 'red'),
+    amber: pick('--ui-saffron', 'orange'),
+    sky: pick('--ui-dental-abrasion', 'deepskyblue'),
+    font: pick('--ui-font-sans', 'sans-serif')
+  };
+}
+
+function getCompareImageItems() {
+  return xrayViewerState.items.filter(function (it) {
+    return it && !isPdfItem(it) && Boolean(it.contentUrl);
+  });
+}
+
+function getCompareItemKey(item, idx) {
+  if (!item) return String(idx || 0);
+  return String(item.id || item.contentUrl || idx || 0);
+}
+
+function findCompareItem(key) {
+  var imgs = getCompareImageItems();
+  for (var i = 0; i < imgs.length; i++) {
+    if (getCompareItemKey(imgs[i], i) === String(key)) return imgs[i];
+  }
+  return null;
+}
+
+function loadCompareImage(item, onReady) {
+  if (!item || !item.contentUrl) return null;
+  var url = item.contentUrl;
+  var cached = xrayCompareState.imageCache.get(url);
+  if (cached) {
+    if (cached.status === 'ready') return cached;
+    if (cached.status === 'loading' && onReady) cached.listeners.push(onReady);
+    return cached;
+  }
+  var entry = { status: 'loading', img: new window.Image(), listeners: onReady ? [onReady] : [] };
+  xrayCompareState.imageCache.set(url, entry);
+  entry.img.onload = function () {
+    entry.status = 'ready';
+    var ls = entry.listeners.slice();
+    entry.listeners = [];
+    ls.forEach(function (fn) { fn(); });
+  };
+  entry.img.onerror = function () {
+    entry.status = 'error';
+    var ls = entry.listeners.slice();
+    entry.listeners = [];
+    ls.forEach(function (fn) { fn(); });
+  };
+  entry.img.src = url;
+  return entry;
+}
+
+function drawCanvasBadge(ctx, text, x, y, maxW, tokens, alignRight) {
+  ctx.save();
+  ctx.font = '600 12px ' + tokens.font;
+  var display = String(text || '');
+  while (display.length > 6 && ctx.measureText(display).width > Math.max(40, maxW - 18)) {
+    display = display.slice(0, -4) + '...';
+  }
+  var tw = ctx.measureText(display).width;
+  var bw = Math.min(maxW, Math.ceil(tw + 16));
+  var bh = 24;
+  var bx = alignRight ? (x - bw) : x;
+  ctx.fillStyle = tokens.surface;
+  ctx.globalAlpha = 0.86;
+  ctx.beginPath();
+  ctx.rect(bx, y, bw, bh);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = tokens.border;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx + 0.5, y + 0.5, bw - 1, bh - 1);
+  ctx.fillStyle = tokens.ink;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(display, bx + 8, y + bh / 2);
+  ctx.restore();
+}
+
+function drawFittedImageInRect(ctx, img, rectX, rectY, rectW, rectH, zoom, panX, panY) {
+  var natW = img.naturalWidth || 0;
+  var natH = img.naturalHeight || 0;
+  if (!natW || !natH || rectW <= 0 || rectH <= 0) return;
+  var baseScale = Math.min((rectW * 0.94) / natW, (rectH * 0.94) / natH);
+  var scale = baseScale * zoom;
+  var drawW = natW * scale;
+  var drawH = natH * scale;
+  var dx = rectX + (rectW - drawW) / 2 + panX;
+  var dy = rectY + (rectH - drawH) / 2 + panY;
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+}
+
+function clampComparePan(cssW, cssH) {
+  var paneW = xrayCompareState.mode === 'side-by-side' ? cssW / 2 : cssW;
+  var maxX = Math.max(80, paneW * xrayCompareState.zoom * 0.75);
+  var maxY = Math.max(80, cssH * xrayCompareState.zoom * 0.75);
+  xrayCompareState.panX = Math.max(-maxX, Math.min(maxX, xrayCompareState.panX));
+  xrayCompareState.panY = Math.max(-maxY, Math.min(maxY, xrayCompareState.panY));
+}
+
+function renderCompareCanvas() {
+  if (!xrayLightboxEl || !xrayCompareState.active) return;
+  var wrap = xrayLightboxEl.querySelector('[data-lb-compare-wrap]');
+  var canvas = xrayLightboxEl.querySelector('[data-lb-compare-canvas]');
+  if (!wrap || !canvas) return;
+  var rect = wrap.getBoundingClientRect();
+  var cssW = Math.max(1, Math.round(rect.width || wrap.clientWidth || 0));
+  var cssH = Math.max(1, Math.round(rect.height || wrap.clientHeight || 0));
+  if (cssW <= 1 || cssH <= 1) return;
+
+  var dpr = Math.min(3, window.devicePixelRatio || 1);
+  var bufW = Math.round(cssW * dpr);
+  var bufH = Math.round(cssH * dpr);
+  if (canvas.width !== bufW || canvas.height !== bufH) {
+    canvas.width = bufW;
+    canvas.height = bufH;
+  }
+  var ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  var tokens = readDarkroomTokens(xrayLightboxEl);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = tokens.bg;
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  clampComparePan(cssW, cssH);
+  var beforeItem = findCompareItem(xrayCompareState.beforeId);
+  var afterItem = findCompareItem(xrayCompareState.afterId);
+  var redraw = function () {
+    if (xrayCompareState.active) renderCompareCanvas();
+  };
+  var beforeEntry = beforeItem ? loadCompareImage(beforeItem, redraw) : null;
+  var afterEntry = afterItem ? loadCompareImage(afterItem, redraw) : null;
+  var beforeImg = beforeEntry && beforeEntry.status === 'ready' ? beforeEntry.img : null;
+  var afterImg = afterEntry && afterEntry.status === 'ready' ? afterEntry.img : null;
+
+  var formatLabel = function (prefix, item) {
+    if (!item) return prefix;
+    var parts = [prefix + ': ' + (item.title || item.fileName || 'Radiograph')];
+    if (item.date) parts.push('(' + formatDisplayDateShort(item.date) + ')');
+    return parts.join(' ');
+  };
+
+  var drawStateMessage = function (rx, ry, rw, rh, entry) {
+    var msg = !entry ? 'Select an image' : (entry.status === 'error' ? 'Unable to load image' : 'Loading radiograph...');
+    ctx.save();
+    ctx.font = '500 13px ' + tokens.font;
+    ctx.fillStyle = tokens.muted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(msg, rx + rw / 2, ry + rh / 2);
+    ctx.restore();
+  };
+
+  if (xrayCompareState.mode === 'side-by-side') {
+    var gap = 2;
+    var leftW = Math.floor((cssW - gap) / 2);
+    var rightX = leftW + gap;
+    var rightW = cssW - rightX;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, leftW, cssH);
+    ctx.clip();
+    if (beforeImg) drawFittedImageInRect(ctx, beforeImg, 0, 0, leftW, cssH, xrayCompareState.zoom, xrayCompareState.panX, xrayCompareState.panY);
+    else drawStateMessage(0, 0, leftW, cssH, beforeEntry);
+    drawCanvasBadge(ctx, formatLabel('Before', beforeItem), 10, 10, Math.max(80, leftW - 20), tokens, false);
+    ctx.restore();
+
+    ctx.fillStyle = tokens.border;
+    ctx.fillRect(leftW, 0, gap, cssH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rightX, 0, rightW, cssH);
+    ctx.clip();
+    if (afterImg) drawFittedImageInRect(ctx, afterImg, rightX, 0, rightW, cssH, xrayCompareState.zoom, xrayCompareState.panX, xrayCompareState.panY);
+    else drawStateMessage(rightX, 0, rightW, cssH, afterEntry);
+    drawCanvasBadge(ctx, formatLabel('After', afterItem), rightX + 10, 10, Math.max(80, rightW - 20), tokens, false);
+    ctx.restore();
+  } else {
+    var splitX = Math.round(cssW * (Math.max(0, Math.min(100, xrayCompareState.sliderPct)) / 100));
+
+    if (afterImg) drawFittedImageInRect(ctx, afterImg, 0, 0, cssW, cssH, xrayCompareState.zoom, xrayCompareState.panX, xrayCompareState.panY);
+    else drawStateMessage(0, 0, cssW, cssH, afterEntry);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, splitX, cssH);
+    ctx.clip();
+    ctx.fillStyle = tokens.bg;
+    ctx.fillRect(0, 0, splitX, cssH);
+    if (beforeImg) drawFittedImageInRect(ctx, beforeImg, 0, 0, cssW, cssH, xrayCompareState.zoom, xrayCompareState.panX, xrayCompareState.panY);
+    else drawStateMessage(0, 0, cssW, cssH, beforeEntry);
+    ctx.restore();
+
+    drawCanvasBadge(ctx, formatLabel('Before', beforeItem), 10, 10, Math.max(80, Math.floor(cssW * 0.44)), tokens, false);
+    drawCanvasBadge(ctx, formatLabel('After', afterItem), cssW - 10, 10, Math.max(80, Math.floor(cssW * 0.44)), tokens, true);
+
+    ctx.fillStyle = tokens.accentBright;
+    ctx.fillRect(splitX - 1, 0, 2, cssH);
+
+    var cy = Math.round(cssH / 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(splitX, cy, 16, 0, Math.PI * 2);
+    ctx.fillStyle = tokens.surface2;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = tokens.accentBright;
+    ctx.stroke();
+
+    ctx.strokeStyle = tokens.ink;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(splitX - 4, cy - 5);
+    ctx.lineTo(splitX - 8, cy);
+    ctx.lineTo(splitX - 4, cy + 5);
+    ctx.moveTo(splitX + 4, cy - 5);
+    ctx.lineTo(splitX + 8, cy);
+    ctx.lineTo(splitX + 4, cy + 5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  var zoomOut = xrayLightboxEl.querySelector('[data-cmp-zoom-val]');
+  if (zoomOut) zoomOut.textContent = Math.round(xrayCompareState.zoom * 100) + '%';
+  var sliderEl = xrayLightboxEl.querySelector('[data-cmp-slider]');
+  if (sliderEl && Number(sliderEl.value) !== Math.round(xrayCompareState.sliderPct)) {
+    sliderEl.value = String(Math.round(xrayCompareState.sliderPct));
+  }
+}
+
+function populateCompareSelectors() {
+  if (!xrayLightboxEl) return;
+  var imgs = getCompareImageItems();
+  var bSel = xrayLightboxEl.querySelector('[data-cmp-before]');
+  var aSel = xrayLightboxEl.querySelector('[data-cmp-after]');
+  if (!bSel || !aSel) return;
+  if (imgs.length < 2) return;
+
+  var keys = imgs.map(function (it, i) { return getCompareItemKey(it, i); });
+  if (keys.indexOf(xrayCompareState.beforeId) === -1 || keys.indexOf(xrayCompareState.afterId) === -1 || xrayCompareState.beforeId === xrayCompareState.afterId) {
+    var curItem = xrayViewerState.items[xrayViewerState.index];
+    var curKey = curItem ? getCompareItemKey(curItem, xrayViewerState.index) : '';
+    var curImgIdx = keys.indexOf(curKey);
+    var afterIdx = curImgIdx >= 0 ? curImgIdx : imgs.length - 1;
+    var beforeIdx = afterIdx > 0 ? 0 : 1;
+    xrayCompareState.beforeId = keys[beforeIdx];
+    xrayCompareState.afterId = keys[afterIdx];
+  }
+
+  var buildOpts = function (selectedKey) {
+    return imgs.map(function (it, i) {
+      var k = getCompareItemKey(it, i);
+      var lbl = (it.title || it.fileName || ('Image ' + (i + 1)));
+      if (it.tooth) lbl += ' (#' + it.tooth + ')';
+      if (it.date) lbl += ' · ' + formatDisplayDateShort(it.date);
+      return '<option value="' + escHtml(k) + '"' + (k === selectedKey ? ' selected' : '') + '>' + escHtml(lbl) + '</option>';
+    }).join('');
+  };
+  uiSwapHtml(bSel, buildOpts(xrayCompareState.beforeId));
+  uiSwapHtml(aSel, buildOpts(xrayCompareState.afterId));
+}
+
+function syncCompareUiVisibility() {
+  if (!xrayLightboxEl) return;
+  var dialog = xrayLightboxEl.querySelector('.ui-xray-lightbox-dialog');
+  var cmpBtn = xrayLightboxEl.querySelector('[data-lb-action="compare"]');
+  var cmpControls = xrayLightboxEl.querySelector('[data-lb-compare-controls]');
+  var cmpWrap = xrayLightboxEl.querySelector('[data-lb-compare-wrap]');
+  var stage = xrayLightboxEl.querySelector('[data-lb-stage]');
+  var imgControls = xrayLightboxEl.querySelector('[data-lb-image-controls]');
+  var notesEl = xrayLightboxEl.querySelector('[data-lb-notes]');
+  var pdfBar = xrayLightboxEl.querySelector('[data-lb-pdf-bar]');
+  var sliderWrap = xrayLightboxEl.querySelector('[data-cmp-slider-wrap]');
+  var sbsBtn = xrayLightboxEl.querySelector('[data-cmp-mode="side-by-side"]');
+  var sldBtn = xrayLightboxEl.querySelector('[data-cmp-mode="slider"]');
+
+  var canCompare = getCompareImageItems().length >= 2;
+  if (cmpBtn) {
+    cmpBtn.classList.toggle('ui-d-none', !canCompare);
+    cmpBtn.classList.toggle('is-active', xrayCompareState.active && canCompare);
+    cmpBtn.setAttribute('aria-pressed', (xrayCompareState.active && canCompare) ? 'true' : 'false');
+    cmpBtn.textContent = (xrayCompareState.active && canCompare) ? 'Exit Compare' : 'Compare';
+  }
+  if (!canCompare && xrayCompareState.active) {
+    xrayCompareState.active = false;
+  }
+  var on = xrayCompareState.active;
+  if (dialog) dialog.classList.toggle('is-compare-mode', on);
+  if (cmpControls) cmpControls.classList.toggle('ui-d-none', !on);
+  if (cmpWrap) cmpWrap.classList.toggle('ui-d-none', !on);
+  if (stage) stage.classList.toggle('ui-d-none', on);
+  if (on) {
+    if (imgControls) imgControls.classList.add('ui-d-none');
+    if (pdfBar) pdfBar.classList.add('ui-d-none');
+    if (notesEl) notesEl.classList.add('ui-d-none');
+  } else if (imgControls) {
+    var curSingle = xrayViewerState.items[xrayViewerState.index];
+    var showSingleCtrls = Boolean(curSingle && !isPdfItem(curSingle) && curSingle.contentUrl);
+    imgControls.classList.toggle('ui-d-none', !showSingleCtrls);
+  }
+  if (sliderWrap) sliderWrap.classList.toggle('ui-d-none', xrayCompareState.mode !== 'slider');
+  if (sbsBtn) {
+    sbsBtn.classList.toggle('is-active', xrayCompareState.mode === 'side-by-side');
+    sbsBtn.setAttribute('aria-pressed', xrayCompareState.mode === 'side-by-side' ? 'true' : 'false');
+  }
+  if (sldBtn) {
+    sldBtn.classList.toggle('is-active', xrayCompareState.mode === 'slider');
+    sldBtn.setAttribute('aria-pressed', xrayCompareState.mode === 'slider' ? 'true' : 'false');
+  }
+}
+
+function setCompareActive(nextActive) {
+  if (nextActive && getCompareImageItems().length < 2) return;
+  if (nextActive) xrayAnnotState.active = false;
+  xrayCompareState.active = Boolean(nextActive);
+  if (xrayCompareState.active) {
+    xrayCompareState.zoom = 1;
+    xrayCompareState.panX = 0;
+    xrayCompareState.panY = 0;
+    xrayCompareState.sliderPct = 50;
+    populateCompareSelectors();
+  }
+  syncCompareUiVisibility();
+  syncAnnotUi();
+  renderAnnotCanvas();
+  if (xrayCompareState.active) {
+    renderCompareCanvas();
+    announceViewerState('Before and after compare mode opened.');
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(renderCompareCanvas);
+    }
+  } else {
+    renderViewerCurrentItem();
+    announceViewerState('Exited compare mode.');
+  }
+}
+
+function setCompareZoom(nextZoom) {
+  xrayCompareState.zoom = Math.max(0.5, Math.min(5.0, Math.round(Number(nextZoom || 1) * 100) / 100));
+  if (xrayCompareState.zoom <= 1) {
+    xrayCompareState.panX = 0;
+    xrayCompareState.panY = 0;
+  }
+  renderCompareCanvas();
+  announceViewerState('Compare zoom ' + Math.round(xrayCompareState.zoom * 100) + '%.');
+}
 
 function isPdfItem(item) {
   if (!item) return false;
@@ -878,6 +1552,8 @@ function ensureXrayLightbox() {
           '</div>' +
         '</div>' +
         '<div class="ui-xray-toolbar-nav">' +
+          '<button type="button" class="ui-xray-btn ui-d-none" data-lb-action="annotate" aria-pressed="false" title="Draw non-destructive vector annotations on radiograph" aria-label="Annotate radiograph">Annotate</button>' +
+          '<button type="button" class="ui-xray-btn ui-d-none" data-lb-action="compare" aria-pressed="false" title="Compare two radiographs side-by-side or with split slider" aria-label="Compare two radiographs">Compare</button>' +
           '<button type="button" class="ui-xray-btn" data-lb-action="prev" title="Previous radiograph (Left arrow)" aria-label="Previous radiograph (Left arrow)">&lsaquo; Prev</button>' +
           '<button type="button" class="ui-xray-btn" data-lb-action="next" title="Next radiograph (Right arrow)" aria-label="Next radiograph (Right arrow)">Next &rsaquo;</button>' +
           '<a class="ui-xray-btn" data-lb-open-tab href="#" target="_blank" rel="noopener noreferrer">Open in New Tab</a>' +
@@ -904,6 +1580,48 @@ function ensureXrayLightbox() {
             '<label class="ui-xray-slider-label" for="uiXrayContrast"><span>Contrast</span><input id="uiXrayContrast" type="range" min="50" max="250" step="5" value="100" data-lb-contrast><span class="tabular-nums" data-lb-contrast-val>100%</span></label>' +
           '</div>' +
         '</div>' +
+        '<div class="ui-xray-controls ui-xray-annot-controls ui-d-none" data-lb-annot-controls>' +
+          '<div class="ui-xray-ctrl-group">' +
+            '<button type="button" class="ui-xray-btn is-active" data-annot-tool="arrow" aria-pressed="true"><i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i> Arrow</button>' +
+            '<button type="button" class="ui-xray-btn" data-annot-tool="circle" aria-pressed="false"><i class="far fa-circle" aria-hidden="true"></i> Circle</button>' +
+            '<button type="button" class="ui-xray-btn" data-annot-tool="line" aria-pressed="false"><i class="fas fa-minus" aria-hidden="true"></i> Line</button>' +
+            '<button type="button" class="ui-xray-btn" data-annot-tool="freehand" aria-pressed="false"><i class="fas fa-pen" aria-hidden="true"></i> Freehand</button>' +
+          '</div>' +
+          '<div class="ui-xray-ctrl-group" role="group" aria-label="Annotation color">' +
+            '<button type="button" class="ui-annot-swatch ui-annot-swatch--red is-active" data-annot-color="red" aria-pressed="true" aria-label="Red marker"></button>' +
+            '<button type="button" class="ui-annot-swatch ui-annot-swatch--amber" data-annot-color="amber" aria-pressed="false" aria-label="Amber marker"></button>' +
+            '<button type="button" class="ui-annot-swatch ui-annot-swatch--teal" data-annot-color="teal" aria-pressed="false" aria-label="Teal marker"></button>' +
+            '<button type="button" class="ui-annot-swatch ui-annot-swatch--sky" data-annot-color="sky" aria-pressed="false" aria-label="Blue marker"></button>' +
+            '<button type="button" class="ui-annot-swatch ui-annot-swatch--white" data-annot-color="white" aria-pressed="false" aria-label="White marker"></button>' +
+          '</div>' +
+          '<div class="ui-xray-ctrl-group">' +
+            '<span class="ui-xray-annot-meta tabular-nums" data-annot-count>0 / 100</span>' +
+            '<span class="ui-xray-annot-dirty ui-d-none" data-annot-dirty>Unsaved</span>' +
+            '<button type="button" class="ui-xray-btn" data-annot-action="undo" disabled><i class="fas fa-undo" aria-hidden="true"></i> Undo</button>' +
+            '<button type="button" class="ui-xray-btn" data-annot-action="clear" disabled><i class="fas fa-eraser" aria-hidden="true"></i> Clear</button>' +
+            '<button type="button" class="ui-xray-btn ui-xray-btn-accent" data-annot-action="save" disabled><i class="fas fa-save" aria-hidden="true"></i> Save</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ui-xray-controls ui-xray-compare-controls ui-d-none" data-lb-compare-controls>' +
+          '<div class="ui-xray-ctrl-group">' +
+            '<button type="button" class="ui-xray-btn is-active" data-cmp-mode="side-by-side" aria-pressed="true"><i class="fas fa-columns" aria-hidden="true"></i> Side-by-Side</button>' +
+            '<button type="button" class="ui-xray-btn" data-cmp-mode="slider" aria-pressed="false"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Split Slider</button>' +
+          '</div>' +
+          '<div class="ui-xray-ctrl-group ui-xray-cmp-pickers">' +
+            '<label class="ui-xray-cmp-label" for="uiXrayCmpBefore"><span>Before</span><select id="uiXrayCmpBefore" class="ui-xray-cmp-select" data-cmp-before aria-label="Select before image"></select></label>' +
+            '<button type="button" class="ui-xray-btn" data-cmp-action="swap" title="Swap before and after images" aria-label="Swap before and after images"><i class="fas fa-exchange-alt" aria-hidden="true"></i></button>' +
+            '<label class="ui-xray-cmp-label" for="uiXrayCmpAfter"><span>After</span><select id="uiXrayCmpAfter" class="ui-xray-cmp-select" data-cmp-after aria-label="Select after image"></select></label>' +
+          '</div>' +
+          '<div class="ui-xray-ctrl-group">' +
+            '<button type="button" class="ui-xray-btn" data-cmp-action="zoom-out" aria-label="Zoom out comparison">-</button>' +
+            '<span class="ui-xray-zoom-readout tabular-nums" data-cmp-zoom-val>100%</span>' +
+            '<button type="button" class="ui-xray-btn" data-cmp-action="zoom-fit" aria-label="Fit comparison to screen">Fit</button>' +
+            '<button type="button" class="ui-xray-btn" data-cmp-action="zoom-in" aria-label="Zoom in comparison">+</button>' +
+          '</div>' +
+          '<div class="ui-xray-ctrl-group ui-d-none" data-cmp-slider-wrap>' +
+            '<label class="ui-xray-slider-label" for="uiXrayCmpSlider"><span>Split</span><input id="uiXrayCmpSlider" type="range" min="0" max="100" step="1" value="50" data-cmp-slider aria-label="Before and after split position"></label>' +
+          '</div>' +
+        '</div>' +
       '</header>' +
       '<div class="ui-xray-pdf-bar ui-d-none" data-lb-pdf-bar>' +
         '<span class="ui-xray-pdf-hint">Clinical PDF preview</span>' +
@@ -913,6 +1631,7 @@ function ensureXrayLightbox() {
         '</div>' +
       '</div>' +
       '<div class="ui-xray-stage" data-lb-stage></div>' +
+      '<div class="ui-xray-compare-wrap ui-d-none" data-lb-compare-wrap><canvas class="ui-xray-compare-canvas" data-lb-compare-canvas role="img" aria-label="Before and after radiograph comparison canvas"></canvas></div>' +
       '<div class="ui-xray-notes-bar ui-d-none" data-lb-notes></div>' +
       '<div class="ui-xray-strip" data-lb-strip role="navigation" aria-label="Radiograph gallery thumbnails"></div>' +
       '<div class="sr-only" aria-live="polite" data-lb-live></div>' +
@@ -926,11 +1645,83 @@ function ensureXrayLightbox() {
   var contrastEl = lb.querySelector('[data-lb-contrast]');
 
   lb.addEventListener('click', function (e) {
+    var cmpModeBtn = e.target && e.target.closest ? e.target.closest('[data-cmp-mode]') : null;
+    if (cmpModeBtn) {
+      xrayCompareState.mode = cmpModeBtn.getAttribute('data-cmp-mode') === 'slider' ? 'slider' : 'side-by-side';
+      syncCompareUiVisibility();
+      renderCompareCanvas();
+      announceViewerState(xrayCompareState.mode === 'slider' ? 'Split slider comparison.' : 'Side-by-side comparison.');
+      return;
+    }
+
+    var cmpActBtn = e.target && e.target.closest ? e.target.closest('[data-cmp-action]') : null;
+    if (cmpActBtn) {
+      var cAct = cmpActBtn.getAttribute('data-cmp-action');
+      if (cAct === 'swap') {
+        var tmp = xrayCompareState.beforeId;
+        xrayCompareState.beforeId = xrayCompareState.afterId;
+        xrayCompareState.afterId = tmp;
+        populateCompareSelectors();
+        renderCompareCanvas();
+        announceViewerState('Swapped before and after images.');
+      } else if (cAct === 'zoom-in') {
+        setCompareZoom(xrayCompareState.zoom + 0.25);
+      } else if (cAct === 'zoom-out') {
+        setCompareZoom(xrayCompareState.zoom - 0.25);
+      } else if (cAct === 'zoom-fit') {
+        xrayCompareState.panX = 0;
+        xrayCompareState.panY = 0;
+        setCompareZoom(1);
+      }
+      return;
+    }
+
+    var annotToolBtn = e.target && e.target.closest ? e.target.closest('[data-annot-tool]') : null;
+    if (annotToolBtn) {
+      xrayAnnotState.tool = annotToolBtn.getAttribute('data-annot-tool') || 'arrow';
+      syncAnnotUi();
+      return;
+    }
+
+    var annotColorBtn = e.target && e.target.closest ? e.target.closest('[data-annot-color]') : null;
+    if (annotColorBtn) {
+      xrayAnnotState.color = annotColorBtn.getAttribute('data-annot-color') || 'red';
+      syncAnnotUi();
+      return;
+    }
+
+    var annotActBtn = e.target && e.target.closest ? e.target.closest('[data-annot-action]') : null;
+    if (annotActBtn) {
+      var aAct = annotActBtn.getAttribute('data-annot-action');
+      if (aAct === 'undo') undoLastAnnotation();
+      else if (aAct === 'clear') {
+        if (!xrayAnnotState.items.length) return;
+        xrayAnnotState.undoStack.push(xrayAnnotState.items.slice());
+        if (xrayAnnotState.undoStack.length > 20) xrayAnnotState.undoStack.shift();
+        xrayAnnotState.items = [];
+        xrayAnnotState.dirty = true;
+        syncAnnotUi();
+        renderAnnotCanvas();
+        announceViewerState('Cleared annotations.');
+      } else if (aAct === 'save') {
+        saveCurrentAnnotations();
+      }
+      return;
+    }
+
     var actBtn = e.target && e.target.closest ? e.target.closest('[data-lb-action]') : null;
     if (actBtn) {
       var act = actBtn.getAttribute('data-lb-action');
-      if (act === 'prev') viewerStep(-1);
-      else if (act === 'next') viewerStep(1);
+      if (act === 'annotate') {
+        if (xrayCompareState.active) setCompareActive(false);
+        xrayAnnotState.active = !xrayAnnotState.active;
+        syncAnnotUi();
+        renderAnnotCanvas();
+        announceViewerState(xrayAnnotState.active ? 'Annotation mode enabled. Drag on image to mark.' : 'Annotation mode exited.');
+      }
+      else if (act === 'compare') setCompareActive(!xrayCompareState.active);
+      else if (act === 'prev') { if (xrayCompareState.active) setCompareActive(false); viewerStep(-1); }
+      else if (act === 'next') { if (xrayCompareState.active) setCompareActive(false); viewerStep(1); }
       else if (act === 'zoom-in') viewerSetZoom(xrayViewerState.zoom + (xrayViewerState.zoom < 1 ? 0.15 : 0.25));
       else if (act === 'zoom-out') viewerSetZoom(xrayViewerState.zoom - (xrayViewerState.zoom <= 1 ? 0.15 : 0.25));
       else if (act === 'zoom-fit') {
@@ -965,12 +1756,107 @@ function ensureXrayLightbox() {
     if (stripBtn) {
       var idx = parseInt(stripBtn.getAttribute('data-lb-index') || '0', 10);
       if (Number.isFinite(idx) && idx >= 0 && idx < xrayViewerState.items.length) {
+        if (xrayCompareState.active) xrayCompareState.active = false;
         xrayViewerState.index = idx;
         viewerResetTransforms(true);
         renderViewerCurrentItem();
       }
     }
   });
+
+  var cmpBeforeSel = lb.querySelector('[data-cmp-before]');
+  var cmpAfterSel = lb.querySelector('[data-cmp-after]');
+  var cmpSliderEl = lb.querySelector('[data-cmp-slider]');
+  var cmpCanvas = lb.querySelector('[data-lb-compare-canvas]');
+  var cmpWrap = lb.querySelector('[data-lb-compare-wrap]');
+
+  if (cmpBeforeSel) {
+    cmpBeforeSel.addEventListener('change', function () {
+      xrayCompareState.beforeId = cmpBeforeSel.value;
+      renderCompareCanvas();
+    });
+  }
+  if (cmpAfterSel) {
+    cmpAfterSel.addEventListener('change', function () {
+      xrayCompareState.afterId = cmpAfterSel.value;
+      renderCompareCanvas();
+    });
+  }
+  if (cmpSliderEl) {
+    cmpSliderEl.addEventListener('input', function () {
+      xrayCompareState.sliderPct = Math.max(0, Math.min(100, Number(cmpSliderEl.value) || 0));
+      renderCompareCanvas();
+    });
+  }
+  if (cmpCanvas) {
+    cmpCanvas.addEventListener('wheel', function (e) {
+      if (!xrayCompareState.active) return;
+      e.preventDefault();
+      setCompareZoom(xrayCompareState.zoom + (e.deltaY < 0 ? 0.2 : -0.2));
+    }, { passive: false });
+    cmpCanvas.addEventListener('dblclick', function () {
+      if (!xrayCompareState.active) return;
+      if (Math.abs(xrayCompareState.zoom - 1) < 0.05) {
+        setCompareZoom(2);
+      } else {
+        xrayCompareState.panX = 0;
+        xrayCompareState.panY = 0;
+        setCompareZoom(1);
+      }
+    });
+    cmpCanvas.addEventListener('pointerdown', function (e) {
+      if (!xrayCompareState.active) return;
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      var rect = cmpCanvas.getBoundingClientRect();
+      var lx = e.clientX - rect.left;
+      var splitX = rect.width * (xrayCompareState.sliderPct / 100);
+      var nearDivider = xrayCompareState.mode === 'slider' && Math.abs(lx - splitX) <= 28;
+      xrayCompareState.activePointerId = e.pointerId;
+      if (xrayCompareState.mode === 'slider' && (nearDivider || xrayCompareState.zoom <= 1.02)) {
+        xrayCompareState.dragMode = 'slider';
+        xrayCompareState.sliderPct = Math.max(0, Math.min(100, (lx / Math.max(1, rect.width)) * 100));
+        renderCompareCanvas();
+      } else {
+        xrayCompareState.dragMode = 'pan';
+        xrayCompareState.dragStartX = e.clientX;
+        xrayCompareState.dragStartY = e.clientY;
+        xrayCompareState.panStartX = xrayCompareState.panX;
+        xrayCompareState.panStartY = xrayCompareState.panY;
+        cmpCanvas.classList.add('is-panning');
+      }
+      try { cmpCanvas.setPointerCapture(e.pointerId); } catch (_e) { recordUiWarning('nonfatal', _e); }
+    });
+    cmpCanvas.addEventListener('pointermove', function (e) {
+      if (!xrayCompareState.dragMode) return;
+      if (xrayCompareState.activePointerId !== null && e.pointerId !== xrayCompareState.activePointerId) return;
+      if (xrayCompareState.dragMode === 'slider') {
+        var rect = cmpCanvas.getBoundingClientRect();
+        xrayCompareState.sliderPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100));
+        renderCompareCanvas();
+      } else if (xrayCompareState.dragMode === 'pan') {
+        xrayCompareState.panX = xrayCompareState.panStartX + (e.clientX - xrayCompareState.dragStartX);
+        xrayCompareState.panY = xrayCompareState.panStartY + (e.clientY - xrayCompareState.dragStartY);
+        renderCompareCanvas();
+      }
+    });
+    var endCmpDrag = function () {
+      if (!xrayCompareState.dragMode) return;
+      xrayCompareState.dragMode = '';
+      cmpCanvas.classList.remove('is-panning');
+      if (xrayCompareState.activePointerId !== null) {
+        try { cmpCanvas.releasePointerCapture(xrayCompareState.activePointerId); } catch (_e) { recordUiWarning('nonfatal', _e); }
+        xrayCompareState.activePointerId = null;
+      }
+    };
+    cmpCanvas.addEventListener('pointerup', endCmpDrag);
+    cmpCanvas.addEventListener('pointercancel', endCmpDrag);
+  }
+  if (cmpWrap && typeof window.ResizeObserver === 'function') {
+    xrayCompareState.resizeObserver = new window.ResizeObserver(function () {
+      if (xrayCompareState.active) renderCompareCanvas();
+    });
+    xrayCompareState.resizeObserver.observe(cmpWrap);
+  }
 
   if (brightnessEl) {
     brightnessEl.addEventListener('input', function () {
@@ -995,6 +1881,7 @@ function ensureXrayLightbox() {
     }, { passive: false });
 
     stage.addEventListener('dblclick', function () {
+      if (xrayAnnotState.active) return;
       var cur = xrayViewerState.items[xrayViewerState.index];
       if (!cur || isPdfItem(cur) || !cur.contentUrl) return;
       var fitZ = computeViewerFitZoom();
@@ -1013,6 +1900,21 @@ function ensureXrayLightbox() {
       var cur = xrayViewerState.items[xrayViewerState.index];
       if (!cur || isPdfItem(cur) || !cur.contentUrl) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (xrayAnnotState.active && xrayViewerState.naturalWidth > 0) {
+        if (xrayAnnotState.items.length >= MAX_XRAY_ANNOTATIONS) {
+          showToast('Maximum ' + MAX_XRAY_ANNOTATIONS + ' annotations reached for this radiograph.', 'error');
+          return;
+        }
+        var rect = stage.getBoundingClientRect();
+        var np = stagePointToNormalized(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+        if (!np) return;
+        xrayAnnotState.drawing = true;
+        xrayAnnotState.activePointerId = e.pointerId;
+        xrayAnnotState.currentPoints = [np.x, np.y, np.x, np.y];
+        try { stage.setPointerCapture(e.pointerId); } catch (_e) { recordUiWarning('nonfatal', _e); }
+        renderAnnotCanvas();
+        return;
+      }
       xrayViewerState.dragging = true;
       xrayViewerState.activePointerId = e.pointerId;
       xrayViewerState.dragStartX = e.clientX;
@@ -1024,6 +1926,26 @@ function ensureXrayLightbox() {
     });
 
     stage.addEventListener('pointermove', function (e) {
+      if (xrayAnnotState.drawing) {
+        if (xrayAnnotState.activePointerId !== null && e.pointerId !== xrayAnnotState.activePointerId) return;
+        var rectA = stage.getBoundingClientRect();
+        var npA = stagePointToNormalized(e.clientX - rectA.left, e.clientY - rectA.top, rectA.width, rectA.height);
+        if (!npA) return;
+        var cp = xrayAnnotState.currentPoints;
+        if (xrayAnnotState.tool === 'freehand') {
+          var lx = cp[cp.length - 2];
+          var ly = cp[cp.length - 1];
+          var dist = Math.hypot(npA.x - lx, npA.y - ly);
+          if (dist >= 0.004 && cp.length < 798) {
+            cp.push(npA.x, npA.y);
+            renderAnnotCanvas();
+          }
+        } else {
+          xrayAnnotState.currentPoints = [cp[0], cp[1], npA.x, npA.y];
+          renderAnnotCanvas();
+        }
+        return;
+      }
       if (!xrayViewerState.dragging) return;
       if (xrayViewerState.activePointerId !== null && e.pointerId !== xrayViewerState.activePointerId) return;
       xrayViewerState.panX = xrayViewerState.panStartX + (e.clientX - xrayViewerState.dragStartX);
@@ -1032,6 +1954,39 @@ function ensureXrayLightbox() {
     });
 
     var endPan = function (e) {
+      if (xrayAnnotState.drawing) {
+        if (xrayAnnotState.activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== xrayAnnotState.activePointerId) return;
+        xrayAnnotState.drawing = false;
+        var pts = xrayAnnotState.currentPoints.slice();
+        xrayAnnotState.currentPoints = [];
+        if (xrayAnnotState.activePointerId !== null) {
+          try { stage.releasePointerCapture(xrayAnnotState.activePointerId); } catch (_e) { recordUiWarning('nonfatal', _e); }
+          xrayAnnotState.activePointerId = null;
+        }
+        var enoughSpan = false;
+        if (pts.length >= 4) {
+          if (xrayAnnotState.tool === 'freehand') {
+            enoughSpan = pts.length >= 6 || Math.hypot(pts[2] - pts[0], pts[3] - pts[1]) > 0.003;
+          } else {
+            enoughSpan = Math.hypot(pts[2] - pts[0], pts[3] - pts[1]) > 0.004;
+          }
+        }
+        if (enoughSpan) {
+          xrayAnnotState.undoStack.push(xrayAnnotState.items.slice());
+          if (xrayAnnotState.undoStack.length > 20) xrayAnnotState.undoStack.shift();
+          xrayAnnotState.items.push({
+            id: 'a_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+            type: xrayAnnotState.tool,
+            color: xrayAnnotState.color,
+            lineWidth: xrayAnnotState.lineWidth,
+            points: pts
+          });
+          xrayAnnotState.dirty = true;
+          syncAnnotUi();
+        }
+        renderAnnotCanvas();
+        return;
+      }
       if (!xrayViewerState.dragging) return;
       xrayViewerState.dragging = false;
       stage.classList.remove('is-panning');
@@ -1047,6 +2002,11 @@ function ensureXrayLightbox() {
   document.addEventListener('keydown', function (e) {
     if (!xrayLightboxEl || !xrayLightboxEl.classList.contains('is-open')) return;
     if (xrayLightboxEl.classList.contains('ui-modal-underlay')) return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'z' || e.key === 'Z') && xrayAnnotState.active) {
+      e.preventDefault();
+      undoLastAnnotation();
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var active = document.activeElement;
     var tag = active && active.tagName ? active.tagName.toLowerCase() : '';
@@ -1055,6 +2015,13 @@ function ensureXrayLightbox() {
 
     var cur = xrayViewerState.items[xrayViewerState.index];
     var imgMode = cur && !isPdfItem(cur) && Boolean(cur.contentUrl);
+
+    if (xrayCompareState.active) {
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); setCompareZoom(xrayCompareState.zoom + 0.25); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); setCompareZoom(xrayCompareState.zoom - 0.25); }
+      else if (e.key === '0') { e.preventDefault(); xrayCompareState.panX = 0; xrayCompareState.panY = 0; setCompareZoom(1); }
+      return;
+    }
 
     if (e.key === 'ArrowLeft' && !isRange) {
       if (xrayViewerState.items.length > 1) {
@@ -1103,6 +2070,10 @@ function ensureXrayLightbox() {
   var resizeTimer = 0;
   function handleViewerResize() {
     if (!xrayLightboxEl || !xrayLightboxEl.classList.contains('is-open')) return;
+    if (xrayCompareState.active) {
+      renderCompareCanvas();
+      return;
+    }
     var curItem = xrayViewerState.items[xrayViewerState.index];
     if (!curItem || isPdfItem(curItem) || !curItem.contentUrl) return;
     if (!xrayViewerState.naturalWidth || !xrayViewerState.naturalHeight) return;
@@ -1219,6 +2190,7 @@ function applyViewerTransform() {
   var ctVal = xrayLightboxEl.querySelector('[data-lb-contrast-val]');
   if (ctEl && Number(ctEl.value) !== xrayViewerState.contrast) ctEl.value = String(xrayViewerState.contrast);
   if (ctVal) ctVal.textContent = xrayViewerState.contrast + '%';
+  renderAnnotCanvas();
 }
 
 function renderViewerStrip() {
@@ -1354,7 +2326,8 @@ function renderViewerCurrentItem() {
     if (stage) {
       uiSwapHtml(stage, 
         '<div class="ui-xray-loading" data-lb-loading>Loading full-resolution radiograph...</div>' +
-        '<img class="ui-xray-stage-img" src="' + escHtml(contentUrl) + '" alt="' + escHtml(title) + '" draggable="false" decoding="sync">');
+        '<img class="ui-xray-stage-img" src="' + escHtml(contentUrl) + '" alt="' + escHtml(title) + '" draggable="false" decoding="sync">' +
+        '<canvas class="ui-xray-annot-canvas ui-d-none" data-lb-annot-canvas aria-hidden="true"></canvas>');
       var stageImg = stage.querySelector('.ui-xray-stage-img');
       var loadingEl = stage.querySelector('[data-lb-loading]');
       if (stageImg) {
@@ -1396,6 +2369,8 @@ function renderViewerCurrentItem() {
   }
 
   renderViewerStrip();
+  syncCompareUiVisibility();
+  loadAnnotationsForItem(item);
   announceViewerState(title + (item.tooth ? (', tooth ' + item.tooth) : '') + ', item ' + (xrayViewerState.index + 1) + ' of ' + xrayViewerState.items.length);
 }
 
@@ -1415,6 +2390,17 @@ export function openXrayViewer(items, startId, openerEl) {
   }
   xrayViewerState.items = list;
   xrayViewerState.index = startIdx;
+  xrayCompareState.active = false;
+  xrayCompareState.beforeId = '';
+  xrayCompareState.afterId = '';
+  xrayCompareState.zoom = 1;
+  xrayCompareState.panX = 0;
+  xrayCompareState.panY = 0;
+  xrayCompareState.sliderPct = 50;
+  xrayAnnotState.active = false;
+  xrayAnnotState.dirty = false;
+  xrayAnnotState.currentPoints = [];
+  xrayAnnotState.undoStack = [];
   var slidersEl = lb.querySelector('#uiXraySliders');
   var adjustBtn = lb.querySelector('[data-lb-action="toggle-adjustments"]');
   if (slidersEl) slidersEl.classList.remove('is-open');
@@ -1449,6 +2435,12 @@ export function openXrayViewer(items, startId, openerEl) {
 
 export function closeXrayViewer() {
   if (!xrayLightboxEl) return;
+  xrayCompareState.active = false;
+  xrayAnnotState.active = false;
+  xrayAnnotState.drawing = false;
+  xrayAnnotState.currentPoints = [];
+  syncCompareUiVisibility();
+  syncAnnotUi();
   if (window.uiA11y && typeof window.uiA11y.closeModal === 'function') {
     window.uiA11y.closeModal(xrayLightboxEl);
   } else if (typeof window.uiCloseModal === 'function') {

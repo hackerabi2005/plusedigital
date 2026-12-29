@@ -216,7 +216,7 @@
     function applyTimelineFilter() {
       var host = document.getElementById('divid');
       if (!host) return;
-      if (loadedTimelineSource === 'files' || activeFilter === 'files') return;
+      if (loadedTimelineSource === 'files') return;
       var oldEmpty = document.getElementById('pdFilterEmptyState');
       if (oldEmpty) oldEmpty.remove();
       if (viewMode === 'table') {
@@ -234,7 +234,13 @@
         if (!visTable) {
           var emptyLblT = activeFilter === 'consultation'
             ? 'consultations or dental notes'
-            : (activeFilter === 'appointment' ? 'appointments' : (activeFilter === 'billing' ? 'billing invoices' : 'records'));
+            : (activeFilter === 'appointment'
+                ? 'appointments'
+                : (activeFilter === 'billing'
+                    ? 'billing invoices'
+                    : (activeFilter === 'lab'
+                        ? 'lab orders'
+                        : (activeFilter === 'files' ? 'X-rays or files' : 'records'))));
           var boxT = document.createElement('div');
           boxT.id = 'pdFilterEmptyState';
           boxT.className = 'card p-4';
@@ -278,7 +284,9 @@
         var match = true;
         if (activeFilter === 'appointment') match = cls.indexOf('appointment') !== -1;
         else if (activeFilter === 'billing') match = cls.indexOf('billing') !== -1;
-        else if (activeFilter === 'consultation') match = cls.indexOf('appointment') === -1 && cls.indexOf('billing') === -1 && cls.indexOf('sms') === -1;
+        else if (activeFilter === 'lab') match = cls.indexOf('laborder') !== -1;
+        else if (activeFilter === 'files') match = cls.indexOf('filelist') !== -1;
+        else if (activeFilter === 'consultation') match = cls.indexOf('appointment') === -1 && cls.indexOf('billing') === -1 && cls.indexOf('laborder') === -1 && cls.indexOf('filelist') === -1 && cls.indexOf('sms') === -1;
         li.classList.toggle('d-none', !match);
         li.style.display = match ? '' : 'none';
         if (match) visibleCount += 1;
@@ -288,7 +296,13 @@
       if (!visibleCount) {
         var emptyLabel = activeFilter === 'consultation'
           ? 'consultations or dental notes'
-          : (activeFilter === 'appointment' ? 'appointments' : (activeFilter === 'billing' ? 'billing invoices' : 'records'));
+          : (activeFilter === 'appointment'
+              ? 'appointments'
+              : (activeFilter === 'billing'
+                  ? 'billing invoices'
+                  : (activeFilter === 'lab'
+                      ? 'lab orders'
+                      : (activeFilter === 'files' ? 'X-rays or files' : 'records'))));
         var box = document.createElement('div');
         box.id = 'pdFilterEmptyState';
         box.className = 'card p-4';
@@ -1200,6 +1214,304 @@
       });
     }
 
+    function initConsentSignaturePad(root, pid, reloadFn) {
+      var form = root ? root.querySelector('#uiSaveConsentForm') : null;
+      if (!form || form.dataset.sigPadBound === '1') return;
+      form.dataset.sigPadBound = '1';
+
+      var padSection = form.querySelector('#pdConsentPadSection');
+      var savedWrap = form.querySelector('#pdConsentSavedWrap');
+      var resignBtn = form.querySelector('#pdConsentResignBtn');
+      var cancelResignBtn = form.querySelector('#pdConsentCancelResignBtn');
+      var clearSavedBtn = form.querySelector('#pdConsentClearSavedBtn');
+      var wrap = form.querySelector('#pdSigPadWrap');
+      var canvas = form.querySelector('#pdSigCanvas');
+      var placeholder = form.querySelector('#pdSigPlaceholder');
+      var undoBtn = form.querySelector('#pdSigUndoBtn');
+      var clearBtn = form.querySelector('#pdSigClearBtn');
+      var saveBtn = form.querySelector('#pdConsentSaveBtn');
+      var signerInp = form.querySelector('#pdConsentSignerName');
+      var agreeChk = form.querySelector('#pdConsentAgree');
+      var signerErr = form.querySelector('#pdConsentSignerErr');
+      var agreeErr = form.querySelector('#pdConsentAgreeErr');
+      var canvasErr = form.querySelector('#pdSigCanvasErr');
+      var feedback = form.querySelector('#pdConsentFeedback');
+
+      var history = [];
+      var hasInk = false;
+      var drawing = false;
+      var activePointerId = null;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var cssW = 0;
+      var cssH = 180;
+      var ctx = canvas ? canvas.getContext('2d') : null;
+
+      function clearFieldError(inp, errEl) {
+        if (inp) inp.removeAttribute('aria-invalid');
+        if (errEl) { errEl.textContent = ''; errEl.classList.add('d-none'); }
+      }
+      function setFieldError(inp, errEl, msg) {
+        if (inp) inp.setAttribute('aria-invalid', 'true');
+        if (errEl) { errEl.textContent = msg; errEl.classList.remove('d-none'); }
+      }
+      function syncPadButtons() {
+        if (undoBtn) undoBtn.disabled = history.length === 0;
+        if (clearBtn) clearBtn.disabled = !hasInk;
+        if (placeholder) placeholder.classList.toggle('is-hidden', hasInk);
+      }
+      function readInkColor() {
+        var cs = window.getComputedStyle(document.documentElement);
+        return String(cs.getPropertyValue('--ui-ink') || '').trim() || 'black';
+      }
+      function setupCanvasSize() {
+        if (!canvas || !wrap || !ctx) return;
+        var rectW = Math.round(wrap.getBoundingClientRect().width || wrap.clientWidth || 0);
+        if (rectW <= 0) return;
+        var nextW = Math.max(220, Math.min(640, rectW));
+        if (cssW === nextW && canvas.width > 0) return;
+        var prevSnapshot = hasInk ? canvas.toDataURL('image/png') : '';
+        cssW = nextW;
+        cssH = 180;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = readInkColor();
+        if (prevSnapshot) {
+          var img = new window.Image();
+          img.onload = function () { ctx.drawImage(img, 0, 0, cssW, cssH); };
+          img.src = prevSnapshot;
+        }
+      }
+      function getCanvasPoint(ev) {
+        var rect = canvas.getBoundingClientRect();
+        var sx = cssW / Math.max(1, rect.width);
+        var sy = cssH / Math.max(1, rect.height);
+        return {
+          x: (ev.clientX - rect.left) * sx,
+          y: (ev.clientY - rect.top) * sy
+        };
+      }
+      function exportCompactPng() {
+        if (!canvas || !hasInk) return '';
+        var url = canvas.toDataURL('image/png');
+        var b64 = url.slice(url.indexOf(',') + 1);
+        var estBytes = Math.floor((b64.length * 3) / 4);
+        if (estBytes <= 145 * 1024) return url;
+        var scale = Math.min(1, 500 / Math.max(1, canvas.width));
+        var off = document.createElement('canvas');
+        off.width = Math.max(1, Math.round(canvas.width * scale));
+        off.height = Math.max(1, Math.round(canvas.height * scale));
+        var octx = off.getContext('2d');
+        if (!octx) return url;
+        octx.drawImage(canvas, 0, 0, off.width, off.height);
+        return off.toDataURL('image/png');
+      }
+
+      if (canvas && ctx) {
+        setupCanvasSize();
+        canvas.addEventListener('pointerdown', function (ev) {
+          if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+          ev.preventDefault();
+          setupCanvasSize();
+          clearFieldError(null, canvasErr);
+          try {
+            history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+            if (history.length > 15) history.shift();
+          } catch (_e) { /* ignore */ }
+          var pt = getCanvasPoint(ev);
+          ctx.strokeStyle = readInkColor();
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
+          ctx.stroke();
+          hasInk = true;
+          drawing = true;
+          activePointerId = ev.pointerId;
+          syncPadButtons();
+          try { canvas.setPointerCapture(ev.pointerId); } catch (_e) { /* ignore */ }
+        });
+        canvas.addEventListener('pointermove', function (ev) {
+          if (!drawing) return;
+          if (activePointerId !== null && ev.pointerId !== activePointerId) return;
+          ev.preventDefault();
+          var pt = getCanvasPoint(ev);
+          ctx.lineTo(pt.x, pt.y);
+          ctx.stroke();
+        });
+        var endStroke = function () {
+          if (!drawing) return;
+          drawing = false;
+          ctx.closePath();
+          if (activePointerId !== null) {
+            try { canvas.releasePointerCapture(activePointerId); } catch (_e) { /* ignore */ }
+            activePointerId = null;
+          }
+        };
+        canvas.addEventListener('pointerup', endStroke);
+        canvas.addEventListener('pointercancel', endStroke);
+      }
+
+      if (undoBtn && canvas && ctx) {
+        undoBtn.addEventListener('click', function () {
+          if (!history.length) return;
+          var prev = history.pop();
+          ctx.putImageData(prev, 0, 0);
+          hasInk = history.length > 0;
+          syncPadButtons();
+        });
+      }
+      if (clearBtn && canvas && ctx) {
+        clearBtn.addEventListener('click', function () {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+          history = [];
+          hasInk = false;
+          syncPadButtons();
+        });
+      }
+      if (signerInp) signerInp.addEventListener('input', function () { clearFieldError(signerInp, signerErr); });
+      if (agreeChk) agreeChk.addEventListener('change', function () { clearFieldError(agreeChk, agreeErr); });
+
+      if (resignBtn && padSection) {
+        resignBtn.addEventListener('click', function () {
+          padSection.classList.remove('d-none');
+          if (savedWrap) savedWrap.classList.add('d-none');
+          setupCanvasSize();
+          if (signerInp) signerInp.focus();
+        });
+      }
+      if (cancelResignBtn && padSection) {
+        cancelResignBtn.addEventListener('click', function () {
+          padSection.classList.add('d-none');
+          if (savedWrap) savedWrap.classList.remove('d-none');
+        });
+      }
+      if (clearSavedBtn) {
+        clearSavedBtn.addEventListener('click', function () {
+          var runClear = function () {
+            clearSavedBtn.disabled = true;
+            fetch('/patient/saveconsent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              body: JSON.stringify({ patientId: pid, clearSignature: true })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            }).then(function (wrapRes) {
+              if (!wrapRes.ok || !wrapRes.data || wrapRes.data.ok === false) {
+                throw new Error((wrapRes.data && wrapRes.data.error) || 'Could not remove signature.');
+              }
+              refreshAccordionsAndBilling();
+              if (window.uiNotify) window.uiNotify('Saved signature removed.', 'success');
+              if (typeof reloadFn === 'function') reloadFn('Saved signature removed.');
+            }).catch(function (err) {
+              clearSavedBtn.disabled = false;
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not remove signature.', 'error');
+            });
+          };
+          if (typeof window.uiConfirm === 'function') {
+            window.uiConfirm({
+              title: 'Remove Signed Signature',
+              message: 'Remove the saved signature image from this patient consent record?',
+              confirmLabel: 'Remove Signature',
+              danger: true
+            }).then(function (ok) { if (ok) runClear(); });
+          } else {
+            runClear();
+          }
+        });
+      }
+
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearFieldError(signerInp, signerErr);
+        clearFieldError(agreeChk, agreeErr);
+        clearFieldError(null, canvasErr);
+        if (feedback) { feedback.className = 'ui-clinical-feedback'; feedback.textContent = ''; }
+
+        var payload = {
+          patientId: pid,
+          treatmentConsent: Boolean(form.querySelector('input[name="treatmentConsent"]') && form.querySelector('input[name="treatmentConsent"]').checked),
+          photoConsent: Boolean(form.querySelector('input[name="photoConsent"]') && form.querySelector('input[name="photoConsent"]').checked),
+          smsConsent: Boolean(form.querySelector('input[name="smsConsent"]') && form.querySelector('input[name="smsConsent"]').checked),
+          emailConsent: Boolean(form.querySelector('input[name="emailConsent"]') && form.querySelector('input[name="emailConsent"]').checked),
+          notes: String((form.querySelector('#consentNotes') || {}).value || '').trim()
+        };
+
+        var padVisible = padSection && !padSection.classList.contains('d-none');
+        if (padVisible && hasInk) {
+          var sName = signerInp ? signerInp.value.trim() : '';
+          var agreed = Boolean(agreeChk && agreeChk.checked);
+          var invalid = false;
+          if (!sName) {
+            setFieldError(signerInp, signerErr, 'Enter the signer name before saving.');
+            invalid = true;
+          }
+          if (!agreed) {
+            setFieldError(agreeChk, agreeErr, 'Confirm that the signer has read and agrees to the consent terms.');
+            invalid = true;
+          }
+          if (invalid) return;
+          var pngUrl = exportCompactPng();
+          var b64 = pngUrl.slice(pngUrl.indexOf(',') + 1);
+          var estBytes = Math.floor((b64.length * 3) / 4);
+          if (estBytes > 150 * 1024) {
+            setFieldError(null, canvasErr, 'Signature image is too large (max 150 KB). Please clear and sign again.');
+            return;
+          }
+          payload.signatureData = pngUrl;
+          payload.signedName = sName;
+          payload.agreed = true;
+        }
+
+        if (saveBtn) saveBtn.disabled = true;
+        fetch('/patient/saveconsent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          body: JSON.stringify(payload)
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+        }).then(function (wrapRes) {
+          if (!wrapRes.ok || !wrapRes.data || wrapRes.data.ok === false) {
+            var errMsg = (wrapRes.data && wrapRes.data.error) || 'Could not save consent.';
+            if (wrapRes.data && wrapRes.data.field === 'signedName') setFieldError(signerInp, signerErr, errMsg);
+            else if (wrapRes.data && wrapRes.data.field === 'agreed') setFieldError(agreeChk, agreeErr, errMsg);
+            else if (wrapRes.data && wrapRes.data.field === 'signature') setFieldError(null, canvasErr, errMsg);
+            throw new Error(errMsg);
+          }
+          var okMsg = (wrapRes.data && wrapRes.data.message) || 'Consent saved.';
+          if (window.dentagramSync) window.dentagramSync.notify('patient');
+          if (window.uiNotify) window.uiNotify(okMsg, 'success');
+          refreshAccordionsAndBilling();
+          if (typeof reloadFn === 'function') reloadFn(okMsg);
+        }).catch(function (err) {
+          if (saveBtn) saveBtn.disabled = false;
+          if (feedback) {
+            feedback.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
+            feedback.textContent = (err && err.message) || 'Could not save consent.';
+          }
+        });
+      });
+
+      if (window.ResizeObserver && wrap) {
+        new window.ResizeObserver(function () {
+          if (padSection && !padSection.classList.contains('d-none')) setupCanvasSize();
+        }).observe(wrap);
+      }
+      syncPadButtons();
+    }
+
     function openEstimateManager(opener) {
       var pid = resolvePatientId();
       if (!pid) return;
@@ -1446,6 +1758,7 @@
             if (cWrap) {
               swapHtml(cWrap, html);
               bindInlineForms(cWrap, pdInlineReload, false);
+              initConsentSignaturePad(cWrap, pid, pdInlineReload);
             }
             return true;
           }).catch(function (err) {
@@ -1656,9 +1969,7 @@
             if (on) b.classList.add('active');
             b.setAttribute('aria-selected', on ? 'true' : 'false');
           });
-          if (activeFilter === 'files') {
-            loadTimelineView('files');
-          } else if (viewMode === 'table') {
+          if (viewMode === 'table') {
             loadTimelineView(activeFilter);
           } else if (activeFilter === 'sms' || loadedTimelineSource !== 'all') {
             loadTimelineView(activeFilter);

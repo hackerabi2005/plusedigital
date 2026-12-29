@@ -1,6 +1,7 @@
 const store = require('../../lib/store');
 const shell = require('../../lib/shell');
 const { apptStatusChip, renderClinicalTableHtml } = require('../../lib/views');
+const { buildSignedConsentPanelHtml } = require('../../lib/views/patients');
 const sec = require('../security');
 const messaging = require('../messaging');
 const db = require('../db');
@@ -28,6 +29,126 @@ const {
   defaultTitleForGender
 } = require('./shared');
 const { handleMultipartPatientFileUpload } = require('./ops');
+
+const MAX_SIGNATURE_BYTES = 150 * 1024;
+const PNG_MAGIC = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+const MAX_ANNOTATIONS = 100;
+const MAX_FREEHAND_POINTS = 800;
+const MAX_ANNOTATIONS_JSON_BYTES = 128 * 1024;
+const ANNOTATION_TYPES = new Set(['arrow', 'circle', 'line', 'freehand']);
+const ANNOTATION_COLORS = new Set(['red', 'amber', 'teal', 'sky', 'white']);
+
+function sanitizeAnnotations(rawList) {
+  if (!Array.isArray(rawList)) {
+    return { ok: false, error: 'Annotations must be an array.' };
+  }
+  if (rawList.length > MAX_ANNOTATIONS) {
+    return { ok: false, error: `Maximum ${MAX_ANNOTATIONS} annotations are allowed per image.` };
+  }
+  const clean = [];
+  for (let i = 0; i < rawList.length; i++) {
+    const item = rawList[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, error: `Annotation #${i + 1} is invalid.` };
+    }
+    const type = String(item.type || '').trim().toLowerCase();
+    if (!ANNOTATION_TYPES.has(type)) {
+      return { ok: false, error: `Annotation #${i + 1} uses an unsupported shape type.` };
+    }
+    const color = String(item.color || 'red').trim().toLowerCase();
+    if (!ANNOTATION_COLORS.has(color)) {
+      return { ok: false, error: `Annotation #${i + 1} uses an unsupported color.` };
+    }
+    const lwRaw = item.lineWidth === undefined ? 3 : Number(item.lineWidth);
+    if (!Number.isFinite(lwRaw) || lwRaw < 1 || lwRaw > 10) {
+      return { ok: false, error: `Annotation #${i + 1} line width must be between 1 and 10.` };
+    }
+    if (!Array.isArray(item.points)) {
+      return { ok: false, error: `Annotation #${i + 1} points must be an array.` };
+    }
+    if (item.points.length % 2 !== 0 || item.points.length < 4) {
+      return { ok: false, error: `Annotation #${i + 1} must contain valid coordinate pairs.` };
+    }
+    if (type === 'freehand' ? item.points.length > MAX_FREEHAND_POINTS : item.points.length !== 4) {
+      return { ok: false, error: `Annotation #${i + 1} has an invalid number of points.` };
+    }
+    const pts = [];
+    for (let j = 0; j < item.points.length; j++) {
+      const v = item.points[j];
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
+        return { ok: false, error: `Annotation #${i + 1} coordinates must be finite numbers between 0 and 1.` };
+      }
+      pts.push(Math.round(v * 10000) / 10000);
+    }
+    const rawId = String(item.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+    clean.push({
+      id: rawId || `ann_${i + 1}`,
+      type,
+      color,
+      lineWidth: Math.round(lwRaw * 10) / 10,
+      points: pts
+    });
+  }
+  const serialized = JSON.stringify(clean);
+  if (serialized.length > MAX_ANNOTATIONS_JSON_BYTES) {
+    return { ok: false, error: 'Annotations payload is too large. Remove a few strokes and try again.' };
+  }
+  return { ok: true, annotations: clean, json: serialized };
+}
+
+function validatePngSignatureDataUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return { ok: true, dataUrl: '' };
+  if (s.length > 210000) {
+    return { ok: false, status: 413, error: 'Signature image exceeds the 150 KB limit. Please clear and sign again.' };
+  }
+  const m = s.match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!m) {
+    return { ok: false, status: 400, error: 'Signature must be a valid PNG image data URL.' };
+  }
+  const b64 = m[1];
+  const padLen = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+  const decodedBytes = Math.floor((b64.length * 3) / 4) - padLen;
+  if (decodedBytes < 8) {
+    return { ok: false, status: 400, error: 'Signature image is empty or corrupted.' };
+  }
+  if (decodedBytes > MAX_SIGNATURE_BYTES) {
+    return { ok: false, status: 413, error: 'Signature image exceeds the 150 KB limit. Please clear and sign again.' };
+  }
+  try {
+    const head = atob(b64.slice(0, 16));
+    for (let i = 0; i < PNG_MAGIC.length; i++) {
+      if (head.charCodeAt(i) !== PNG_MAGIC[i]) {
+        return { ok: false, status: 400, error: 'Signature data is not a valid PNG image.' };
+      }
+    }
+  } catch {
+    return { ok: false, status: 400, error: 'Signature image could not be decoded.' };
+  }
+  return { ok: true, dataUrl: s };
+}
+
+async function loadConsentRow(d1, tenantId, patientId) {
+  if (!patientId) return null;
+  const r = await d1.prepare(
+    `SELECT treatment_consent, photo_consent, sms_consent, email_consent, notes, email, email_sent_at, updated_at, signature_data, signed_at, signed_name
+     FROM patient_consents WHERE tenant_id = ? AND patient_id = ? LIMIT 1`
+  ).bind(tenantId, String(patientId)).first();
+  if (!r) return null;
+  return {
+    treatmentConsent: r.treatment_consent === null ? undefined : Boolean(r.treatment_consent),
+    photoConsent: r.photo_consent === null ? undefined : Boolean(r.photo_consent),
+    smsConsent: r.sms_consent === null ? undefined : Boolean(r.sms_consent),
+    emailConsent: r.email_consent === null ? undefined : Boolean(r.email_consent),
+    notes: String(r.notes || ''),
+    email: String(r.email || ''),
+    emailSentAt: String(r.email_sent_at || ''),
+    updatedAt: String(r.updated_at || ''),
+    signatureData: String(r.signature_data || ''),
+    signedAt: String(r.signed_at || ''),
+    signedName: String(r.signed_name || '')
+  };
+}
 
 function applyPatientFieldEdit(patient, fieldName, rawVal, state, doctorMeta = null) {
   const key = String(fieldName || '').toLowerCase();
@@ -302,7 +423,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
         meta: true,
         doctorMeta,
         catalogs: ['medicalConditionsMaster', 'consentsList'],
-        tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_conditions', 'communications', 'patient_files']
+        tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_conditions', 'communications', 'lab_orders', 'patient_files']
       }),
       db.getTenantFileUsageBytes(d1, tenantId)
     ]);
@@ -311,6 +432,10 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     }
     state.fileUsageBytes = fileUsageBytes;
     state.fileQuotaBytes = TENANT_FILE_QUOTA_BYTES;
+    if (pid) {
+      const fullConsent = await loadConsentRow(d1, tenantId, pid);
+      if (fullConsent) state.patientConsents = { ...(state.patientConsents || {}), [pid]: fullConsent };
+    }
     const views = createViews(state, TOKENS_CSS, env);
     const html = readPage('patient_detail.html')
       .replace(/<div id="divid"[^>]*><\/div>/, `<div id="divid">${views.buildPatientTimelineHtml(pid, 'all')}</div>`)
@@ -322,7 +447,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       meta: true,
       doctorMeta,
-      tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'notes', 'patient_bills', 'bill_payments', 'communications', 'patient_files']
+      tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'notes', 'patient_bills', 'bill_payments', 'communications', 'lab_orders', 'patient_files']
     });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientTimelineHtml(pid, 'all')));
   }
@@ -333,7 +458,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
   if (pathname === '/patient/gettableview') {
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       doctorMeta,
-      tables: ['appointments', 'checkins', 'dental_procedures', 'prescriptions', 'patient_bills', 'notes', 'patient_files']
+      tables: ['appointments', 'checkins', 'dental_procedures', 'prescriptions', 'patient_bills', 'notes', 'lab_orders', 'patient_files']
     });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientTableViewHtml(pid)));
   }
@@ -347,6 +472,10 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
       catalogs: ['medicalConditionsMaster', 'consentsList'],
       tables: ['patient_conditions']
     });
+    if (pid) {
+      const fullConsent = await loadConsentRow(d1, tenantId, pid);
+      if (fullConsent) state.patientConsents = { ...(state.patientConsents || {}), [pid]: fullConsent };
+    }
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientAccordionsHtml(pid, 'all')));
   }
   if (pathname === '/patient/getpersonalinformation') {
@@ -653,6 +782,46 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items, usedBytes: fileUsageBytes, quotaBytes: TENANT_FILE_QUOTA_BYTES }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildFileReportPanelHtml(patient ? patient.id : '', kind)));
   }
+  if (pathname === '/patient/getannotations') {
+    const fileId = sec.clampString(query.fileId || query.id || '', 100);
+    if (!fileId) return finish(sendJson({ ok: false, error: 'File ID is required.' }, 400));
+    const row = await d1.prepare(
+      `SELECT id, annotations_json FROM patient_files WHERE tenant_id = ? AND id = ? LIMIT 1`
+    ).bind(tenantId, fileId).first();
+    if (!row) return finish(sendJson({ ok: false, error: 'File not found.' }, 404));
+    let parsed = [];
+    try {
+      const raw = JSON.parse(String(row.annotations_json || '[]'));
+      const check = sanitizeAnnotations(raw);
+      parsed = check.ok ? check.annotations : [];
+    } catch {
+      parsed = [];
+    }
+    return finish(sendJson({ ok: true, fileId: String(row.id), annotations: parsed }));
+  }
+  if (pathname === '/patient/saveannotations') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const body = await parseBody(request);
+    const fileId = sec.clampString(body.fileId || body.id || '', 100);
+    if (!fileId) return finish(sendJson({ ok: false, error: 'File ID is required.' }, 400));
+    const row = await d1.prepare(
+      `SELECT id, patient_id FROM patient_files WHERE tenant_id = ? AND id = ? LIMIT 1`
+    ).bind(tenantId, fileId).first();
+    if (!row) return finish(sendJson({ ok: false, error: 'File not found.' }, 404));
+    const check = sanitizeAnnotations(body.annotations);
+    if (!check.ok) return finish(sendJson({ ok: false, error: check.error }, 400));
+    await d1.batch([
+      d1.prepare(`UPDATE patient_files SET annotations_json = ? WHERE tenant_id = ? AND id = ?`).bind(check.json, tenantId, String(row.id)),
+      db.touchSavedAtStmt(d1, tenantId)
+    ]);
+    return finish(sendJson({
+      ok: true,
+      message: 'Annotations saved.',
+      fileId: String(row.id),
+      patientId: String(row.patient_id || ''),
+      annotations: check.annotations
+    }));
+  }
   if (pathname === '/patient/deletepatientfile' && method === 'POST') {
     const body = await parseBody(request);
     const fileId = sec.clampString(body.fileId || body.id || '', 100);
@@ -734,6 +903,96 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     });
     return finish(isJsonRequest(request, query) ? sendJson({ ok: true, patientId: patient.id, consent: next }) : sendPlain('true'));
   }
+  if (pathname === '/patient/saveconsent') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    const cur = (await loadConsentRow(d1, tenantId, patient.id)) || {};
+    const rawSig = body.signatureData !== undefined ? body.signatureData : body.signature_data;
+    const clearSig = store.parseBool(body.clearSignature, false);
+    const hasNewSigInput = rawSig !== undefined && String(rawSig || '').trim() !== '';
+
+    let nextSigData = cur.signatureData || '';
+    let nextSignedAt = cur.signedAt || '';
+    let nextSignedName = cur.signedName || '';
+
+    if (hasNewSigInput) {
+      const sigCheck = validatePngSignatureDataUrl(rawSig);
+      if (!sigCheck.ok) {
+        return finish(sendJson({ ok: false, field: 'signature', error: sigCheck.error }, sigCheck.status || 400));
+      }
+      const signerName = sec.clampString(body.signedName || body.signed_name || '', 120);
+      if (!signerName) {
+        return finish(sendJson({ ok: false, field: 'signedName', error: 'Signer name is required before saving the signature.' }, 400));
+      }
+      if (!store.parseBool(body.agreed, false)) {
+        return finish(sendJson({ ok: false, field: 'agreed', error: 'Please confirm that you have read and agree to the consent terms.' }, 400));
+      }
+      nextSigData = sigCheck.dataUrl;
+      nextSignedAt = new Date().toISOString();
+      nextSignedName = signerName;
+    } else if (clearSig) {
+      nextSigData = '';
+      nextSignedAt = '';
+      nextSignedName = '';
+    }
+
+    const next = {
+      treatmentConsent: body.treatmentConsent !== undefined ? store.parseBool(body.treatmentConsent, true) : cur.treatmentConsent,
+      photoConsent: body.photoConsent !== undefined ? store.parseBool(body.photoConsent, true) : cur.photoConsent,
+      smsConsent: body.smsConsent !== undefined ? store.parseBool(body.smsConsent, true) : cur.smsConsent,
+      emailConsent: body.emailConsent !== undefined ? store.parseBool(body.emailConsent, true) : cur.emailConsent,
+      notes: body.notes !== undefined ? sec.clampString(body.notes, 500) : (cur.notes || ''),
+      email: cur.email || patient.email || '',
+      emailSentAt: cur.emailSentAt || '',
+      updatedAt: new Date().toISOString(),
+      signatureData: nextSigData,
+      signedAt: nextSignedAt,
+      signedName: nextSignedName
+    };
+
+    await d1.batch([
+      d1.prepare(
+        `INSERT INTO patient_consents (
+           tenant_id, patient_id, treatment_consent, photo_consent, sms_consent, email_consent,
+           notes, email, email_sent_at, updated_at, signature_data, signed_at, signed_name
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(tenant_id, patient_id) DO UPDATE SET
+           treatment_consent = excluded.treatment_consent,
+           photo_consent = excluded.photo_consent,
+           sms_consent = excluded.sms_consent,
+           email_consent = excluded.email_consent,
+           notes = excluded.notes,
+           email = excluded.email,
+           email_sent_at = excluded.email_sent_at,
+           updated_at = excluded.updated_at,
+           signature_data = excluded.signature_data,
+           signed_at = excluded.signed_at,
+           signed_name = excluded.signed_name`
+      ).bind(
+        tenantId,
+        String(patient.id),
+        next.treatmentConsent === undefined ? null : (next.treatmentConsent ? 1 : 0),
+        next.photoConsent === undefined ? null : (next.photoConsent ? 1 : 0),
+        next.smsConsent === undefined ? null : (next.smsConsent ? 1 : 0),
+        next.emailConsent === undefined ? null : (next.emailConsent ? 1 : 0),
+        next.notes,
+        next.email,
+        next.emailSentAt,
+        next.updatedAt,
+        next.signatureData,
+        next.signedAt,
+        next.signedName
+      ),
+      db.touchSavedAtStmt(d1, tenantId)
+    ]);
+
+    const msg = hasNewSigInput
+      ? 'Consent and signature saved.'
+      : (clearSig ? 'Saved signature removed.' : 'Consents updated.');
+    return finish(sendJson({ ok: true, message: msg, patientId: patient.id, consent: next }));
+  }
   if (pathname === '/patient/editconsentlist') {
     if (method === 'POST') {
       const body = await parseBody(request);
@@ -752,10 +1011,10 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
       await mut.upsertConsent(d1, tenantId, patient.id, next);
       return finish(sendJson({ ok: true, message: 'Consents updated.', patientId: patient.id, consent: next }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['patient_consents'] });
-    const consent = patient ? (state.patientConsents[patient.id] || {}) : {};
+    const { patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta });
+    const consent = patient ? ((await loadConsentRow(d1, tenantId, patient.id)) || {}) : {};
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', consent }));
-    return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildConsentListPanelHtml(patient ? patient.id : '')));
+    return finish(sendPartialHtml(buildSignedConsentPanelHtml(patient, consent)));
   }
   if (pathname === '/patient/editotherinformation') {
     if (method === 'POST') {
