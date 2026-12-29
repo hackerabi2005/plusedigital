@@ -4,6 +4,7 @@ const {
   requireTenantId,
   newId,
   cleanRawPid,
+  safeJsonParse,
   touchSavedAtStmt
 } = require('./core');
 const {
@@ -14,6 +15,141 @@ const {
   rowToPaymentRequest
 } = require('./mappers');
 
+const DEFAULT_BILLING_SETTINGS = {
+  taxEnabled: false,
+  taxType: 'cgst_sgst',
+  taxRate: 0,
+  cgstRate: 0,
+  sgstRate: 0,
+  igstRate: 0,
+  gstin: '',
+  upiId: '',
+  bankDetails: '',
+  invoiceTerms: '',
+  defaultDueDays: 0,
+  invoicePrefix: 'INV'
+};
+
+function normalizeBillingSettings(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const taxEnabled = src.taxEnabled === true || src.taxEnabled === 1 || String(src.taxEnabled || '').toLowerCase() === 'true' || String(src.taxEnabled || '') === '1';
+  const taxType = String(src.taxType || '').toLowerCase() === 'igst' ? 'igst' : 'cgst_sgst';
+  const parsedRate = Number(src.taxRate);
+  const taxRate = Number.isFinite(parsedRate) && parsedRate > 0 ? Math.min(28, store.roundCurrency(parsedRate)) : 0;
+  const effRate = taxEnabled ? taxRate : 0;
+  const cgstRate = taxType === 'cgst_sgst' ? store.roundCurrency(effRate / 2) : 0;
+  const sgstRate = taxType === 'cgst_sgst' ? store.roundCurrency(Math.max(0, effRate - cgstRate)) : 0;
+  const igstRate = taxType === 'igst' ? effRate : 0;
+  const rawDueDays = Math.floor(Number(src.defaultDueDays));
+  const defaultDueDays = Number.isFinite(rawDueDays) && rawDueDays > 0 ? Math.min(365, rawDueDays) : 0;
+  const rawPrefix = String(src.invoicePrefix || 'INV').replace(/[^A-Za-z0-9-]/g, '').toUpperCase().slice(0, 12);
+  return {
+    taxEnabled: Boolean(taxEnabled && taxRate > 0),
+    taxType,
+    taxRate,
+    cgstRate,
+    sgstRate,
+    igstRate,
+    gstin: String(src.gstin || '').trim().toUpperCase().slice(0, 30),
+    upiId: String(src.upiId || '').trim().slice(0, 100),
+    bankDetails: String(src.bankDetails || '').trim().slice(0, 300),
+    invoiceTerms: String(src.invoiceTerms || '').trim().slice(0, 400),
+    defaultDueDays,
+    invoicePrefix: rawPrefix || 'INV'
+  };
+}
+
+function computeInvoiceTax({ subtotal = 0, discountAmount = 0, taxEnabled = false, taxType = 'cgst_sgst', taxRate = 0, placeOfSupply = '', clinicState = '' } = {}) {
+  const safeSub = store.roundCurrency(Math.max(0, Number(subtotal || 0)));
+  const safeDisc = store.roundCurrency(Math.min(safeSub, Math.max(0, Number(discountAmount || 0))));
+  const taxableAmount = store.roundCurrency(Math.max(0, safeSub - safeDisc));
+  const rate = taxEnabled ? Math.min(28, Math.max(0, store.roundCurrency(Number(taxRate || 0)))) : 0;
+  if (!taxEnabled || rate <= 0 || taxableAmount <= 0) {
+    return {
+      subtotal: safeSub,
+      discountAmount: safeDisc,
+      taxableAmount,
+      taxRate: 0,
+      taxType: 'none',
+      components: [],
+      totalTax: 0,
+      total: taxableAmount
+    };
+  }
+  const pos = String(placeOfSupply || '').trim().toLowerCase();
+  const cs = String(clinicState || '').trim().toLowerCase();
+  const interState = String(taxType || '').toLowerCase() === 'igst' || (Boolean(pos) && Boolean(cs) && pos !== cs);
+  let components;
+  if (interState) {
+    components = [{
+      code: 'IGST',
+      label: 'IGST',
+      rate,
+      amount: store.roundCurrency((taxableAmount * rate) / 100)
+    }];
+  } else {
+    const cgstRate = store.roundCurrency(rate / 2);
+    const sgstRate = store.roundCurrency(Math.max(0, rate - cgstRate));
+    components = [
+      { code: 'CGST', label: 'CGST', rate: cgstRate, amount: store.roundCurrency((taxableAmount * cgstRate) / 100) },
+      { code: 'SGST', label: 'SGST', rate: sgstRate, amount: store.roundCurrency((taxableAmount * sgstRate) / 100) }
+    ];
+  }
+  const totalTax = store.roundCurrency(components.reduce((sum, c) => sum + c.amount, 0));
+  return {
+    subtotal: safeSub,
+    discountAmount: safeDisc,
+    taxableAmount,
+    taxRate: rate,
+    taxType: interState ? 'igst' : 'cgst_sgst',
+    components,
+    totalTax,
+    total: store.roundCurrency(taxableAmount + totalTax)
+  };
+}
+
+async function getBillingSettings(d1, tenantId) {
+  const tid = requireTenantId(tenantId);
+  const row = await d1.prepare(
+    `SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'billing_settings' LIMIT 1`
+  ).bind(tid).first();
+  if (!row || !row.value_json) return { ...DEFAULT_BILLING_SETTINGS };
+  return normalizeBillingSettings(safeJsonParse(row.value_json, DEFAULT_BILLING_SETTINGS));
+}
+
+async function saveBillingSettings(d1, tenantId, input) {
+  const tid = requireTenantId(tenantId);
+  const current = await getBillingSettings(d1, tid);
+  const next = normalizeBillingSettings({ ...current, ...(input && typeof input === 'object' ? input : {}) });
+  await d1.batch([
+    d1.prepare(
+      `INSERT INTO clinic_meta (tenant_id, key, value_json) VALUES (?, 'billing_settings', ?)
+       ON CONFLICT(tenant_id, key) DO UPDATE SET value_json = excluded.value_json`
+    ).bind(tid, JSON.stringify(next)),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  return next;
+}
+
+function enrichBillRow(r) {
+  const base = rowToBill(r);
+  const rawSub = r && r.subtotal !== undefined && r.subtotal !== null && r.subtotal !== '' ? Number(r.subtotal) : base.amount;
+  const subtotal = Number.isFinite(rawSub) && rawSub >= 0 ? store.roundCurrency(rawSub) : base.amount;
+  const discountAmount = store.roundCurrency(Math.max(0, Number((r && r.discount_amount) || 0)));
+  const taxRate = store.roundCurrency(Math.max(0, Number((r && r.tax_rate) || 0)));
+  const parsedTax = r && r.tax_components_json ? safeJsonParse(r.tax_components_json, {}) : {};
+  const taxComponents = (parsedTax && typeof parsedTax === 'object') ? parsedTax : {};
+  return {
+    ...base,
+    subtotal,
+    discountAmount,
+    taxRate,
+    taxComponents,
+    dueDate: String((r && r.due_date) || ''),
+    terms: String((r && r.terms) || '')
+  };
+}
+
 async function getBillsWithPaymentsForPatient(d1, tenantId, patientId) {
   const tid = requireTenantId(tenantId);
   const pid = String(patientId);
@@ -21,7 +157,7 @@ async function getBillsWithPaymentsForPatient(d1, tenantId, patientId) {
     d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, pid),
     d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, pid)
   ]);
-  const bills = (res[0].results || []).map(rowToBill);
+  const bills = (res[0].results || []).map(enrichBillRow);
   return attachPaymentsToBills(bills, res[1].results || []);
 }
 
@@ -40,7 +176,7 @@ async function recomputeBillFromPayments(d1, tenantId, billId) {
     const pendRes = await d1.prepare(`SELECT COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`).bind(tid, String(row.patient_id)).first();
     return {
       patientId: String(row.patient_id),
-      bill: { ...rowToBill(row), payments },
+      bill: { ...enrichBillRow(row), payments },
       payments,
       pending: store.roundCurrency(pendRes ? pendRes.pending : 0)
     };
@@ -58,7 +194,7 @@ async function recomputeBillFromPayments(d1, tenantId, billId) {
     d1.prepare(`SELECT COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`).bind(tid, String(row.patient_id))
   ]);
   const pendRow = upd[2].results && upd[2].results[0];
-  const updatedBill = { ...rowToBill({ ...row, amount, paid, balance, status, mode: latestMode }), payments };
+  const updatedBill = { ...enrichBillRow({ ...row, amount, paid, balance, status, mode: latestMode }), payments };
   return {
     patientId: String(row.patient_id),
     bill: updatedBill,
@@ -85,15 +221,24 @@ async function saveBill(d1, tenantId, patientId, bill, returnList = false, env =
   const balance = store.roundCurrency(Math.max(0, amount - paid));
   const status = balance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
   const payDate = store.getClinicTodayDDMMYYYY(env);
+  const subtotal = bill.subtotal !== undefined && bill.subtotal !== null ? store.roundCurrency(Math.max(0, Number(bill.subtotal))) : amount;
+  const discountAmount = store.roundCurrency(Math.max(0, Number(bill.discountAmount || 0)));
+  const taxRate = store.roundCurrency(Math.max(0, Number(bill.taxRate || 0)));
+  const taxComponentsJson = typeof bill.taxComponents === 'string'
+    ? bill.taxComponents
+    : JSON.stringify(bill.taxComponents && typeof bill.taxComponents === 'object' ? bill.taxComponents : {});
+  const dueDate = String(bill.dueDate || '');
+  const terms = String(bill.terms || '');
   const stmts = [
     d1.prepare(
-      `INSERT INTO patient_bills (tenant_id, id, patient_id, bill_no, date, title, description, amount, paid, balance, mode, notes, invoice_type, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO patient_bills (tenant_id, id, patient_id, bill_no, date, title, description, amount, paid, balance, mode, notes, invoice_type, status, subtotal, discount_amount, tax_rate, tax_components_json, due_date, terms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       tid, String(bill.id), String(patientId), String(bill.billNo || ''), String(bill.date), String(bill.title),
       String(bill.description || bill.title), amount, paid,
       balance, String(bill.mode || ''), String(bill.notes || ''),
-      String(bill.invoiceType || 'op'), status
+      String(bill.invoiceType || 'op'), status,
+      subtotal, discountAmount, taxRate, taxComponentsJson, dueDate, terms
     )
   ];
   if (paid > 0) {
@@ -234,7 +379,7 @@ async function editBillPayment(d1, tenantId, paymentId, { amount, mode, notes, d
   return { ...recomputed, paymentId: pid, bills };
 }
 
-async function editBill(d1, tenantId, billId, { title, amount, notes } = {}) {
+async function editBill(d1, tenantId, billId, { title, amount, notes, dueDate, terms } = {}) {
   const tid = requireTenantId(tenantId);
   const bid = String(billId || '').trim();
   if (!bid) return null;
@@ -256,6 +401,8 @@ async function editBill(d1, tenantId, billId, { title, amount, notes } = {}) {
   const preservedTag = existingTagMatch ? existingTagMatch[0] : '';
   const cleanedNextNotes = notes !== undefined ? String(notes).replace(/\s*\[procs:[^\]]+\]/g, '').trim() : String(row.notes || '').replace(/\s*\[procs:[^\]]+\]/g, '').trim();
   const nextNotes = preservedTag ? `${cleanedNextNotes}${cleanedNextNotes ? ' ' : ''}${preservedTag.trim()}` : cleanedNextNotes;
+  const nextDueDate = dueDate !== undefined ? String(dueDate || '').trim() : String(row.due_date || '');
+  const nextTerms = terms !== undefined ? String(terms || '').trim() : String(row.terms || '');
   const payRes = await d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND bill_id = ? ORDER BY rowid DESC`).bind(tid, String(row.id)).all();
   const payments = (payRes.results || []).map(rowToBillPayment);
   const paidBase = store.roundCurrency(payments.length
@@ -269,14 +416,14 @@ async function editBill(d1, tenantId, billId, { title, amount, notes } = {}) {
   const nextStatus = nextBalance <= 0 ? 'Paid' : (nextPaid > 0 ? 'Partial' : 'Pending');
 
   await d1.batch([
-    d1.prepare(`UPDATE patient_bills SET title = ?, description = ?, amount = ?, paid = ?, balance = ?, status = ?, notes = ? WHERE tenant_id = ? AND id = ?`).bind(
-      nextTitle, nextTitle, nextAmount, nextPaid, nextBalance, nextStatus, nextNotes, tid, String(row.id)
+    d1.prepare(`UPDATE patient_bills SET title = ?, description = ?, amount = ?, paid = ?, balance = ?, status = ?, notes = ?, due_date = ?, terms = ? WHERE tenant_id = ? AND id = ?`).bind(
+      nextTitle, nextTitle, nextAmount, nextPaid, nextBalance, nextStatus, nextNotes, nextDueDate, nextTerms, tid, String(row.id)
     ),
     touchSavedAtStmt(d1, tid)
   ]);
   const bills = await getBillsWithPaymentsForPatient(d1, tid, row.patient_id);
   const pending = store.roundCurrency(bills.filter((b) => String(b.status || '').toLowerCase() !== 'voided').reduce((s, b) => s + Math.max(0, Number(b.balance || 0)), 0));
-  const updated = bills.find((b) => String(b.id) === String(row.id)) || rowToBill({ ...row, title: nextTitle, description: nextTitle, amount: nextAmount, paid: nextPaid, balance: nextBalance, status: nextStatus, notes: nextNotes });
+  const updated = bills.find((b) => String(b.id) === String(row.id)) || enrichBillRow({ ...row, title: nextTitle, description: nextTitle, amount: nextAmount, paid: nextPaid, balance: nextBalance, status: nextStatus, notes: nextNotes, due_date: nextDueDate, terms: nextTerms });
   return { patientId: String(row.patient_id), bill: updated, bills, pending };
 }
 
@@ -296,7 +443,7 @@ async function voidBill(d1, tenantId, billId, reason = '') {
   ]);
   const bills = await getBillsWithPaymentsForPatient(d1, tid, row.patient_id);
   const pending = store.roundCurrency(bills.filter((b) => String(b.status || '').toLowerCase() !== 'voided').reduce((s, b) => s + Math.max(0, Number(b.balance || 0)), 0));
-  const updated = bills.find((b) => String(b.id) === String(row.id)) || rowToBill({ ...row, status: 'Voided', balance: 0, void_reason: voidReason, voided_at: voidedAt });
+  const updated = bills.find((b) => String(b.id) === String(row.id)) || enrichBillRow({ ...row, status: 'Voided', balance: 0, void_reason: voidReason, voided_at: voidedAt });
   return { patientId: String(row.patient_id), bill: updated, bills, pending };
 }
 
@@ -403,7 +550,7 @@ async function updateBillRecord(d1, tenantId, billId, rawOwnerPid, params, env =
     d1.prepare(`SELECT COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`).bind(tid, String(row.patient_id))
   );
   const res = await d1.batch(stmts);
-  const updated = rowToBill({ ...row, title, description: title, amount, paid, balance, mode, status });
+  const updated = enrichBillRow({ ...row, title, description: title, amount, paid, balance, mode, status });
   const pendRes = res[res.length - 1];
   const pendRow = pendRes.results && pendRes.results[0];
   return { patientId: String(row.patient_id), bill: updated, pending: store.roundCurrency(pendRow ? pendRow.pending : 0) };
@@ -559,6 +706,12 @@ async function savePaymentRequest(d1, tenantId, reqRec, returnList = false) {
 }
 
 module.exports = {
+  DEFAULT_BILLING_SETTINGS,
+  normalizeBillingSettings,
+  computeInvoiceTax,
+  getBillingSettings,
+  saveBillingSettings,
+  enrichBillRow,
   getBillsWithPaymentsForPatient,
   recomputeBillFromPayments,
   saveBill,

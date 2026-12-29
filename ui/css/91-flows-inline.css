@@ -283,6 +283,79 @@ body.ui-print-popup-centered {
   margin: 6px 0 10px;
 }
 
+/* Billing disclosures, overdue badge, GST/UPI/Terms print rows */
+.ui-disclosure {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface);
+}
+
+.ui-bill-options-details {
+  border: none;
+  border-top: 1px dashed var(--ui-line);
+  border-radius: 0;
+  background: transparent;
+  padding-top: 6px;
+}
+
+.ui-disclosure-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 12px;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink-secondary);
+}
+
+.ui-bill-options-details > .ui-disclosure-summary {
+  padding: 6px 0;
+}
+
+.ui-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ui-disclosure-summary::after {
+  content: "\25BE";
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  margin-left: 8px;
+  transition: transform var(--ui-fast) var(--ui-ease);
+}
+
+.ui-disclosure[open] > .ui-disclosure-summary::after {
+  transform: rotate(180deg);
+}
+
+.ui-overdue-badge {
+  margin-left: 4px;
+}
+
+.ui-invoice-payment-info {
+  margin: 0 0 10px;
+  padding: 8px 0;
+  border-top: 1px dashed var(--ui-line);
+  font-size: var(--ui-text-xs);
+  line-height: 1.5;
+  color: var(--ui-ink-secondary);
+}
+
+.ui-invoice-terms {
+  margin: 0 0 10px;
+  font-size: var(--ui-text-xs);
+  line-height: 1.45;
+  color: var(--ui-muted);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-disclosure-summary {
+    min-height: var(--ui-tap);
+  }
+}
+
 .ui-invoice-footer {
   display: flex;
   justify-content: space-between;

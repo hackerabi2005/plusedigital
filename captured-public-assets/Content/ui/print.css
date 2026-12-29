@@ -332,6 +332,27 @@
     page-break-inside: avoid !important;
   }
 
+  .ui-invoice-payment-info {
+    margin: 0 0 8px !important;
+    padding: 6px 0 !important;
+    border-top: 1px dashed var(--ui-line-strong) !important;
+    font-size: 9.5pt !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-invoice-terms {
+    margin: 0 0 8px !important;
+    font-size: 9pt !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-overdue-badge {
+    border: 1px solid var(--ui-print-ink) !important;
+    padding: 0 4px !important;
+    font-size: 8.5pt !important;
+    font-weight: 700 !important;
+  }
+
   .ui-invoice-footer {
     display: flex !important;
     justify-content: space-between !important;
