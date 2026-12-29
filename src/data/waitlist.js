@@ -108,31 +108,43 @@ function rowToWaitlist(r) {
 async function listWaitlist(db, tenantId, { status = '', limit = 200 } = {}) {
   const tid = requireTenantId(tenantId);
   const safeLimit = Math.min(500, Math.max(1, parseInt(limit, 10) || 200));
-  const res = await db.prepare(
-    `SELECT * FROM waitlist
-     WHERE tenant_id = ?
-     ORDER BY
-       CASE lower(status)
-         WHEN 'waiting' THEN 0
-         WHEN 'notified' THEN 1
-         WHEN 'booked' THEN 2
-         ELSE 3
-       END ASC,
-       created_at ASC,
-       rowid ASC
-     LIMIT ?`
-  ).bind(tid, safeLimit).all();
-  const all = (res.results || []).map(rowToWaitlist);
-  const summary = { waiting: 0, notified: 0, booked: 0, cancelled: 0, total: all.length };
-  for (const e of all) {
-    const k = e.status.toLowerCase();
-    if (k === 'waiting') summary.waiting += 1;
-    else if (k === 'notified') summary.notified += 1;
-    else if (k === 'booked') summary.booked += 1;
-    else if (k === 'cancelled') summary.cancelled += 1;
-  }
   const cleanStatus = isWildcardValue(status) ? '' : normalizeWaitlistStatus(status, '');
-  const entries = cleanStatus ? all.filter((e) => e.status === cleanStatus) : all;
+  const listStmt = cleanStatus
+    ? db.prepare(
+        `SELECT * FROM waitlist
+         WHERE tenant_id = ? AND status = ?
+         ORDER BY created_at ASC, rowid ASC
+         LIMIT ?`
+      ).bind(tid, cleanStatus, safeLimit)
+    : db.prepare(
+        `SELECT * FROM waitlist
+         WHERE tenant_id = ?
+         ORDER BY
+           CASE status
+             WHEN 'Waiting' THEN 0
+             WHEN 'Notified' THEN 1
+             WHEN 'Booked' THEN 2
+             ELSE 3
+           END ASC,
+           created_at ASC,
+           rowid ASC
+         LIMIT ?`
+      ).bind(tid, safeLimit);
+  const summaryStmt = db.prepare(
+    `SELECT status, COUNT(*) AS cnt FROM waitlist WHERE tenant_id = ? GROUP BY status`
+  ).bind(tid);
+  const [res, summaryRes] = await db.batch([listStmt, summaryStmt]);
+  const entries = (res.results || []).map(rowToWaitlist);
+  const summary = { waiting: 0, notified: 0, booked: 0, cancelled: 0, total: 0 };
+  for (const r of (summaryRes.results || [])) {
+    const cnt = Number(r.cnt || 0);
+    const k = normalizeWaitlistStatus(r.status || 'Waiting').toLowerCase();
+    if (k === 'waiting') summary.waiting += cnt;
+    else if (k === 'notified') summary.notified += cnt;
+    else if (k === 'booked') summary.booked += cnt;
+    else if (k === 'cancelled') summary.cancelled += cnt;
+    summary.total += cnt;
+  }
   return { entries, summary };
 }
 
@@ -180,6 +192,7 @@ async function updateWaitlistEntry(db, tenantId, id, patch) {
   if (!idStr) return null;
   const existing = await db.prepare(`SELECT * FROM waitlist WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr).first();
   if (!existing) return null;
+  const existingStatus = normalizeWaitlistStatus(existing.status || 'Waiting');
   const next = {
     patient_name: patch.patientName !== undefined ? String(patch.patientName || '').trim().slice(0, 120) : existing.patient_name,
     mobile: patch.mobile !== undefined ? String(patch.mobile || '').trim().slice(0, 20) : existing.mobile,
@@ -189,7 +202,7 @@ async function updateWaitlistEntry(db, tenantId, id, patch) {
     preferred_window: patch.preferredWindow !== undefined ? normalizePreferredWindow(patch.preferredWindow) : normalizePreferredWindow(existing.preferred_window),
     reason: patch.reason !== undefined ? String(patch.reason || '').trim().slice(0, 160) : existing.reason,
     notes: patch.notes !== undefined ? String(patch.notes || '').trim().slice(0, 400) : existing.notes,
-    status: patch.status !== undefined ? normalizeWaitlistStatus(patch.status, existing.status || 'Waiting') : normalizeWaitlistStatus(existing.status || 'Waiting')
+    status: patch.status !== undefined ? normalizeWaitlistStatus(patch.status, existingStatus) : existingStatus
   };
   if (!next.patient_name) next.patient_name = existing.patient_name;
   await db.batch([
@@ -228,7 +241,7 @@ async function findMatchingWaitlistForSlot(db, tenantId, slot, limit = 3) {
 
   const res = await db.prepare(
     `SELECT * FROM waitlist
-     WHERE tenant_id = ? AND lower(status) = 'waiting'
+     WHERE tenant_id = ? AND status = 'Waiting'
      ORDER BY created_at ASC, rowid ASC
      LIMIT 100`
   ).bind(tid).all();

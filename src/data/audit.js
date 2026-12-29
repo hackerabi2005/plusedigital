@@ -115,6 +115,11 @@ function rowToAuditLog(r) {
   };
 }
 
+function nextIsoDay(isoDate) {
+  const [y, m, d] = isoDate.split('-').map((n) => parseInt(n, 10));
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 async function listAuditLogs(d1, tenantId, opts = {}) {
   const tid = requireTenantId(tenantId);
   const limit = Math.min(2000, Math.max(1, parseInt(opts.limit || '50', 10) || 50));
@@ -136,12 +141,12 @@ async function listAuditLogs(d1, tenantId, opts = {}) {
     binds.push(normalizeAuditEntity(entityType));
   }
   if (fromIso && /^\d{4}-\d{2}-\d{2}$/.test(fromIso)) {
-    where.push('substr(created_at, 1, 10) >= ?');
+    where.push('created_at >= ?');
     binds.push(fromIso);
   }
   if (toIso && /^\d{4}-\d{2}-\d{2}$/.test(toIso)) {
-    where.push('substr(created_at, 1, 10) <= ?');
-    binds.push(toIso);
+    where.push('created_at < ?');
+    binds.push(nextIsoDay(toIso));
   }
   if (q) {
     const like = `%${q}%`;
@@ -150,17 +155,27 @@ async function listAuditLogs(d1, tenantId, opts = {}) {
   }
   const whereSql = where.join(' AND ');
 
-  const [countRes, rowsRes, actionsRes, entitiesRes] = await d1.batch([
+  const stmts = [
     d1.prepare(`SELECT COUNT(*) AS cnt FROM audit_logs WHERE ${whereSql}`).bind(...binds),
-    d1.prepare(`SELECT * FROM audit_logs WHERE ${whereSql} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`).bind(...binds, limit, offset),
-    d1.prepare(`SELECT DISTINCT action FROM audit_logs WHERE tenant_id = ? ORDER BY action ASC`).bind(tid),
-    d1.prepare(`SELECT DISTINCT entity_type FROM audit_logs WHERE tenant_id = ? ORDER BY entity_type ASC`).bind(tid)
-  ]);
+    d1.prepare(`SELECT * FROM audit_logs WHERE ${whereSql} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`).bind(...binds, limit, offset)
+  ];
+  const includeFacets = offset === 0;
+  if (includeFacets) {
+    stmts.push(
+      d1.prepare(`SELECT DISTINCT action FROM audit_logs WHERE tenant_id = ? ORDER BY action ASC`).bind(tid),
+      d1.prepare(`SELECT DISTINCT entity_type FROM audit_logs WHERE tenant_id = ? ORDER BY entity_type ASC`).bind(tid)
+    );
+  }
+  const [countRes, rowsRes, actionsRes, entitiesRes] = await d1.batch(stmts);
 
   const total = Number((countRes.results && countRes.results[0] && countRes.results[0].cnt) || 0);
   const items = (rowsRes.results || []).map(rowToAuditLog);
-  const actions = (actionsRes.results || []).map((r) => String(r.action || '')).filter(Boolean);
-  const entityTypes = (entitiesRes.results || []).map((r) => String(r.entity_type || '')).filter(Boolean);
+  const actions = includeFacets
+    ? (actionsRes.results || []).map((r) => String(r.action || '')).filter(Boolean)
+    : [];
+  const entityTypes = includeFacets
+    ? (entitiesRes.results || []).map((r) => String(r.entity_type || '')).filter(Boolean)
+    : [];
   return { total, limit, offset, items, actions, entityTypes };
 }
 

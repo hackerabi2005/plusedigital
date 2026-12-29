@@ -276,6 +276,7 @@ function rowToLabOrder(r) {
     labId: String(r.lab_id || '1'),
     labName: String(r.lab_name || ''),
     date: String(r.date || ''),
+    dueDate: String(r.due_date || ''),
     patientId: r.patient_id ? String(r.patient_id) : undefined,
     patientName: String(r.patient_name || ''),
     title: String(r.title || ''),
