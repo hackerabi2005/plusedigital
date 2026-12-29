@@ -15,11 +15,15 @@ const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = 21 * 1024 * 1024;
 const MAX_UPLOAD_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_THUMB_BYTES = 512 * 1024;
+const D1_MAX_UPLOAD_FILE_BYTES = 1 * 1024 * 1024;
+const D1_MAX_THUMB_BYTES = 200 * 1024;
 const TENANT_FILE_QUOTA_BYTES = 250 * 1024 * 1024;
 
 function createViews(state, tokensCss, env) {
   if (state && typeof state === 'object') {
-    state.r2Enabled = Boolean(env && env.CLINIC_FILES);
+    state.r2Enabled = true;
+    state.hasFileStorage = true;
+    state.fileStorageBackend = (env && env.CLINIC_FILES) ? 'r2' : 'd1';
   }
   return rawCreateViews(state, tokensCss, env);
 }
@@ -574,7 +578,7 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/home/getappointmentdetail', '/home/quickconsultationpatientdetails', '/patient/getheaingcentreclinicalexamination',
   '/patient/gethomeopathyclinicalexamination', '/dental/completeconsultation', '/dental/reopenconsultation', '/dental/patientdentalnotesupper',
   '/dental/patientdentalnoteslower', '/dental/deletearchnote', '/dental/conditions', '/dental/getdentalconditions',
-  '/dental/patientdentaldetailconditions', '/dental/deletecondition', '/dental/getteethimage', '/dental/addprocedure', '/dental/updateprocedure', '/dental/deleteprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription', '/dental/applypackage',
+  '/dental/patientdentaldetailconditions', '/dental/updatecondition', '/dental/deletecondition', '/dental/getteethimage', '/dental/addprocedure', '/dental/updateprocedure', '/dental/deleteprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription', '/dental/applypackage', '/dental/rxkits', '/dental/rxkits/save', '/dental/rxkits/delete',
   '/dental/procedures', '/dental/prescriptionremedies', '/dental/billing', '/dental/previewandprint',
   '/lab/getlabs', '/lab/checkduplicatelab', '/lab/laborders', '/lab/labnameautocomplete', '/lab/addlab', '/lab/updatepartner', '/lab/deletepartner',
   '/lab/quickaddpatient', '/lab/addlaborder', '/lab/updatelaborder', '/lab/updatelaborderstatus', '/lab/deletelaborder',
@@ -670,6 +674,8 @@ module.exports = {
   MAX_MULTIPART_BYTES,
   MAX_UPLOAD_FILE_BYTES,
   MAX_THUMB_BYTES,
+  D1_MAX_UPLOAD_FILE_BYTES,
+  D1_MAX_THUMB_BYTES,
   TENANT_FILE_QUOTA_BYTES,
   COUNTRY_CITY_STATE_JSON,
   STATES_JSON,

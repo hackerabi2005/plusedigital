@@ -34,8 +34,11 @@ const {
   saveArchNoteAndCondition,
   deleteArchNote,
   saveDentalCondition,
+  updateDentalCondition,
   clearDentalConditions,
   deleteDentalCondition,
+  saveDoctorRxKit,
+  deleteDoctorRxKit,
   completeConsultation,
   reopenConsultation
 } = require('./data/clinical');
@@ -127,8 +130,11 @@ module.exports = {
   upsertVideo,
   deleteVideo,
   saveDentalCondition,
+  updateDentalCondition,
   clearDentalConditions,
   deleteDentalCondition,
+  saveDoctorRxKit,
+  deleteDoctorRxKit,
   completeConsultation,
   reopenConsultation,
   convertTenantCurrencyAmounts

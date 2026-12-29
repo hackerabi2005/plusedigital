@@ -402,7 +402,8 @@ function validateBackupPayload(incoming) {
     ['supportTickets', (x) => x.id, []],
     ['expensesList', (x) => x.id, ['amount']],
     ['inventoryList', (x) => x.id, ['stock', 'reorderLevel']],
-    ['videos', (x) => x.id, []]
+    ['videos', (x) => x.id, []],
+    ['doctorRxKits', (x) => x.id, []]
   ];
   for (const [key, idFn, numFields] of optionalArraySpecs) {
     if (incoming[key] !== undefined) validateUniqueArrayTable(incoming[key], key, idFn, numFields);
@@ -548,10 +549,16 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   // Validate complete payload structure, types, and unique IDs BEFORE deleting anything
   validateBackupPayload(incoming);
 
-  const existingFilesRes = await db.prepare(
-    `SELECT id, r2_key, thumb_r2_key, size_bytes, sha256 FROM patient_files WHERE tenant_id = ?`
-  ).bind(tid).all();
+  const [existingFilesRes, existingBlobsRes] = await db.batch([
+    db.prepare(
+      `SELECT id, r2_key, thumb_r2_key, size_bytes, sha256 FROM patient_files WHERE tenant_id = ?`
+    ).bind(tid),
+    db.prepare(
+      `SELECT file_id, patient_id, mime_type, data_b64, thumb_mime_type, thumb_b64, size_bytes, updated_at FROM patient_file_blobs WHERE tenant_id = ?`
+    ).bind(tid)
+  ]);
   const existingFilesById = new Map();
+  const existingBlobsById = new Map();
   const oldR2Keys = [];
   for (const r of existingFilesRes.results || []) {
     const info = {
@@ -561,8 +568,11 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
       sha256: String(r.sha256 || '')
     };
     existingFilesById.set(String(r.id), info);
-    if (info.r2Key) oldR2Keys.push(info.r2Key);
-    if (info.thumbR2Key) oldR2Keys.push(info.thumbR2Key);
+    if (info.r2Key && !info.r2Key.startsWith('d1:')) oldR2Keys.push(info.r2Key);
+    if (info.thumbR2Key && !info.thumbR2Key.startsWith('d1-thumb:')) oldR2Keys.push(info.thumbR2Key);
+  }
+  for (const b of existingBlobsRes.results || []) {
+    existingBlobsById.set(String(b.file_id), b);
   }
   const preservedR2Keys = new Set();
 
@@ -583,7 +593,8 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   const stmts = [
     ...PATIENT_TABLES.map((tbl) => db.prepare(`DELETE FROM ${tbl} WHERE tenant_id = ?`).bind(tid)),
     db.prepare(`DELETE FROM settings_items WHERE tenant_id = ?`).bind(tid),
-    db.prepare(`DELETE FROM videos WHERE tenant_id = ?`).bind(tid)
+    db.prepare(`DELETE FROM videos WHERE tenant_id = ?`).bind(tid),
+    ...(Array.isArray(incoming.doctorRxKits) ? [db.prepare(`DELETE FROM doctor_rx_kits WHERE tenant_id = ?`).bind(tid)] : [])
   ];
 
   stmts.push(
@@ -794,8 +805,8 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   for (const [pid, list] of Object.entries(merged.patientFiles || {})) {
     for (const f of [...(list || [])].reverse()) {
       const storage = resolveRestoredFileStorage(existingFilesById, f.id);
-      if (storage.r2Key) preservedR2Keys.add(storage.r2Key);
-      if (storage.thumbR2Key) preservedR2Keys.add(storage.thumbR2Key);
+      if (storage.r2Key && !storage.r2Key.startsWith('d1:')) preservedR2Keys.add(storage.r2Key);
+      if (storage.thumbR2Key && !storage.thumbR2Key.startsWith('d1-thumb:')) preservedR2Keys.add(storage.thumbR2Key);
       stmts.push(db.prepare(
         `INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at, r2_key, thumb_r2_key, size_bytes, sha256, category, tooth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
@@ -803,6 +814,30 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
         String(f.fileName || ''), String(f.notes || ''), String(f.mimeType || 'application/octet-stream'),
         String(f.uploadedAt || ''), storage.r2Key, storage.thumbR2Key, storage.sizeBytes, storage.sha256,
         String(f.category || ''), String(f.tooth || '')
+      ));
+      const existingBlob = existingBlobsById.get(String(f.id));
+      if (existingBlob) {
+        stmts.push(db.prepare(
+          `INSERT INTO patient_file_blobs (tenant_id, file_id, patient_id, mime_type, data_b64, thumb_mime_type, thumb_b64, size_bytes, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(
+          tid, String(f.id), String(pid), String(existingBlob.mime_type || ''), String(existingBlob.data_b64 || ''),
+          String(existingBlob.thumb_mime_type || ''), String(existingBlob.thumb_b64 || ''),
+          Number(existingBlob.size_bytes || 0), String(existingBlob.updated_at || '')
+        ));
+      }
+    }
+  }
+  if (Array.isArray(incoming.doctorRxKits)) {
+    for (const kit of [...incoming.doctorRxKits].reverse()) {
+      const itemsJson = typeof kit.itemsJson === 'string'
+        ? kit.itemsJson
+        : (typeof kit.items_json === 'string' ? kit.items_json : JSON.stringify(Array.isArray(kit.items) ? kit.items : []));
+      stmts.push(db.prepare(
+        `INSERT INTO doctor_rx_kits (tenant_id, id, doctor_id, doctor_name, name, items_json, indications, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        tid, String(kit.id), String(kit.doctorId || kit.doctor_id || tid), String(kit.doctorName || kit.doctor_name || ''),
+        String(kit.name || ''), itemsJson, String(kit.indications || ''),
+        String(kit.createdAt || kit.created_at || ''), String(kit.updatedAt || kit.updated_at || '')
       ));
     }
   }

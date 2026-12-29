@@ -5,7 +5,9 @@ const {
   TOKENS_CSS,
   REPORT_MODULE_ROUTES,
   createViews,
+  readPage,
   readPartial,
+  sendHtml,
   sendPartialHtml,
   sendJson,
   sendPlain,
@@ -16,7 +18,41 @@ const {
 } = require('./shared');
 const { hydrateLabDueDates } = require('./lab');
 
-async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, finish }) {
+async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, activeKey, finish }) {
+  // SSR initial Billing & Ledger state on /report/reports?module=billing so Sidebar "Billing" never flashes Patient Reports
+  if ((pathname === '/report/reports' || pathname === '/reports') && method === 'GET') {
+    const rawMod = String(query.module || '').trim().toLowerCase();
+    if (rawMod === 'billing' || rawMod === 'financial' || rawMod === 'payment') {
+      const [billsRes, pRes] = await d1.batch([
+        d1.prepare(`SELECT b.* FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY b.rowid DESC`).bind(tenantId),
+        d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)
+      ]);
+      const state = db.createBlankStateSkeleton(doctorMeta);
+      state.patients = (pRes.results || []).map((r) => ({
+        id: String(r.id),
+        fullName: String(r.full_name || ''),
+        mobile: String(r.mobile || ''),
+        fileNumber: String(r.file_number || ''),
+        locationName: String(r.location_name || ''),
+        active: r.active !== 0
+      }));
+      for (const r of billsRes.results || []) {
+        const pid = String(r.patient_id || '');
+        if (!pid) continue;
+        (state.patientBills[pid] = state.patientBills[pid] || []).push(db.rowToBill(r));
+      }
+      const billingHtml = createViews(state, TOKENS_CSS, env).buildReportModuleHtml('billing', readPartial, {});
+      let pageHtml = readPage('reports.html')
+        .replace('<title>Reports — Dentagram</title>', '<title>Billing &amp; Ledger — Dentagram</title>')
+        .replace('<h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Reports</h1>', '<h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Billing &amp; Ledger</h1>')
+        .replace('id="reportTab_patient" class="btn btn-sm btn-primary active" data-report-module="patient" aria-selected="true" aria-controls="patientReportSection" tabindex="0"', 'id="reportTab_patient" class="btn btn-sm btn-outline-secondary" data-report-module="patient" aria-selected="false" aria-controls="patientReportSection" tabindex="-1"')
+        .replace('id="reportTab_billing" class="btn btn-sm btn-outline-secondary" data-report-module="billing" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1"', 'id="reportTab_billing" class="btn btn-sm btn-primary active" data-report-module="billing" aria-selected="true" aria-controls="otherModuleReportSection" tabindex="0"')
+        .replace('<div id="patientReportSection">', '<div id="patientReportSection" class="ui-d-none">')
+        .replace('<div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide ui-d-none">', '<div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide">')
+        .replace('<div class="ui-d-none" id="otherModuleReportSection" aria-live="polite"></div>', `<div id="otherModuleReportSection" aria-live="polite">${billingHtml}</div>`);
+      return finish(sendHtml(pageHtml, 200, activeKey || 'billing', doctorMeta));
+    }
+  }
   if (pathname === '/report/patientreportresult' || pathname === '/report/patientreportresult1') {
     const params = method === 'POST' ? await parseBody(request) : query;
     const draw = parseInt(params.draw || '1', 10) || 1;
@@ -263,10 +299,10 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
           ? d1.prepare(`SELECT b.* FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY b.rowid DESC`).bind(tenantId, locFilter)
           : d1.prepare(`SELECT b.* FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY b.rowid DESC`).bind(tenantId),
         locFilter
-          ? d1.prepare(`SELECT id, full_name, mobile, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
-          : d1.prepare(`SELECT id, full_name, mobile, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)
+          ? d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
+          : d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)
       ]);
-      state.patients = (pRes.results || []).map((r) => ({ id: String(r.id), fullName: String(r.full_name || ''), mobile: String(r.mobile || ''), locationName: String(r.location_name || ''), active: r.active !== 0 }));
+      state.patients = (pRes.results || []).map((r) => ({ id: String(r.id), fullName: String(r.full_name || ''), mobile: String(r.mobile || ''), fileNumber: String(r.file_number || ''), locationName: String(r.location_name || ''), active: r.active !== 0 }));
       for (const r of billsRes.results || []) {
         const bill = db.rowToBill(r);
         if (!inDateRange(bill.date, range)) continue;

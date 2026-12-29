@@ -534,15 +534,15 @@ async function runTests() {
     const rxPanelHtml = await (await docA.req(`/patient/getaddprescription?patientid=${pidA}`)).text();
     assert(rxPanelHtml.includes('Penicillin Allergy') && rxPanelHtml.includes('data-rx-allergies'), 'Prescription panel must display allergy alert & cross-check metadata');
 
-    // 4. Files panel renders R2 encrypted storage uploader when active (or Reference Log Only if disabled)
+    // 4. Files panel renders encrypted clinic file storage uploader when active
     const filesPanelHtml = await (await docA.req(`/patient/addpatientfile?patientid=${pidA}`)).text();
     if (filesPanelHtml.includes('data-r2-enabled="1"')) {
       assert(
-        filesPanelHtml.includes('data-r2-uploader="1"') && filesPanelHtml.includes('Encrypted Cloudflare R2 storage'),
-        'Files panel must render R2 encrypted storage uploader when CLINIC_FILES is active'
+        filesPanelHtml.includes('data-r2-uploader="1"') && filesPanelHtml.includes('Encrypted clinic file storage'),
+        'Files panel must render encrypted clinic file storage uploader when file storage is active'
       );
     } else {
-      assert(filesPanelHtml.includes('Reference Log Only'), 'Files panel must clearly state metadata reference log when R2 is disabled');
+      assert(filesPanelHtml.includes('Reference Log Only'), 'Files panel must clearly state metadata reference log when file storage is disabled');
     }
 
     // 5. Print summary includes IST date
@@ -852,14 +852,10 @@ async function runTests() {
         const chkPane = document.getElementById('todayCheckin');
         const badge = document.querySelector('.todayCheckInCount');
         return apptPane && apptPane.textContent.includes('Checked In') &&
-          apptPane.textContent.includes('In Chair') &&
+          apptPane.textContent.includes('Complete') &&
+          !apptPane.textContent.includes('In Chair') &&
           chkPane && chkPane.textContent.includes('QA_Live') &&
           badge && badge.textContent.trim() === '1';
-      }, { timeout: 6000 });
-      await page.click('#todayAppointment button:text-is("In Chair")');
-      await page.waitForFunction(() => {
-        const apptPane = document.getElementById('todayAppointment');
-        return apptPane && apptPane.textContent.includes('In Chair') && apptPane.textContent.includes('Complete');
       }, { timeout: 6000 });
       await page.click('#todayAppointment button:text-is("Complete")');
       await page.waitForFunction(() => {
@@ -873,6 +869,7 @@ async function runTests() {
       // Navigate to patient detail: test BUG-009 (single-POST edit name), BUG-06 (Add Condition without GET reload), decimal bill & BUG-010 (Billing Table filter)
       await page.click('#recentActivity a.recentPatientName');
       await page.waitForURL('**/patient/detail**');
+      await page.waitForFunction(() => Boolean(window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.id), { timeout: 6000 });
       await page.click('#pdBtnEditProfile');
       await page.waitForSelector('#pdFullEditForm');
       await page.fill('#edFirst', 'QA_Renamed');
@@ -1112,10 +1109,17 @@ async function runTests() {
       await page.click('#uiQuickBookBackdrop [data-ui-modal-close="cancel"]');
 
       // Task 2.3: Off-hours 03:00 AM emergency booking is allowed with non-blocking after-hours override header & audit log
+      const offHoursDate = await page.evaluate(() => {
+        const isTmrSun = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short' }).format(new Date(Date.now() + 86400000)) === 'Sun';
+        const d = new Date(Date.now() + (isTmrSun ? 2 : 1) * 86400000);
+        const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+        const [y, m, day] = iso.split('-');
+        return day + '/' + m + '/' + y;
+      });
       const offHoursRes = await page.evaluate(async ({ pid, dt }) => {
         const r = await fetch('/calendar/saveevent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ PatientID: pid, Location: 'loc-1', NewEventDate: dt, NewEventTime: '03:00 AM', Treatment: 'Emergency' }) });
         return { status: r.status, afterHours: r.headers.get('x-dentagram-after-hours') };
-      }, { pid: seq1Row.id, dt: todayIstStr });
+      }, { pid: seq1Row.id, dt: offHoursDate });
       assert.strictEqual(offHoursRes.status, 200, 'After-hours 03:00 AM emergency booking must succeed with HTTP 200');
       assert.strictEqual(offHoursRes.afterHours, '1', 'After-hours 03:00 AM booking must return X-Dentagram-After-Hours: 1');
 

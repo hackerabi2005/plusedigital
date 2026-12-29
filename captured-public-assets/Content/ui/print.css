@@ -26,7 +26,7 @@
     font-family: var(--ui-font-sans);
     font-size: 11pt !important;
     line-height: 1.4 !important;
-    color: var(--ui-ink) !important;
+    color: var(--ui-print-ink) !important;
     background: white !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -211,7 +211,8 @@
   .table-receipt td,
   table.table th,
   table.table td {
-    border: 1px solid var(--ui-line-strong) !important;
+    border: none !important;
+    border-bottom: 1px solid var(--ui-line-strong) !important;
     padding: 6px 8px !important;
     font-size: 10pt !important;
     font-variant-numeric: tabular-nums lining-nums;
@@ -220,12 +221,23 @@
   .table-receipt th,
   table.table th {
     background-color: var(--ui-surface-subtle) !important;
+    border-bottom: 1.5px solid var(--ui-print-ink) !important;
     font-weight: 600 !important;
     text-align: left;
   }
 
-  .receipt-total-row {
-    font-weight: 600 !important;
+  .table-receipt th.text-right,
+  .table-receipt td.text-right,
+  table.table th.text-right,
+  table.table td.text-right,
+  .ui-inv-num {
+    text-align: right !important;
+  }
+
+  .receipt-total-row,
+  .ui-invoice-totals-grand {
+    border-top: 2px solid var(--ui-print-ink) !important;
+    font-weight: 700 !important;
     font-size: 12pt !important;
     font-variant-numeric: tabular-nums lining-nums;
   }
@@ -243,6 +255,85 @@
     text-align: center;
     padding-top: 4px;
     font-size: 9pt;
+  }
+
+  /* Centered Clinic Invoice & Summary Sheet */
+  body.ui-print-popup,
+  body.ui-print-popup-centered {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .ui-invoice-sheet {
+    max-width: 720px !important;
+    margin: 0 auto !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+
+  .ui-invoice-header {
+    text-align: center !important;
+    border-bottom: 2px solid black !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .ui-invoice-logo {
+    display: block !important;
+    margin: 0 auto 6px !important;
+    max-height: 56px !important;
+  }
+
+  .ui-invoice-clinic-name {
+    font-size: 16pt !important;
+    font-weight: 700 !important;
+  }
+
+  .ui-invoice-badge-bar {
+    text-align: center !important;
+    border: 1px solid black !important;
+    padding: 4px 10px !important;
+    margin-bottom: 12px !important;
+    font-weight: 700 !important;
+  }
+
+  .ui-invoice-meta-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px 16px !important;
+    border: 1px solid var(--ui-line-strong) !important;
+    padding: 8px 10px !important;
+    margin-bottom: 14px !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-invoice-meta-col-right {
+    text-align: right !important;
+  }
+
+  .ui-invoice-totals {
+    margin-left: auto !important;
+    max-width: 260px !important;
+    border: 1px solid black !important;
+    padding: 6px 10px !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-invoice-footer {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-end !important;
+    margin-top: 28px !important;
+    padding-top: 10px !important;
+    border-top: 1px dashed black !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-invoice-sig-line {
+    border-top: 1px solid black !important;
+    width: 180px !important;
+    height: 24px !important;
   }
 
   /* ==========================================================================

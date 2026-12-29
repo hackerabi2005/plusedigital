@@ -498,6 +498,7 @@
 
 .ui-slot-seg-open {
   font-weight: var(--ui-weight-semibold);
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--ui-teal-dark);
   white-space: nowrap;
 }
@@ -645,6 +646,7 @@
 .ui-checkin-time {
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--ui-ink-secondary);
   white-space: nowrap;
   flex-shrink: 0;
@@ -1296,6 +1298,7 @@ button.ui-kpi-cell:hover {
 .ui-pill-danger {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 12px;
@@ -1305,6 +1308,17 @@ button.ui-kpi-cell:hover {
   border: 1px solid var(--ui-line);
   background: var(--ui-surface-subtle);
   color: var(--ui-ink-secondary);
+}
+
+.ui-pill-ok::before,
+.ui-pill-warn::before,
+.ui-pill-danger::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ui-r-pill);
+  background: currentColor;
+  flex-shrink: 0;
 }
 
 .ui-pill-ok {
@@ -1587,6 +1601,7 @@ button.ui-kpi-cell:hover {
   flex-wrap: wrap;
   gap: 8px;
   font-size: var(--ui-text-xs);
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--ui-muted);
 }
 
@@ -1698,6 +1713,7 @@ button.ui-kpi-cell:hover {
 .ui-xray-lb-counter {
   background: var(--ui-dark-surface-3);
   color: var(--ui-dark-ink);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .ui-xray-lb-meta {
@@ -1789,6 +1805,7 @@ button.ui-kpi-cell:hover {
   text-align: center;
   font-size: 13px;
   font-weight: var(--ui-weight-semibold);
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--ui-on-accent);
 }
 
@@ -2340,6 +2357,7 @@ button.ui-kpi-cell:hover {
   color: var(--ui-ink-secondary);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-bold);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .ui-pd-tab.is-active .ui-pd-tab-count,
@@ -2408,6 +2426,12 @@ button.ui-kpi-cell:hover {
 .ui-row-more-item-danger:focus-visible {
   background: var(--ui-danger-soft);
   color: var(--ui-danger-dark);
+}
+
+.ui-row-more-item-danger:focus-visible {
+  outline: 2px solid var(--ui-danger) !important;
+  outline-offset: -2px;
+  box-shadow: var(--ui-focus-danger) !important;
 }
 
 /* Odontogram Mobile 2x8 Quadrant Grid & Sticky Condition Bar */
@@ -2599,13 +2623,14 @@ button.ui-avatar-btn:hover {
 .ui-branch-group {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: nowrap;
   flex-shrink: 0;
-  background: var(--ui-glass-bg-2);
+  background: var(--ui-surface);
   border: 1px solid var(--ui-line);
-  border-radius: var(--ui-r-control);
-  padding: 3px 4px 3px 10px;
+  border-radius: var(--ui-r-pill);
+  padding: 2px 6px 2px 12px;
+  box-shadow: var(--ui-shadow-1);
 }
 .ui-branch-label {
   font-size: 12px;
@@ -2898,7 +2923,7 @@ a.ui-kpi-cell:hover .ui-kpi-arrow {
 }
 .ui-recent-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   gap: 6px;
 }
 .ui-recent-pill {
@@ -2936,6 +2961,18 @@ a.ui-kpi-cell:hover .ui-kpi-arrow {
   border-color: var(--ui-teal);
   color: var(--ui-on-accent);
 }
+.ui-recent-pill-danger {
+  min-width: 30px;
+  padding: 4px 8px;
+  color: var(--ui-danger);
+  border-color: var(--ui-danger-border);
+  background: var(--ui-danger-soft);
+}
+.ui-recent-pill-danger:hover {
+  background: var(--ui-danger);
+  border-color: var(--ui-danger-dark);
+  color: var(--ui-on-accent);
+}
 @media (max-width: 991px) {
   .ui-recent-pill {
     min-height: 38px;
@@ -2969,6 +3006,10 @@ a.ui-kpi-cell:hover .ui-kpi-arrow {
   padding: 8px 12px;
 }
 .ui-quickadd-more-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
   cursor: pointer;
   font-size: 12.5px;
   font-weight: var(--ui-weight-semibold);
@@ -2977,6 +3018,20 @@ a.ui-kpi-cell:hover .ui-kpi-arrow {
 }
 .ui-quickadd-more-summary::-webkit-details-marker {
   display: none;
+}
+.ui-quickadd-more-summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--ui-fast) var(--ui-ease);
+  flex-shrink: 0;
+}
+details[open] > .ui-quickadd-more-summary::after {
+  transform: translateY(1px) rotate(-135deg);
 }
 .ui-modal-actions-split {
   display: flex;
@@ -3259,4 +3314,19 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
 .ui-recall-sub {
   font-size: var(--ui-text-xs);
   color: var(--ui-muted);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-slot-filter,
+  .ui-rx-chip,
+  .ui-recent-pill {
+    min-height: var(--ui-tap);
+  }
+  .ui-rx-chip {
+    height: auto;
+    padding: 6px 10px;
+  }
+  .ui-recent-pill-danger {
+    min-width: var(--ui-tap);
+  }
 }

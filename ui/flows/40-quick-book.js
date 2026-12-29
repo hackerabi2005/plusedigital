@@ -616,8 +616,8 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
     '<div class="ui-confirm-dialog-actions ui-qb-footer">' +
       '<div class="ui-qb-footer-left" id="uiQbFooterLeft"></div>' +
       '<div class="ui-qb-footer-right">' +
-        '<button type="button" class="ui-btn ui-btn-secondary" data-ui-modal-close="cancel">' + (isEdit ? 'Close' : 'Cancel') + '</button>' +
-        '<button type="submit" form="uiQuickBookForm" class="ui-btn ui-btn-primary ui-process-btn" id="uiQuickBookSubmitBtn" data-ui-process="1">' + (isEdit ? 'Update Appointment' : 'Save Appointment') + '</button>' +
+        '<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm ui-cancel-btn-compact" data-ui-modal-close="cancel">' + (isEdit ? 'Close' : 'Cancel') + '</button>' +
+        '<button type="submit" form="uiQuickBookForm" class="ui-btn ui-btn-primary ui-btn-sm ui-process-btn" id="uiQuickBookSubmitBtn" data-ui-process="1">' + (isEdit ? 'Update Appointment' : 'Save Appointment') + '</button>' +
       '</div>' +
     '</div>');
 
@@ -753,13 +753,14 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       var sugBox = bodyEl.querySelector('#uiQbPatientSuggestions');
 
       if (titleInput && !titleInput.readOnly && sugBox) {
-        function hideSuggestions() { sugBox.style.display = 'none'; }
+        function hideSuggestions() { sugBox.classList.add('ui-d-none'); sugBox.style.display = 'none'; }
+        function showSuggestions() { sugBox.classList.remove('ui-d-none'); sugBox.style.display = 'block'; }
         function renderSuggestions(q) {
           fetchPatientsList().then(function (list) {
             if (!list.length) {
               uiSwapHtml(sugBox, 
                 '<div class="ui-qb-sug-empty">' +
-                  '<span>No patients registered yet &mdash; add a patient first.</span>' +
+                  '<span>No patients registered yet &mdash; switch to New Patient / Walk-in.</span>' +
                   '<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" data-qb-switch-new="1">+ New Patient</button>' +
                 '</div>');
               var swEmpty = sugBox.querySelector('[data-qb-switch-new]');
@@ -767,22 +768,11 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
                 swEmpty.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
                 swEmpty.addEventListener('click', function () {
                   hideSuggestions();
-                  if (typeof window.openUnifiedAddPatientModal === 'function') {
-                    window.openUnifiedAddPatientModal({
-                      mode: 'appt',
-                      onSuccess: function (pt) {
-                        if (!pt) return;
-                        if (pidInput) pidInput.value = String(pt.id || pt.patientId || '');
-                        if (titleInput) titleInput.value = pt.name || '';
-                        if (mobileInput) mobileInput.value = pt.mobile || '';
-                        hydrateQuickBookSafety(dialog, String(pt.id || pt.patientId || ''));
-                      }
-                    });
-                    return;
-                  }
+                  var modeNewBtn = bodyEl.querySelector('#uiQbModeNew');
+                  if (modeNewBtn) { modeNewBtn.click(); return; }
                 });
               }
-              sugBox.style.display = 'block';
+              showSuggestions();
               return;
             }
             var ranked = (window.pulseWasm && typeof window.pulseWasm.rankPatients === 'function')
@@ -794,31 +784,18 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
               uiSwapHtml(sugBox, 
                 '<div class="ui-qb-sug-empty">' +
                   '<span>No matching patient.</span>' +
-                  '<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-qb-switch-new="1">+ Add as New Patient</button>' +
+                  '<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-qb-switch-new="1">+ New Patient / Walk-in</button>' +
                 '</div>');
               var sw = sugBox.querySelector('[data-qb-switch-new]');
               if (sw) {
                 sw.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
                 sw.addEventListener('click', function () {
                   hideSuggestions();
-                  if (typeof window.openUnifiedAddPatientModal === 'function') {
-                    window.openUnifiedAddPatientModal({
-                      mode: 'appt',
-                      prefillName: titleInput ? titleInput.value.trim() : '',
-                      prefillMobile: mobileInput ? mobileInput.value.trim() : '',
-                      onSuccess: function (pt) {
-                        if (!pt) return;
-                        if (pidInput) pidInput.value = String(pt.id || pt.patientId || '');
-                        if (titleInput) titleInput.value = pt.name || '';
-                        if (mobileInput) mobileInput.value = pt.mobile || '';
-                        hydrateQuickBookSafety(dialog, String(pt.id || pt.patientId || ''));
-                      }
-                    });
-                    return;
-                  }
+                  var modeNewBtn = bodyEl.querySelector('#uiQbModeNew');
+                  if (modeNewBtn) { modeNewBtn.click(); return; }
                 });
               }
-              sugBox.style.display = 'block';
+              showSuggestions();
               return;
             }
             uiSwapHtml(sugBox, ranked.map(function (r) {
@@ -841,7 +818,7 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
                 hydrateQuickBookSafety(dialog, pid);
               });
             });
-            sugBox.style.display = 'block';
+            showSuggestions();
           });
         }
 
@@ -1023,7 +1000,11 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
           });
         }
         if (window.uiA11y && window.uiA11y.enhance) window.uiA11y.enhance();
-        if (window.uiA11y && window.uiA11y.focusInto) window.uiA11y.focusInto(dialog);
+        if (!isEdit && titleInput && !titleInput.readOnly && !titleInput.value) {
+          setTimeout(function () { try { titleInput.focus(); } catch (e) { recordUiWarning('nonfatal', e); } }, 30);
+        } else if (window.uiA11y && window.uiA11y.focusInto) {
+          window.uiA11y.focusInto(dialog);
+        }
       }
       if (window.uiMotion && typeof window.uiMotion.handoff === 'function') {
         window.uiMotion.handoff(bodyEl, hydrateQuickBookBody);
@@ -1049,6 +1030,7 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
     var fnEl = bodyEl.querySelector('#qbFirstName');
     var lnEl = bodyEl.querySelector('#qbLastName');
     var newMobEl = bodyEl.querySelector('#qbNewMobile');
+    var qbAllergiesEl = bodyEl.querySelector('#qbAllergies');
     var genderChecked = bodyEl.querySelector('input[name="qbGender"]:checked');
     var dateEl = bodyEl.querySelector('#eventDate');
     var timeEl = bodyEl.querySelector('#eventTime');
@@ -1217,6 +1199,7 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       FirstName: isNew ? firstNameVal : '',
       LastName: isNew ? lastNameVal : '',
       Gender: (genderChecked && genderChecked.value) || '1',
+      Allergies: isNew && qbAllergiesEl ? (qbAllergiesEl.value || '').trim() : '',
       Mobile: cleanMob || rawMob.trim(),
       UserID: (docEl && docEl.value) || (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.userId) || '',
       DoctorID: (docEl && docEl.value) || (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.userId) || '',
@@ -1426,9 +1409,16 @@ export function filterSlotPeriod(btn, period) {
   setCount('[data-legend-count="past"]', pastCnt);
 }
 
+var _qbpPrevFocus = null;
 function closeQuickBookPopover() {
+  var bd = document.getElementById('uiQuickBookPopoverBackdrop');
+  if (bd) bd.remove();
   var existing = document.getElementById('uiQuickBookPopover');
   if (existing) existing.remove();
+  if (_qbpPrevFocus && document.contains(_qbpPrevFocus) && typeof _qbpPrevFocus.focus === 'function') {
+    try { _qbpPrevFocus.focus(); } catch (e) { recordUiWarning('qbp.restoreFocus', e); }
+  }
+  _qbpPrevFocus = null;
 }
 
 function resolvePatientMobileSync(patientId, fallbackMobile) {
@@ -1575,11 +1565,19 @@ export function openQuickBookPopover(opts) {
   var doctorName = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.name) || 'Doctor';
   var hideBranch = docs.length <= 1;
   var dialHint = '+' + getClinicDialCode();
+  _qbpPrevFocus = document.activeElement;
+
+  var backdrop = document.createElement('div');
+  backdrop.id = 'uiQuickBookPopoverBackdrop';
+  backdrop.className = 'ui-modal-backdrop ui-qb-popover-backdrop is-open';
+  backdrop.setAttribute('data-ui-modal', 'open');
+  backdrop.setAttribute('role', 'presentation');
 
   var pop = document.createElement('div');
   pop.id = 'uiQuickBookPopover';
-  pop.className = 'ui-qb-popover';
+  pop.className = 'ui-qb-popover ui-qb-popover-centered';
   pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-modal', 'true');
   pop.setAttribute('aria-label', 'Quick book appointment');
   var locOptions = (docs.length ? docs : [{ id: 'loc-1', name: 'Main Clinic' }]).map(function (l) {
     return '<option value="' + escHtml(l.id) + '"' + (String(l.id) === String(activeLoc) ? ' selected' : '') + '>' + escHtml(l.name || 'Main Clinic') + '</option>';
@@ -1596,7 +1594,7 @@ export function openQuickBookPopover(opts) {
     '</div>' +
     '<div class="ui-qb-popover-tabs" role="tablist" aria-label="Booking mode">' +
       '<button type="button" class="ui-qb-popover-tab is-active" role="tab" aria-selected="true" data-qbp-mode="existing">Existing Patient</button>' +
-      '<button type="button" class="ui-qb-popover-tab" role="tab" aria-selected="false" data-qbp-mode="walkin">Walk-in / New</button>' +
+      '<button type="button" class="ui-qb-popover-tab" role="tab" aria-selected="false" data-qbp-mode="walkin">New Patient / Walk-in</button>' +
     '</div>' +
     '<form id="qbpForm" novalidate>' +
       '<input type="hidden" id="qbpPatientId" value="' + escHtml(cfg.patientId || '') + '">' +
@@ -1607,13 +1605,33 @@ export function openQuickBookPopover(opts) {
         '<div id="qbpSuggestions" class="ui-qb-suggestions ui-d-none" role="listbox"></div>' +
       '</div>' +
       '<div id="qbpWalkinWrap" class="ui-d-none">' +
-        '<div class="mb-2">' +
-          '<label class="ui-qb-label" for="qbpWalkinName">Full Name *</label>' +
-          '<input class="form-control form-control-sm" id="qbpWalkinName" type="text" placeholder="e.g. Ravi Kumar">' +
+        '<div class="ui-qb-grid-2 mb-2">' +
+          '<div class="ui-qb-field">' +
+            '<label class="ui-qb-label" for="qbpWalkinName">First Name *</label>' +
+            '<input class="form-control form-control-sm" id="qbpWalkinName" type="text" placeholder="e.g. Aarav" maxlength="50" autocomplete="off">' +
+          '</div>' +
+          '<div class="ui-qb-field">' +
+            '<label class="ui-qb-label" for="qbpWalkinLastName">Last Name</label>' +
+            '<input class="form-control form-control-sm" id="qbpWalkinLastName" type="text" placeholder="Optional" maxlength="50" autocomplete="off">' +
+          '</div>' +
         '</div>' +
-        '<div>' +
-          '<label class="ui-qb-label" for="qbpWalkinMobile">Mobile *</label>' +
-          '<input class="form-control form-control-sm tabular-nums" id="qbpWalkinMobile" type="tel" placeholder="10-digit mobile (' + escHtml(dialHint) + ' auto-stripped)">' +
+        '<div class="ui-qb-grid-2 mb-2">' +
+          '<div class="ui-qb-field">' +
+            '<label class="ui-qb-label" for="qbpWalkinMobile">Mobile *</label>' +
+            '<input class="form-control form-control-sm tabular-nums" id="qbpWalkinMobile" type="tel" placeholder="10-digit mobile (' + escHtml(dialHint) + ' ok)" maxlength="20" autocomplete="off">' +
+          '</div>' +
+          '<div class="ui-qb-field">' +
+            '<span class="ui-qb-label">Gender</span>' +
+            '<div class="ui-gender-pills" role="radiogroup" aria-label="Patient gender">' +
+              '<label class="ui-gender-pill" for="qbpGenM"><input type="radio" name="qbpWalkinGender" id="qbpGenM" value="1"><span>Male</span></label>' +
+              '<label class="ui-gender-pill" for="qbpGenF"><input type="radio" name="qbpWalkinGender" id="qbpGenF" value="2"><span>Female</span></label>' +
+              '<label class="ui-gender-pill" for="qbpGenO"><input type="radio" name="qbpWalkinGender" id="qbpGenO" value="3"><span>Other</span></label>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ui-qb-field">' +
+          '<label class="ui-qb-label" for="qbpWalkinAllergies">Allergies / Medical Alerts</label>' +
+          '<input class="form-control form-control-sm" id="qbpWalkinAllergies" type="text" placeholder="e.g. Penicillin, Diabetes (optional)" maxlength="200" autocomplete="off">' +
         '</div>' +
       '</div>' +
       '<div class="mt-2">' +
@@ -1646,25 +1664,16 @@ export function openQuickBookPopover(opts) {
       '</details>' +
       '<div id="qbpError" class="ui-field-error ui-d-none ui-mt-2" role="alert"></div>' +
       '<div class="ui-qb-popover-actions">' +
-        '<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" data-qbp-close="1">Cancel</button>' +
+        '<button type="button" class="ui-btn ui-btn-secondary ui-btn-sm ui-cancel-btn-compact" data-qbp-close="1">Cancel</button>' +
         '<button type="submit" class="ui-btn ui-btn-primary ui-btn-sm ui-process-btn" id="qbpSubmitBtn" data-ui-process="1">Book Slot</button>' +
       '</div>' +
     '</form>');
 
-  document.body.appendChild(pop);
-
-  if (anchor && anchor.getBoundingClientRect && window.innerWidth > 640) {
-    var rect = anchor.getBoundingClientRect();
-    var left = rect.left;
-    if (left + 390 > window.innerWidth) left = Math.max(12, window.innerWidth - 396);
-    var top = rect.bottom + 8;
-    if (top + 380 > window.innerHeight) top = Math.max(64, rect.top - 360);
-    pop.style.left = left + 'px';
-    pop.style.top = top + 'px';
-  } else if (window.innerWidth > 640) {
-    pop.style.left = Math.max(12, Math.round((window.innerWidth - 380) / 2)) + 'px';
-    pop.style.top = '96px';
-  }
+  backdrop.appendChild(pop);
+  document.body.appendChild(backdrop);
+  backdrop.addEventListener('click', function (ev) {
+    if (ev.target === backdrop) closeQuickBookPopover();
+  });
 
   var mode = 'existing';
   var searchEl = pop.querySelector('#qbpSearch');
@@ -1674,7 +1683,9 @@ export function openQuickBookPopover(opts) {
   var walkinWrap = pop.querySelector('#qbpWalkinWrap');
   var existWrap = pop.querySelector('#qbpExistingWrap');
   var walkinNameEl = pop.querySelector('#qbpWalkinName');
+  var walkinLastEl = pop.querySelector('#qbpWalkinLastName');
   var walkinMobEl = pop.querySelector('#qbpWalkinMobile');
+  var walkinAllergiesEl = pop.querySelector('#qbpWalkinAllergies');
   var dateEl = pop.querySelector('#qbpDate');
   var timeEl = pop.querySelector('#qbpTime');
   var nextSlotsEl = pop.querySelector('#qbpNextSlots');
@@ -1743,7 +1754,13 @@ export function openQuickBookPopover(opts) {
     walkinWrap.classList.toggle('ui-d-none', mode !== 'walkin');
     errEl.classList.add('ui-d-none');
     if (mode === 'walkin') {
-      if (!walkinNameEl.value && searchEl.value) walkinNameEl.value = searchEl.value.trim();
+      if (!walkinNameEl.value && searchEl.value) {
+        var preParts = searchEl.value.trim().split(/\s+/);
+        walkinNameEl.value = preParts[0] || '';
+        if (walkinLastEl && !walkinLastEl.value && preParts.length > 1) {
+          walkinLastEl.value = preParts.slice(1).join(' ');
+        }
+      }
       try { walkinNameEl.focus(); } catch (e) { recordUiWarning('qbp.focusWalkin', e); }
     } else {
       try { searchEl.focus(); } catch (e) { recordUiWarning('qbp.focusSearch', e); }
@@ -1837,16 +1854,25 @@ export function openQuickBookPopover(opts) {
     var patientMobile = pmobEl ? pmobEl.value : '';
 
     if (mode === 'walkin') {
-      var wn = (walkinNameEl.value || '').trim();
+      var wnFirst = (walkinNameEl.value || '').trim();
+      var wnLast = (walkinLastEl && walkinLastEl.value || '').trim();
       var wm = normalizePhoneDigits(walkinMobEl.value);
-      if (!wn) { setFieldError(walkinNameEl, 'Enter the patient full name.'); walkinNameEl.focus(); return; }
+      if (!wnFirst) { setFieldError(walkinNameEl, 'Enter the patient first name.'); walkinNameEl.focus(); return; }
       if (wm.length !== 10) { setFieldError(walkinMobEl, 'Enter a valid 10-digit mobile number.'); walkinMobEl.focus(); return; }
-      var wnParts = wn.split(/\s+/);
+      if (!wnLast && /\s+/.test(wnFirst)) {
+        var wnParts = wnFirst.split(/\s+/);
+        wnFirst = wnParts[0] || wnFirst;
+        wnLast = wnParts.slice(1).join(' ');
+      }
+      var wnFull = (wnFirst + (wnLast ? ' ' + wnLast : '')).trim();
+      var qbpGen = pop.querySelector('input[name="qbpWalkinGender"]:checked');
       payload.IsNewPatient = true;
-      payload.FirstName = wnParts[0] || wn;
-      payload.LastName = wnParts.length > 1 ? wnParts.slice(1).join(' ') : '';
-      payload.Title = wn;
-      payload.NewEventTitle = wn;
+      payload.FirstName = wnFirst;
+      payload.LastName = wnLast;
+      payload.Gender = (qbpGen && qbpGen.value) || '1';
+      payload.Allergies = (walkinAllergiesEl && walkinAllergiesEl.value || '').trim();
+      payload.Title = wnFull;
+      payload.NewEventTitle = wnFull;
       payload.Mobile = wm;
       patientMobile = wm;
     } else {

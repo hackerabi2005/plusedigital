@@ -533,7 +533,9 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
           avatar: firstName[0].toUpperCase(), color: 'var(--ui-teal)', active: true,
           dob: '', maritalStatus: '', children: 0, phone: '', fax: '', address1: '', address2: '',
           country: 'India', state: doctorMeta.state || '', city: doctorMeta.city || '', region: '', zip: '',
-          group: 'Regular Patients', patientGroup: 'Regular Patients', note: '', referredBy: ''
+          group: 'Regular Patients', patientGroup: 'Regular Patients',
+          allergies: sec.clampString(body.Allergies || body.allergies || '', 500),
+          note: '', referredBy: ''
         });
       }
     }
@@ -756,9 +758,40 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       .filter((a) => String(a.status || '').toLowerCase() !== 'cancelled' && String(a.status || '').toLowerCase() !== 'no-show')
       .map((a) => ({ id: String(a.id), time: normalizeTime12h(a.time), locationId: String(a.locationId || 'loc-1'), title: String(a.title || 'Patient') }));
 
+    const dialCode = String((doctorMeta && doctorMeta.dialCode) || '91').replace(/\D/g, '') || '91';
     const modeToggleHtml = !p ? `<div class="ui-qb-mode-toggle btn-group btn-group-sm w-100 mb-2" role="tablist" aria-label="Patient type">
         <button type="button" role="tab" aria-selected="true" class="btn btn-outline-primary active flex-fill" id="uiQbModeExisting" data-qb-inline-mode="existing" data-ui-action="qb-mode-existing">Existing Patient</button>
-        <button type="button" role="tab" aria-selected="false" class="btn btn-outline-primary flex-fill" id="uiQbModeNew" data-qb-inline-mode="new" data-ui-action="qb-mode-new">Walk-in / New</button>
+        <button type="button" role="tab" aria-selected="false" class="btn btn-outline-primary flex-fill" id="uiQbModeNew" data-qb-inline-mode="new" data-ui-action="qb-mode-new">New Patient / Walk-in</button>
+      </div>` : '';
+    const newPatientFieldsHtml = !p ? `<div id="uiQbNewFields" class="ui-d-none">
+        <div class="ui-qb-grid-2">
+          <div class="ui-qb-field">
+            <label class="ui-qb-label" for="qbFirstName">First Name *</label>
+            <input class="form-control" id="qbFirstName" type="text" placeholder="e.g. Aarav" maxlength="50" autocomplete="off">
+          </div>
+          <div class="ui-qb-field">
+            <label class="ui-qb-label" for="qbLastName">Last Name</label>
+            <input class="form-control" id="qbLastName" type="text" placeholder="Optional" maxlength="50" autocomplete="off">
+          </div>
+        </div>
+        <div class="ui-qb-grid-2 mt-2">
+          <div class="ui-qb-field">
+            <label class="ui-qb-label" for="qbNewMobile">Mobile *</label>
+            <input class="form-control tabular-nums" id="qbNewMobile" type="tel" placeholder="10-digit mobile (+${esc(dialCode)} ok)" maxlength="20" autocomplete="off">
+          </div>
+          <div class="ui-qb-field">
+            <span class="ui-qb-label">Gender</span>
+            <div class="ui-gender-pills" role="radiogroup" aria-label="Patient gender">
+              <label class="ui-gender-pill" for="qbGenderMale"><input type="radio" name="qbGender" id="qbGenderMale" value="1"><span>Male</span></label>
+              <label class="ui-gender-pill" for="qbGenderFemale"><input type="radio" name="qbGender" id="qbGenderFemale" value="2"><span>Female</span></label>
+              <label class="ui-gender-pill" for="qbGenderOther"><input type="radio" name="qbGender" id="qbGenderOther" value="3"><span>Other</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="ui-qb-field mt-2">
+          <label class="ui-qb-label" for="qbAllergies">Allergies / Medical Alerts</label>
+          <input class="form-control" id="qbAllergies" type="text" placeholder="e.g. Penicillin, Diabetes (optional)" maxlength="200" autocomplete="off">
+        </div>
       </div>` : '';
 
     const demoNowMins = (env && env.CLINIC_DEMO_DATE) ? -1 : getClinicNowMinutesIST(env);
@@ -780,9 +813,10 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         </div>
         <div class="ui-qb-field">
           <label class="ui-qb-label" for="mobile">Mobile *</label>
-          <input class="form-control tabular-nums" id="mobile" type="tel" placeholder="10-digit mobile (+91 ok)" value="${esc(p ? p.mobile : '')}" ${p ? 'readonly' : ''}>
+          <input class="form-control tabular-nums" id="mobile" type="tel" placeholder="10-digit mobile (+${esc(dialCode)} ok)" value="${esc(p ? p.mobile : '')}" ${p ? 'readonly' : ''}>
         </div>
       </div>
+      ${newPatientFieldsHtml}
       <div class="ui-qb-grid-3">
         <div class="ui-qb-field">
           <label class="ui-qb-label" for="eventDate">Date *</label>

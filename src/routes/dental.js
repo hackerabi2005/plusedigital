@@ -33,19 +33,24 @@ const DENTAL_CONDITION_MAP = {
 };
 
 async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
+  const activeDoctorId = String((doctorAccount && doctorAccount.id) || tenantId);
+  const activeDoctorName = String((doctorMeta && doctorMeta.name) || (doctorAccount && doctorAccount.doctorName) || '');
+
   if (pathname === '/dental/consultation') {
     const requestedPid = getRawPatientId(query);
-    const [{ state, pid }, fileUsageBytes] = await Promise.all([
+    const [{ state, pid }, fileUsageBytes, doctorRxKits] = await Promise.all([
       db.loadPatientWithTables(d1, tenantId, requestedPid, {
         doctorMeta,
-        catalogs: ['remediesMasterList', 'packageRemediesList', 'proceduresMasterList'],
+        catalogs: ['remediesMasterList', 'proceduresMasterList'],
         tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_estimates', 'patient_conditions', 'patient_files']
       }),
-      db.getTenantFileUsageBytes(d1, tenantId)
+      db.getTenantFileUsageBytes(d1, tenantId),
+      db.listDoctorRxKits(d1, tenantId, activeDoctorId)
     ]);
     if (requestedPid && (!pid || !(state.patients || []).some((pt) => pt.id === pid))) {
       return finish(sendHtml(shell.renderNotFoundHtml(parsedUrl.pathname, doctorMeta), 404, activeKey, doctorMeta));
     }
+    state.packageRemediesList = doctorRxKits;
     state.fileUsageBytes = fileUsageBytes;
     state.fileQuotaBytes = TENANT_FILE_QUOTA_BYTES;
     const views = createViews(state, TOKENS_CSS, env);
@@ -72,7 +77,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   if (pathname === '/dental/consultationhistory') {
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       doctorMeta,
-      tables: ['dental_procedures', 'notes']
+      tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes']
     });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildConsultationHistoryHtml(pid)));
   }
@@ -159,13 +164,17 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       const items = await mut.savePrescription(d1, tenantId, prescription, 'list');
       return finish(sendJson({ ok: true, message: 'Prescription saved.', prescription, items }));
     }
-    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
-      doctorMeta,
-      catalogs: ['remediesMasterList', 'packageRemediesList'],
-      tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
-    });
+    const [{ state, patient }, doctorRxKits] = await Promise.all([
+      db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
+        doctorMeta,
+        catalogs: ['remediesMasterList'],
+        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+      }),
+      db.listDoctorRxKits(d1, tenantId, activeDoctorId)
+    ]);
+    state.packageRemediesList = doctorRxKits;
     const items = patient ? (state.prescriptions || []) : [];
-    if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', catalog: state.medicinesMasterList, items }));
+    if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', catalog: state.medicinesMasterList, kits: doctorRxKits, items }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPrescriptionPanelHtml(patient ? patient.id : '')));
   }
 
@@ -179,11 +188,15 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     const deleted = await mut.deletePrescription(d1, tenantId, id, patient ? patient.id : '');
     if (!deleted) return finish(sendJson({ ok: false, error: 'Prescription not found.' }, 404));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query) && patient) {
-      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, {
-        doctorMeta,
-        catalogs: ['remediesMasterList', 'packageRemediesList'],
-        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
-      });
+      const [{ state, pid }, doctorRxKits] = await Promise.all([
+        db.loadPatientWithTables(d1, tenantId, patient.id, {
+          doctorMeta,
+          catalogs: ['remediesMasterList'],
+          tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+        }),
+        db.listDoctorRxKits(d1, tenantId, activeDoctorId)
+      ]);
+      state.packageRemediesList = doctorRxKits;
       const v = createViews(state, TOKENS_CSS, env);
       return finish(sendPartialHtml(pathname === '/dental/deleteprescription' ? v.buildPrescriptionsHtml(pid) : v.buildPrescriptionPanelHtml(pid)));
     }
@@ -206,70 +219,94 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     });
     if (!updated) return finish(sendJson({ ok: false, error: 'Prescription not found.' }, 404));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, updated.patientId, {
-        doctorMeta,
-        catalogs: ['remediesMasterList', 'packageRemediesList'],
-        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
-      });
+      const [{ state, pid }, doctorRxKits] = await Promise.all([
+        db.loadPatientWithTables(d1, tenantId, updated.patientId, {
+          doctorMeta,
+          catalogs: ['remediesMasterList'],
+          tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+        }),
+        db.listDoctorRxKits(d1, tenantId, activeDoctorId)
+      ]);
+      state.packageRemediesList = doctorRxKits;
       const v = createViews(state, TOKENS_CSS, env);
       return finish(sendPartialHtml(pathname === '/dental/editprescription' ? v.buildPrescriptionsHtml(pid) : v.buildPrescriptionPanelHtml(pid)));
     }
     return finish(sendJson({ ok: true, message: 'Prescription updated.', prescription: updated }));
   }
 
+  if (pathname === '/dental/rxkits' && method === 'GET') {
+    const kits = await db.listDoctorRxKits(d1, tenantId, activeDoctorId);
+    return finish(sendJson({ ok: true, doctorId: activeDoctorId, doctorName: activeDoctorName, kits, items: kits }));
+  }
+
+  if (pathname === '/dental/rxkits/save' && method === 'POST') {
+    const body = await parseBody(request);
+    const kitId = sec.clampString(body.id || body.kitId || '', 80);
+    const name = sec.clampString(body.name || '', 120);
+    if (!name) return finish(sendJson({ ok: false, error: 'Kit name is required.' }, 400));
+    const rawMeds = body.medicines !== undefined ? body.medicines : body.items;
+    const parsedMeds = db.parseRxKitItems(rawMeds);
+    if (!parsedMeds.length) return finish(sendJson({ ok: false, error: 'Add at least one medicine to the kit.' }, 400));
+    const saved = await mut.saveDoctorRxKit(d1, tenantId, {
+      id: kitId || undefined,
+      doctorId: activeDoctorId,
+      doctorName: activeDoctorName,
+      name,
+      medicines: parsedMeds,
+      indications: sec.clampString(body.indications || '', 240)
+    });
+    if (!saved) return finish(sendJson({ ok: false, error: 'Could not save kit for this doctor.' }, 403));
+    const kits = await db.listDoctorRxKits(d1, tenantId, activeDoctorId);
+    return finish(sendJson({ ok: true, message: `Saved "${saved.name}" to your Quick Apply Kits.`, kit: saved, kits, items: kits }));
+  }
+
+  if (pathname === '/dental/rxkits/delete' && method === 'POST') {
+    const body = await parseBody(request);
+    const kitId = sec.clampString(body.id || body.kitId || '', 80);
+    if (!kitId) return finish(sendJson({ ok: false, error: 'Kit ID is required.' }, 400));
+    const deleted = await mut.deleteDoctorRxKit(d1, tenantId, kitId, activeDoctorId);
+    if (!deleted) return finish(sendJson({ ok: false, error: 'Kit not found for this doctor.' }, 404));
+    const kits = await db.listDoctorRxKits(d1, tenantId, activeDoctorId);
+    return finish(sendJson({ ok: true, deletedId: kitId, message: 'Quick Apply Kit deleted.', kits, items: kits }));
+  }
+
   if ((pathname === '/patient/applypackage' || pathname === '/dental/applypackage') && method === 'POST') {
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 400));
-    const pkgId = sec.clampString(body.packageId || body.pkgId || body.id || '', 80);
-    if (!pkgId) return finish(sendJson({ ok: false, error: 'Package kit ID is required.' }, 400));
-    const pkgRow = await d1.prepare(
-      `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'packageRemediesList' AND id = ? LIMIT 1`
-    ).bind(tenantId, pkgId).first();
-    if (!pkgRow) return finish(sendJson({ ok: false, error: 'Package kit not found.' }, 404));
-    const pkg = db.safeJsonParse(pkgRow.data_json, { id: pkgRow.id });
-    const rawItems = Array.isArray(pkg.items)
-      ? pkg.items
-      : String(pkg.items || '').split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+    const pkgId = sec.clampString(body.packageId || body.pkgId || body.kitId || body.id || '', 80);
+    if (!pkgId) return finish(sendJson({ ok: false, error: 'Quick Apply Kit ID is required.' }, 400));
+    const kit = await db.getDoctorRxKitById(d1, tenantId, pkgId, activeDoctorId);
+    if (!kit) return finish(sendJson({ ok: false, error: 'Quick Apply Kit not found for your doctor profile.' }, 404));
     const today = store.getClinicTodayDDMMYYYY(env);
     let addedCount = 0;
-    for (const rawEntry of rawItems.slice(0, 20)) {
-      const entryStr = typeof rawEntry === 'string' ? rawEntry.trim() : String((rawEntry && (rawEntry.medicine || rawEntry.name)) || '').trim();
-      if (!entryStr) continue;
-      let medicine = entryStr;
-      let dosage = '1-0-1';
-      let duration = '5 Days';
-      let instruction = 'After Food';
-      const parenMatch = entryStr.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-      if (parenMatch) {
-        medicine = parenMatch[1].trim();
-        const meta = parenMatch[2].trim();
-        const parts = meta.split(/\s*[x×]\s*|\s*,\s*/i).map((x) => x.trim()).filter(Boolean);
-        if (parts[0]) dosage = parts[0];
-        if (parts[1]) duration = parts[1];
-        if (parts[2]) instruction = parts[2];
-      }
+    for (const entry of (kit.medicines || []).slice(0, 20)) {
+      if (!entry || !entry.medicine) continue;
       await mut.savePrescription(d1, tenantId, {
         id: db.newId(),
         patientId: patient.id,
-        medicine: sec.clampString(medicine, 160),
-        dosage: sec.clampString(dosage, 80),
-        duration: sec.clampString(duration, 60),
-        instruction: sec.clampString(instruction, 160),
+        medicine: sec.clampString(entry.medicine, 160),
+        dosage: sec.clampString(entry.dosage || '1-0-1', 80),
+        duration: sec.clampString(entry.duration || '5 Days', 60),
+        instruction: sec.clampString(entry.instruction || 'After Food', 160),
         date: today
       });
       addedCount++;
     }
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, {
-        doctorMeta,
-        catalogs: ['remediesMasterList', 'packageRemediesList'],
-        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
-      });
+      const [{ state, pid }, doctorRxKits] = await Promise.all([
+        db.loadPatientWithTables(d1, tenantId, patient.id, {
+          doctorMeta,
+          catalogs: ['remediesMasterList'],
+          tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+        }),
+        db.listDoctorRxKits(d1, tenantId, activeDoctorId)
+      ]);
+      state.packageRemediesList = doctorRxKits;
       const v = createViews(state, TOKENS_CSS, env);
       return finish(sendPartialHtml(pathname === '/dental/applypackage' ? v.buildPrescriptionsHtml(pid) : v.buildPrescriptionPanelHtml(pid)));
     }
-    return finish(sendJson({ ok: true, message: `Applied ${pkg.name || 'package'} (${addedCount} medicines).`, addedCount }));
+    return finish(sendJson({ ok: true, message: `Applied ${kit.name || 'kit'} (${addedCount} medicines).`, addedCount }));
   }
 
   if (pathname === '/dental/completeconsultation') {
@@ -443,6 +480,31 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       });
     }
     return finish(sendJson(true));
+  }
+
+  if (pathname === '/dental/updatecondition' && method === 'POST') {
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || body.conditionRecordId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Condition ID is required.' }, 400));
+    const teeth = sec.clampString(String(body.teeth || body.teethNumbers || '').replace(/,+$/, ''), 120);
+    if (!teeth) return finish(sendJson({ ok: false, error: 'Tooth number is required.' }, 400));
+    const cid = sec.clampString(body.conditionId || body.dentalConditionID || '', 20);
+    const conditionName = sec.clampString(
+      (cid && DENTAL_CONDITION_MAP[cid]) || body.conditionName || '',
+      120
+    );
+    const updated = await mut.updateDentalCondition(d1, tenantId, id, {
+      teeth,
+      conditionId: cid || undefined,
+      conditionName: conditionName || undefined,
+      note: body.note !== undefined ? sec.clampString(body.note, 500) : undefined
+    });
+    if (!updated) return finish(sendJson({ ok: false, error: 'Condition not found.' }, 404));
+    if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, updated.patientId, { doctorMeta, tables: ['dental_conditions'] });
+      return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalConditionsHtml(pid)));
+    }
+    return finish(sendJson({ ok: true, message: 'Dental condition updated.', condition: updated }));
   }
 
   if (pathname === '/dental/deletecondition' && method === 'POST') {
@@ -629,11 +691,15 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       date: store.getClinicTodayDDMMYYYY(env)
     }, 'count');
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-      const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, {
-        doctorMeta,
-        catalogs: ['remediesMasterList', 'packageRemediesList'],
-        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
-      });
+      const [{ state, pid }, doctorRxKits] = await Promise.all([
+        db.loadPatientWithTables(d1, tenantId, patient.id, {
+          doctorMeta,
+          catalogs: ['remediesMasterList'],
+          tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+        }),
+        db.listDoctorRxKits(d1, tenantId, activeDoctorId)
+      ]);
+      state.packageRemediesList = doctorRxKits;
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPrescriptionsHtml(pid)));
     }
     return finish(sendJson({ ok: true, patientId: patient.id, count }));
@@ -648,11 +714,15 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildProceduresHtml(pid)));
   }
   if (pathname === '/dental/prescriptionremedies') {
-    const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
-      doctorMeta,
-      catalogs: ['remediesMasterList', 'packageRemediesList'],
-      tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
-    });
+    const [{ state, pid }, doctorRxKits] = await Promise.all([
+      db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
+        doctorMeta,
+        catalogs: ['remediesMasterList'],
+        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+      }),
+      db.listDoctorRxKits(d1, tenantId, activeDoctorId)
+    ]);
+    state.packageRemediesList = doctorRxKits;
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPrescriptionsHtml(pid)));
   }
   if (pathname === '/dental/billing') {

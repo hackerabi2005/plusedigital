@@ -84,6 +84,159 @@
       if (railEl) railEl.classList.add('d-none');
     }
 
+    function demoteTabsToRailForLegacy() {
+      if (isUxV2()) return;
+      if (document.body) document.body.classList.remove('ui-ux-v2');
+      ['2', '3', '4'].forEach(function (n) {
+        var pane = document.getElementById('section' + n);
+        var slot = document.getElementById('dcRailSlot' + n);
+        var card = document.getElementById('dcRailCard' + n);
+        if (!pane || (!slot && !card)) return;
+        if (slot && pane.parentElement !== slot) {
+          pane.classList.remove('d-none', 'ui-dc-split-full');
+          pane.classList.add('active', 'show');
+          slot.appendChild(pane);
+        } else if (!slot && card && pane.parentElement !== card) {
+          pane.classList.remove('d-none', 'ui-dc-split-full');
+          pane.classList.add('active', 'show');
+          card.appendChild(pane);
+        }
+      });
+    }
+
+    function syncStickyNavForTab(targetSel) {
+      var bar = document.getElementById('dcStickySummaryBar');
+      var peekSheet = document.getElementById('dcPeekSheet');
+      var peekBtn = document.getElementById('dcStickyPeekBtn');
+      var nextBtn = document.getElementById('dcStickyNextBtn');
+      var billBtn = document.getElementById('dcStickyBillingBtn');
+      var compBtn = document.getElementById('dcStickyCompleteBtn');
+      var hideBar = targetSel === '#section6' || targetSel === '#section7';
+      if (bar) bar.classList.toggle('d-none', hideBar);
+      if (hideBar && peekSheet) {
+        peekSheet.classList.add('d-none');
+        if (peekBtn) {
+          peekBtn.setAttribute('aria-expanded', 'false');
+          peekBtn.classList.remove('is-open');
+        }
+      }
+      if (hideBar) return;
+      if (targetSel === '#section1') {
+        if (nextBtn) {
+          nextBtn.classList.remove('d-none');
+          nextBtn.setAttribute('data-next-tab', 'tab2');
+          nextBtn.innerHTML = 'Continue to Procedures <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i>';
+        }
+        if (billBtn) {
+          billBtn.classList.remove('d-none', 'btn-primary');
+          billBtn.classList.add('btn-outline-secondary');
+          billBtn.textContent = 'Billing';
+        }
+        if (compBtn) compBtn.classList.add('d-none');
+      } else if (targetSel === '#section2') {
+        if (nextBtn) {
+          nextBtn.classList.remove('d-none');
+          nextBtn.setAttribute('data-next-tab', 'tab3');
+          nextBtn.innerHTML = 'Continue to Prescriptions <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i>';
+        }
+        if (billBtn) {
+          billBtn.classList.remove('d-none', 'btn-primary');
+          billBtn.classList.add('btn-outline-secondary');
+          billBtn.textContent = 'Billing';
+        }
+        if (compBtn) compBtn.classList.add('d-none');
+      } else if (targetSel === '#section3') {
+        if (nextBtn) nextBtn.classList.add('d-none');
+        if (billBtn) {
+          billBtn.classList.remove('d-none', 'btn-outline-secondary');
+          billBtn.classList.add('btn-primary');
+          billBtn.innerHTML = 'Continue to Billing <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i>';
+        }
+        if (compBtn) compBtn.classList.add('d-none');
+      } else if (targetSel === '#section4') {
+        if (nextBtn) nextBtn.classList.add('d-none');
+        if (billBtn) billBtn.classList.add('d-none');
+        if (compBtn) compBtn.classList.remove('d-none');
+      } else {
+        if (nextBtn) nextBtn.classList.add('d-none');
+        if (billBtn) {
+          billBtn.classList.remove('d-none', 'btn-primary');
+          billBtn.classList.add('btn-outline-secondary');
+          billBtn.textContent = 'Billing';
+        }
+        if (compBtn) compBtn.classList.remove('d-none');
+      }
+    }
+
+    function dcFlushPendingPrescriptionIfDirty() {
+      var sec3 = document.getElementById('section3');
+      var medEl = document.getElementById('rxMedConsult');
+      var form = document.getElementById('uiAddPrescriptionForm_consult');
+      if (!sec3 || !medEl || !form) return Promise.resolve('clean');
+      var med = String(medEl.value || '').trim();
+      if (!med) return Promise.resolve('clean');
+      if (typeof window.uiEvaluateRxAllergy === 'function') {
+        var rawAlerts = form.getAttribute('data-rx-allergies') || '';
+        var alerts = [];
+        try { alerts = JSON.parse(rawAlerts || '[]'); } catch (_e) { alerts = []; }
+        if (!alerts.length) {
+          var hdrBanner = document.getElementById('dcHeaderAllergyBanner');
+          if (hdrBanner && hdrBanner.getAttribute('data-rx-allergies')) {
+            try { alerts = JSON.parse(hdrBanner.getAttribute('data-rx-allergies') || '[]'); } catch (_e2) {}
+          }
+        }
+        var evalRes = window.uiEvaluateRxAllergy(med, alerts);
+        if (evalRes && evalRes.conflict) {
+          if (typeof window.uiCheckRxFormSubmit === 'function') {
+            window.uiCheckRxFormSubmit(form, null);
+          } else if (window.uiNotify) {
+            window.uiNotify('Allergy caution for "' + med + '" — review before saving.', 'error');
+          }
+          medEl.focus();
+          return Promise.resolve('blocked');
+        }
+      }
+      var curPid = resolvePatientId();
+      if (!curPid) return Promise.resolve('clean');
+      var doseEl = document.getElementById('rxDoseConsult');
+      var durEl = document.getElementById('rxDurConsult');
+      var instEl = document.getElementById('rxInstConsult');
+      var body = new URLSearchParams({
+        patientId: curPid,
+        patientID: curPid,
+        medicine: med,
+        dosage: String((doseEl && doseEl.value) || '').trim() || '1-0-1',
+        duration: String((durEl && durEl.value) || '').trim() || '5 Days',
+        instruction: String((instEl && instEl.value) || '').trim() || 'After Food'
+      });
+      return fetch('/dental/addprescription', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'HX-Request': 'true'
+        },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: body.toString()
+      }).then(function (r) {
+        if (!r.ok) throw new Error('Could not save pending prescription (HTTP ' + r.status + ').');
+        return r.text();
+      }).then(function (html) {
+        if (html) {
+          sec3.removeAttribute('data-dc-ssr-fresh');
+          swapHtml(sec3, html);
+          hydrateRailPane(sec3);
+        }
+        if (window.dentagramSync) window.dentagramSync.notify('clinical');
+        if (window.uiNotify) window.uiNotify('Prescription saved.', 'success');
+        return 'saved';
+      }).catch(function (err) {
+        reportErr(err, 'Could not save pending prescription.');
+        return 'error';
+      });
+    }
+    window.dcFlushPendingPrescriptionIfDirty = dcFlushPendingPrescriptionIfDirty;
+
     function getLayoutMode() {
       if (window.innerWidth >= 1200) return 'desktop';
       if (window.innerWidth >= 768) return 'tablet';
@@ -150,7 +303,7 @@
         var parts = [];
         if (procCount > 0) parts.push(procCount + (procCount === 1 ? ' proc' : ' procs'));
         if (unbilledCount > 0) parts.push(unbilledCount + ' unbilled');
-        if (rxCount > 0) parts.push(rxCount + ' Rx');
+        if (rxCount > 0) parts.push(rxCount + (rxCount === 1 ? ' prescription' : ' prescriptions'));
         if (dueText) parts.push(dueText);
         sumEl.textContent = parts.length ? parts.join(' \u00B7 ') : 'Ready to bill';
       }
@@ -532,6 +685,17 @@
             if (t7) activateTab(t7);
           });
         }
+        var fInp = target.querySelector('.ui-dropzone-input, input[type="file"]');
+        if (fInp && !fInp.dataset.dcTitleFillBound) {
+          fInp.dataset.dcTitleFillBound = '1';
+          fInp.addEventListener('change', function () {
+            var f = fInp.files && fInp.files[0];
+            var titleInp = target.querySelector('#fileTitle, input[name="title"]');
+            if (f && titleInp && !String(titleInp.value || '').trim()) {
+              titleInp.value = String(f.name || '').replace(/\.[^.]+$/, '').slice(0, 120);
+            }
+          });
+        }
       }
       updateVisitRailSummary();
     }
@@ -626,7 +790,9 @@
           pane.classList.toggle('show', show);
           pane.classList.toggle('d-none', !show);
         });
+        syncStickyNavForTab(targetSel);
       } else if (mode === 'desktop' && splitEl && railEl) {
+        demoteTabsToRailForLegacy();
         setRailDrawerOpen(false);
         splitEl.classList.toggle('is-full-mode', isFullTab);
         if (wsCard) wsCard.classList.toggle('is-full-mode', isFullTab);
@@ -686,11 +852,14 @@
 
       if (url && targetSel && pid) {
         var existingTarget = document.querySelector(targetSel);
-        var isStaticFirstSwitch = existingTarget && existingTarget.getAttribute('data-dc-ssr-fresh') === '1' && (targetSel === '#section2' || targetSel === '#section3');
+        var isStaticFirstSwitch = existingTarget && existingTarget.getAttribute('data-dc-ssr-fresh') === '1' && (targetSel === '#section2' || targetSel === '#section3' || targetSel === '#section4');
         if (isStaticFirstSwitch) {
           existingTarget.removeAttribute('data-dc-ssr-fresh');
           if (targetSel === '#section2') hydrateProcedureCatalog();
-          if (targetSel === '#section4') enhanceBillingWithWasm();
+          if (targetSel === '#section4') {
+            enhanceBillingWithWasm();
+            if (window.uiWireBillingPaymentModeSync) window.uiWireBillingPaymentModeSync(existingTarget);
+          }
           updateVisitRailSummary();
           return Promise.resolve(true);
         }
@@ -725,9 +894,11 @@
       if (!activeTab) return;
       if (isUxV2()) {
         promoteFullWidthTabsForUxV2();
+        syncStickyNavForTab(activeTab.getAttribute('href') || '#section1');
         preloadVisitRail();
         return;
       }
+      demoteTabsToRailForLegacy();
       var targetSel = activeTab.getAttribute('href') || '#section1';
       var isFullTab = targetSel === '#section5' || targetSel === '#section6' || targetSel === '#section7';
       var mode = getLayoutMode();
@@ -811,13 +982,232 @@
       }
 
       hydrateConsultationHeader(pid);
-      ['section2', 'section3'].forEach(function (sid) {
+      ['section2', 'section3', 'section4'].forEach(function (sid) {
         var el = document.getElementById(sid);
         if (el && el.children.length > 0) el.setAttribute('data-dc-ssr-fresh', '1');
       });
       function wireRepeatLastRxButton() {
-        // Canonical "Copy Last Visit Rx" is rendered server-side in lib/views/dental.js
+        // Canonical "Copy Last Prescription" is rendered server-side in lib/views/dental.js
       }
+
+      // Doctor-specific Quick Apply Kit Builder (inline inside Prescriptions workspace)
+      function buildKitMedRowHtml(m) {
+        var med = (m && m.medicine) || '';
+        var dose = (m && m.dosage) || '1-0-1';
+        var dur = (m && m.duration) || '5 Days';
+        var inst = (m && m.instruction) || 'After Food';
+        return '<div class="form-row align-items-center mb-1 ui-rx-kit-med-row">' +
+          '<div class="col-12 col-md-4 mb-1 mb-md-0"><input type="text" list="uiRxMaster" class="form-control form-control-sm js-rk-med" value="' + esc(med) + '" placeholder="Medicine name *"></div>' +
+          '<div class="col-4 col-md-2"><input type="text" class="form-control form-control-sm tabular-nums js-rk-dose" value="' + esc(dose) + '" placeholder="1-0-1"></div>' +
+          '<div class="col-4 col-md-2"><input type="text" class="form-control form-control-sm js-rk-dur" value="' + esc(dur) + '" placeholder="5 Days"></div>' +
+          '<div class="col-4 col-md-3"><input type="text" class="form-control form-control-sm js-rk-inst" value="' + esc(inst) + '" placeholder="After Food"></div>' +
+          '<div class="col-12 col-md-1 text-right"><button type="button" class="btn btn-xs btn-outline-danger js-rk-rm-row" aria-label="Remove medicine">&times;</button></div>' +
+        '</div>';
+      }
+
+      function syncKitDropdown(ws, items) {
+        if (!ws) return;
+        var sel = ws.querySelector('.js-rx-pkg-select');
+        var applyBtn = ws.querySelector('.js-rx-apply-pkg');
+        var list = Array.isArray(items) ? items : [];
+        if (sel) {
+          var prev = sel.value;
+          var opts = '<option value="">' + (list.length ? 'Select your quick-apply kit...' : 'No personal kits yet') + '</option>' +
+            list.map(function (k) {
+              var medNames = Array.isArray(k.medicines) ? k.medicines.map(function (m) { return m.medicine; }).filter(Boolean).join(', ') : String(k.items || '');
+              return '<option value="' + esc(k.id) + '" data-medicines="' + esc(medNames) + '">' + esc(k.name) + (k.items ? (' \u2014 ' + esc(String(k.items).slice(0, 60))) : '') + '</option>';
+            }).join('');
+          sel.innerHTML = opts;
+          if (prev && list.some(function (k) { return String(k.id) === String(prev); })) sel.value = prev;
+        }
+        if (applyBtn) applyBtn.disabled = list.length === 0;
+      }
+
+      function renderKitBuilder(ws, host, data, editingKit) {
+        var items = (data && Array.isArray(data.kits)) ? data.kits : ((data && Array.isArray(data.items)) ? data.items : []);
+        var docName = (data && data.doctorName) ? (' (' + data.doctorName + ')') : '';
+        var editId = (editingKit && editingKit.id) || '';
+        var editName = (editingKit && editingKit.name) || '';
+        var editInd = (editingKit && editingKit.indications) || '';
+        var editMeds = (editingKit && Array.isArray(editingKit.medicines) && editingKit.medicines.length)
+          ? editingKit.medicines
+          : [{ medicine: '', dosage: '1-0-1', duration: '5 Days', instruction: 'After Food' }];
+
+        var listHtml = items.length
+          ? ('<div class="mb-3">' + items.map(function (k) {
+              return '<div class="d-flex flex-wrap align-items-center justify-content-between py-1 border-bottom ui-gap-1 ui-rx-kit-list-item">' +
+                '<div class="small"><strong>' + esc(k.name) + '</strong>' + (k.items ? (' <span class="text-muted">\u2014 ' + esc(k.items) + '</span>') : '') + '</div>' +
+                '<div class="d-inline-flex ui-gap-1">' +
+                  '<button type="button" class="btn btn-xs btn-outline-secondary js-rk-edit-kit" data-kit-id="' + esc(k.id) + '">Edit</button>' +
+                  '<button type="button" class="btn btn-xs btn-outline-danger js-rk-del-kit" data-kit-id="' + esc(k.id) + '" data-kit-name="' + esc(k.name) + '">Delete</button>' +
+                '</div>' +
+              '</div>';
+            }).join('') + '</div>')
+          : '<div class="small text-muted mb-3">You have not created any personal Quick Apply Kits yet. Add medicines below to create your first kit.</div>';
+
+        var html =
+          '<div class="p-3 rounded border ui-rx-kit-panel">' +
+            '<div class="d-flex align-items-center justify-content-between mb-2">' +
+              '<strong class="small"><i class="fas fa-boxes mr-1 text-info" aria-hidden="true"></i>My Quick Apply Kits' + esc(docName) + '</strong>' +
+              '<button type="button" class="btn btn-xs btn-outline-secondary js-rk-close">Close</button>' +
+            '</div>' +
+            listHtml +
+            '<div class="small font-weight-bold mb-2">' + (editId ? 'Edit Kit' : 'Create New Personal Kit') + '</div>' +
+            '<input type="hidden" class="js-rk-id" value="' + esc(editId) + '">' +
+            '<div class="form-row mb-2">' +
+              '<div class="col-12 col-md-6 mb-1 mb-md-0"><input type="text" class="form-control form-control-sm js-rk-name" value="' + esc(editName) + '" placeholder="Kit Name * (e.g., Post-Extraction Kit)" maxlength="140"></div>' +
+              '<div class="col-12 col-md-6"><input type="text" class="form-control form-control-sm js-rk-ind" value="' + esc(editInd) + '" placeholder="Indications / Notes (optional)" maxlength="240"></div>' +
+            '</div>' +
+            '<div class="js-rk-rows mb-2">' + editMeds.map(buildKitMedRowHtml).join('') + '</div>' +
+            '<div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-1">' +
+              '<button type="button" class="btn btn-xs btn-outline-secondary js-rk-add-row"><i class="fas fa-plus mr-1" aria-hidden="true"></i>Add Medicine</button>' +
+              '<div class="d-inline-flex ui-gap-1">' +
+                (editId ? '<button type="button" class="btn btn-xs btn-outline-secondary js-rk-reset">New Kit</button>' : '') +
+                '<button type="button" class="btn btn-xs btn-primary js-rk-save">' + (editId ? 'Update Kit' : 'Save Kit') + '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        swapHtml(host, html);
+        host._rxKitData = data;
+      }
+
+      document.addEventListener('click', function (ev) {
+        var manageBtn = ev.target && ev.target.closest ? ev.target.closest('.js-rx-manage-kits') : null;
+        if (manageBtn) {
+          var ws = manageBtn.closest('.ui-rx-workspace');
+          var host = ws && ws.querySelector('.js-rx-kit-builder');
+          if (!ws || !host) return;
+          if (!host.classList.contains('ui-d-none')) {
+            host.classList.add('ui-d-none');
+            return;
+          }
+          host.classList.remove('ui-d-none');
+          host.innerHTML = '<div class="p-2 small text-muted">Loading your kits...</div>';
+          fetch('/dental/rxkits?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (!d || d.ok === false) throw new Error((d && d.error) || 'Could not load personal kits.');
+              var list = Array.isArray(d.kits) ? d.kits : (Array.isArray(d.items) ? d.items : []);
+              var norm = Object.assign({}, d, { kits: list, items: list });
+              syncKitDropdown(ws, list);
+              renderKitBuilder(ws, host, norm, null);
+            })
+            .catch(function (err) {
+              host.innerHTML = '<div class="alert alert-danger py-2 px-3 small mb-0">' + esc((err && err.message) || 'Could not load personal kits.') + '</div>';
+            });
+          return;
+        }
+        var kitPanel = ev.target && ev.target.closest ? ev.target.closest('.js-rx-kit-builder') : null;
+        if (!kitPanel) return;
+        var wsP = kitPanel.closest('.ui-rx-workspace');
+        if (ev.target.closest('.js-rk-close')) {
+          kitPanel.classList.add('ui-d-none');
+          return;
+        }
+        if (ev.target.closest('.js-rk-add-row')) {
+          var rowsWrap = kitPanel.querySelector('.js-rk-rows');
+          if (rowsWrap) {
+            var tmp = document.createElement('div');
+            tmp.innerHTML = buildKitMedRowHtml({});
+            if (tmp.firstElementChild) rowsWrap.appendChild(tmp.firstElementChild);
+          }
+          return;
+        }
+        var rmRowBtn = ev.target.closest('.js-rk-rm-row');
+        if (rmRowBtn) {
+          var rowEl = rmRowBtn.closest('.ui-rx-kit-med-row');
+          var rowsHost = kitPanel.querySelector('.js-rk-rows');
+          if (rowEl && rowsHost && rowsHost.querySelectorAll('.ui-rx-kit-med-row').length > 1) {
+            rowEl.remove();
+          } else if (rowEl) {
+            qsa('input', rowEl).forEach(function (i) { i.value = ''; });
+          }
+          return;
+        }
+        if (ev.target.closest('.js-rk-reset')) {
+          renderKitBuilder(wsP, kitPanel, kitPanel._rxKitData || { items: [] }, null);
+          return;
+        }
+        var editKitBtn = ev.target.closest('.js-rk-edit-kit');
+        if (editKitBtn) {
+          var kid = editKitBtn.getAttribute('data-kit-id');
+          var curData = kitPanel._rxKitData || { items: [] };
+          var found = (curData.items || []).find(function (k) { return String(k.id) === String(kid); });
+          if (found) renderKitBuilder(wsP, kitPanel, curData, found);
+          return;
+        }
+        var delKitBtn = ev.target.closest('.js-rk-del-kit');
+        if (delKitBtn) {
+          var dKid = delKitBtn.getAttribute('data-kit-id');
+          var dName = delKitBtn.getAttribute('data-kit-name') || 'this kit';
+          var doDelKit = function () {
+            delKitBtn.disabled = true;
+            fetch('/dental/rxkits/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ id: dKid })
+            }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+              .then(function (wrap) {
+                if (!wrap.ok || !wrap.data || wrap.data.ok === false) throw new Error((wrap.data && wrap.data.error) || 'Could not delete kit.');
+                var listD = Array.isArray(wrap.data.kits) ? wrap.data.kits : (Array.isArray(wrap.data.items) ? wrap.data.items : []);
+                var nextData = Object.assign({}, kitPanel._rxKitData || {}, { kits: listD, items: listD });
+                syncKitDropdown(wsP, listD);
+                renderKitBuilder(wsP, kitPanel, nextData, null);
+                if (window.uiNotify) window.uiNotify('Quick Apply Kit deleted.', 'success');
+              })
+              .catch(function (err) {
+                delKitBtn.disabled = false;
+                reportErr(err, 'Could not delete Quick Apply Kit.');
+              });
+          };
+          if (typeof window.uiConfirm === 'function') {
+            window.uiConfirm({ title: 'Delete Quick Apply Kit', message: 'Delete "' + dName + '" from your personal kits?', confirmLabel: 'Delete', danger: true }).then(function (ok) { if (ok) doDelKit(); });
+          } else { doDelKit(); }
+          return;
+        }
+        var saveKitBtn = ev.target.closest('.js-rk-save');
+        if (saveKitBtn) {
+          var kName = String((kitPanel.querySelector('.js-rk-name') || {}).value || '').trim();
+          var kInd = String((kitPanel.querySelector('.js-rk-ind') || {}).value || '').trim();
+          var kId = String((kitPanel.querySelector('.js-rk-id') || {}).value || '').trim();
+          var meds = qsa('.ui-rx-kit-med-row', kitPanel).map(function (r) {
+            return {
+              medicine: String((r.querySelector('.js-rk-med') || {}).value || '').trim(),
+              dosage: String((r.querySelector('.js-rk-dose') || {}).value || '').trim() || '1-0-1',
+              duration: String((r.querySelector('.js-rk-dur') || {}).value || '').trim() || '5 Days',
+              instruction: String((r.querySelector('.js-rk-inst') || {}).value || '').trim() || 'After Food'
+            };
+          }).filter(function (m) { return Boolean(m.medicine); });
+          if (!kName) {
+            if (window.uiNotify) window.uiNotify('Enter a Kit Name first.', 'error');
+            return;
+          }
+          if (!meds.length) {
+            if (window.uiNotify) window.uiNotify('Add at least one medicine to the kit.', 'error');
+            return;
+          }
+          saveKitBtn.disabled = true;
+          fetch('/dental/rxkits/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ id: kId || undefined, name: kName, indications: kInd, medicines: meds })
+          }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (wrap) {
+              if (!wrap.ok || !wrap.data || wrap.data.ok === false) throw new Error((wrap.data && wrap.data.error) || 'Could not save kit.');
+              var listS = Array.isArray(wrap.data.kits) ? wrap.data.kits : (Array.isArray(wrap.data.items) ? wrap.data.items : []);
+              var nextData = Object.assign({}, kitPanel._rxKitData || {}, { kits: listS, items: listS });
+              syncKitDropdown(wsP, listS);
+              renderKitBuilder(wsP, kitPanel, nextData, null);
+              if (window.uiNotify) window.uiNotify(kId ? 'Quick Apply Kit updated.' : 'Quick Apply Kit saved.', 'success');
+            })
+            .catch(function (err) {
+              saveKitBtn.disabled = false;
+              reportErr(err, 'Could not save Quick Apply Kit.');
+            });
+        }
+      });
 
       // Single-open accordion inside Visit Cart rail
       var railCards = document.querySelectorAll('#dcVisitRail details.ui-rail-card');
@@ -909,11 +1299,29 @@
           if (t4) activateTab(t4);
         });
       }
+      var stickyNextBtn = document.getElementById('dcStickyNextBtn');
+      if (stickyNextBtn) {
+        stickyNextBtn.addEventListener('click', function () {
+          var nextId = stickyNextBtn.getAttribute('data-next-tab') || 'tab2';
+          var go = function () {
+            var targetTab = document.getElementById(nextId);
+            if (targetTab) activateTab(targetTab);
+          };
+          if (nextId === 'tab2' && typeof window.dcFlushExamIfDirty === 'function') {
+            Promise.resolve(window.dcFlushExamIfDirty()).then(go);
+          } else {
+            go();
+          }
+        });
+      }
       var stickyBillBtn = document.getElementById('dcStickyBillingBtn');
       if (stickyBillBtn) {
         stickyBillBtn.addEventListener('click', function () {
-          var t4 = document.getElementById('tab4');
-          if (t4) activateTab(t4);
+          Promise.resolve(dcFlushPendingPrescriptionIfDirty()).then(function (res) {
+            if (res === 'blocked') return;
+            var t4 = document.getElementById('tab4');
+            if (t4) activateTab(t4);
+          });
         });
       }
       var stickyCompleteBtn = document.getElementById('dcStickyCompleteBtn');
@@ -955,6 +1363,14 @@
           if (!link) return;
           e.preventDefault();
           e.stopImmediatePropagation();
+          var curRxTab = document.getElementById('tab3');
+          if (curRxTab && curRxTab.classList.contains('active') && link !== curRxTab) {
+            Promise.resolve(dcFlushPendingPrescriptionIfDirty()).then(function (res) {
+              if (res === 'blocked') return;
+              activateTab(link);
+            });
+            return;
+          }
           activateTab(link);
         });
       }
@@ -978,11 +1394,14 @@
         }
       });
 
+      var billingRefreshInFlight = null;
       function refreshConsultBillingPane() {
         var curPid = resolvePatientId();
         var sec4 = document.getElementById('section4');
-        if (!curPid || !sec4) return;
-        fetch('/dental/billing?patientid=' + encodeURIComponent(curPid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+        if (!curPid || !sec4) return Promise.resolve();
+        if (billingRefreshInFlight) return billingRefreshInFlight;
+        sec4.removeAttribute('data-dc-ssr-fresh');
+        billingRefreshInFlight = fetch('/dental/billing?patientid=' + encodeURIComponent(curPid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) {
             if (!r.ok) throw new Error('Could not refresh billing pane (HTTP ' + r.status + ').');
             return r.text();
@@ -995,7 +1414,10 @@
             updateVisitRailSummary();
           }).catch(function (err) {
             reportErr(err, 'Could not refresh billing pane.');
+          }).finally(function () {
+            billingRefreshInFlight = null;
           });
+        return billingRefreshInFlight;
       }
       window.dcRefreshBillingPane = refreshConsultBillingPane;
 
@@ -1018,13 +1440,16 @@
       document.body.addEventListener('htmx:afterSwap', function (evt) {
         var tid = evt.detail && evt.detail.target && evt.detail.target.id;
         if (tid === 'section2') {
+          evt.detail.target.removeAttribute('data-dc-ssr-fresh');
           hydrateProcedureCatalog();
           refreshConsultBillingPane();
           updateVisitRailSummary();
         } else if (tid === 'section3') {
+          evt.detail.target.removeAttribute('data-dc-ssr-fresh');
           wireRepeatLastRxButton(evt.detail.target);
           updateVisitRailSummary();
         } else if (tid === 'section4') {
+          evt.detail.target.removeAttribute('data-dc-ssr-fresh');
           enhanceBillingWithWasm();
           if (window.uiWireBillingPaymentModeSync) window.uiWireBillingPaymentModeSync(evt.detail.target);
           updateVisitRailSummary();
@@ -1032,7 +1457,11 @@
       });
       window.dcActivateTabById = function (tabId) {
         var t = document.getElementById(tabId);
-        if (t) activateTab(t);
+        if (!t) return;
+        var targetSel = t.getAttribute('href');
+        var pane = targetSel ? document.querySelector(targetSel) : null;
+        if (pane) pane.removeAttribute('data-dc-ssr-fresh');
+        activateTab(t);
       };
 
       var medCondBtn = document.getElementById('medicalConditions');
@@ -1379,11 +1808,31 @@
             });
           };
 
+          var syncStickyCompleteUi = function (state) {
+            var sBtn = document.getElementById('dcStickyCompleteBtn');
+            if (!sBtn) return;
+            if (state === 'saving') {
+              sBtn.disabled = true;
+              sBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1" aria-hidden="true"></i>Saving...';
+            } else if (state === 'completed') {
+              sBtn.disabled = true;
+              sBtn.innerHTML = '<i class="fas fa-check mr-1" aria-hidden="true"></i>Completed';
+              sBtn.classList.remove('btn-primary');
+              sBtn.classList.add('btn-success');
+            } else {
+              sBtn.disabled = false;
+              sBtn.innerHTML = origCompleteHtml;
+              sBtn.classList.add('btn-primary');
+              sBtn.classList.remove('btn-success');
+            }
+          };
+
           var resetUiAfterReopen = function () {
             btn.disabled = false;
             btn.innerHTML = origCompleteHtml;
             btn.classList.add('btn-primary');
             btn.classList.remove('btn-success');
+            syncStickyCompleteUi('idle');
             if (peakBar) { peakBar.classList.add('d-none'); peakBar.classList.remove('d-flex'); }
             if (railPostActions) { railPostActions.classList.add('d-none'); railPostActions.classList.remove('d-flex'); }
             if (peakUndoBtn) peakUndoBtn.classList.add('d-none');
@@ -1424,11 +1873,20 @@
 
           btn.disabled = true;
           btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1" aria-hidden="true"></i>Saving...';
+          syncStickyCompleteUi('saving');
           Promise.resolve(typeof window.dcFlushExamIfDirty === 'function' ? window.dcFlushExamIfDirty() : null)
             .catch(function (examErr) {
               reportErr(examErr, 'Clinical exam notes could not be flushed before completing.');
             })
             .then(function () {
+              return dcFlushPendingPrescriptionIfDirty();
+            })
+            .then(function (rxRes) {
+              if (rxRes === 'blocked') {
+                var blockedErr = new Error('Review the prescription allergy warning before completing.');
+                blockedErr.isBlocked = true;
+                throw blockedErr;
+              }
               return fetch('/dental/completeconsultation', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -1453,6 +1911,7 @@
               btn.innerHTML = '<i class="fas fa-check mr-1" aria-hidden="true"></i>Completed';
               btn.classList.remove('btn-primary');
               btn.classList.add('btn-success');
+              syncStickyCompleteUi('completed');
               if (peakUndoBtn) {
                 peakUndoBtn.classList.remove('d-none');
                 peakUndoBtn._dcReopenFn = reopenConsultation;
@@ -1469,7 +1928,7 @@
               var optMode = (railPayModeSel && railPayModeSel.value) || 'UPI / GPay';
               var finalizeUi = function (recordedAmt) {
                 showPeakBar(wrap.data && wrap.data.nextPatient, recordedAmt);
-                if (window.uiNotify) window.uiNotify(recordedAmt > 0 ? 'Consultation completed & payment recorded.' : 'Consultation completed & cloud synced.', 'success');
+                if (window.uiNotify) window.uiNotify(recordedAmt > 0 ? 'Visit saved & payment recorded.' : 'Visit saved.', 'success');
                 var histTab = document.getElementById('tab6');
                 if (histTab && histTab.classList.contains('active')) activateTab(histTab);
               };
@@ -1482,7 +1941,7 @@
                     finalizeUi(optAmt);
                   })
                   .catch(function (pErr) {
-                    reportErr(pErr, 'Consultation completed, but payment was not recorded.');
+                    reportErr(pErr, 'Visit saved, but payment was not recorded.');
                     finalizeUi(0);
                   });
               } else {
@@ -1491,6 +1950,8 @@
             }).catch(function (err) {
               btn.disabled = false;
               btn.innerHTML = origCompleteHtml;
+              syncStickyCompleteUi('idle');
+              if (err && err.isBlocked) return;
               if (err && err.status === 401) {
                 if (window.uiNotify) window.uiNotify('Session expired. Sign in in a new tab to preserve your consultation draft, then retry.', 'error');
                 return;

@@ -1,8 +1,8 @@
 /* ui/flows/30-patients.js — Unified Quick Add patient modal, duplicate phone checks, case paper print & patient detail actions */
 
 import { clearFieldError, coreState, escHtml, formatFriendlyError, getClinicDialCode, normalizePhoneDigits, parseFlexibleDate, parseJsonResponse, recordUiWarning, setFieldError, showToast, uiSwapHtml, uiTrack } from './00-core.js';
-import { applyKpisFromResponse, formatMoney, notifyDataChanged } from './10-sync.js';
-import { openQuickBookPopover } from './40-quick-book.js';
+import { applyKpisFromResponse, formatMoney, getDashboardBranchId, notifyDataChanged } from './10-sync.js';
+import { buildClinicSlotsForDateClient, openQuickBookPopover, refreshActiveScheduleViews } from './40-quick-book.js';
 import { openConfirmModal } from './80-shell.js';
 
 /* Unified Global Add Patient Modal (#quickAddPatientModal in lib/shell.js) */
@@ -59,9 +59,16 @@ export function openUnifiedAddPatientModal(opts) {
   if (fn && unifiedAddPatientOpts.prefillName) fn.value = String(unifiedAddPatientOpts.prefillName);
   if (mob && unifiedAddPatientOpts.prefillMobile) mob.value = String(unifiedAddPatientOpts.prefillMobile);
   var saveBookBtn = document.getElementById('btnSaveAndBook');
+  var hideInlineBook = unifiedAddPatientOpts.mode === 'lab' || unifiedAddPatientOpts.mode === 'appt';
   if (saveBookBtn) {
-    saveBookBtn.style.display = (unifiedAddPatientOpts.mode === 'lab' || unifiedAddPatientOpts.mode === 'appt') ? 'none' : '';
+    saveBookBtn.style.display = hideInlineBook ? 'none' : '';
   }
+  var bookBox = document.getElementById('quickAddBookBox');
+  var bookNowChk = document.getElementById('quickAddBookNow');
+  var bookFields = document.getElementById('quickAddBookFields');
+  if (bookBox) bookBox.classList.toggle('ui-d-none', hideInlineBook);
+  if (bookNowChk) bookNowChk.checked = false;
+  if (bookFields) bookFields.classList.add('ui-d-none');
   modal.setAttribute('aria-hidden', 'false');
   if (window.uiOpenModal) {
     window.uiOpenModal('#quickAddPatientModal', opener);
@@ -146,6 +153,78 @@ export function wireUnifiedAddPatientModal() {
       } else if (echoEl) {
         echoEl.remove();
       }
+    });
+  }
+
+  var bookNowChkEl = document.getElementById('quickAddBookNow');
+  var bookFieldsEl = document.getElementById('quickAddBookFields');
+  var bookDateEl = document.getElementById('quickAddApptDate');
+  var bookTimeEl = document.getElementById('quickAddApptTime');
+
+  function getIstTodayDmy() {
+    try {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+    } catch (_e) {
+      var d = new Date();
+      return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+    }
+  }
+
+  function hydrateQuickAddApptSlots(dateStr) {
+    if (!bookTimeEl) return;
+    var dv = (dateStr || (bookDateEl && bookDateEl.value) || getIstTodayDmy()).trim();
+    if (bookDateEl && !bookDateEl.value) bookDateEl.value = dv;
+    var locElNow = document.getElementById('Lname2');
+    var locQs = (locElNow && locElNow.value) ? ('&locationId=' + encodeURIComponent(locElNow.value)) : '';
+    window.fetch('/api/booked-times?date=' + encodeURIComponent(dv) + '&findNext=1' + locQs, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!bookTimeEl) return;
+        var slots = (data && Array.isArray(data.slots) && data.slots.length)
+          ? data.slots
+          : ((buildClinicSlotsForDateClient(dv) || {}).all || ['09:00 AM', '10:00 AM', '11:00 AM', '04:00 PM', '05:00 PM']);
+        if (data && !data.nextOpenSlot && data.nextAvailableDate && data.nextAvailableSlot && bookDateEl && dv === getIstTodayDmy()) {
+          bookDateEl.value = data.nextAvailableDate;
+          hydrateQuickAddApptSlots(data.nextAvailableDate);
+          return;
+        }
+        var bookedSet = {};
+        ((data && data.bookedTimes) || []).forEach(function (t) { bookedSet[t] = true; });
+        var pastSet = {};
+        ((data && data.pastTimes) || []).forEach(function (t) { pastSet[t] = true; });
+        var blockedSet = {};
+        ((data && data.blockedTimes) || []).forEach(function (t) { blockedSet[t] = true; });
+        var chosen = (data && data.nextOpenSlot) || slots.find(function (t) { return !bookedSet[t] && !pastSet[t] && !blockedSet[t]; }) || slots[0] || '09:00 AM';
+        uiSwapHtml(bookTimeEl, slots.map(function (t) {
+          var dis = (pastSet[t] || blockedSet[t]) ? ' disabled' : '';
+          var tag = bookedSet[t] ? ' (Booked)' : (blockedSet[t] ? ' (Blocked)' : '');
+          return '<option value="' + escHtml(t) + '"' + (t === chosen ? ' selected' : '') + dis + '>' + escHtml(t + tag) + '</option>';
+        }).join(''));
+      })
+      .catch(function (err) {
+        recordUiWarning('quickAdd.slots', err);
+        var fallback = (buildClinicSlotsForDateClient(dv) || {}).all || ['09:00 AM', '10:00 AM', '11:00 AM', '04:00 PM', '05:00 PM'];
+        uiSwapHtml(bookTimeEl, fallback.map(function (t, i) {
+          return '<option value="' + escHtml(t) + '"' + (i === 0 ? ' selected' : '') + '>' + escHtml(t) + '</option>';
+        }).join(''));
+      });
+  }
+
+  if (bookNowChkEl && bookFieldsEl) {
+    bookNowChkEl.addEventListener('change', function () {
+      var on = Boolean(bookNowChkEl.checked);
+      bookFieldsEl.classList.toggle('ui-d-none', !on);
+      if (on) {
+        if (bookDateEl && !bookDateEl.value) bookDateEl.value = getIstTodayDmy();
+        hydrateQuickAddApptSlots(bookDateEl ? bookDateEl.value : '');
+      }
+    });
+  }
+  if (bookDateEl) {
+    bookDateEl.addEventListener('change', function () {
+      var parsed = parseFlexibleDate(bookDateEl.value);
+      if (parsed) bookDateEl.value = parsed.ddmmyyyy;
+      hydrateQuickAddApptSlots(bookDateEl.value);
     });
   }
 
@@ -238,8 +317,12 @@ export function wireUnifiedAddPatientModal() {
       postReq
         .then(function (res) {
           dupConfirmedForDigits = '';
-          var p = (res.data && res.data.patient) || res.data || {};
-          var pid = String(p.id || p.patientId || res.data.patientId || res.data.id || '');
+          var rawData = res.data;
+          var isPrimId = (typeof rawData === 'string' || typeof rawData === 'number') && String(rawData).trim() !== '';
+          var p = (!isPrimId && rawData && typeof rawData === 'object') ? (rawData.patient || rawData) : {};
+          var pid = isPrimId
+            ? String(rawData).trim()
+            : String(p.id || p.patientId || (rawData && (rawData.patientId || rawData.id)) || '');
           var fullName = p.fullName || (fnVal + (lnVal ? ' ' + lnVal : '')).trim();
           var patientObj = {
             id: pid,
@@ -254,6 +337,11 @@ export function wireUnifiedAddPatientModal() {
             allergies: payload.Allergies
           };
           coreState.patientsCache = null;
+          var bookNowOn = Boolean(bookNowChkEl && bookNowChkEl.checked && pid && !andBook);
+          var inlineApptDate = bookDateEl ? String(bookDateEl.value || '').trim() : '';
+          var inlineApptTime = bookTimeEl ? String(bookTimeEl.value || '').trim() : '';
+          var inlineVisitRaw = (document.getElementById('quickAddApptVisit') && document.getElementById('quickAddApptVisit').value) || 'Consultation|15';
+          var inlineVisitParts = inlineVisitRaw.split('|');
           closeUnifiedModal();
           patientObj.kpisFresh = Boolean(res && res.kpisFresh);
           notifyDataChanged('patients', { kpisFresh: patientObj.kpisFresh });
@@ -261,6 +349,58 @@ export function wireUnifiedAddPatientModal() {
           document.dispatchEvent(new CustomEvent('dentagram:patient-added', { detail: patientObj }));
           if (typeof unifiedAddPatientOpts.onSuccess === 'function') {
             try { unifiedAddPatientOpts.onSuccess(patientObj); } catch (e) { recordUiWarning('quickAdd.onSuccess', e); }
+          }
+          if (bookNowOn && inlineApptDate && inlineApptTime) {
+            var parsedInlineDt = parseFlexibleDate(inlineApptDate);
+            var normInlineDt = parsedInlineDt ? parsedInlineDt.ddmmyyyy : inlineApptDate;
+            var docId = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.userId) || '';
+            window.fetch('/calendar/saveevent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({
+                EventID: '0',
+                PatientID: pid,
+                IsNewPatient: false,
+                Title: fullName,
+                NewEventTitle: fullName,
+                Mobile: patientObj.mobile,
+                UserID: docId,
+                DoctorID: docId,
+                Location: patientObj.locationId,
+                DashboardLocationId: getDashboardBranchId(),
+                NewEventDate: normInlineDt,
+                NewEventTime: inlineApptTime,
+                NewEventDuration: inlineVisitParts[1] || '15',
+                Treatment: inlineVisitParts[0] || 'Consultation',
+                CheckConflict: true
+              })
+            }).then(function (br) {
+              applyKpisFromResponse(br);
+              return br.text().then(function (txt) { return { ok: br.ok, status: br.status, txt: txt }; });
+            }).then(function (bres) {
+              if (bres.ok && String(bres.txt || '').trim() === 'True') {
+                refreshActiveScheduleViews(normInlineDt);
+                notifyDataChanged('appointments');
+                uiTrack('appointment_booked');
+                if (openChart) {
+                  window.location.href = '/patient/detail?patientid=' + encodeURIComponent(pid);
+                } else {
+                  showToast('Registered "' + fullName + '" & booked ' + inlineApptTime + '.', {
+                    type: 'success',
+                    actions: [{ label: 'Open Chart', href: '/patient/detail?patientid=' + encodeURIComponent(pid) }],
+                    durationMs: 7000
+                  });
+                }
+              } else {
+                showToast('Patient "' + fullName + '" registered. Choose another time slot to complete booking.', 'info');
+                openQuickBookPopover({ patientId: pid, patientName: fullName, mobile: patientObj.mobile, date: normInlineDt, time: inlineApptTime });
+              }
+            }).catch(function () {
+              showToast('Patient "' + fullName + '" registered. Open Book to pick a time slot.', 'info');
+              openQuickBookPopover({ patientId: pid, patientName: fullName, mobile: patientObj.mobile, date: normInlineDt });
+            });
+            return;
           }
           if (openChart && pid) {
             window.location.href = '/patient/detail?patientid=' + encodeURIComponent(pid);

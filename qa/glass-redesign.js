@@ -1151,8 +1151,11 @@ async function run() {
           await wait(550);
           await route.continue();
         });
-        // Ensure any open modal is closed cleanly first
-        if (await page.locator('#quickAddPatientModal[data-ui-modal="open"]').count()) {
+        // Ensure we are back on Dashboard (#btnSave / Save & Open Chart redirects to /patient/detail) and any open modal is closed
+        if (!page.url().includes('/home/index')) {
+          await page.goto(`${baseUrl}/home/index`, { waitUntil: 'networkidle' });
+          await page.waitForSelector('#homeBookNextSlotBtn', { state: 'visible' });
+        } else if (await page.locator('#quickAddPatientModal[data-ui-modal="open"]').count()) {
           await page.keyboard.press('Escape');
           await page.waitForTimeout(300);
         }

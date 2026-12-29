@@ -2,10 +2,12 @@ const store = require('../../lib/store');
 const {
   requireTenantId,
   newId,
+  safeJsonParse,
   touchSavedAtStmt
 } = require('./core');
 const {
   rowToExam,
+  rowToDentalCondition,
   rowToDentalProcedure,
   rowToPrescription,
   rowToNote
@@ -270,6 +272,28 @@ async function clearDentalConditions(d1, tenantId, pid) {
   ]);
 }
 
+async function updateDentalCondition(d1, tenantId, condId, fields = {}) {
+  const tid = requireTenantId(tenantId);
+  const idStr = String(condId || '').trim();
+  if (!idStr) return null;
+  const ex = await d1.prepare(`SELECT * FROM dental_conditions WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr).first();
+  if (!ex) return null;
+  const teeth = String(fields.teeth !== undefined ? fields.teeth : ex.teeth || '').replace(/,+$/, '').trim();
+  if (!teeth) return null;
+  const conditionId = fields.conditionId !== undefined ? String(fields.conditionId) : String(ex.condition_id || '');
+  const conditionName = String(fields.conditionName !== undefined ? fields.conditionName : ex.condition_name || '').trim() || String(ex.condition_name || 'Caries');
+  const note = fields.note !== undefined ? String(fields.note) : String(ex.note || '');
+  const res = await d1.batch([
+    d1.prepare(`UPDATE dental_conditions SET teeth = ?, condition_id = ?, condition_name = ?, note = ? WHERE tenant_id = ? AND id = ?`).bind(
+      teeth, conditionId, conditionName, note, tid, idStr
+    ),
+    touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT * FROM dental_conditions WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
+  ]);
+  const updated = res[2] && res[2].results && res[2].results[0];
+  return updated ? rowToDentalCondition(updated) : null;
+}
+
 async function deleteDentalCondition(d1, tenantId, condId, patientId = '') {
   const tid = requireTenantId(tenantId);
   const idStr = String(condId || '').trim();
@@ -408,6 +432,148 @@ async function reopenConsultation(d1, tenantId, { consultationId = '', patientId
   };
 }
 
+function parseRxKitItems(raw) {
+  let arr = [];
+  if (Array.isArray(raw)) {
+    arr = raw;
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('[')) {
+      const parsed = safeJsonParse(trimmed, null);
+      if (Array.isArray(parsed)) arr = parsed;
+    }
+    if (!arr.length && trimmed) {
+      arr = trimmed.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+    }
+  }
+  const out = [];
+  for (const entry of arr.slice(0, 20)) {
+    if (entry && typeof entry === 'object') {
+      const med = String(entry.medicine || entry.name || '').trim().slice(0, 160);
+      if (!med) continue;
+      out.push({
+        medicine: med,
+        dosage: String(entry.dosage || '1-0-1').trim().slice(0, 80) || '1-0-1',
+        duration: String(entry.duration || '5 Days').trim().slice(0, 60) || '5 Days',
+        instruction: String(entry.instruction || entry.instructions || 'After Food').trim().slice(0, 160) || 'After Food'
+      });
+    } else if (typeof entry === 'string') {
+      const entryStr = entry.trim();
+      if (!entryStr) continue;
+      let medicine = entryStr;
+      let dosage = '1-0-1';
+      let duration = '5 Days';
+      let instruction = 'After Food';
+      const parenMatch = entryStr.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      if (parenMatch) {
+        medicine = parenMatch[1].trim();
+        const parts = parenMatch[2].trim().split(/\s*[x×]\s*|\s*,\s*/i).map((x) => x.trim()).filter(Boolean);
+        if (parts[0]) dosage = parts[0];
+        if (parts[1]) duration = parts[1];
+        if (parts[2]) instruction = parts[2];
+      }
+      if (medicine) {
+        out.push({
+          medicine: medicine.slice(0, 160),
+          dosage: dosage.slice(0, 80),
+          duration: duration.slice(0, 60),
+          instruction: instruction.slice(0, 160)
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function formatRxKitItemsSummary(medicines) {
+  return (medicines || []).map((m) => {
+    const meta = [m.dosage, m.duration, m.instruction].filter(Boolean).join(', ');
+    return meta ? `${m.medicine} (${meta})` : m.medicine;
+  }).join(', ');
+}
+
+function rowToDoctorRxKit(r) {
+  const medicines = parseRxKitItems(r.items_json);
+  return {
+    id: String(r.id),
+    doctorId: String(r.doctor_id || ''),
+    doctorName: String(r.doctor_name || ''),
+    name: String(r.name || ''),
+    medicines,
+    items: formatRxKitItemsSummary(medicines),
+    indications: String(r.indications || ''),
+    createdAt: String(r.created_at || ''),
+    updatedAt: String(r.updated_at || '')
+  };
+}
+
+async function listDoctorRxKits(d1, tenantId, doctorId) {
+  const tid = requireTenantId(tenantId);
+  const did = String(doctorId || tid).trim() || tid;
+  const res = await d1.prepare(
+    `SELECT * FROM doctor_rx_kits WHERE tenant_id = ? AND doctor_id = ? ORDER BY rowid ASC`
+  ).bind(tid, did).all();
+  return (res.results || []).map(rowToDoctorRxKit);
+}
+
+async function getDoctorRxKitById(d1, tenantId, kitId, doctorId) {
+  const tid = requireTenantId(tenantId);
+  const kid = String(kitId || '').trim();
+  const did = String(doctorId || tid).trim() || tid;
+  if (!kid) return null;
+  const row = await d1.prepare(
+    `SELECT * FROM doctor_rx_kits WHERE tenant_id = ? AND id = ? AND doctor_id = ? LIMIT 1`
+  ).bind(tid, kid, did).first();
+  return row ? rowToDoctorRxKit(row) : null;
+}
+
+async function saveDoctorRxKit(d1, tenantId, kit = {}) {
+  const tid = requireTenantId(tenantId);
+  const did = String(kit.doctorId || tid).trim() || tid;
+  const idStr = String(kit.id || '').trim() || `rxkit_${newId()}`;
+  const name = String(kit.name || '').trim().slice(0, 120);
+  if (!name) return null;
+  const medicines = parseRxKitItems(kit.medicines !== undefined ? kit.medicines : kit.items);
+  if (!medicines.length) return null;
+  const existing = await d1.prepare(
+    `SELECT id, doctor_id, created_at FROM doctor_rx_kits WHERE tenant_id = ? AND id = ? LIMIT 1`
+  ).bind(tid, idStr).first();
+  if (existing && String(existing.doctor_id) !== did) return null;
+  const now = new Date().toISOString();
+  const createdAt = (existing && existing.created_at) ? String(existing.created_at) : now;
+  const itemsJson = JSON.stringify(medicines);
+  const doctorName = String(kit.doctorName || '').trim().slice(0, 120);
+  const indications = String(kit.indications || '').trim().slice(0, 240);
+  const res = await d1.batch([
+    d1.prepare(
+      `INSERT INTO doctor_rx_kits (tenant_id, id, doctor_id, doctor_name, name, items_json, indications, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(tenant_id, id) DO UPDATE SET
+         doctor_name = CASE WHEN excluded.doctor_name != '' THEN excluded.doctor_name ELSE doctor_rx_kits.doctor_name END,
+         name = excluded.name,
+         items_json = excluded.items_json,
+         indications = excluded.indications,
+         updated_at = excluded.updated_at`
+    ).bind(tid, idStr, did, doctorName, name, itemsJson, indications, createdAt, now),
+    touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT * FROM doctor_rx_kits WHERE tenant_id = ? AND id = ? AND doctor_id = ? LIMIT 1`).bind(tid, idStr, did)
+  ]);
+  const saved = res[2] && res[2].results && res[2].results[0];
+  return saved ? rowToDoctorRxKit(saved) : null;
+}
+
+async function deleteDoctorRxKit(d1, tenantId, kitId, doctorId) {
+  const tid = requireTenantId(tenantId);
+  const kid = String(kitId || '').trim();
+  const did = String(doctorId || tid).trim() || tid;
+  if (!kid) return false;
+  const res = await d1.batch([
+    d1.prepare(`DELETE FROM doctor_rx_kits WHERE tenant_id = ? AND id = ? AND doctor_id = ?`).bind(tid, kid, did),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
+}
+
 module.exports = {
   saveClinicalExam,
   saveProcedure,
@@ -420,8 +586,15 @@ module.exports = {
   saveArchNoteAndCondition,
   deleteArchNote,
   saveDentalCondition,
+  updateDentalCondition,
   clearDentalConditions,
   deleteDentalCondition,
+  parseRxKitItems,
+  rowToDoctorRxKit,
+  listDoctorRxKits,
+  getDoctorRxKitById,
+  saveDoctorRxKit,
+  deleteDoctorRxKit,
   completeConsultation,
   reopenConsultation
 };

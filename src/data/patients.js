@@ -552,10 +552,13 @@ async function deletePatientFile(d1, tenantId, fileId, r2Bucket = null) {
 
   await d1.batch([
     d1.prepare(`DELETE FROM lab_order_files WHERE tenant_id = ? AND file_id = ?`).bind(tid, fid),
+    d1.prepare(`DELETE FROM patient_file_blobs WHERE tenant_id = ? AND file_id = ?`).bind(tid, fid),
     d1.prepare(`DELETE FROM patient_files WHERE tenant_id = ? AND id = ?`).bind(tid, fid),
     touchSavedAtStmt(d1, tid)
   ]);
-  await deleteR2KeysSafe(r2Bucket, [row.r2_key, row.thumb_r2_key]);
+  if (r2Bucket && row.r2_key && !String(row.r2_key).startsWith('d1:')) {
+    await deleteR2KeysSafe(r2Bucket, [row.r2_key, row.thumb_r2_key]);
+  }
   return { ok: true, id: String(row.id), patientId: String(row.patient_id || '') };
 }
 

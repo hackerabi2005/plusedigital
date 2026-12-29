@@ -642,6 +642,54 @@
                 date: getSelectedAppointmentDate()
               });
             }
+            return;
+          }
+          var delPatBtn = e.target && e.target.closest ? e.target.closest('.dashboardDeletePatient') : null;
+          if (delPatBtn) {
+            e.preventDefault();
+            var delPid = delPatBtn.getAttribute('data-id') || '';
+            var delName = delPatBtn.getAttribute('data-name') || 'this patient';
+            if (!delPid) return;
+            var runDelPat = function () {
+              delPatBtn.disabled = true;
+              fetch('/patient/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                body: JSON.stringify({ patientId: delPid })
+              })
+                .then(function (r) {
+                  if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+                  return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+                })
+                .then(function (res) {
+                  if (!res.ok || (res.data && res.data.ok === false)) {
+                    throw new Error((res.data && res.data.error) || 'Could not delete patient.');
+                  }
+                  if (window.uiNotify) window.uiNotify('Patient "' + delName + '" deleted.', 'success');
+                  if (window.dentagramSync) window.dentagramSync.notify('patients');
+                  GetRecentActivity();
+                  refreshDashboardSchedule();
+                  GetAppointmentTimings();
+                  hydrateWeeklyChart(true);
+                  hydrateSummaryCards();
+                })
+                .catch(function (err) {
+                  delPatBtn.disabled = false;
+                  if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not delete patient.', 'error');
+                });
+            };
+            if (typeof window.uiConfirm === 'function') {
+              window.uiConfirm({
+                title: 'Delete Patient',
+                message: 'Permanently delete ' + delName + ' and all associated appointments, invoices, and notes?',
+                confirmLabel: 'Delete',
+                danger: true
+              }).then(function (ok) { if (ok) runDelPat(); });
+            } else {
+              runDelPat();
+            }
           }
         });
       }

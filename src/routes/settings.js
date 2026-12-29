@@ -107,7 +107,33 @@ const SETTINGS_AUTO_CODE_PREFIX = {
   consents: 'CON'
 };
 
-async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
+async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
+  const defaultDoctorId = String((doctorAccount && doctorAccount.id) || tenantId);
+  const defaultDoctorName = String((doctorMeta && doctorMeta.name) || (doctorAccount && doctorAccount.doctorName) || '');
+
+  async function resolveRxKitDoctorContext(rawDoctorId) {
+    const userRows = (await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'users' ORDER BY sort_order ASC, rowid ASC`).bind(tenantId).all()).results || [];
+    const users = userRows.map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    if (!users.some((u) => String(u.id) === defaultDoctorId)) {
+      users.unshift({ id: defaultDoctorId, name: defaultDoctorName || 'Primary Doctor', role: 'Doctor / Clinic Admin', status: 'Active' });
+    }
+    const reqId = sec.clampString(rawDoctorId || '', 80);
+    const matched = reqId ? users.find((u) => String(u.id) === reqId) : null;
+    const doctorId = matched ? String(matched.id) : defaultDoctorId;
+    const doctorName = (matched && matched.name) ? String(matched.name) : defaultDoctorName;
+    return { users, doctorId, doctorName };
+  }
+
+  async function buildPackageRemediesState(rawDoctorId) {
+    const ctx = await resolveRxKitDoctorContext(rawDoctorId);
+    const kits = await db.listDoctorRxKits(d1, tenantId, ctx.doctorId);
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state.users = ctx.users;
+    state.packageRemediesList = kits;
+    state.selectedRxKitDoctorId = ctx.doctorId;
+    state.selectedRxKitDoctorName = ctx.doctorName;
+    return { state, ...ctx, kits };
+  }
   if (pathname === '/api/clinic-logo' || pathname === '/api/clinic-logo/delete') {
     if (pathname === '/api/clinic-logo' && (method === 'GET' || method === 'HEAD')) {
       const row = await d1.prepare(
@@ -225,14 +251,16 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
   }
 
   if (pathname === '/api/settings/counts' && method === 'GET') {
-    const [cntRes, savedRow] = await d1.batch([
+    const [cntRes, savedRow, kitCntRow] = await d1.batch([
       d1.prepare(`SELECT catalog, COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? GROUP BY catalog`).bind(tenantId),
-      d1.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'savedAt' LIMIT 1`).bind(tenantId)
+      d1.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'savedAt' LIMIT 1`).bind(tenantId),
+      d1.prepare(`SELECT COUNT(*) AS cnt FROM doctor_rx_kits WHERE tenant_id = ? AND doctor_id = ?`).bind(tenantId, defaultDoctorId)
     ]);
     const catMap = {};
     for (const r of (cntRes.results || [])) {
       catMap[String(r.catalog)] = Number(r.cnt || 0);
     }
+    catMap.packageRemediesList = Number((kitCntRow && kitCntRow.results && kitCntRow.results[0] && kitCntRow.results[0].cnt) || 0);
     const byTab = {};
     const byStoreKey = {};
     const counts = {};
@@ -253,9 +281,14 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
     const reqTab = String(query.tab || '').trim().toLowerCase();
     const initKey = SETTINGS_SCHEMAS[reqTab] ? reqTab : 'users';
     const schema = SETTINGS_SCHEMAS[initKey];
-    const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
-    const state = db.createBlankStateSkeleton(doctorMeta);
-    state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    let state;
+    if (initKey === 'packageremedies') {
+      ({ state } = await buildPackageRemediesState(query.doctorId));
+    } else {
+      const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    }
     const views = createViews(state, TOKENS_CSS, env);
     const panelHtml = views.buildSettingsTabPanelHtml ? views.buildSettingsTabPanelHtml(initKey) : views.buildSettingsTableFragment(initKey);
     const initCat = SETTINGS_TAB_CAT[initKey] || 'clinic';
@@ -299,9 +332,14 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
   if (SETTINGS_ROUTES[pathname]) {
     const key = SETTINGS_ROUTES[pathname];
     const schema = SETTINGS_SCHEMAS[key] || SETTINGS_SCHEMAS.fees;
-    const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
-    const state = db.createBlankStateSkeleton(doctorMeta);
-    state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    let state;
+    if (key === 'packageremedies') {
+      ({ state } = await buildPackageRemediesState(query.doctorId));
+    } else {
+      const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    }
     const views = createViews(state, TOKENS_CSS, env);
     return finish(sendHtml(views.renderSettingsSubPage(key, readPage), 200, activeKey, doctorMeta));
   }
@@ -311,9 +349,14 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
     const key = settingsTableMatch[1];
     const schema = SETTINGS_SCHEMAS[key];
     if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
-    const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
-    const state = db.createBlankStateSkeleton(doctorMeta);
-    state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    let state;
+    if (key === 'packageremedies') {
+      ({ state } = await buildPackageRemediesState(query.doctorId));
+    } else {
+      const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
+    }
     const views = createViews(state, TOKENS_CSS, env);
     return finish(sendPartialHtml(views.buildSettingsTabPanelHtml ? views.buildSettingsTabPanelHtml(key) : views.buildSettingsTableFragment(key)));
   }
@@ -325,19 +368,32 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
     try { rowId = decodeURIComponent(rowId); } catch {}
     const schema = SETTINGS_SCHEMAS[key];
     if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
-    const row = await d1.prepare(
-      `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`
-    ).bind(tenantId, schema.stateKey, String(rowId)).first();
-    if (!row) return finish(sendJson({ error: 'Settings entry not found' }, 404));
-    const parsed = db.safeJsonParse(row.data_json, { id: String(row.id) });
-    if (parsed && parsed.id === undefined) parsed.id = String(row.id);
-    const state = db.createBlankStateSkeleton(doctorMeta);
-    state[schema.stateKey] = [parsed];
+    let state;
+    let resolvedId = String(rowId);
+    if (key === 'packageremedies') {
+      const ctx = await resolveRxKitDoctorContext(query.doctorId);
+      const kit = await db.getDoctorRxKitById(d1, tenantId, String(rowId), ctx.doctorId);
+      if (!kit) return finish(sendJson({ error: 'Quick Apply Kit not found for this doctor' }, 404));
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state.packageRemediesList = [kit];
+      state.selectedRxKitDoctorId = ctx.doctorId;
+      resolvedId = kit.id;
+    } else {
+      const row = await d1.prepare(
+        `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`
+      ).bind(tenantId, schema.stateKey, String(rowId)).first();
+      if (!row) return finish(sendJson({ error: 'Settings entry not found' }, 404));
+      const parsed = db.safeJsonParse(row.data_json, { id: String(row.id) });
+      if (parsed && parsed.id === undefined) parsed.id = String(row.id);
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state[schema.stateKey] = [parsed];
+      resolvedId = String(row.id);
+    }
     const views = createViews(state, TOKENS_CSS, env);
     if (typeof views.buildSettingsInlineEditRowHtml !== 'function') {
       return finish(sendJson({ error: 'Inline editor unavailable' }, 404));
     }
-    return finish(sendPartialHtml(views.buildSettingsInlineEditRowHtml(key, String(row.id))));
+    return finish(sendPartialHtml(views.buildSettingsInlineEditRowHtml(key, resolvedId)));
   }
 
   const settingsRowMatch = parsedUrl.pathname.replace(/\/+$/, '').match(/^\/settings\/([a-z]+)\/row\/([^/]+)$/i);
@@ -347,17 +403,30 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
     try { rowId = decodeURIComponent(rowId); } catch {}
     const schema = SETTINGS_SCHEMAS[key];
     if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
-    const row = await d1.prepare(
-      `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`
-    ).bind(tenantId, schema.stateKey, String(rowId)).first();
-    if (!row) return finish(sendJson({ error: 'Settings entry not found' }, 404));
-    const parsed = db.safeJsonParse(row.data_json, { id: String(row.id) });
-    if (parsed && parsed.id === undefined) parsed.id = String(row.id);
-    const state = db.createBlankStateSkeleton(doctorMeta);
-    state[schema.stateKey] = [parsed];
+    let state;
+    let resolvedId = String(rowId);
+    if (key === 'packageremedies') {
+      const ctx = await resolveRxKitDoctorContext(query.doctorId);
+      const kit = await db.getDoctorRxKitById(d1, tenantId, String(rowId), ctx.doctorId);
+      if (!kit) return finish(sendJson({ error: 'Quick Apply Kit not found for this doctor' }, 404));
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state.packageRemediesList = [kit];
+      state.selectedRxKitDoctorId = ctx.doctorId;
+      resolvedId = kit.id;
+    } else {
+      const row = await d1.prepare(
+        `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? AND id = ? LIMIT 1`
+      ).bind(tenantId, schema.stateKey, String(rowId)).first();
+      if (!row) return finish(sendJson({ error: 'Settings entry not found' }, 404));
+      const parsed = db.safeJsonParse(row.data_json, { id: String(row.id) });
+      if (parsed && parsed.id === undefined) parsed.id = String(row.id);
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state[schema.stateKey] = [parsed];
+      resolvedId = String(row.id);
+    }
     const views = createViews(state, TOKENS_CSS, env);
     if (typeof views.buildSettingsReadOnlyRowHtml === 'function') {
-      return finish(sendPartialHtml(views.buildSettingsReadOnlyRowHtml(key, String(row.id))));
+      return finish(sendPartialHtml(views.buildSettingsReadOnlyRowHtml(key, resolvedId)));
     }
     const tableHtml = views.buildSettingsTableFragment(key);
     const tbodyMatch = tableHtml.match(/<tbody>\s*(<tr[\s\S]*?<\/tr>)\s*<\/tbody>/i);
@@ -374,6 +443,40 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorMeta, pa
     const body = await parseBody(request);
     const catalog = schema.stateKey;
     const wantsJson = (request.headers.get('accept') || '').includes('application/json') && !request.headers.get('hx-request');
+
+    if (key === 'packageremedies') {
+      const ctx = await resolveRxKitDoctorContext(body.doctorId || query.doctorId);
+      const sendKitErr = async (msg) => {
+        if (wantsJson) return finish(sendJson({ ok: false, error: msg }, 400));
+        const { state } = await buildPackageRemediesState(ctx.doctorId);
+        const views = createViews(state, TOKENS_CSS, env);
+        return finish(sendPartialHtml(`<div class="ui-alert ui-alert-error mb-2" role="alert">${esc(msg)}</div>${views.buildSettingsTableFragment(key)}`, 200));
+      };
+      if (action === 'add' || action === 'update') {
+        const name = sec.clampString(body.name ?? '', 120);
+        const rawItems = body.medicines !== undefined ? body.medicines : (body.items ?? '');
+        const parsedMeds = db.parseRxKitItems(rawItems);
+        if (!name) return sendKitErr('Kit Name is required.');
+        if (!parsedMeds.length) return sendKitErr('Items (at least one medicine) is required.');
+        const saved = await mut.saveDoctorRxKit(d1, tenantId, {
+          id: action === 'update' ? sec.clampString(body.id ?? '', 80) : undefined,
+          doctorId: ctx.doctorId,
+          doctorName: ctx.doctorName,
+          name,
+          medicines: parsedMeds,
+          indications: sec.clampString(body.indications ?? '', 240)
+        });
+        if (!saved) return sendKitErr('Could not save Quick Apply Kit for this doctor.');
+      } else if (action === 'delete') {
+        const targetId = sec.clampString(body.id ?? '', 80);
+        await mut.deleteDoctorRxKit(d1, tenantId, targetId, ctx.doctorId);
+      }
+      const { state, kits } = await buildPackageRemediesState(ctx.doctorId);
+      if (wantsJson) return finish(sendJson({ ok: true, doctorId: ctx.doctorId, count: kits.length, items: kits }));
+      const views = createViews(state, TOKENS_CSS, env);
+      return finish(sendPartialHtml(views.buildSettingsTableFragment(key)));
+    }
+
     let list = [];
 
     const requiredFields = SETTINGS_REQUIRED[key] || [schema.cols[0][1]];

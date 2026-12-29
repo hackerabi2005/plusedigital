@@ -26,7 +26,7 @@
             '<td data-label="Staff">' + esc(t.name) + '</td>' +
             '<td data-label="Subject"><strong>' + esc(t.subject) + '</strong></td>' +
             '<td data-label="Details">' + esc(t.message) + '</td>' +
-            '<td data-label="Status"><span class="ui-status ui-status-confirmed">' + esc(t.status === 'Logged Locally' ? 'Cloud Synced' : (t.status || 'Cloud Synced')) + '</span></td>' +
+            '<td data-label="Status"><span class="ui-status ui-status-confirmed">' + esc(t.status === 'Logged Locally' ? 'Saved' : (t.status || 'Saved')) + '</span></td>' +
             '</tr>';
         }).join('');
       }
@@ -118,7 +118,7 @@
               document.getElementById('supportMessage').value = '';
               var fb = document.getElementById('supportFeedback');
               fb.className = 'ui-alert ui-alert-success mb-3';
-              fb.textContent = 'Note saved to your isolated clinic log under ID ' + res.ticket.id + '.';
+              fb.textContent = 'Note saved under ID ' + res.ticket.id + '.';
               fb.style.display = 'block';
               renderTickets(sessionTickets);
               if (window.uiNotify) window.uiNotify('Clinic note saved', 'success');

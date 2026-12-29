@@ -123,9 +123,6 @@ body::after {
   .ui-quickbook-dialog,
   .ui-currency-popover,
   .dropdown-menu,
-  .accountSettingMenuCard,
-  .accountSettingMenuCardMobile,
-  #UserdropdownMenuCard,
   .ui-alerts-menu,
   .ui-slot-popover,
   .ui-qb-popover,
@@ -236,9 +233,6 @@ body::after {
   .ui-quickbook-dialog,
   .ui-currency-popover,
   .dropdown-menu,
-  .accountSettingMenuCard,
-  .accountSettingMenuCardMobile,
-  #UserdropdownMenuCard,
   .ui-alerts-menu,
   .ui-slot-popover,
   .ui-qb-popover,
@@ -712,4 +706,23 @@ body::after {
 .ui-heart-btn.is-pinned .ui-heart-liquid {
   transform: translate3d(0, 0, 0);
   animation: ui-heart-wave 600ms ease-in-out 1;
+}
+
+/* Reduced motion: halt infinite animations and drop idle GPU compositing layers */
+@media (prefers-reduced-motion: reduce) {
+  body::after,
+  .ui-loading-skeleton,
+  .ui-heart-btn.is-pinned .ui-heart-liquid {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+
+  [data-ui-magnetic],
+  .ui-tilt-tile,
+  #appointmentDayScroll .DayScrollItem.ui-tilt-tile,
+  #AppointmentTimingsdiv .AppointmentTime.ui-tilt-tile {
+    transform: none !important;
+    will-change: auto !important;
+  }
 }

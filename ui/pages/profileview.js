@@ -1,7 +1,7 @@
 (function () {
 
       function formatSavedAtIST(iso) {
-        if (!iso) return 'Synced';
+        if (!iso) return 'Saved';
         try {
           return new Intl.DateTimeFormat('en-GB', {
             timeZone: 'Asia/Kolkata',
@@ -247,7 +247,7 @@
       document.getElementById('clearLocalPatientsBtn').addEventListener('click', function () {
         promptPasswordConfirm({
           title: 'Clear All Patient Data?',
-          message: 'This permanently deletes all patient records, appointments, clinical notes, bills, lab orders, and communication logs from your isolated clinic workspace. Clinic settings and education guides remain intact.',
+          message: 'This permanently deletes all patient records, appointments, clinical notes, bills, lab orders, and communication logs from your clinic account. Clinic settings and education guides remain intact.',
           confirmLabel: 'Clear All Patient Data',
           cancelLabel: 'Cancel'
         }).then(function (password) {
@@ -426,7 +426,7 @@
                 throw new Error((wrap.data && wrap.data.error) || 'Could not upload clinic logo.');
               }
               applyLogoState(true, wrap.data.clinicLogoUrl, wrap.data.etag);
-              showLogoFeedback('Clinic logo updated. It will appear on Print Rx, Invoices, Receipts, and Case Papers.', false);
+              showLogoFeedback('Clinic logo updated. It will appear on Prescriptions, Invoices, Receipts, and Case Papers.', false);
               if (window.uiNotify) window.uiNotify('Clinic logo uploaded.', 'success');
             })
             .catch(function (err) {

@@ -252,7 +252,24 @@
       if (!cards.length) return;
       var visibleCount = 0;
       cards.forEach(function (li) {
+        var entries = qsa('.ui-visit-entry[data-entry-cat]', li);
+        var countBadge = li.querySelector('.js-visit-entry-count');
+        if (entries.length) {
+          var matchCount = 0;
+          entries.forEach(function (entry) {
+            var cat = String(entry.getAttribute('data-entry-cat') || '').toLowerCase();
+            var showEntry = (activeFilter === 'all' || activeFilter === 'sms') || cat === activeFilter;
+            entry.classList.toggle('d-none', !showEntry);
+            if (showEntry) matchCount += 1;
+          });
+          li.classList.toggle('d-none', matchCount === 0);
+          li.style.display = matchCount > 0 ? '' : 'none';
+          if (countBadge) countBadge.textContent = matchCount + (matchCount === 1 ? ' item' : ' items');
+          if (matchCount > 0) visibleCount += 1;
+          return;
+        }
         if (activeFilter === 'all' || activeFilter === 'sms') {
+          li.classList.remove('d-none');
           li.style.display = '';
           visibleCount += 1;
           return;
@@ -262,6 +279,7 @@
         if (activeFilter === 'appointment') match = cls.indexOf('appointment') !== -1;
         else if (activeFilter === 'billing') match = cls.indexOf('billing') !== -1;
         else if (activeFilter === 'consultation') match = cls.indexOf('appointment') === -1 && cls.indexOf('billing') === -1 && cls.indexOf('sms') === -1;
+        li.classList.toggle('d-none', !match);
         li.style.display = match ? '' : 'none';
         if (match) visibleCount += 1;
       });
@@ -639,8 +657,7 @@
           if (oldEd) oldEd.remove();
           var edDiv = document.createElement('div');
           edDiv.id = 'pdRxInlineEditor';
-          edDiv.className = 'p-2 rounded border mt-2 mb-2';
-          edDiv.style.background = 'var(--ui-surface-subtle)';
+          edDiv.className = 'p-2 rounded border mt-2 mb-2 ui-bg-subtle';
           edDiv.innerHTML =
             '<div class="small font-weight-bold mb-2">Edit Prescription</div>' +
             '<div class="form-row">' +
@@ -692,8 +709,207 @@
               sb.disabled = false;
             });
           });
+          return;
+        }
+
+        var manageKitsBtn = e.target && e.target.closest ? e.target.closest('.js-rx-manage-kits') : null;
+        if (manageKitsBtn) {
+          var wsK = manageKitsBtn.closest('.ui-rx-workspace');
+          var hostK = wsK && wsK.querySelector('.js-rx-kit-builder');
+          if (!wsK || !hostK) return;
+          if (!hostK.classList.contains('ui-d-none')) {
+            hostK.classList.add('ui-d-none');
+            return;
+          }
+          hostK.classList.remove('ui-d-none');
+          hostK.innerHTML = '<div class="p-2 small text-muted">Loading your kits...</div>';
+          fetch('/dental/rxkits?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (!d || d.ok === false) throw new Error((d && d.error) || 'Could not load personal kits.');
+              var listP = Array.isArray(d.kits) ? d.kits : (Array.isArray(d.items) ? d.items : []);
+              var normP = Object.assign({}, d, { kits: listP, items: listP });
+              syncPdKitDropdown(wsK, listP);
+              renderPdKitBuilder(wsK, hostK, normP, null);
+            })
+            .catch(function (err) {
+              hostK.innerHTML = '<div class="alert alert-danger py-2 px-3 small mb-0">' + esc((err && err.message) || 'Could not load personal kits.') + '</div>';
+            });
+          return;
+        }
+        var kitPanelP = e.target && e.target.closest ? e.target.closest('.js-rx-kit-builder') : null;
+        if (kitPanelP) {
+          var wsKp = kitPanelP.closest('.ui-rx-workspace');
+          if (e.target.closest('.js-rk-close')) { kitPanelP.classList.add('ui-d-none'); return; }
+          if (e.target.closest('.js-rk-add-row')) {
+            var rWrap = kitPanelP.querySelector('.js-rk-rows');
+            if (rWrap) {
+              var tmpR = document.createElement('div');
+              tmpR.innerHTML = buildPdKitMedRowHtml({});
+              if (tmpR.firstElementChild) rWrap.appendChild(tmpR.firstElementChild);
+            }
+            return;
+          }
+          var rmBtnP = e.target.closest('.js-rk-rm-row');
+          if (rmBtnP) {
+            var rEl = rmBtnP.closest('.ui-rx-kit-med-row');
+            var rHost = kitPanelP.querySelector('.js-rk-rows');
+            if (rEl && rHost && rHost.querySelectorAll('.ui-rx-kit-med-row').length > 1) rEl.remove();
+            else if (rEl) qsa('input', rEl).forEach(function (i) { i.value = ''; });
+            return;
+          }
+          if (e.target.closest('.js-rk-reset')) {
+            renderPdKitBuilder(wsKp, kitPanelP, kitPanelP._rxKitData || { items: [] }, null);
+            return;
+          }
+          var edKitP = e.target.closest('.js-rk-edit-kit');
+          if (edKitP) {
+            var kidP = edKitP.getAttribute('data-kit-id');
+            var curD = kitPanelP._rxKitData || { items: [] };
+            var fnd = (curD.items || []).find(function (k) { return String(k.id) === String(kidP); });
+            if (fnd) renderPdKitBuilder(wsKp, kitPanelP, curD, fnd);
+            return;
+          }
+          var dlKitP = e.target.closest('.js-rk-del-kit');
+          if (dlKitP) {
+            var dKidP = dlKitP.getAttribute('data-kit-id');
+            var dNameP = dlKitP.getAttribute('data-kit-name') || 'this kit';
+            var runDelKP = function () {
+              dlKitP.disabled = true;
+              fetch('/dental/rxkits/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ id: dKidP })
+              }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+                .then(function (wrap) {
+                  if (!wrap.ok || !wrap.data || wrap.data.ok === false) throw new Error((wrap.data && wrap.data.error) || 'Could not delete kit.');
+                  var listDp = Array.isArray(wrap.data.kits) ? wrap.data.kits : (Array.isArray(wrap.data.items) ? wrap.data.items : []);
+                  var nextD = Object.assign({}, kitPanelP._rxKitData || {}, { kits: listDp, items: listDp });
+                  syncPdKitDropdown(wsKp, listDp);
+                  renderPdKitBuilder(wsKp, kitPanelP, nextD, null);
+                  if (window.uiNotify) window.uiNotify('Quick Apply Kit deleted.', 'success');
+                })
+                .catch(function (err) {
+                  dlKitP.disabled = false;
+                  setPanelValidationErr((err && err.message) || 'Could not delete kit.');
+                });
+            };
+            if (typeof window.uiConfirm === 'function') {
+              window.uiConfirm({ title: 'Delete Quick Apply Kit', message: 'Delete "' + dNameP + '" from your personal kits?', confirmLabel: 'Delete', danger: true }).then(function (ok) { if (ok) runDelKP(); });
+            } else { runDelKP(); }
+            return;
+          }
+          var svKitP = e.target.closest('.js-rk-save');
+          if (svKitP) {
+            var kNameP = String((kitPanelP.querySelector('.js-rk-name') || {}).value || '').trim();
+            var kIndP = String((kitPanelP.querySelector('.js-rk-ind') || {}).value || '').trim();
+            var kIdP = String((kitPanelP.querySelector('.js-rk-id') || {}).value || '').trim();
+            var medsP = qsa('.ui-rx-kit-med-row', kitPanelP).map(function (r) {
+              return {
+                medicine: String((r.querySelector('.js-rk-med') || {}).value || '').trim(),
+                dosage: String((r.querySelector('.js-rk-dose') || {}).value || '').trim() || '1-0-1',
+                duration: String((r.querySelector('.js-rk-dur') || {}).value || '').trim() || '5 Days',
+                instruction: String((r.querySelector('.js-rk-inst') || {}).value || '').trim() || 'After Food'
+              };
+            }).filter(function (m) { return Boolean(m.medicine); });
+            if (!kNameP) return setPanelValidationErr('Enter a Kit Name first.');
+            if (!medsP.length) return setPanelValidationErr('Add at least one medicine to the kit.');
+            svKitP.disabled = true;
+            fetch('/dental/rxkits/save', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ id: kIdP || undefined, name: kNameP, indications: kIndP, medicines: medsP })
+            }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+              .then(function (wrap) {
+                if (!wrap.ok || !wrap.data || wrap.data.ok === false) throw new Error((wrap.data && wrap.data.error) || 'Could not save kit.');
+                var listSp = Array.isArray(wrap.data.kits) ? wrap.data.kits : (Array.isArray(wrap.data.items) ? wrap.data.items : []);
+                var nextD = Object.assign({}, kitPanelP._rxKitData || {}, { kits: listSp, items: listSp });
+                syncPdKitDropdown(wsKp, listSp);
+                renderPdKitBuilder(wsKp, kitPanelP, nextD, null);
+                if (window.uiNotify) window.uiNotify(kIdP ? 'Quick Apply Kit updated.' : 'Quick Apply Kit saved.', 'success');
+              })
+              .catch(function (err) {
+                svKitP.disabled = false;
+                setPanelValidationErr((err && err.message) || 'Could not save kit.');
+              });
+          }
         }
       });
+    }
+
+    function buildPdKitMedRowHtml(m) {
+      return '<div class="form-row align-items-center mb-1 ui-rx-kit-med-row">' +
+        '<div class="col-12 col-md-4 mb-1 mb-md-0"><input type="text" list="uiRxMaster" class="form-control form-control-sm js-rk-med" value="' + esc((m && m.medicine) || '') + '" placeholder="Medicine name *"></div>' +
+        '<div class="col-4 col-md-2"><input type="text" class="form-control form-control-sm tabular-nums js-rk-dose" value="' + esc((m && m.dosage) || '1-0-1') + '" placeholder="1-0-1"></div>' +
+        '<div class="col-4 col-md-2"><input type="text" class="form-control form-control-sm js-rk-dur" value="' + esc((m && m.duration) || '5 Days') + '" placeholder="5 Days"></div>' +
+        '<div class="col-4 col-md-3"><input type="text" class="form-control form-control-sm js-rk-inst" value="' + esc((m && m.instruction) || 'After Food') + '" placeholder="After Food"></div>' +
+        '<div class="col-12 col-md-1 text-right"><button type="button" class="btn btn-xs btn-outline-danger js-rk-rm-row" aria-label="Remove medicine">&times;</button></div>' +
+      '</div>';
+    }
+
+    function syncPdKitDropdown(ws, items) {
+      if (!ws) return;
+      var sel = ws.querySelector('.js-rx-pkg-select');
+      var applyBtn = ws.querySelector('.js-rx-apply-pkg');
+      var list = Array.isArray(items) ? items : [];
+      if (sel) {
+        var prev = sel.value;
+        sel.innerHTML = '<option value="">' + (list.length ? 'Select your quick-apply kit...' : 'No personal kits yet') + '</option>' +
+          list.map(function (k) {
+            var medNames = Array.isArray(k.medicines) ? k.medicines.map(function (m) { return m.medicine; }).filter(Boolean).join(', ') : String(k.items || '');
+            return '<option value="' + esc(k.id) + '" data-medicines="' + esc(medNames) + '">' + esc(k.name) + (k.items ? (' \u2014 ' + esc(String(k.items).slice(0, 60))) : '') + '</option>';
+          }).join('');
+        if (prev && list.some(function (k) { return String(k.id) === String(prev); })) sel.value = prev;
+      }
+      if (applyBtn) applyBtn.disabled = list.length === 0;
+    }
+
+    function renderPdKitBuilder(ws, host, data, editingKit) {
+      var items = (data && Array.isArray(data.kits)) ? data.kits : ((data && Array.isArray(data.items)) ? data.items : []);
+      var docName = (data && data.doctorName) ? (' (' + data.doctorName + ')') : '';
+      var editId = (editingKit && editingKit.id) || '';
+      var editName = (editingKit && editingKit.name) || '';
+      var editInd = (editingKit && editingKit.indications) || '';
+      var editMeds = (editingKit && Array.isArray(editingKit.medicines) && editingKit.medicines.length)
+        ? editingKit.medicines
+        : [{ medicine: '', dosage: '1-0-1', duration: '5 Days', instruction: 'After Food' }];
+      var listHtml = items.length
+        ? ('<div class="mb-3">' + items.map(function (k) {
+            return '<div class="d-flex flex-wrap align-items-center justify-content-between py-1 border-bottom ui-gap-1 ui-rx-kit-list-item">' +
+              '<div class="small"><strong>' + esc(k.name) + '</strong>' + (k.items ? (' <span class="text-muted">\u2014 ' + esc(k.items) + '</span>') : '') + '</div>' +
+              '<div class="d-inline-flex ui-gap-1">' +
+                '<button type="button" class="btn btn-xs btn-outline-secondary js-rk-edit-kit" data-kit-id="' + esc(k.id) + '">Edit</button>' +
+                '<button type="button" class="btn btn-xs btn-outline-danger js-rk-del-kit" data-kit-id="' + esc(k.id) + '" data-kit-name="' + esc(k.name) + '">Delete</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>')
+        : '<div class="small text-muted mb-3">You have not created any personal Quick Apply Kits yet. Add medicines below to create your first kit.</div>';
+      swapHtml(host,
+        '<div class="p-3 rounded border ui-rx-kit-panel">' +
+          '<div class="d-flex align-items-center justify-content-between mb-2">' +
+            '<strong class="small"><i class="fas fa-boxes mr-1 text-info" aria-hidden="true"></i>My Quick Apply Kits' + esc(docName) + '</strong>' +
+            '<button type="button" class="btn btn-xs btn-outline-secondary js-rk-close">Close</button>' +
+          '</div>' +
+          listHtml +
+          '<div class="small font-weight-bold mb-2">' + (editId ? 'Edit Kit' : 'Create New Personal Kit') + '</div>' +
+          '<input type="hidden" class="js-rk-id" value="' + esc(editId) + '">' +
+          '<div class="form-row mb-2">' +
+            '<div class="col-12 col-md-6 mb-1 mb-md-0"><input type="text" class="form-control form-control-sm js-rk-name" value="' + esc(editName) + '" placeholder="Kit Name * (e.g., Post-Extraction Kit)" maxlength="140"></div>' +
+            '<div class="col-12 col-md-6"><input type="text" class="form-control form-control-sm js-rk-ind" value="' + esc(editInd) + '" placeholder="Indications / Notes (optional)" maxlength="240"></div>' +
+          '</div>' +
+          '<div class="js-rk-rows mb-2">' + editMeds.map(buildPdKitMedRowHtml).join('') + '</div>' +
+          '<div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-1">' +
+            '<button type="button" class="btn btn-xs btn-outline-secondary js-rk-add-row"><i class="fas fa-plus mr-1" aria-hidden="true"></i>Add Medicine</button>' +
+            '<div class="d-inline-flex ui-gap-1">' +
+              (editId ? '<button type="button" class="btn btn-xs btn-outline-secondary js-rk-reset">New Kit</button>' : '') +
+              '<button type="button" class="btn btn-xs btn-primary js-rk-save">' + (editId ? 'Update Kit' : 'Save Kit') + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+      host._rxKitData = data;
     }
 
     function ensurePdModalBillingDelegation() {
@@ -846,11 +1062,52 @@
             '<div class="col-md-4 mb-2"><label for="edBlood" class="small mb-1">Blood Group</label><input id="edBlood" name="bloodGroup" class="form-control form-control-sm" value="' + esc(p.bloodGroup || '') + '"></div>' +
           '</div>' +
           '<div id="pdFullEditErr" class="alert alert-danger d-none py-2 px-3 mt-1" role="alert"></div>' +
-          '<div class="d-flex justify-content-end mt-2 ui-gap-2">' +
-            '<button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Cancel</button>' +
-            '<button type="submit" class="btn btn-sm btn-primary">Save Patient Changes</button>' +
+          '<div class="d-flex flex-wrap justify-content-between align-items-center mt-2 ui-gap-2">' +
+            '<button type="button" id="pdEditModalDeleteBtn" data-ui-self-confirm="1" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Delete Patient</button>' +
+            '<div class="d-inline-flex ui-gap-2">' +
+              '<button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Cancel</button>' +
+              '<button type="submit" class="btn btn-sm btn-primary">Save Patient Changes</button>' +
+            '</div>' +
           '</div>' +
         '</form>';
+
+      var delModalBtn = document.getElementById('pdEditModalDeleteBtn');
+      if (delModalBtn) {
+        delModalBtn.addEventListener('click', function () {
+          var pNameM = (p && (p.fullName || ((p.firstName || '') + ' ' + (p.lastName || '')).trim())) || 'this patient';
+          var runDelM = function () {
+            delModalBtn.disabled = true;
+            fetch('/patient/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              body: JSON.stringify({ patientId: pid })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+              if (!res || !res.ok) throw new Error((res && res.error) || 'Could not delete patient');
+              if (window.dentagramSync) window.dentagramSync.notify('patient');
+              if (window.uiNotify) window.uiNotify('Patient deleted.', 'success');
+              window.location.href = '/home/search';
+            }).catch(function (err) {
+              delModalBtn.disabled = false;
+              var msg = window.uiFormatFriendlyError
+                ? window.uiFormatFriendlyError(err, 'Could not delete patient.')
+                : ((err && err.message) || 'Could not delete patient.');
+              if (window.uiNotify) window.uiNotify(msg, 'error');
+            });
+          };
+          if (typeof window.uiConfirm === 'function') {
+            window.uiConfirm({
+              title: 'Delete Patient Permanently',
+              message: 'Permanently delete ' + pNameM + ' and all associated appointments, invoices, payments, and notes? This cannot be undone.',
+              confirmLabel: 'Delete Permanently',
+              danger: true
+            }).then(function (ok) { if (ok) runDelM(); });
+          } else {
+            runDelM();
+          }
+        });
+      }
 
       var form = document.getElementById('pdFullEditForm');
       if (form) form.addEventListener('submit', function (ev) {
@@ -963,6 +1220,17 @@
         if (window.htmx) window.htmx.process(root);
         if (window.dentagramFileUploader && typeof window.dentagramFileUploader.initAll === 'function') {
           window.dentagramFileUploader.initAll(root);
+        }
+        var fInpP = root.querySelector('.ui-dropzone-input, input[type="file"]');
+        if (fInpP && !fInpP.dataset.pdTitleFillBound) {
+          fInpP.dataset.pdTitleFillBound = '1';
+          fInpP.addEventListener('change', function () {
+            var f = fInpP.files && fInpP.files[0];
+            var tInp = root.querySelector('#fileTitle, input[name="title"]');
+            if (f && tInp && !String(tInp.value || '').trim()) {
+              tInp.value = String(f.name || '').replace(/\.[^.]+$/, '').slice(0, 120);
+            }
+          });
         }
         if (window.uiWireBillingPaymentModeSync) window.uiWireBillingPaymentModeSync(root);
         if (savedMessage) {

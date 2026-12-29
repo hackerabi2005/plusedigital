@@ -16,10 +16,10 @@
     <div class="container-fluid px-0 ui-max-w-960 ui-mx-auto">
       <div class="card p-4 mb-3">
         <h1 class="h4 mb-2 ui-fw-700 ui-text-ink">Clinic Workspace Guide &amp; FAQ</h1>
-        <p class="small text-muted mb-3">Step-by-step operating instructions for scheduling, charting, lab tracking, billing, upcoming SMS/WhatsApp messaging, and clinic data backups in Dentagram.</p>
+        <p class="small text-muted mb-3">Step-by-step operating instructions for scheduling, charting, lab tracking, billing, patient reminders, and clinic reports in Dentagram.</p>
         <div class="d-flex flex-wrap align-items-center ui-gap-2">
           <label for="faqSearchInput" class="sr-only">Search FAQ</label>
-          <input id="faqSearchInput" type="search" class="form-control form-control-sm ui-max-w-360" placeholder="Search help topics (billing, lab, Rx)...">
+          <input id="faqSearchInput" type="search" class="form-control form-control-sm ui-max-w-360" placeholder="Search help topics (billing, lab, Prescriptions)...">
           <span id="faqMatchCount" class="small text-muted tabular-nums">6 topics</span>
         </div>
       </div>
@@ -68,7 +68,7 @@
           <ol class="faq-steps-list">
             <li>Navigate to <strong>Laboratory</strong> from the left navigation rail.</li>
             <li>Click <strong>+ Add Lab Order</strong> to create a new case linked to a patient and lab partner.</li>
-            <li>Change the status dropdown directly in the order row (<strong>New &rarr; Pending &rarr; Received &rarr; Delivered</strong>); changes are cloud synced automatically to your isolated clinic workspace.</li>
+            <li>Change the status dropdown directly in the order row (<strong>Ordered &rarr; Try-In &rarr; Ready &rarr; Fitted</strong>); updates save immediately.</li>
           </ol>
         </div>
       </details>
@@ -91,16 +91,16 @@
 
       <details class="faq-item">
         <summary class="faq-summary">
-          <span>5. How do I export patient reports and clinic backups?</span>
+          <span>5. How do I export patient reports and print clinic invoices?</span>
           <i class="fas fa-chevron-down faq-chevron" aria-hidden="true"></i>
         </summary>
         <div class="faq-body">
-          <p class="mt-3 mb-2">All clinic data is Cloud Synced (Isolated Clinic) and can be exported as CSV or JSON snapshots at any time.</p>
+          <p class="mt-3 mb-2">Clinic reports can be filtered and exported to CSV spreadsheets, and professional clinic invoices can be printed directly from a patient&rsquo;s consultation or billing ledger.</p>
           <p class="faq-steps-title">Steps to follow:</p>
           <ol class="faq-steps-list">
             <li>For filtered spreadsheets, open <strong>Reports</strong>, select a module (Patient, Appointments, Billing, or Lab Orders), and click <strong>Export CSV</strong>.</li>
-            <li>For a full clinic backup, open <strong>Account &amp; Backup</strong> and click <strong>Export Clinic Backup (JSON)</strong>.</li>
-            <li>To restore a previous snapshot, use <strong>Import Clinic Backup (JSON)</strong> on the same screen.</li>
+            <li>To print an itemized clinic bill, open a patient&rsquo;s <strong>Procedures</strong> or <strong>Billing</strong> tab and click <strong>Print Bill / Invoice</strong> or <strong>View Invoice</strong>.</li>
+            <li>To download a copy of your clinic records for safekeeping, open <strong>Account &amp; Backup</strong>.</li>
           </ol>
         </div>
       </details>

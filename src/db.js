@@ -94,6 +94,12 @@ const {
   loadBlockedSlotsWithMeta
 } = require('./data/patients');
 const { listLabOrdersWithFiles } = require('./data/inventory');
+const {
+  listDoctorRxKits,
+  getDoctorRxKitById,
+  parseRxKitItems,
+  rowToDoctorRxKit
+} = require('./data/clinical');
 
 module.exports = {
   requireTenantId,
@@ -161,6 +167,10 @@ module.exports = {
   getPatientFileById,
   listPatientFiles,
   listLabOrdersWithFiles,
+  listDoctorRxKits,
+  getDoctorRxKitById,
+  parseRxKitItems,
+  rowToDoctorRxKit,
   deleteR2KeysSafe,
   rowToConsent,
   rowToEstimate,

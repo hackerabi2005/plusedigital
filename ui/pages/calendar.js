@@ -262,141 +262,15 @@
     function openSlotQuickPopover(cellEl, dtObj, hr) {
       closeSlotQuickPopover();
       var dateDmy = dmyOf(dtObj);
-      var time12h = fmt12h(hr, 0);
+      var time12h = calView === 'month' ? '' : fmt12h(hr, 0);
       var locVal = (document.getElementById('LnameC') || {}).value;
-      var pop = document.createElement('div');
-      pop.className = 'card shadow p-2 ui-cal-quick-popover';
-      pop.setAttribute('role', 'dialog');
-      pop.setAttribute('aria-label', 'Quick book slot');
-      pop.innerHTML =
-        '<div class="d-flex align-items-center justify-content-between mb-1">' +
-          '<strong class="small">' + esc(displayOf(dtObj) + ' · ' + time12h) + '</strong>' +
-          '<button type="button" class="ui-modal-close js-cal-pop-close" aria-label="Close">&times;</button>' +
-        '</div>' +
-        '<input type="search" class="form-control form-control-sm mb-1 js-cal-pop-q" placeholder="Search patient name or phone..." autocomplete="off" aria-label="Search patient">' +
-        '<div class="list-group list-group-flush mb-1 js-cal-pop-results ui-max-h-140 ui-overflow-auto-y"></div>' +
-        '<div class="d-flex align-items-center justify-content-between mb-2 ui-gap-1" role="group" aria-label="Duration">' +
-          '<span class="small text-muted">Duration:</span>' +
-          '<div class="btn-group btn-group-sm">' +
-            '<button type="button" class="btn btn-outline-secondary js-cal-dur" data-dur="15">15m</button>' +
-            '<button type="button" class="btn btn-primary active js-cal-dur" data-dur="30">30m</button>' +
-            '<button type="button" class="btn btn-outline-secondary js-cal-dur" data-dur="45">45m</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="d-flex align-items-center justify-content-between ui-gap-1-5">' +
-          '<button type="button" class="btn btn-xs btn-outline-secondary js-cal-pop-full">Full form</button>' +
-          '<button type="button" class="btn btn-xs btn-primary js-cal-pop-save" disabled>Book Slot</button>' +
-        '</div>';
-      pop.style.position = 'fixed';
-      pop.style.zIndex = '1060';
-      pop.style.width = '280px';
-      var rect = cellEl.getBoundingClientRect();
-      var left = Math.min(window.innerWidth - 296, Math.max(12, rect.left));
-      var top = Math.min(window.innerHeight - 280, Math.max(12, rect.bottom + 4));
-      pop.style.left = left + 'px';
-      pop.style.top = top + 'px';
-      document.body.appendChild(pop);
-      activeQuickPopover = pop;
-
-      var selDur = 30;
-      var selPt = null;
-      var qInp = pop.querySelector('.js-cal-pop-q');
-      var resEl = pop.querySelector('.js-cal-pop-results');
-      var saveBtn = pop.querySelector('.js-cal-pop-save');
-      var searchTimer = null;
-
-      pop.querySelector('.js-cal-pop-close').addEventListener('click', closeSlotQuickPopover);
-      pop.querySelector('.js-cal-pop-full').addEventListener('click', function () {
-        closeSlotQuickPopover();
-        if (window.uiOpenQuickBook) {
-          var cfg = { date: dateDmy, time: calView === 'month' ? '' : time12h };
-          if (locVal && locVal !== 'all') cfg.locationId = locVal;
-          window.uiOpenQuickBook(cfg);
-        }
-      });
-      pop.querySelectorAll('.js-cal-dur').forEach(function (db) {
-        db.addEventListener('click', function () {
-          selDur = parseInt(db.getAttribute('data-dur'), 10) || 30;
-          pop.querySelectorAll('.js-cal-dur').forEach(function (b) {
-            var on = b === db;
-            b.classList.toggle('btn-primary', on);
-            b.classList.toggle('active', on);
-            b.classList.toggle('btn-outline-secondary', !on);
-          });
-        });
-      });
-
-      function runLookup(q) {
-        fetch('/api/patients?active=true&q=' + encodeURIComponent(q || ''), { credentials: 'same-origin', cache: 'no-store' })
-          .then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return r.json();
-          })
-          .then(function (d) {
-            var pts = (d && Array.isArray(d.patients) ? d.patients : []).slice(0, 6);
-            if (!pts.length) {
-              resEl.innerHTML = '<div class="small text-muted px-2 py-1">No matching patients</div>';
-              return;
-            }
-            resEl.innerHTML = pts.map(function (pt) {
-              return '<button type="button" class="list-group-item list-group-item-action py-1 px-2 small js-cal-pop-pt" data-id="' + esc(pt.id) + '" data-name="' + esc(pt.fullName || '') + '">' +
-                '<strong>' + esc(pt.fullName || 'Patient') + '</strong> <span class="text-muted tabular-nums">' + esc(pt.mobile || '') + '</span></button>';
-            }).join('');
-          })
-          .catch(function (err) {
-            resEl.innerHTML = '<div class="small text-danger px-2 py-1">' + esc((err && err.message) || 'Search failed') + '</div>';
-          });
+      var cfg = { date: dateDmy, time: time12h };
+      if (locVal && locVal !== 'all') cfg.locationId = locVal;
+      if (typeof window.uiOpenQuickBookPopover === 'function') {
+        window.uiOpenQuickBookPopover(cfg);
+      } else if (typeof window.uiOpenQuickBook === 'function') {
+        window.uiOpenQuickBook(cfg);
       }
-      qInp.addEventListener('input', function () {
-        selPt = null;
-        saveBtn.disabled = true;
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(function () { runLookup(qInp.value.trim()); }, 160);
-      });
-      resEl.addEventListener('click', function (ev) {
-        var b = ev.target && ev.target.closest ? ev.target.closest('.js-cal-pop-pt') : null;
-        if (!b) return;
-        selPt = { id: b.getAttribute('data-id'), name: b.getAttribute('data-name') };
-        qInp.value = selPt.name;
-        saveBtn.disabled = false;
-        resEl.innerHTML = '';
-        saveBtn.focus();
-      });
-      saveBtn.addEventListener('click', function () {
-        if (!selPt || !selPt.id) return;
-        saveBtn.disabled = true;
-        fetch('/calendar/saveevent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            EventID: '0',
-            PatientID: selPt.id,
-            PatientName: selPt.name,
-            NewEventDate: dateDmy,
-            NewAppointmentTime: time12h,
-            Duration: selDur,
-            Treatment: 'Consultation',
-            DashboardLocationId: (locVal && locVal !== 'all') ? locVal : ''
-          })
-        })
-          .then(function (r) {
-            if (!r.ok) return r.text().then(function (t) { throw new Error(t || 'Could not book slot.'); });
-            return true;
-          })
-          .then(function () {
-            closeSlotQuickPopover();
-            if (window.uiNotify) window.uiNotify('Booked ' + selPt.name + ' (' + selDur + 'm).', 'success');
-            if (window.dentagramSync) window.dentagramSync.notify('appointments');
-            fetchAndRender();
-          })
-          .catch(function (err) {
-            saveBtn.disabled = false;
-            if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not book slot.', 'error');
-          });
-      });
-      runLookup('');
-      if (typeof qInp.focus === 'function') qInp.focus();
     }
 
     function bindGridEvents(host) {

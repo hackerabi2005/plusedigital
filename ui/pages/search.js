@@ -129,10 +129,12 @@
         var isDeact = p.active === false || viewMode === 'deactivated';
         var rowActions = isDeact
           ? '<a href="/patient/detail?patientid=' + pidEnc + '" class="btn btn-xs btn-outline-secondary">Profile</a>' +
-            '<button type="button" class="btn btn-xs btn-primary search-reactivate-btn" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '">Reactivate</button>'
+            '<button type="button" class="btn btn-xs btn-primary search-reactivate-btn" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '">Reactivate</button>' +
+            '<button type="button" class="btn btn-xs btn-outline-danger search-delete-btn" data-ui-self-confirm="1" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '" aria-label="Delete ' + esc(p.fullName) + '" title="Delete patient"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>'
           : '<a href="/dental/consultation?patientid=' + pidEnc + '" class="btn btn-xs btn-primary">Consult</a>' +
             '<button type="button" class="btn btn-xs btn-outline-secondary search-quick-book" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '">Book</button>' +
-            '<a href="/patient/detail?patientid=' + pidEnc + '&tab=billing" class="btn btn-xs btn-outline-secondary">Bill</a>';
+            '<a href="/patient/detail?patientid=' + pidEnc + '&tab=billing" class="btn btn-xs btn-outline-secondary">Bill</a>' +
+            '<button type="button" class="btn btn-xs btn-outline-danger search-delete-btn" data-ui-self-confirm="1" data-patientid="' + esc(p.id) + '" data-patientname="' + esc(p.fullName) + '" aria-label="Delete ' + esc(p.fullName) + '" title="Delete patient"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>';
         var statusTag = viewMode === 'all' && p.active === false ? ' <span class="badge badge-light border ml-1 text-muted">Deactivated</span>' : '';
         return '<tr data-patientid="' + esc(p.id) + '">' +
           '<td data-label="Name"><div class="d-flex align-items-center">' + initialBadge(p) +
@@ -340,6 +342,46 @@
             reactBtn.disabled = false;
             if (window.uiNotify) window.uiNotify('Could not reactivate patient.', 'error');
           });
+          return;
+        }
+        var delBtn = e.target && e.target.closest ? e.target.closest('.search-delete-btn') : null;
+        if (delBtn) {
+          var dpid = delBtn.getAttribute('data-patientid') || '';
+          var dname = delBtn.getAttribute('data-patientname') || 'this patient';
+          if (!dpid) return;
+          var runDelete = function () {
+            delBtn.disabled = true;
+            fetch('/patient/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              body: JSON.stringify({ patientId: dpid })
+            }).then(function (r) {
+              if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            }).then(function (res) {
+              if (!res.ok || (res.data && res.data.ok === false)) {
+                throw new Error((res.data && res.data.error) || 'Could not delete patient.');
+              }
+              if (window.uiNotify) window.uiNotify('Patient "' + dname + '" deleted.', 'success');
+              if (window.dentagramSync) window.dentagramSync.notify('patients');
+              loadLivePatients();
+            }).catch(function (err) {
+              delBtn.disabled = false;
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not delete patient.', 'error');
+            });
+          };
+          if (typeof window.uiConfirm === 'function') {
+            window.uiConfirm({
+              title: 'Delete Patient',
+              message: 'Permanently delete ' + dname + ' and all associated appointments, invoices, and notes?',
+              confirmLabel: 'Delete',
+              danger: true
+            }).then(function (ok) { if (ok) runDelete(); });
+          } else {
+            runDelete();
+          }
           return;
         }
         var qb = e.target && e.target.closest ? e.target.closest('.search-quick-book') : null;

@@ -61,10 +61,13 @@ const MUTATING_POST_ONLY_PATHS = new Set([
   '/dental/deleteprocedure',
   '/dental/addprescription',
   '/dental/applypackage',
+  '/dental/rxkits/save',
+  '/dental/rxkits/delete',
   '/dental/completeconsultation',
   '/dental/reopenconsultation',
   '/dental/deletearchnote',
   '/dental/patientdentaldetailconditions',
+  '/dental/updatecondition',
   '/dental/deletecondition',
 
   // First-party aggregate telemetry & clinic logo delete (GET/POST/DELETE /api/clinic-logo handled directly)

@@ -265,16 +265,30 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
     state.appointmentTimingsList = timingsList;
     state.blockedSlots = getBlockedSlotsForDate(allBlocked, anchorDate, locFilter);
     const views = createViews(state, TOKENS_CSS, env);
-    const locOptions = (doctorMeta.locations || [])
+    const rawLocs = Array.isArray(doctorMeta.locations) && doctorMeta.locations.length
+      ? doctorMeta.locations
+      : [{ id: 'loc-1', name: 'Main Clinic' }];
+    const seenLocNames = new Set();
+    const uniqueLocs = rawLocs.filter((l) => {
+      const k = String((l && l.name) || 'Main Clinic').trim().toLowerCase();
+      if (!k || seenLocNames.has(k)) return false;
+      seenLocNames.add(k);
+      return true;
+    });
+    const locOptions = uniqueLocs
       .map((l, idx) => `<option value="${esc(l.id)}"${(locFilter ? String(l.id) === locFilter : idx === 0) ? ' selected' : ''}>${esc(l.name)}</option>`)
       .join('');
     const branchFilterOptions = `<option value="all"${!locFilter ? ' selected' : ''}>All Clinic Branches</option>` +
-      (doctorMeta.locations || [])
+      uniqueLocs
         .map((l) => `<option value="${esc(l.id)}"${locFilter && String(l.id) === locFilter ? ' selected' : ''}>${esc(l.name)}</option>`)
         .join('');
+    const hideBranchFilter = uniqueLocs.length <= 1;
     let html = readPage('home_index.html');
+    if (hideBranchFilter) {
+      html = html.replace('<div class="ui-branch-group">', '<div class="ui-branch-group d-none" hidden>');
+    }
     html = html
-      .replace(/<select id="dashboardBranchFilter"[^>]*>[\s\S]*?<\/select>/i, `<select id="dashboardBranchFilter" class="form-control form-control-sm ui-min-w-190 ui-w-auto" data-clinic-locations="all" data-loc-hydrated="1" aria-label="Filter dashboard by clinic branch">${branchFilterOptions}</select>`)
+      .replace(/<select id="dashboardBranchFilter"[^>]*>[\s\S]*?<\/select>/i, `<select id="dashboardBranchFilter" class="form-control form-control-sm ui-branch-select" data-clinic-locations="all" data-loc-hydrated="1" aria-label="Filter dashboard by clinic branch">${branchFilterOptions}</select>`)
       .replace('<div id="divalertApptNotification"></div>', `<div id="divalertApptNotification"></div>\n      ${buildDashboardKpiStripHtml(kpis, doctorMeta)}`)
       .replace(/<span class="badge badge-pill todaysSchedule tabular-nums">[^<]*<\/span>/i, `<span class="badge badge-pill todaysSchedule tabular-nums">${kpis.todayAppointments}</span>`)
       .replace(/<span class="badge badge-pill todayCheckInCount tabular-nums">[^<]*<\/span>/i, `<span class="badge badge-pill todayCheckInCount tabular-nums">${kpis.checkinsCount}</span>`)

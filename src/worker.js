@@ -138,11 +138,14 @@ async function routeRequest(request, env, ctx, parsedUrl) {
 
   // STRICT TENANT ISOLATION KEY — derived exclusively from verified HMAC session + DB check!
   const tenantId = doctorAccount.id;
-  const hasFileStorage = Boolean(env && env.CLINIC_FILES);
+  // Binary file storage is always available: R2 when CLINIC_FILES is bound, D1 patient_file_blobs fallback otherwise
+  const hasFileStorage = true;
+  const fileStorageBackend = (env && env.CLINIC_FILES) ? 'r2' : 'd1';
   const doctorMeta = {
     ...db.accountToDoctorMeta(doctorAccount),
     r2Enabled: hasFileStorage,
-    hasFileStorage
+    hasFileStorage,
+    fileStorageBackend
   };
   activeCurrencyCode = doctorMeta.currencyCode || store.DEFAULT_CURRENCY_CODE;
 

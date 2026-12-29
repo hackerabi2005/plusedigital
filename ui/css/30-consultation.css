@@ -1114,3 +1114,42 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
   font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
+
+/* Recorded Tooth Conditions highlight when matching tooth is clicked on odontogram */
+.ui-dental-cond-wrap tbody tr.ui-cond-row-highlight {
+  background-color: var(--ui-mint-soft);
+  box-shadow: inset 3px 0 0 var(--ui-teal);
+}
+
+/* Doctor-specific Quick Apply Kit inline builder */
+.ui-rx-workspace .ui-select-wrap:has(> .js-rx-pkg-select) {
+  width: auto;
+  min-width: 200px;
+  max-width: 280px;
+  flex: 0 1 240px;
+}
+
+.ui-rx-workspace .js-rx-pkg-select {
+  width: auto;
+  min-width: 200px;
+  max-width: 280px;
+  flex: 0 1 240px;
+}
+
+.ui-rx-workspace .ui-select-wrap > .js-rx-pkg-select {
+  width: 100%;
+}
+
+.ui-rx-kit-panel {
+  background: var(--ui-surface-subtle);
+  border-color: var(--ui-line-strong) !important;
+}
+
+.ui-rx-kit-list-item:last-child {
+  border-bottom: 0 !important;
+}
+
+/* Ensure bottom sticky bar stays hidden on History & X-Rays tabs */
+#dcStickySummaryBar.d-none {
+  display: none !important;
+}

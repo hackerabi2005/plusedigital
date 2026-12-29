@@ -191,8 +191,8 @@ function handlePublicRoutes({ pathname, method, isHttps }) {
       <p>Dentagram partitions every clinic workspace by a dedicated tenant identifier. Patient records, appointments, clinical notes, prescriptions, billing ledgers, and clinic settings are strictly isolated and cannot be accessed across clinics.</p>
       <h2>2. Authentication &amp; Security</h2>
       <p>Doctor accounts are protected with PBKDF2-SHA256 password hashing (100,000 iterations), HMAC-SHA256 signed <code>HttpOnly</code> session cookies, brute-force login rate limiting, same-origin CSRF checks, and HTTPS transport security.</p>
-      <h2>3. Cloud Storage</h2>
-      <p>Clinic operational data is stored in normalized Cloudflare D1 SQLite databases scoped to your clinic tenant.</p>
+      <h2>3. Data Storage</h2>
+      <p>Clinic operational data is stored securely in encrypted cloud databases scoped strictly to your clinic.</p>
       <h2>4. Clinic Ownership Under the Indian DPDP Act, 2023</h2>
       <p>Each participating clinic or practitioner acts as the <strong>Data Fiduciary</strong> for its patients' personal and health data and retains full ownership of its records. Dentagram operates solely as a software data processor on the clinic's behalf. Clinics are responsible for obtaining patient notice/consent and fulfilling correction or erasure requests.</p>
       <h2>5. Data Portability &amp; Backups</h2>

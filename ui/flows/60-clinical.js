@@ -5,6 +5,19 @@ import { applyKpisFromResponse, formatMoney, notifyDataChanged } from './10-sync
 import { resolveChartPatientId } from './30-patients.js';
 import { openConfirmModal } from './80-shell.js';
 
+function parseMoneyInputUi(raw) {
+  var s = String(raw == null ? '' : raw).trim();
+  if (!s) return NaN;
+  s = s.replace(/[₹$€£¥﷼,\s]/g, '').replace(/^(?:rs\.?|inr|usd|eur|gbp|aed|sar|cad|aud|sgd)/i, '');
+  if (!s) return NaN;
+  var n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function formatMoneyInputVal(n) {
+  return String(Math.round(Number(n) * 100) / 100);
+}
+
 export function hydrateDoctorContext(root) {
   var doc = window.__DENTAGRAM_DOCTOR__;
   if (!doc) return;
@@ -364,28 +377,60 @@ export function wireClinicalFormValidations() {
   }
 
   function validateConsultBillingForm(form, ev) {
-    var amtEl = form.querySelector('input[name="amount"]');
+    var descEl = form.querySelector('input[name="title"], input[name="description"]');
+    var amtEl = form.querySelector('input[name="amount"], input[name="total"]');
     var paidEl = form.querySelector('input[name="paid"]');
-    var total = Number(amtEl ? amtEl.value : 0);
+    var descVal = String(descEl ? descEl.value : '').trim();
+    var totalRaw = String(amtEl ? amtEl.value : '').trim();
+    var total = parseMoneyInputUi(totalRaw);
     var paidRaw = String(paidEl ? paidEl.value : '').trim();
-    var paid = paidRaw === '' ? 0 : Number(paidRaw);
+    var paid = paidRaw === '' ? 0 : parseMoneyInputUi(paidRaw);
     var errMsg = '';
-    if (!Number.isFinite(paid) || paid < 0) {
+    var badEl = null;
+    if (descEl && !descVal) {
+      errMsg = 'Treatment / description is required.';
+      badEl = descEl;
+    } else if (!totalRaw || !Number.isFinite(total) || total <= 0) {
+      errMsg = 'Invoice total is required and must be greater than ' + formatMoney(0) + '.';
+      badEl = amtEl;
+    } else if (!Number.isFinite(paid) || paid < 0) {
       errMsg = 'Paid amount cannot be negative.';
-    } else if (Number.isFinite(total) && paid > total + 0.001) {
+      badEl = paidEl;
+    } else if (paid > total + 0.001) {
       errMsg = 'Paid amount cannot exceed invoice total (' + formatMoney(total) + ').';
+      badEl = paidEl;
     }
-    if (!errMsg) return false;
+    var resEl = form.querySelector('.ui-clinical-feedback') || document.getElementById('consultBillResult') || (form.parentElement && form.parentElement.querySelector('#consultBillResult'));
+    if (form.matches && form.matches('form[hx-post="/patient/savebill"]')) {
+      resEl = document.getElementById('consultBillResult') || (form.parentElement && form.parentElement.querySelector('#consultBillResult')) || resEl;
+    }
+    if (!errMsg) {
+      if (amtEl) amtEl.value = formatMoneyInputVal(total);
+      if (paidEl && paidRaw !== '') paidEl.value = formatMoneyInputVal(paid);
+      if (resEl) {
+        if (resEl.classList && resEl.classList.contains('ui-clinical-feedback')) {
+          resEl.className = 'ui-clinical-feedback mt-2';
+          resEl.textContent = '';
+        } else if (resEl.id === 'consultBillResult') {
+          uiSwapHtml(resEl, '');
+        }
+      }
+      return false;
+    }
     if (ev) {
       ev.preventDefault();
       ev.stopImmediatePropagation();
     }
-    var resEl = document.getElementById('consultBillResult') || form.parentElement.querySelector('#consultBillResult');
     if (resEl) {
-      uiSwapHtml(resEl, '<div class="alert alert-danger py-2 px-3 mt-2 mb-0" role="alert">' + escHtml(errMsg) + '</div>');
+      if (resEl.classList && resEl.classList.contains('ui-clinical-feedback')) {
+        resEl.className = 'ui-clinical-feedback alert alert-danger mt-2 py-2 px-3';
+        resEl.textContent = errMsg;
+      } else {
+        uiSwapHtml(resEl, '<div class="alert alert-danger py-2 px-3 mt-2 mb-0" role="alert">' + escHtml(errMsg) + '</div>');
+      }
     }
     showToast(errMsg, 'error');
-    if (paidEl) try { paidEl.focus(); } catch (_e) { recordUiWarning('nonfatal', _e); }
+    if (badEl) try { badEl.focus(); } catch (_e) { recordUiWarning('nonfatal', _e); }
     return true;
   }
 
@@ -519,7 +564,7 @@ export function wireClinicalFormValidations() {
       validateVitalsForm(form, ev);
       return;
     }
-    if (form.matches && form.matches('form[hx-post="/patient/savebill"]')) {
+    if (form.matches && form.matches('form[hx-post="/patient/savebill"], .js-unified-bill-form')) {
       validateConsultBillingForm(form, ev);
       return;
     }
@@ -550,7 +595,7 @@ export function wireUnifiedClinicalWorkspaces() {
     var paidInp = form.querySelector('.js-bill-init-paid, input[name="paid"]');
     var modeSel = form.querySelector('.js-bill-init-mode, select[name="mode"]');
     if (!paidInp || !modeSel) return;
-    var paidVal = Number(paidInp.value || 0);
+    var paidVal = parseMoneyInputUi(paidInp.value);
     if (!Number.isFinite(paidVal) || paidVal <= 0) {
       if (Array.from(modeSel.options).some(function (o) { return o.value === 'Pending'; })) {
         modeSel.value = 'Pending';
@@ -592,28 +637,151 @@ export function wireUnifiedClinicalWorkspaces() {
     if (totalInp && sum > 0) totalInp.value = String(Math.round(sum * 100) / 100);
   }
 
+  function formatDoctorDisplayName(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return 'Attending Dentist';
+    return /^dr\.?\s/i.test(s) ? s : ('Dr. ' + s);
+  }
+
+  function safeParseJsonArray(raw) {
+    if (!raw) return [];
+    try {
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_e) {
+      return [];
+    }
+  }
+
   function buildPrintLetterheadHtml() {
     var doc = window.__DENTAGRAM_DOCTOR__ || {};
     var clinicName = doc.clinicName || 'Dentagram Dental Clinic';
     var logoUrl = String(doc.clinicLogoUrl || '').trim();
-    var docName = doc.name ? (doc.name.indexOf('Dr') === 0 ? doc.name : ('Dr. ' + doc.name)) : '';
+    var docName = doc.name ? formatDoctorDisplayName(doc.name) : '';
     var docSub = [docName, doc.qualification, doc.registrationNo ? ('Reg. No: ' + doc.registrationNo) : ''].filter(Boolean).join(' \u00B7 ');
-    var contactLine = [doc.address || doc.city || '', doc.phone ? ('Tel: ' + doc.phone) : ''].filter(Boolean).join(' \u00B7 ');
+    var rawAddr = String(doc.address || '').trim();
+    var rawCity = String(doc.city || '').trim();
+    var addrParts = [];
+    if (rawAddr) addrParts.push(rawAddr);
+    if (rawCity && rawAddr.toLowerCase().indexOf(rawCity.toLowerCase()) === -1) addrParts.push(rawCity);
+    var contactLine = [addrParts.join(', '), doc.phone ? ('Tel: ' + doc.phone) : ''].filter(Boolean).join(' \u00B7 ');
     var logoHtml = logoUrl
-      ? '<img src="' + escHtml(logoUrl) + '" alt="' + escHtml(clinicName) + ' logo" class="ui-print-logo">'
+      ? '<img src="' + escHtml(logoUrl) + '" alt="' + escHtml(clinicName) + ' logo" class="ui-invoice-logo">'
       : '';
-    return '<header class="ui-print-popup-letterhead">' +
+    return '<header class="ui-invoice-header">' +
       logoHtml +
-      '<div class="ui-print-popup-brand">' +
-        '<h1>' + escHtml(clinicName) + '</h1>' +
-        (docSub ? '<div class="ui-print-popup-doc">' + escHtml(docSub) + '</div>' : '') +
-        (contactLine ? '<div class="ui-print-popup-contact">' + escHtml(contactLine) + '</div>' : '') +
-      '</div>' +
+      '<h1 class="ui-invoice-clinic-name">' + escHtml(clinicName) + '</h1>' +
+      (docSub ? '<div class="ui-invoice-doc-line">' + escHtml(docSub) + '</div>' : '') +
+      (contactLine ? '<div class="ui-invoice-clinic-sub">' + escHtml(contactLine) + '</div>' : '') +
     '</header>';
   }
 
-  function openPrintWindow(title, bodyHtml) {
-    var w = window.open('', '_blank', 'width=760,height=680');
+  function buildProfessionalInvoiceHtml(inv) {
+    var doc = window.__DENTAGRAM_DOCTOR__ || {};
+    var clinicName = doc.clinicName || 'Dentagram Dental Clinic';
+    var logoUrl = String(doc.clinicLogoUrl || '').trim();
+    var primaryDoc = doc.name ? formatDoctorDisplayName(doc.name) : 'Attending Dentist';
+    var attendingDoc = inv.attendingDoctor ? formatDoctorDisplayName(inv.attendingDoctor) : primaryDoc;
+    var docCred = [primaryDoc, doc.qualification, doc.registrationNo ? ('Reg. No: ' + doc.registrationNo) : ''].filter(Boolean).join(' \u00B7 ');
+    var rawAddr = String(doc.address || '').trim();
+    var rawCity = String(doc.city || '').trim();
+    var addrParts = [];
+    if (rawAddr) addrParts.push(rawAddr);
+    if (rawCity && rawAddr.toLowerCase().indexOf(rawCity.toLowerCase()) === -1) addrParts.push(rawCity);
+    var clinicAddr = addrParts.join(', ');
+    var docPhone = String(doc.phone || '').trim();
+    var logoHtml = logoUrl
+      ? '<img src="' + escHtml(logoUrl) + '" alt="' + escHtml(clinicName) + ' logo" class="ui-invoice-logo">'
+      : '';
+
+    var docType = inv.docType || 'CLINIC INVOICE';
+    var items = Array.isArray(inv.items) ? inv.items : [];
+    var payments = Array.isArray(inv.payments) ? inv.payments : [];
+    var totalAmt = Number(inv.amount || 0);
+    var hasPaidInfo = inv.paid !== undefined && inv.paid !== null && inv.paid !== '';
+    var paidAmt = hasPaidInfo ? Number(inv.paid || 0) : 0;
+    var balAmt = (inv.balance !== undefined && inv.balance !== null && inv.balance !== '')
+      ? Number(inv.balance || 0)
+      : Math.max(0, totalAmt - paidAmt);
+
+    var tableHtml = '';
+    if (items.length) {
+      var rows = items.map(function (it, idx) {
+        var fee = Number(it.cost != null ? it.cost : it.total || 0);
+        var disc = Number(it.discount || 0);
+        var net = Number(it.total != null ? it.total : Math.max(0, fee - disc));
+        return '<tr>' +
+          '<td class="tabular-nums">' + (idx + 1) + '</td>' +
+          '<td><strong>' + escHtml(it.name || 'Procedure') + '</strong>' + (it.notes ? '<div class="small text-muted">' + escHtml(it.notes) + '</div>' : '') + '</td>' +
+          '<td class="tabular-nums">' + (it.teeth ? ('#' + escHtml(it.teeth)) : '\u2014') + '</td>' +
+          '<td class="text-right tabular-nums">' + escHtml(formatMoney(fee)) + '</td>' +
+          '<td class="text-right tabular-nums">' + escHtml(formatMoney(disc)) + '</td>' +
+          '<td class="text-right tabular-nums font-weight-bold">' + escHtml(formatMoney(net)) + '</td>' +
+        '</tr>';
+      }).join('');
+      tableHtml = '<div class="table-responsive"><table class="table table-sm table-bordered mb-3 ui-invoice-table">' +
+        '<thead><tr><th class="ui-w-36">#</th><th>Procedure / Description</th><th class="ui-w-90">Tooth</th><th class="text-right">Fee</th><th class="text-right">Discount</th><th class="text-right">Net Amount</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    } else {
+      tableHtml = '<div class="table-responsive"><table class="table table-sm table-bordered mb-3 ui-invoice-table">' +
+        '<thead><tr><th class="ui-w-36">#</th><th>Treatment / Description</th><th class="text-right">Amount</th></tr></thead>' +
+        '<tbody><tr><td class="tabular-nums">1</td><td><strong>' + escHtml(inv.title || 'Dental Treatment') + '</strong></td><td class="text-right tabular-nums font-weight-bold">' + escHtml(formatMoney(totalAmt)) + '</td></tr></tbody></table></div>';
+    }
+
+    var paymentsHtml = payments.length
+      ? '<div class="ui-invoice-payments mb-3"><div class="ui-invoice-section-title">Payment History</div>' +
+        '<div class="table-responsive"><table class="table table-sm table-bordered mb-0 ui-invoice-table"><thead><tr><th>Date</th><th>Mode</th><th>Notes</th><th class="text-right">Amount</th></tr></thead><tbody>' +
+        payments.map(function (py) {
+          return '<tr><td class="tabular-nums">' + escHtml(py.date || '\u2014') + '</td><td>' + escHtml(py.mode || 'Cash') + '</td><td>' + escHtml(py.notes || '\u2014') + '</td><td class="text-right tabular-nums font-weight-bold">' + escHtml(formatMoney(py.amount || 0)) + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div></div>'
+      : '';
+
+    var totalsHtml = '<div class="ui-invoice-totals">' +
+      '<div class="ui-invoice-totals-row"><span>Invoice Total</span><strong class="tabular-nums">' + escHtml(formatMoney(totalAmt)) + '</strong></div>' +
+      (hasPaidInfo ? '<div class="ui-invoice-totals-row"><span>Amount Paid</span><strong class="tabular-nums text-success">' + escHtml(formatMoney(paidAmt)) + '</strong></div>' : '') +
+      (hasPaidInfo ? '<div class="ui-invoice-totals-row ui-invoice-totals-grand"><span>Balance Due</span><strong class="tabular-nums">' + escHtml(formatMoney(balAmt)) + '</strong></div>' : '') +
+    '</div>';
+
+    return '<div class="ui-invoice-sheet">' +
+      '<header class="ui-invoice-header">' +
+        logoHtml +
+        '<h1 class="ui-invoice-clinic-name">' + escHtml(clinicName) + '</h1>' +
+        (clinicAddr ? '<div class="ui-invoice-clinic-sub">' + escHtml(clinicAddr) + '</div>' : '') +
+        '<div class="ui-invoice-doc-line">' + escHtml(docCred) + '</div>' +
+        '<div class="ui-invoice-clinic-sub">Attending Doctor: <strong>' + escHtml(attendingDoc) + '</strong>' + (docPhone ? (' &middot; Contact: <span class="tabular-nums">' + escHtml(docPhone) + '</span>') : '') + '</div>' +
+      '</header>' +
+      '<div class="ui-invoice-badge-bar">' + escHtml(docType) + '</div>' +
+      '<div class="ui-invoice-meta-grid">' +
+        '<div class="ui-invoice-meta-col">' +
+          '<div><span class="ui-invoice-meta-label">Patient Name:</span> <strong>' + escHtml(inv.patientName || 'Patient') + '</strong></div>' +
+          '<div class="tabular-nums"><span class="ui-invoice-meta-label">Mobile:</span> ' + escHtml(inv.patientMobile || '\u2014') + '</div>' +
+          (inv.patientFile ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">File #:</span> ' + escHtml(inv.patientFile) + '</div>' : '') +
+        '</div>' +
+        '<div class="ui-invoice-meta-col ui-invoice-meta-col-right">' +
+          (inv.billNo ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Invoice #:</span> <strong>' + escHtml(inv.billNo) + '</strong></div>' : '') +
+          '<div class="tabular-nums"><span class="ui-invoice-meta-label">Date:</span> ' + escHtml(inv.date || new Date().toLocaleDateString('en-IN')) + '</div>' +
+          (inv.status ? '<div><span class="ui-invoice-meta-label">Status:</span> <strong>' + escHtml(inv.status) + '</strong></div>' : '') +
+          (inv.mode ? '<div><span class="ui-invoice-meta-label">Payment Mode:</span> ' + escHtml(inv.mode) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      tableHtml +
+      totalsHtml +
+      paymentsHtml +
+      (inv.notes ? '<div class="small text-muted mb-3"><strong>Notes:</strong> ' + escHtml(inv.notes) + '</div>' : '') +
+      '<div class="ui-invoice-footer">' +
+        '<div class="small text-muted">Thank you for visiting ' + escHtml(clinicName) + '.</div>' +
+        '<div class="ui-invoice-sig">' +
+          '<div class="ui-invoice-sig-line"></div>' +
+          '<div class="small font-weight-bold">' + escHtml(attendingDoc) + '</div>' +
+          '<div class="small text-muted">Authorized Signature</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function openPrintWindow(title, bodyHtml, opts) {
+    var w = window.open('', '_blank', 'width=820,height=760');
     if (!w) {
       window.print();
       return;
@@ -621,13 +789,17 @@ export function wireUnifiedClinicalWorkspaces() {
     var assetHash = (document.querySelector('meta[name="ui-asset-hash"]') && document.querySelector('meta[name="ui-asset-hash"]').content) || '';
     var vQs = assetHash ? ('?v=' + encodeURIComponent(assetHash)) : '';
     var origin = (window.location && window.location.origin) ? window.location.origin : '';
+    var rawSheet = Boolean(opts && opts.rawSheet);
+    var inner = rawSheet
+      ? bodyHtml
+      : ('<div class="ui-invoice-sheet">' + buildPrintLetterheadHtml() + bodyHtml +
+          '<div class="ui-invoice-footer"><span class="small text-muted">Generated via Dentagram</span><div class="ui-invoice-sig"><div class="ui-invoice-sig-line"></div><div class="small text-muted">Authorized Signature</div></div></div></div>');
     w.document.open();
     w.document.write(
       '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + escHtml(title) + '</title>' +
       '<link rel="stylesheet" href="' + escHtml(origin + '/ui/tokens.css' + vQs) + '">' +
       '<link rel="stylesheet" href="' + escHtml(origin + '/ui/ui.css' + vQs) + '">' +
-      '</head><body class="ui-print-popup">' + buildPrintLetterheadHtml() + bodyHtml +
-      '<div class="foot"><span>Generated via Dentagram</span><span>Authorized Signature</span></div>' +
+      '</head><body class="ui-print-popup ui-print-popup-centered">' + inner +
       '</body></html>'
     );
     w.document.close();
@@ -669,8 +841,20 @@ export function wireUnifiedClinicalWorkspaces() {
 
   document.addEventListener('input', function (e) {
     var t = e.target;
-    if (t && (t.classList.contains('js-bill-init-paid') || (t.name === 'paid' && t.closest && t.closest('.js-unified-bill-form')))) {
+    if (!t || !t.classList) return;
+    if (t.classList.contains('js-bill-init-paid') || (t.name === 'paid' && t.closest && t.closest('.js-unified-bill-form'))) {
       syncBillingModeForForm(t.closest('form'));
+    }
+    if (t.classList.contains('js-bill-init-desc') || t.classList.contains('js-bill-init-total')) {
+      var billForm = t.closest && t.closest('.js-unified-bill-form');
+      var ledger = t.closest && t.closest('.ui-billing-ledger');
+      if (billForm) {
+        var srcInp = billForm.querySelector('.js-bill-source-procs');
+        if (srcInp && srcInp.value) srcInp.value = '';
+      }
+      if (ledger) {
+        ledger.querySelectorAll('.js-unbilled-proc-cb:checked').forEach(function (cb) { cb.checked = false; });
+      }
     }
   });
 
@@ -728,6 +912,18 @@ export function wireUnifiedClinicalWorkspaces() {
     }
   }, true);
 
+  // Normalize formatted currency/comma inputs in payment amount boxes before 50-billing.js reads them
+  document.addEventListener('click', function (e) {
+    var addPayBtn = e.target && e.target.closest ? e.target.closest('.js-bill-add-pay') : null;
+    if (!addPayBtn) return;
+    var row = addPayBtn.closest('.js-bill-pay-row');
+    var amtInp = row && row.querySelector('.js-bill-pay-amt');
+    if (amtInp && amtInp.value) {
+      var parsed = parseMoneyInputUi(amtInp.value);
+      if (Number.isFinite(parsed) && parsed > 0) amtInp.value = formatMoneyInputVal(parsed);
+    }
+  }, true);
+
   document.addEventListener('click', function (e) {
     var fillBtn = e.target && e.target.closest ? e.target.closest('.js-bill-fill-procs') : null;
     if (fillBtn) {
@@ -736,65 +932,145 @@ export function wireUnifiedClinicalWorkspaces() {
       return;
     }
 
-    var viewInvBtn = e.target && e.target.closest ? e.target.closest('.js-bill-view-invoice') : null;
-    if (viewInvBtn) {
-      e.preventDefault();
-      var vNo = viewInvBtn.getAttribute('data-bill-no') || '';
-      var vTitle = viewInvBtn.getAttribute('data-bill-title') || 'Dental Invoice';
-      var vAmt = viewInvBtn.getAttribute('data-bill-amount') || '0';
-      var vPaid = viewInvBtn.getAttribute('data-bill-paid') || '0';
-      var vBal = viewInvBtn.getAttribute('data-bill-balance') || '0';
-      var vDate = viewInvBtn.getAttribute('data-bill-date') || '';
-      var vStatus = viewInvBtn.getAttribute('data-bill-status') || '';
-      var vNotes = viewInvBtn.getAttribute('data-bill-notes') || '';
-      var vPat = viewInvBtn.getAttribute('data-patient-name') || (window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.fullName) || (window.__DC_CURRENT_PATIENT__ && window.__DC_CURRENT_PATIENT__.fullName) || 'Patient';
-      var vFile = viewInvBtn.getAttribute('data-patient-file') || '';
-      var vMob = viewInvBtn.getAttribute('data-patient-mobile') || '';
+    function extractInvoicePayloadFromBtn(btn, defaultDocType) {
+      var curPt = window.__DC_CURRENT_PATIENT__ || window.__PD_CURRENT_PATIENT__ || {};
+      return {
+        docType: btn.getAttribute('data-doc-type') || defaultDocType || 'CLINIC INVOICE',
+        billNo: btn.getAttribute('data-bill-no') || '',
+        title: btn.getAttribute('data-bill-title') || 'Dental Invoice',
+        date: btn.getAttribute('data-bill-date') || new Date().toLocaleDateString('en-IN'),
+        amount: Number(btn.getAttribute('data-bill-amount') || 0),
+        paid: btn.hasAttribute('data-bill-paid') ? Number(btn.getAttribute('data-bill-paid') || 0) : undefined,
+        balance: btn.hasAttribute('data-bill-balance') ? Number(btn.getAttribute('data-bill-balance') || 0) : undefined,
+        mode: btn.getAttribute('data-bill-mode') || '',
+        status: btn.getAttribute('data-bill-status') || '',
+        notes: btn.getAttribute('data-bill-notes') || '',
+        patientName: btn.getAttribute('data-patient-name') || curPt.fullName || 'Patient',
+        patientFile: btn.getAttribute('data-patient-file') || curPt.fileNumber || '',
+        patientMobile: btn.getAttribute('data-patient-mobile') || curPt.mobile || '',
+        attendingDoctor: btn.getAttribute('data-doctor-name') || '',
+        items: safeParseJsonArray(btn.getAttribute('data-bill-items') || ''),
+        payments: safeParseJsonArray(btn.getAttribute('data-bill-payments') || '')
+      };
+    }
+
+    function renderInvoiceModalOrPopup(inv, triggerEl, modalTitleText) {
+      var sheetHtml = buildProfessionalInvoiceHtml(inv);
       var modalSel = document.getElementById('dcClinicalModal') ? '#dcClinicalModal' : (document.getElementById('pdActionModal') ? '#pdActionModal' : '');
       var titleNode = modalSel ? document.querySelector(modalSel + 'Title') : null;
       var bodyNode = modalSel ? document.querySelector(modalSel + 'Body') : null;
       if (modalSel && bodyNode) {
-        if (titleNode) titleNode.textContent = 'Invoice #' + vNo;
-        var invHtml =
+        if (titleNode) titleNode.textContent = modalTitleText || (inv.billNo ? ('Invoice #' + inv.billNo) : 'Clinic Invoice');
+        var itemsAttr = inv.items && inv.items.length ? (' data-bill-items="' + escHtml(JSON.stringify(inv.items)) + '"') : '';
+        var paysAttr = inv.payments && inv.payments.length ? (' data-bill-payments="' + escHtml(JSON.stringify(inv.payments)) + '"') : '';
+        var paidAttr = inv.paid !== undefined ? (' data-bill-paid="' + escHtml(String(inv.paid)) + '"') : '';
+        var balAttr = inv.balance !== undefined ? (' data-bill-balance="' + escHtml(String(inv.balance)) + '"') : '';
+        var wrapHtml =
           '<div class="ui-invoice-preview">' +
-            buildPrintLetterheadHtml() +
-            '<div class="small text-muted mb-3 tabular-nums"><strong>Invoice #' + escHtml(vNo) + '</strong> &middot; Date: ' + escHtml(vDate) + ' &middot; Status: <strong>' + escHtml(vStatus) + '</strong><br>' +
-            'Patient: <strong>' + escHtml(vPat) + '</strong>' + (vFile ? (' &middot; File #' + escHtml(vFile)) : '') + (vMob ? (' &middot; ' + escHtml(vMob)) : '') + '</div>' +
-            '<table class="table table-sm table-bordered mb-3"><thead><tr><th>Description</th><th>Total</th><th>Paid</th><th>Balance Due</th></tr></thead>' +
-            '<tbody class="tabular-nums"><tr><td>' + escHtml(vTitle) + '</td><td>' + escHtml(formatMoney(vAmt)) + '</td><td class="text-success">' + escHtml(formatMoney(vPaid)) + '</td><td class="font-weight-bold">' + escHtml(formatMoney(vBal)) + '</td></tr></tbody></table>' +
-            (vNotes ? '<div class="small text-muted mb-3"><strong>Notes:</strong> ' + escHtml(vNotes) + '</div>' : '') +
-            '<div class="d-flex justify-content-end ui-gap-1-5">' +
+            sheetHtml +
+            '<div class="d-flex justify-content-end ui-gap-1-5 mt-3 pt-2 border-top">' +
               '<button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Close</button>' +
-              '<button type="button" class="btn btn-sm btn-primary js-bill-print-receipt" data-bill-no="' + escHtml(vNo) + '" data-bill-title="' + escHtml(vTitle) + '" data-bill-date="' + escHtml(vDate) + '" data-bill-amount="' + escHtml(vAmt) + '" data-bill-paid="' + escHtml(vPaid) + '" data-bill-balance="' + escHtml(vBal) + '" data-patient-name="' + escHtml(vPat) + '" data-patient-file="' + escHtml(vFile) + '" data-patient-mobile="' + escHtml(vMob) + '"><i class="fas fa-print mr-1" aria-hidden="true"></i>Print Receipt</button>' +
+              '<button type="button" class="btn btn-sm btn-primary js-bill-print-receipt" data-doc-type="' + escHtml(inv.docType || 'CLINIC INVOICE') + '" data-bill-no="' + escHtml(inv.billNo || '') + '" data-bill-title="' + escHtml(inv.title || 'Dental Invoice') + '" data-bill-date="' + escHtml(inv.date || '') + '" data-bill-amount="' + escHtml(String(inv.amount || 0)) + '"' + paidAttr + balAttr + ' data-bill-mode="' + escHtml(inv.mode || '') + '" data-bill-status="' + escHtml(inv.status || '') + '" data-bill-notes="' + escHtml(inv.notes || '') + '" data-patient-name="' + escHtml(inv.patientName || '') + '" data-patient-file="' + escHtml(inv.patientFile || '') + '" data-patient-mobile="' + escHtml(inv.patientMobile || '') + '" data-doctor-name="' + escHtml(inv.attendingDoctor || '') + '"' + itemsAttr + paysAttr + '><i class="fas fa-print mr-1" aria-hidden="true"></i>Print Invoice</button>' +
             '</div>' +
           '</div>';
-        uiSwapHtml(bodyNode, invHtml);
-        if (typeof window.uiOpenModal === 'function') window.uiOpenModal(modalSel, viewInvBtn);
+        uiSwapHtml(bodyNode, wrapHtml);
+        if (typeof window.uiOpenModal === 'function') window.uiOpenModal(modalSel, triggerEl);
         return;
       }
-      openPrintWindow('Invoice #' + vNo + ' — ' + vPat,
-        '<div class="meta"><strong>Invoice #' + escHtml(vNo) + '</strong> &middot; Date: ' + escHtml(vDate) + '<br>Patient: <strong>' + escHtml(vPat) + '</strong>' + (vMob ? (' &middot; ' + escHtml(vMob)) : '') + '</div>' +
-        '<table><thead><tr><th>Description</th><th>Total</th><th>Paid</th><th>Balance Due</th></tr></thead>' +
-        '<tbody><tr><td>' + escHtml(vTitle) + '</td><td>' + escHtml(formatMoney(vAmt)) + '</td><td>' + escHtml(formatMoney(vPaid)) + '</td><td class="tot">' + escHtml(formatMoney(vBal)) + '</td></tr></tbody></table>'
-      );
+      openPrintWindow((inv.billNo ? ('Invoice #' + inv.billNo) : (inv.docType || 'Clinic Invoice')) + ' — ' + (inv.patientName || 'Patient'), sheetHtml, { rawSheet: true });
+    }
+
+    var viewInvBtn = e.target && e.target.closest ? e.target.closest('.js-bill-view-invoice') : null;
+    if (viewInvBtn) {
+      e.preventDefault();
+      var invData = extractInvoicePayloadFromBtn(viewInvBtn, 'CLINIC INVOICE');
+      renderInvoiceModalOrPopup(invData, viewInvBtn, invData.billNo ? ('Invoice #' + invData.billNo) : 'Clinic Invoice');
       return;
     }
 
     var printRcptBtn = e.target && e.target.closest ? e.target.closest('.js-bill-print-receipt') : null;
     if (printRcptBtn) {
       e.preventDefault();
-      var bTitle = printRcptBtn.getAttribute('data-bill-title') || 'Dental Invoice';
-      var bAmt = printRcptBtn.getAttribute('data-bill-amount') || '0';
-      var bPaid = printRcptBtn.getAttribute('data-bill-paid') || '0';
-      var bBal = printRcptBtn.getAttribute('data-bill-balance') || '0';
-      var bDate = printRcptBtn.getAttribute('data-bill-date') || '';
-      var pName = printRcptBtn.getAttribute('data-patient-name') || (window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.fullName) || (window.__DC_CURRENT_PATIENT__ && window.__DC_CURRENT_PATIENT__.fullName) || 'Patient';
-      var pMob = printRcptBtn.getAttribute('data-patient-mobile') || (window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.mobile) || '';
-      openPrintWindow('Payment Receipt — ' + pName,
-        '<div class="meta"><strong>Receipt</strong> &middot; Date: ' + escHtml(bDate || new Date().toLocaleDateString('en-IN')) + '<br>Patient: <strong>' + escHtml(pName) + '</strong>' + (pMob ? (' &middot; ' + escHtml(pMob)) : '') + '</div>' +
-        '<table><thead><tr><th>Description</th><th>Total</th><th>Paid</th><th>Balance Due</th></tr></thead>' +
-        '<tbody><tr><td>' + escHtml(bTitle) + '</td><td>' + escHtml(formatMoney(bAmt)) + '</td><td>' + escHtml(formatMoney(bPaid)) + '</td><td class="tot">' + escHtml(formatMoney(bBal)) + '</td></tr></tbody></table>'
-      );
+      var rcptData = extractInvoicePayloadFromBtn(printRcptBtn, 'PAYMENT RECEIPT');
+      var rcptTitle = (rcptData.docType === 'CLINIC INVOICE' ? 'Invoice' : 'Payment Receipt') + (rcptData.billNo ? (' #' + rcptData.billNo) : '') + ' — ' + rcptData.patientName;
+      openPrintWindow(rcptTitle, buildProfessionalInvoiceHtml(rcptData), { rawSheet: true });
+      return;
+    }
+
+    var procBillBtn = e.target && e.target.closest ? e.target.closest('.js-print-procedures-bill') : null;
+    if (procBillBtn) {
+      e.preventDefault();
+      var curPtPb = window.__DC_CURRENT_PATIENT__ || window.__PD_CURRENT_PATIENT__ || {};
+      var pbPid = procBillBtn.getAttribute('data-patient-id') || resolveChartPatientId();
+      var pbName = procBillBtn.getAttribute('data-patient-name') || curPtPb.fullName || 'Patient';
+      var pbFile = procBillBtn.getAttribute('data-patient-file') || curPtPb.fileNumber || '';
+      var pbMob = procBillBtn.getAttribute('data-patient-mobile') || curPtPb.mobile || '';
+
+      function collectProcItemsFromScope(scopeEl) {
+        var collected = [];
+        if (!scopeEl) return collected;
+        scopeEl.querySelectorAll('tbody tr[data-proc-id]').forEach(function (tr) {
+          var eb = tr.querySelector('.js-proc-edit');
+          var nm = eb ? (eb.getAttribute('data-name') || eb.getAttribute('data-proc-name') || '') : '';
+          var th = eb ? (eb.getAttribute('data-teeth') || eb.getAttribute('data-proc-teeth') || '') : '';
+          var cost = eb ? Number(eb.getAttribute('data-cost') || eb.getAttribute('data-proc-cost') || 0) : 0;
+          var disc = eb ? Number(eb.getAttribute('data-discount') || eb.getAttribute('data-proc-discount') || 0) : 0;
+          var notes = eb ? (eb.getAttribute('data-notes') || eb.getAttribute('data-proc-notes') || '') : '';
+          if (!nm) {
+            var tds = tr.querySelectorAll('td');
+            if (tds.length >= 2) nm = tds[1].textContent.trim();
+          }
+          if (nm) {
+            collected.push({
+              name: nm,
+              teeth: th,
+              cost: Number.isFinite(cost) ? cost : 0,
+              discount: Number.isFinite(disc) ? disc : 0,
+              total: Math.max(0, (Number.isFinite(cost) ? cost : 0) - (Number.isFinite(disc) ? disc : 0)),
+              notes: notes
+            });
+          }
+        });
+        return collected;
+      }
+
+      function openProcsBill(itemsList) {
+        if (!itemsList.length) {
+          showToast('Add at least one procedure before generating a clinic invoice.', 'error');
+          return;
+        }
+        var grandTotal = Math.round(itemsList.reduce(function (s, it) { return s + Math.max(0, Number(it.total || 0)); }, 0) * 100) / 100;
+        var invObj = {
+          docType: 'CLINIC INVOICE',
+          billNo: pbFile ? ('PROC-' + pbFile) : 'PROCEDURES',
+          title: itemsList.map(function (it) { return it.name; }).slice(0, 3).join(', '),
+          date: new Date().toLocaleDateString('en-IN'),
+          amount: grandTotal,
+          status: 'Treatment Bill',
+          patientName: pbName,
+          patientFile: pbFile,
+          patientMobile: pbMob,
+          items: itemsList
+        };
+        renderInvoiceModalOrPopup(invObj, procBillBtn, 'Clinic Invoice — ' + pbName);
+      }
+
+      var localScope = procBillBtn.closest('[data-proc-workspace], #section2') || document.getElementById('section2');
+      var itemsNow = collectProcItemsFromScope(localScope);
+      if (itemsNow.length || !pbPid) {
+        openProcsBill(itemsNow);
+      } else {
+        window.fetch('/dental/getprocedures?patientId=' + encodeURIComponent(pbPid), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (html) {
+            var tmp = document.createElement('div');
+            uiSwapHtml(tmp, html);
+            openProcsBill(collectProcItemsFromScope(tmp));
+          })
+          .catch(function () {
+            showToast('Could not load procedures for invoice.', 'error');
+          });
+      }
       return;
     }
 
@@ -925,9 +1201,10 @@ export function wireUnifiedClinicalWorkspaces() {
         }
       });
       if (!rowsHtml) { showToast('Add at least one prescription before printing.', 'error'); return; }
-      openPrintWindow('Prescription (Rx) — ' + pNameRx,
-        '<div class="meta"><strong>Prescription (Rx)</strong> &middot; Date: ' + escHtml(new Date().toLocaleDateString('en-IN')) + '<br>Patient: <strong>' + escHtml(pNameRx) + '</strong>' + (pFileRx ? (' &middot; File #' + escHtml(pFileRx)) : '') + '</div>' +
-        '<table><thead><tr><th>Medicine</th><th>Dosage</th><th>Duration</th><th>Instruction</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>'
+      openPrintWindow('Prescription — ' + pNameRx,
+        '<div class="ui-invoice-badge-bar">PRESCRIPTION</div>' +
+        '<div class="meta"><strong>Date:</strong> ' + escHtml(new Date().toLocaleDateString('en-IN')) + '<br>Patient: <strong>' + escHtml(pNameRx) + '</strong>' + (pFileRx ? (' &middot; File #' + escHtml(pFileRx)) : '') + '</div>' +
+        '<table class="table table-sm table-bordered ui-invoice-table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Duration</th><th>Instruction</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>'
       );
       return;
     }
@@ -960,16 +1237,16 @@ export function wireUnifiedClinicalWorkspaces() {
         var payIdC = cbEditPay.getAttribute('data-payment-id') || '';
         var curModeC = cbEditPay.getAttribute('data-mode') || 'UPI / GPay';
         var mOpts = ['UPI / GPay', 'Cash', 'Card', 'Bank Transfer'].map(function (m) { return '<option value="' + escHtml(m) + '"' + (m === curModeC ? ' selected' : '') + '>' + escHtml(m) + '</option>'; }).join('');
-        edP.style.display = 'block';
+        edP.classList.remove('ui-d-none');
         uiSwapHtml(edP, 
           '<div class="p-2 rounded border ui-bg-subtle"><div class="small font-weight-bold mb-2">Edit Payment</div>' +
-          '<div class="form-row"><div class="col-12 col-md-6 mb-2"><label class="small mb-1">Amount</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-amt" value="' + escHtml(cbEditPay.getAttribute('data-amount') || '0') + '"></div>' +
+          '<div class="form-row"><div class="col-12 col-md-6 mb-2"><label class="small mb-1">Amount</label><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm tabular-nums js-ep-amt" value="' + escHtml(cbEditPay.getAttribute('data-amount') || '0') + '"></div>' +
           '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Mode</label><select class="form-control form-control-sm js-ep-mode">' + mOpts + '</select></div>' +
           '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Date</label><input type="text" class="form-control form-control-sm tabular-nums js-ep-date" value="' + escHtml(cbEditPay.getAttribute('data-date') || '') + '"></div></div>' +
           '<div class="d-flex justify-content-end ui-gap-1-5"><button type="button" class="btn btn-xs btn-outline-secondary js-ed-cancel">Cancel</button><button type="button" class="btn btn-xs btn-primary js-ep-save">Save Payment</button></div></div>');
-        edP.querySelector('.js-ed-cancel').addEventListener('click', function () { edP.style.display = 'none'; uiSwapHtml(edP, ''); });
+        edP.querySelector('.js-ed-cancel').addEventListener('click', function () { edP.classList.add('ui-d-none'); uiSwapHtml(edP, ''); });
         edP.querySelector('.js-ep-save').addEventListener('click', function (ev2) {
-          var amt = Number(edP.querySelector('.js-ep-amt').value);
+          var amt = parseMoneyInputUi(edP.querySelector('.js-ep-amt').value);
           if (!Number.isFinite(amt) || amt <= 0) { showToast('Payment amount must be greater than zero.', 'error'); return; }
           ev2.currentTarget.disabled = true;
           postConsultBill('/patient/editpayment', { paymentId: payIdC, amount: amt, mode: edP.querySelector('.js-ep-mode').value, date: edP.querySelector('.js-ep-date').value.trim() }, 'Payment updated.');
@@ -982,16 +1259,16 @@ export function wireUnifiedClinicalWorkspaces() {
         var edB = cardB && cardB.querySelector('.js-bill-inline-editor');
         if (!edB) return;
         var billIdC = cbEdit.getAttribute('data-bill-id') || '';
-        edB.style.display = 'block';
+        edB.classList.remove('ui-d-none');
         uiSwapHtml(edB, 
           '<div class="p-2 rounded border ui-bg-subtle"><div class="small font-weight-bold mb-2">Edit Invoice</div>' +
           '<div class="form-row"><div class="col-12 col-md-6 mb-2"><label class="small mb-1">Description</label><input type="text" class="form-control form-control-sm js-eb-title" value="' + escHtml(cbEdit.getAttribute('data-bill-title') || '') + '"></div>' +
-          '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Total</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-eb-amt" value="' + escHtml(cbEdit.getAttribute('data-bill-amount') || '0') + '"></div>' +
+          '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Total</label><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm tabular-nums js-eb-amt" value="' + escHtml(cbEdit.getAttribute('data-bill-amount') || '0') + '"></div>' +
           '<div class="col-12 mb-2"><label class="small mb-1">Notes</label><input type="text" class="form-control form-control-sm js-eb-notes" value="' + escHtml(cbEdit.getAttribute('data-bill-notes') || '') + '"></div></div>' +
           '<div class="d-flex justify-content-end ui-gap-1-5"><button type="button" class="btn btn-xs btn-outline-secondary js-ed-cancel">Cancel</button><button type="button" class="btn btn-xs btn-primary js-eb-save">Save Invoice</button></div></div>');
-        edB.querySelector('.js-ed-cancel').addEventListener('click', function () { edB.style.display = 'none'; uiSwapHtml(edB, ''); });
+        edB.querySelector('.js-ed-cancel').addEventListener('click', function () { edB.classList.add('ui-d-none'); uiSwapHtml(edB, ''); });
         edB.querySelector('.js-eb-save').addEventListener('click', function (ev2) {
-          var amt = Number(edB.querySelector('.js-eb-amt').value);
+          var amt = parseMoneyInputUi(edB.querySelector('.js-eb-amt').value);
           var ttl = edB.querySelector('.js-eb-title').value.trim();
           if (!ttl || !Number.isFinite(amt) || amt <= 0) { showToast('Enter a valid description and positive total.', 'error'); return; }
           ev2.currentTarget.disabled = true;
@@ -1032,7 +1309,7 @@ export function wireUnifiedClinicalWorkspaces() {
           if (tbl && tbl.parentNode) tbl.parentNode.insertBefore(edHost, tbl);
           else consultRxRoot.appendChild(edHost);
         }
-        edHost.style.display = 'block';
+        edHost.classList.remove('ui-d-none');
         uiSwapHtml(edHost, 
           '<div class="p-2 rounded border ui-bg-subtle">' +
             '<div class="small font-weight-bold mb-2">Edit Prescription</div>' +
@@ -1047,7 +1324,7 @@ export function wireUnifiedClinicalWorkspaces() {
               '<button type="button" class="btn btn-xs btn-primary js-erx-save">Save Changes</button>' +
             '</div>' +
           '</div>');
-        edHost.querySelector('.js-erx-cancel').addEventListener('click', function () { edHost.style.display = 'none'; uiSwapHtml(edHost, ''); });
+        edHost.querySelector('.js-erx-cancel').addEventListener('click', function () { edHost.classList.add('ui-d-none'); uiSwapHtml(edHost, ''); });
         edHost.querySelector('.js-erx-save').addEventListener('click', function (ev2) {
           var sb = ev2.currentTarget;
           var med = edHost.querySelector('.js-erx-med').value.trim();
@@ -1106,6 +1383,13 @@ export function wireUnifiedClinicalWorkspaces() {
       e.preventDefault();
       var procRoot = procEditBtn.closest('#section2, .card') || document;
       var pId = procEditBtn.getAttribute('data-proc-id') || '';
+      var pNameVal = procEditBtn.getAttribute('data-name') || procEditBtn.getAttribute('data-proc-name') || '';
+      var pTeethVal = procEditBtn.getAttribute('data-teeth') || procEditBtn.getAttribute('data-proc-teeth') || '';
+      var pCostVal = procEditBtn.getAttribute('data-cost') || procEditBtn.getAttribute('data-proc-cost') || '0';
+      var pDiscVal = procEditBtn.getAttribute('data-discount') || procEditBtn.getAttribute('data-proc-discount') || '0';
+      var pNotesVal = procEditBtn.getAttribute('data-notes') || procEditBtn.getAttribute('data-proc-notes') || '';
+      var dcWsEl = document.getElementById('dcWorkspace');
+      var canEditPrice = !(dcWsEl && dcWsEl.getAttribute('data-can-edit-price') === '0');
       var pHost = procRoot.querySelector('.js-proc-inline-editor');
       if (!pHost) {
         pHost = document.createElement('div');
@@ -1114,23 +1398,23 @@ export function wireUnifiedClinicalWorkspaces() {
         if (pTbl && pTbl.parentNode) pTbl.parentNode.insertBefore(pHost, pTbl);
         else procRoot.appendChild(pHost);
       }
-      pHost.style.display = 'block';
+      pHost.classList.remove('ui-d-none');
       uiSwapHtml(pHost, 
         '<div class="p-2 rounded border ui-bg-subtle">' +
           '<div class="small font-weight-bold mb-2">Edit Procedure</div>' +
           '<div class="form-row">' +
-            '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Procedure *</label><input type="text" class="form-control form-control-sm js-ep-name" value="' + escHtml(procEditBtn.getAttribute('data-proc-name') || '') + '" required></div>' +
-            '<div class="col-6 col-md-3 mb-2"><label class="small mb-1">Tooth #</label><input type="text" class="form-control form-control-sm tabular-nums js-ep-teeth" value="' + escHtml(procEditBtn.getAttribute('data-proc-teeth') || '') + '"></div>' +
-            '<div class="col-6 col-md-3 mb-2"><label class="small mb-1">Cost</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-cost" value="' + escHtml(procEditBtn.getAttribute('data-proc-cost') || '0') + '"></div>' +
-            '<div class="col-6 col-md-3 mb-2"><label class="small mb-1">Discount</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-disc" value="' + escHtml(procEditBtn.getAttribute('data-proc-discount') || '0') + '"></div>' +
-            '<div class="col-6 col-md-9 mb-2"><label class="small mb-1">Notes</label><input type="text" class="form-control form-control-sm js-ep-notes" value="' + escHtml(procEditBtn.getAttribute('data-proc-notes') || '') + '"></div>' +
+            '<div class="col-12 col-md-6 mb-2"><label class="small mb-1">Procedure *</label><input type="text" list="dcProcCatalog" class="form-control form-control-sm js-ep-name" value="' + escHtml(pNameVal) + '" required></div>' +
+            '<div class="col-6 col-md-3 mb-2"><label class="small mb-1">Tooth #</label><input type="text" class="form-control form-control-sm tabular-nums js-ep-teeth" value="' + escHtml(pTeethVal) + '"></div>' +
+            '<div class="col-6 col-md-3 mb-2"><label class="small mb-1">Cost</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-cost" value="' + escHtml(pCostVal) + '"' + (canEditPrice ? '' : ' readonly') + '></div>' +
+            '<div class="col-6 col-md-3 mb-2"><label class="small mb-1">Discount</label><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-disc" value="' + escHtml(pDiscVal) + '"></div>' +
+            '<div class="col-6 col-md-9 mb-2"><label class="small mb-1">Notes</label><input type="text" class="form-control form-control-sm js-ep-notes" value="' + escHtml(pNotesVal) + '"></div>' +
           '</div>' +
           '<div class="d-flex justify-content-end ui-gap-1-5">' +
             '<button type="button" class="btn btn-xs btn-outline-secondary js-ep-cancel">Cancel</button>' +
             '<button type="button" class="btn btn-xs btn-primary js-ep-save">Save Procedure</button>' +
           '</div>' +
         '</div>');
-      pHost.querySelector('.js-ep-cancel').addEventListener('click', function () { pHost.style.display = 'none'; uiSwapHtml(pHost, ''); });
+      pHost.querySelector('.js-ep-cancel').addEventListener('click', function () { pHost.classList.add('ui-d-none'); uiSwapHtml(pHost, ''); });
       pHost.querySelector('.js-ep-save').addEventListener('click', function (ev2) {
         var sb = ev2.currentTarget;
         var nm = pHost.querySelector('.js-ep-name').value.trim();
@@ -1157,8 +1441,12 @@ export function wireUnifiedClinicalWorkspaces() {
         }).then(function (wrap) {
           if (!wrap.ok || (wrap.data && wrap.data.ok === false)) throw new Error((wrap.data && wrap.data.error) || 'Could not update procedure.');
           notifyDataChanged('clinical');
-          if (typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab2');
-          if (typeof window.dcRefreshBillingPane === 'function') window.dcRefreshBillingPane();
+          if (typeof window.dcRefreshAfterProcedure === 'function') {
+            window.dcRefreshAfterProcedure();
+          } else {
+            if (typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab2');
+            if (typeof window.dcRefreshBillingPane === 'function') window.dcRefreshBillingPane();
+          }
           showToast('Procedure updated.', 'success');
         }).catch(function (err) {
           sb.disabled = false;
@@ -1169,10 +1457,10 @@ export function wireUnifiedClinicalWorkspaces() {
     }
 
     var procDelBtn = e.target && e.target.closest ? e.target.closest('.js-proc-delete') : null;
-    if (procDelBtn && !procDelBtn.disabled) {
+    if (procDelBtn && !procDelBtn.hasAttribute('hx-post') && !procDelBtn.disabled) {
       e.preventDefault();
       var dpId = procDelBtn.getAttribute('data-proc-id') || '';
-      var dpName = procDelBtn.getAttribute('data-proc-name') || 'this procedure';
+      var dpName = procDelBtn.getAttribute('data-name') || procDelBtn.getAttribute('data-proc-name') || 'this procedure';
       if (!dpId) return;
       openConfirmModal({ title: 'Delete Procedure', message: 'Remove "' + dpName + '" from this patient\'s procedures?', confirmLabel: 'Delete', danger: true }).then(function (ok) {
         if (!ok) return;
@@ -1188,8 +1476,12 @@ export function wireUnifiedClinicalWorkspaces() {
         }).then(function (wrap) {
           if (!wrap.ok || (wrap.data && wrap.data.ok === false)) throw new Error((wrap.data && wrap.data.error) || 'Could not delete procedure.');
           notifyDataChanged('clinical');
-          if (typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab2');
-          if (typeof window.dcRefreshBillingPane === 'function') window.dcRefreshBillingPane();
+          if (typeof window.dcRefreshAfterProcedure === 'function') {
+            window.dcRefreshAfterProcedure();
+          } else {
+            if (typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab2');
+            if (typeof window.dcRefreshBillingPane === 'function') window.dcRefreshBillingPane();
+          }
           showToast('Procedure deleted.', 'success');
         }).catch(function (err) {
           procDelBtn.disabled = false;

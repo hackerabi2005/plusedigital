@@ -741,8 +741,17 @@ export function wireShortcutsAndSync() {
       var raw = (xhr && xhr.responseText) ? String(xhr.responseText).trim() : '';
       var isJson = /json/i.test(ct) || (raw.charAt(0) === '{' || raw.charAt(0) === '[');
       var hasInlineAlert = /ui-alert-error|alert-danger|ui-error-banner/i.test(raw);
+      var isBillingContainer = Boolean(tgt && (tgt.id === 'section4' || (tgt.classList && tgt.classList.contains('ui-billing-ledger'))));
       var isSettingsInlineErr = (status === 400 || status === 422) && !isJson && raw && (reqPath.indexOf('/settings/') === 0 || (tgt && tgt.id === 'settingsTableContainer'));
-      if ((status === 400 || status === 422) && !isJson && (allowErrorSwap || hasInlineAlert || isSettingsInlineErr)) {
+      if (isBillingContainer) {
+        e.detail.shouldSwap = false;
+        e.detail.isError = false;
+        var billErrHost = document.getElementById('consultBillResult') || (tgt && tgt.querySelector ? tgt.querySelector('#consultBillResult, .ui-clinical-feedback') : null);
+        if (billErrHost && !isJson && raw) {
+          uiSwapHtml(billErrHost, raw);
+        }
+        clearErrorBanner();
+      } else if ((status === 400 || status === 422) && !isJson && (allowErrorSwap || hasInlineAlert || isSettingsInlineErr)) {
         e.detail.shouldSwap = true;
         e.detail.isError = false;
         clearErrorBanner();

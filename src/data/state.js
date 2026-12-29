@@ -73,7 +73,8 @@ async function loadFullState(db, tenantId, doctorMeta = null) {
        JOIN patient_files pf ON pf.tenant_id = lof.tenant_id AND pf.id = lof.file_id
        WHERE lof.tenant_id = ?
        ORDER BY lof.rowid ASC`
-    ).bind(tid)
+    ).bind(tid),
+    db.prepare(`SELECT * FROM doctor_rx_kits WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid)
   ]);
 
   const base = createBlankStateSkeleton(doctorMeta);
@@ -122,6 +123,16 @@ async function loadFullState(db, tenantId, doctorMeta = null) {
   }
   base.patientEstimates = groupByPatient(res[25].results, rowToEstimate);
   base.patientVitals = groupByPatient(res[26].results, rowToVital);
+  base.doctorRxKits = (res[28] && res[28].results ? res[28].results : []).map((r) => ({
+    id: String(r.id),
+    doctorId: String(r.doctor_id || ''),
+    doctorName: String(r.doctor_name || ''),
+    name: String(r.name || ''),
+    items: safeJsonParse(r.items_json, []),
+    indications: String(r.indications || ''),
+    createdAt: String(r.created_at || ''),
+    updatedAt: String(r.updated_at || '')
+  }));
 
   return { state: base, lastSavedAt };
 }

@@ -406,7 +406,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
     await db.deletePatient(d1, tenantId, patient.id, env && env.CLINIC_FILES);
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
-    return finish(sendJson({ ok: true, message: 'Patient deleted.', deletedId: patient.id, kpis }));
+    return finish(attachKpiHeader(sendJson({ ok: true, message: 'Patient deleted.', deletedId: patient.id, kpis }), kpis));
   }
   if (pathname === '/patient/getmedicalconditionlist') {
     const cleaned = db.cleanRawPid(query.patientID || query.patientid);

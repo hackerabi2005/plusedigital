@@ -10,6 +10,8 @@ const {
   MAX_MULTIPART_BYTES,
   MAX_UPLOAD_FILE_BYTES,
   MAX_THUMB_BYTES,
+  D1_MAX_UPLOAD_FILE_BYTES,
+  D1_MAX_THUMB_BYTES,
   TENANT_FILE_QUOTA_BYTES,
   esc,
   createViews,
@@ -20,6 +22,22 @@ const {
   toIsoDate,
   parseStrictMoney
 } = require('./shared');
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  const chunk = 8192;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(String(b64 || ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
 
 const ALLOWED_EVENT_KEYS = new Set(['event', 'event_name', 'eventName', 'device', 'device_type', 'deviceType', 'bucket', 'screen_bucket', 'screenBucket']);
 const ALLOWED_DEVICE_TYPES = new Set(['desktop', 'tablet', 'mobile', 'unknown']);
@@ -81,24 +99,25 @@ async function handleMultipartPatientFileUpload({ request, env, d1, tenantId, pa
     return { status: 413, body: { ok: false, error: 'Upload exceeds 21 MB multipart request limit.' } };
   }
 
-  if (!env || !env.CLINIC_FILES) {
-    return { status: 503, body: { ok: false, error: 'Cloudflare R2 file storage (CLINIC_FILES) is not configured.' } };
-  }
+  const useR2 = Boolean(env && env.CLINIC_FILES);
+  const maxFileBytes = useR2 ? MAX_UPLOAD_FILE_BYTES : D1_MAX_UPLOAD_FILE_BYTES;
+  const maxThumbBytes = useR2 ? MAX_THUMB_BYTES : D1_MAX_THUMB_BYTES;
+  const maxFileLabel = useR2 ? '20 MB' : '1 MB';
 
   const fileEntry = fd.get('file');
   if (!fileEntry || typeof fileEntry === 'string' || typeof fileEntry.arrayBuffer !== 'function' || fileEntry.size <= 0) {
     return { status: 400, body: { ok: false, error: 'Please select a non-empty PNG, JPEG, WebP, or PDF file.' } };
   }
-  if (fileEntry.size > MAX_UPLOAD_FILE_BYTES) {
-    return { status: 413, body: { ok: false, error: 'File exceeds the 20 MB maximum file size.' } };
+  if (fileEntry.size > maxFileBytes) {
+    return { status: 413, body: { ok: false, error: `File exceeds the ${maxFileLabel} maximum file size.` } };
   }
 
   const bytes = new Uint8Array(await fileEntry.arrayBuffer());
   if (bytes.byteLength <= 0) {
     return { status: 400, body: { ok: false, error: 'Uploaded file is empty.' } };
   }
-  if (bytes.byteLength > MAX_UPLOAD_FILE_BYTES) {
-    return { status: 413, body: { ok: false, error: 'File exceeds the 20 MB maximum file size.' } };
+  if (bytes.byteLength > maxFileBytes) {
+    return { status: 413, body: { ok: false, error: `File exceeds the ${maxFileLabel} maximum file size.` } };
   }
 
   const fmt = sec.detectSafeFileFormat(bytes, fileEntry.type, fileEntry.name);
@@ -123,40 +142,59 @@ async function handleMultipartPatientFileUpload({ request, env, d1, tenantId, pa
   let thumbFmt = null;
   const thumbEntry = fd.get('thumb');
   if (thumbEntry && typeof thumbEntry !== 'string' && typeof thumbEntry.arrayBuffer === 'function' && thumbEntry.size > 0) {
-    if (thumbEntry.size > MAX_THUMB_BYTES) {
+    if (thumbEntry.size <= maxThumbBytes) {
+      const tb = new Uint8Array(await thumbEntry.arrayBuffer());
+      if (tb.byteLength <= maxThumbBytes) {
+        const tf = sec.detectSafeFileFormat(tb, thumbEntry.type, thumbEntry.name || 'thumb.webp');
+        if (!tf.ok || !tf.isImage) {
+          return { status: 415, body: { ok: false, error: 'Thumbnail must be a valid PNG, JPEG, or WebP image.' } };
+        }
+        thumbBytes = tb;
+        thumbFmt = tf;
+      }
+    } else if (useR2) {
       return { status: 413, body: { ok: false, error: 'Thumbnail exceeds 512 KB limit.' } };
     }
-    const tb = new Uint8Array(await thumbEntry.arrayBuffer());
-    if (tb.byteLength > MAX_THUMB_BYTES) {
-      return { status: 413, body: { ok: false, error: 'Thumbnail exceeds 512 KB limit.' } };
-    }
-    const tf = sec.detectSafeFileFormat(tb, thumbEntry.type, thumbEntry.name || 'thumb.webp');
-    if (!tf.ok || !tf.isImage) {
-      return { status: 415, body: { ok: false, error: 'Thumbnail must be a valid PNG, JPEG, or WebP image.' } };
-    }
-    thumbBytes = tb;
-    thumbFmt = tf;
   }
 
   const sha256 = await sha256Hex(bytes);
   const fileId = db.newId();
-  const r2Key = `t/${tenantId}/p/${patient.id}/${fileId}`;
-  const thumbR2Key = thumbBytes ? `t/${tenantId}/p/${patient.id}/${fileId}-thumb` : '';
+  const r2Key = useR2 ? `t/${tenantId}/p/${patient.id}/${fileId}` : `d1:${fileId}`;
+  const thumbR2Key = thumbBytes ? (useR2 ? `t/${tenantId}/p/${patient.id}/${fileId}-thumb` : `d1-thumb:${fileId}`) : '';
 
-  await env.CLINIC_FILES.put(r2Key, bytes, {
-    httpMetadata: { contentType: fmt.mime },
-    customMetadata: { tenantId, patientId: patient.id, fileId, sha256 }
-  });
-  if (thumbR2Key) {
-    try {
-      await env.CLINIC_FILES.put(thumbR2Key, thumbBytes, {
-        httpMetadata: { contentType: thumbFmt.mime },
-        customMetadata: { tenantId, patientId: patient.id, fileId }
-      });
-    } catch (thumbErr) {
-      await db.deleteR2KeysSafe(env.CLINIC_FILES, [r2Key]);
-      throw thumbErr;
+  if (useR2) {
+    await env.CLINIC_FILES.put(r2Key, bytes, {
+      httpMetadata: { contentType: fmt.mime },
+      customMetadata: { tenantId, patientId: patient.id, fileId, sha256 }
+    });
+    if (thumbR2Key) {
+      try {
+        await env.CLINIC_FILES.put(thumbR2Key, thumbBytes, {
+          httpMetadata: { contentType: thumbFmt.mime },
+          customMetadata: { tenantId, patientId: patient.id, fileId }
+        });
+      } catch (thumbErr) {
+        await db.deleteR2KeysSafe(env.CLINIC_FILES, [r2Key]);
+        throw thumbErr;
+      }
     }
+  } else {
+    const dataB64 = bytesToBase64(bytes);
+    const thumbB64 = thumbBytes ? bytesToBase64(thumbBytes) : '';
+    await d1.prepare(
+      `INSERT INTO patient_file_blobs (tenant_id, file_id, patient_id, mime_type, data_b64, thumb_mime_type, thumb_b64, size_bytes, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(tenant_id, file_id) DO UPDATE SET
+         mime_type = excluded.mime_type,
+         data_b64 = excluded.data_b64,
+         thumb_mime_type = excluded.thumb_mime_type,
+         thumb_b64 = excluded.thumb_b64,
+         size_bytes = excluded.size_bytes,
+         updated_at = excluded.updated_at`
+    ).bind(
+      tenantId, fileId, String(patient.id), fmt.mime, dataB64,
+      thumbFmt ? thumbFmt.mime : '', thumbB64, bytes.byteLength, new Date().toISOString()
+    ).run();
   }
 
   const kind = sec.clampString(fd.get('kind') || defaultKind || 'file', 30).toLowerCase() === 'report' ? 'report' : 'file';
@@ -186,7 +224,11 @@ async function handleMultipartPatientFileUpload({ request, env, d1, tenantId, pa
   try {
     allFiles = await mut.savePatientFile(d1, tenantId, patient.id, entry, true);
   } catch (dbErr) {
-    await db.deleteR2KeysSafe(env.CLINIC_FILES, [r2Key, thumbR2Key]);
+    if (useR2) {
+      await db.deleteR2KeysSafe(env.CLINIC_FILES, [r2Key, thumbR2Key]);
+    } else {
+      await d1.prepare(`DELETE FROM patient_file_blobs WHERE tenant_id = ? AND file_id = ?`).bind(tenantId, fileId).run().catch(() => {});
+    }
     throw dbErr;
   }
 
@@ -238,14 +280,17 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       state.patientBills[pid] = db.attachPaymentsToBills(state.patientBills[pid], allBillPayments);
     }
     state.billPayments = allBillPayments;
-    state.r2Enabled = Boolean(env && env.CLINIC_FILES);
+    state.r2Enabled = true;
+    state.hasFileStorage = true;
     return finish(sendJson({
       ok: true,
       version: 2,
       tenantId,
       savedAt: lastSavedAt,
       storePath: `dentagram-d1:${doctorMeta.loginId}`,
-      r2Enabled: state.r2Enabled,
+      r2Enabled: true,
+      hasFileStorage: true,
+      storageBackend: (env && env.CLINIC_FILES) ? 'r2' : 'd1',
       counts: store.getStateCounts(state),
       messaging: messaging.getMessagingCapabilities(env),
       state
@@ -338,7 +383,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       return finish(sendJson({
         ok: true,
         patientId: patient.id,
-        r2Enabled: Boolean(env && env.CLINIC_FILES),
+        r2Enabled: true,
+        hasFileStorage: true,
+        storageBackend: (env && env.CLINIC_FILES) ? 'r2' : 'd1',
         quotaBytes: TENANT_FILE_QUOTA_BYTES,
         usedBytes,
         fileCount,
@@ -370,16 +417,43 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     if (!r2Key) {
       return finish(sendJson({ ok: false, error: isThumb ? 'Thumbnail not available.' : 'Binary content is not available for this legacy reference.' }, 404));
     }
-    if (!env || !env.CLINIC_FILES) {
-      return finish(sendJson({ ok: false, error: 'Cloudflare R2 file storage (CLINIC_FILES) is not configured.' }, 503));
-    }
-    const obj = await env.CLINIC_FILES.get(r2Key);
-    if (!obj) return finish(sendJson({ ok: false, error: 'File object not found in storage.' }, 404));
 
     const allowedContentTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'application/pdf']);
-    const candidateCt = isThumb
-      ? String((obj.httpMetadata && obj.httpMetadata.contentType) || (file.thumbR2Key ? 'image/webp' : file.mimeType) || '').toLowerCase()
-      : String(file.mimeType || (obj.httpMetadata && obj.httpMetadata.contentType) || '').toLowerCase();
+    let bodyPayload = null;
+    let bodySize = null;
+    let candidateCt = '';
+
+    if (r2Key.startsWith('d1:') || r2Key.startsWith('d1-thumb:')) {
+      const blobRow = await d1.prepare(
+        `SELECT mime_type, data_b64, thumb_mime_type, thumb_b64 FROM patient_file_blobs WHERE tenant_id = ? AND file_id = ? LIMIT 1`
+      ).bind(tenantId, file.id).first();
+      if (!blobRow) {
+        return finish(sendJson({ ok: false, error: 'File object not found in storage.' }, 404));
+      }
+      const useThumbBlob = isThumb && Boolean(blobRow.thumb_b64);
+      const b64Str = useThumbBlob ? blobRow.thumb_b64 : blobRow.data_b64;
+      if (!b64Str) {
+        return finish(sendJson({ ok: false, error: isThumb ? 'Thumbnail not available.' : 'File object not found in storage.' }, 404));
+      }
+      const decoded = base64ToBytes(b64Str);
+      bodyPayload = decoded;
+      bodySize = decoded.byteLength;
+      candidateCt = useThumbBlob
+        ? String(blobRow.thumb_mime_type || 'image/webp').toLowerCase()
+        : String(file.mimeType || blobRow.mime_type || '').toLowerCase();
+    } else {
+      if (!env || !env.CLINIC_FILES) {
+        return finish(sendJson({ ok: false, error: 'Clinic file storage is temporarily unavailable.' }, 503));
+      }
+      const obj = await env.CLINIC_FILES.get(r2Key);
+      if (!obj) return finish(sendJson({ ok: false, error: 'File object not found in storage.' }, 404));
+      bodyPayload = obj.body;
+      bodySize = typeof obj.size === 'number' ? obj.size : null;
+      candidateCt = isThumb
+        ? String((obj.httpMetadata && obj.httpMetadata.contentType) || (file.thumbR2Key ? 'image/webp' : file.mimeType) || '').toLowerCase()
+        : String(file.mimeType || (obj.httpMetadata && obj.httpMetadata.contentType) || '').toLowerCase();
+    }
+
     const contentType = allowedContentTypes.has(candidateCt) ? candidateCt : 'application/octet-stream';
     const isDownload = !isThumb && String(query.download || '') === '1';
     const isPdfInline = !isThumb && !isDownload && contentType === 'application/pdf';
@@ -391,9 +465,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Cache-Control', 'private, no-store, no-cache, must-revalidate');
     headers.set('Pragma', 'no-cache');
-    if (typeof obj.size === 'number') headers.set('Content-Length', String(obj.size));
+    if (typeof bodySize === 'number') headers.set('Content-Length', String(bodySize));
 
-    const resp = new Response(method === 'HEAD' ? null : obj.body, { status: 200, headers });
+    const resp = new Response(method === 'HEAD' ? null : bodyPayload, { status: 200, headers });
     return finish(resp, {
       isHtml: false,
       noStore: true,

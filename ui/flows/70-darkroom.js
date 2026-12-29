@@ -81,6 +81,79 @@ export function validateUploadFile(file) {
   return { ok: true, mime: mime, label: R2_ALLOWED_MIMES[mime] };
 }
 
+var D1_SAFE_IMAGE_BYTES = 950 * 1024;
+
+function compressImageForStorageIfNeeded(file, mime) {
+  if (!file || !mime || mime === 'application/pdf') return Promise.resolve(file);
+  if (Number(file.size || 0) <= D1_SAFE_IMAGE_BYTES) return Promise.resolve(file);
+  if (typeof document === 'undefined' || typeof window.URL === 'undefined' || typeof window.URL.createObjectURL !== 'function') {
+    return Promise.resolve(file);
+  }
+  return new Promise(function (resolve) {
+    var done = false;
+    var objectUrl = '';
+    var finish = function (outFile) {
+      if (done) return;
+      done = true;
+      if (objectUrl) {
+        try { window.URL.revokeObjectURL(objectUrl); } catch (_e) { recordUiWarning('nonfatal', _e); }
+      }
+      resolve(outFile || file);
+    };
+    var timer = setTimeout(function () { finish(file); }, 6000);
+    try {
+      objectUrl = window.URL.createObjectURL(file);
+      var img = new window.Image();
+      img.onload = function () {
+        try {
+          var natW = img.naturalWidth || img.width || 0;
+          var natH = img.naturalHeight || img.height || 0;
+          if (!natW || !natH) { clearTimeout(timer); finish(file); return; }
+          var maxDim = 1600;
+          var scale = Math.min(1, maxDim / Math.max(natW, natH));
+          var w = Math.max(1, Math.round(natW * scale));
+          var h = Math.max(1, Math.round(natH * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          if (!ctx || typeof canvas.toBlob !== 'function') { clearTimeout(timer); finish(file); return; }
+          ctx.drawImage(img, 0, 0, w, h);
+          var qualities = [0.84, 0.72, 0.58, 0.45];
+          var idx = 0;
+          function tryNext() {
+            if (idx >= qualities.length) { clearTimeout(timer); finish(file); return; }
+            var q = qualities[idx++];
+            canvas.toBlob(function (blob) {
+              if (blob && blob.size > 0 && (blob.size <= D1_SAFE_IMAGE_BYTES || idx >= qualities.length)) {
+                var baseName = String(file.name || 'xray').replace(/\.[^.]+$/, '');
+                var outName = baseName + '.jpg';
+                var wrapped = typeof window.File === 'function'
+                  ? new window.File([blob], outName, { type: 'image/jpeg' })
+                  : blob;
+                if (!wrapped.name) wrapped.name = outName;
+                clearTimeout(timer);
+                finish(wrapped);
+              } else {
+                tryNext();
+              }
+            }, 'image/jpeg', q);
+          }
+          tryNext();
+        } catch (_err) {
+          clearTimeout(timer);
+          finish(file);
+        }
+      };
+      img.onerror = function () { clearTimeout(timer); finish(file); };
+      img.src = objectUrl;
+    } catch (_outer) {
+      clearTimeout(timer);
+      finish(file);
+    }
+  });
+}
+
 export function generateImageThumbnail(file, mime) {
   if (!file || !mime || mime === 'application/pdf') return Promise.resolve(null);
   if (typeof document === 'undefined' || typeof window.URL === 'undefined' || typeof window.URL.createObjectURL !== 'function') {
@@ -197,7 +270,6 @@ function renderGalleryCardHtml(f, fallbackPatientId) {
   var sizeBytes = Number(f.sizeBytes || 0);
   var isPdf = /pdf/i.test(mime) || /\.pdf$/i.test(fileName);
   var hasBinary = f.hasBinary !== false && Boolean(contentUrl);
-  var allotHref = rawId ? ('/lab/laboratory?patientId=' + encodeURIComponent(rawPid) + '&fileId=' + encodeURIComponent(rawId)) : '';
   var dataAttrs =
     ' data-file-id="' + id + '"' +
     ' data-content-url="' + contentUrl + '"' +
@@ -234,7 +306,6 @@ function renderGalleryCardHtml(f, fallbackPatientId) {
       '<div class="ui-xray-card-actions">' +
         (hasBinary ? '<button type="button" class="btn btn-xs btn-outline-primary js-xray-open"' + dataAttrs + '>View</button>' : '') +
         (downloadUrl ? '<a href="' + downloadUrl + '" class="btn btn-xs btn-outline-secondary" download>Download</a>' : '') +
-        (allotHref ? '<a href="' + escHtml(allotHref) + '" class="btn btn-xs btn-outline-primary">Allot to Lab</a>' : '') +
         '<button type="button" class="btn btn-xs btn-outline-danger js-file-delete" data-ui-self-confirm="1" data-file-id="' + id + '" data-patient-id="' + pidEsc + '" data-file-title="' + title + '">Delete</button>' +
       '</div>' +
     '</div>' +
@@ -618,9 +689,14 @@ export function initUploaderContainer(container) {
     setProgress(4, true);
     setStatus('Preparing upload…');
 
-    generateImageThumbnail(file, check.mime).then(function (thumbBlob) {
+    Promise.all([
+      compressImageForStorageIfNeeded(file, check.mime),
+      generateImageThumbnail(file, check.mime)
+    ]).then(function (pair) {
+      var uploadFile = pair[0] || file;
+      var thumbBlob = pair[1] || null;
       var fd = new window.FormData();
-      fd.append('file', file, file.name);
+      fd.append('file', uploadFile, uploadFile.name || file.name);
       if (thumbBlob) {
         var thumbExt = thumbBlob.type === 'image/webp' ? 'webp' : 'jpg';
         fd.append('thumb', thumbBlob, 'thumb.' + thumbExt);

@@ -21,8 +21,17 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
   if (pathname === '/patient/savebill') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
+    const sendSaveBillErr = (errMsg, status = 400, extra = null) => {
+      if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+        const resp = sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(errMsg)}</div>`, status);
+        resp.headers.set('HX-Retarget', '#consultBillResult');
+        resp.headers.set('HX-Reswap', 'innerHTML');
+        return finish(resp);
+      }
+      return finish(sendJson({ ok: false, error: errMsg, ...(extra || {}) }, status));
+    };
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
-    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
+    if (!patient) return sendSaveBillErr('Patient not found', 400);
     const rawProcIds = body.sourceProcIds ?? body.procIds ?? [];
     const reqProcIds = (Array.isArray(rawProcIds) ? rawProcIds : String(rawProcIds || '').split(','))
       .map((s) => sec.clampString(String(s || '').trim(), 80))
@@ -35,53 +44,32 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
         `SELECT id, total FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? AND id IN (${ph})`
       ).bind(tenantId, patient.id, ...reqProcIds).all()).results || [];
       if (procRows.length !== new Set(reqProcIds).size) {
-        const errMsg = 'One or more selected procedures could not be found for this patient.';
-        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(errMsg)}</div>`, 400));
-        }
-        return finish(sendJson({ ok: false, error: errMsg }, 400));
+        return sendSaveBillErr('One or more selected procedures could not be found for this patient.', 400);
       }
       const serverSubtotal = store.roundCurrency(procRows.reduce((s, r) => s + Math.max(0, Number(r.total || 0)), 0));
       const discCheck = parseStrictMoney(body.discount, 'Discount', { allowZero: true, allowEmptyZero: true });
       if (!discCheck.ok) {
-        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(discCheck.error)}</div>`, 400));
-        }
-        return finish(sendJson({ ok: false, error: discCheck.error }, 400));
+        return sendSaveBillErr(discCheck.error, 400);
       }
       const disc = Math.min(serverSubtotal, discCheck.value);
       amt = store.roundCurrency(Math.max(0, serverSubtotal - disc));
       if (amt <= 0) {
-        const zeroErr = 'Invoice total must be greater than zero.';
-        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(zeroErr)}</div>`, 400));
-        }
-        return finish(sendJson({ ok: false, error: zeroErr }, 400));
+        return sendSaveBillErr('Invoice total must be greater than zero.', 400);
       }
     } else {
       const amtCheck = parseStrictMoney(body.amount ?? body.total, 'Invoice total', { allowZero: false });
       if (!amtCheck.ok) {
-        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(amtCheck.error)}</div>`, 400));
-        }
-        return finish(sendJson({ ok: false, error: amtCheck.error }, 400));
+        return sendSaveBillErr(amtCheck.error, 400);
       }
       amt = amtCheck.value;
     }
     const paidCheck = parseStrictMoney(body.paid, 'Paid amount', { allowZero: true, allowEmptyZero: true });
     if (!paidCheck.ok) {
-      if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-        return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(paidCheck.error)}</div>`, 400));
-      }
-      return finish(sendJson({ ok: false, error: paidCheck.error }, 400));
+      return sendSaveBillErr(paidCheck.error, 400);
     }
     const paid = paidCheck.value;
     if (paid > amt) {
-      const overErr = 'Paid amount cannot exceed invoice total.';
-      if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-        return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(overErr)}</div>`, 400));
-      }
-      return finish(sendJson({ ok: false, error: overErr }, 400));
+      return sendSaveBillErr('Paid amount cannot exceed invoice total.', 400);
     }
     const bal = store.roundCurrency(Math.max(0, amt - paid));
     const status = bal <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
@@ -91,11 +79,7 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
       const alreadyBilled = await mut.getBilledProcIdsForPatient(d1, tenantId, patient.id);
       const dupes = reqProcIds.filter((id) => alreadyBilled.has(id));
       if (dupes.length) {
-        const dupErr = 'Selected procedure(s) have already been invoiced.';
-        if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
-          return finish(sendPartialHtml(`<div class="ui-alert ui-alert-danger mt-2" role="alert">${esc(dupErr)}</div>`, 409));
-        }
-        return finish(sendJson({ ok: false, error: dupErr, duplicateProcIds: dupes }, 409));
+        return sendSaveBillErr('Selected procedure(s) have already been invoiced.', 409, { duplicateProcIds: dupes });
       }
     }
     const baseNotes = sec.clampString(body.notes || '', 300);
