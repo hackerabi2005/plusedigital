@@ -176,14 +176,98 @@ button.fc-button.fc-state-active,
   border-color: var(--ui-teal);
 }
 
-/* 2. Calendar toolbar widths so "DD MMM YYYY" and "All Clinic Branches" never clip */
-#txtGotodate {
-  width: 126px !important;
-  min-width: 122px;
+/* 2. Balanced two-row calendar toolbar (overrides 90-pages-inline.css via main scope) */
+main .ui-cal-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s2);
+  width: 100%;
+  max-width: 100%;
+}
+
+main .ui-cal-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2) var(--ui-s3);
+  width: 100%;
+  min-width: 0;
+}
+
+main .ui-cal-toolbar-left,
+main .ui-cal-toolbar-actions,
+main .ui-cal-filter-group,
+main .ui-cal-nav-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s2);
+  min-width: 0;
+}
+
+main .ui-cal-toolbar-actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+main .ui-cal-toolbar-actions .btn,
+main .ui-cal-nav-group .btn {
+  min-height: var(--ui-ctrl-sm);
+  padding-left: var(--ui-s3);
+  padding-right: var(--ui-s3);
+  white-space: nowrap;
+}
+
+main .ui-cal-filter-group {
+  flex: 1 1 auto;
+}
+
+main .ui-cal-nav-group {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+main .ui-cal-branch {
+  min-width: 196px;
+  max-width: 248px;
+  flex: 0 1 212px;
+}
+
+main .ui-cal-branch.ui-cal-doctor {
+  min-width: 172px;
+  max-width: 224px;
+  flex: 0 1 188px;
+}
+
+main .ui-cal-branch select.form-control-sm {
+  min-height: var(--ui-ctrl-sm);
+  font-size: var(--ui-text-sm);
+  padding-left: var(--ui-s2);
+  padding-right: 28px;
+  width: 100%;
+}
+
+main #gotoDateInlineForm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s1);
+  margin: 0;
+  max-width: 100%;
+}
+
+main #txtGotodate {
+  width: 132px;
+  min-width: 124px;
+  min-height: var(--ui-ctrl-sm);
+  font-size: var(--ui-text-sm);
+  border-radius: var(--ui-r-pill);
+  padding-left: var(--ui-s3);
+  padding-right: var(--ui-s3);
 }
 
 .ui-cal-closed-col {
-  background: rgba(18, 33, 31, 0.045) !important;
+  background: var(--ui-surface-subtle) !important;
   color: var(--ui-muted) !important;
 }
 
@@ -191,87 +275,68 @@ button.fc-button.fc-state-active,
   display: inline-block;
   margin-left: 3px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--ui-r-pill);
   font-size: var(--ui-text-xs);
-  font-weight: 700;
+  font-weight: var(--ui-weight-bold);
   text-transform: uppercase;
-  background: rgba(18, 33, 31, 0.09);
+  background: var(--ui-surface-subtle);
   color: var(--ui-ink-secondary);
 }
 
-@media (min-width: 577px) {
-  .ui-cal-branch {
-    min-width: 158px;
-    max-width: 210px;
-    flex: 0 1 180px;
+@media (max-width: 768px), (pointer: coarse) {
+  main .ui-cal-toolbar-actions .btn,
+  main .ui-cal-nav-group .btn,
+  main .ui-cal-branch select.form-control-sm,
+  main #txtGotodate,
+  main .ui-subnav-pill,
+  #calPrevBtn,
+  #calNextBtn,
+  .js-cal-view,
+  #blockSlotModal .ui-modal-close {
+    min-height: var(--ui-tap);
   }
-  .ui-cal-branch select.form-control-sm {
-    padding-left: 8px;
-    padding-right: 28px;
-  }
-}
-
-@media (min-width: 992px) {
-  .ui-cal-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 12px;
-  }
-  .ui-cal-controls {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 6px;
-    flex: 0 0 auto;
-  }
-  .ui-cal-controls .btn {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-}
-@media (min-width: 1280px) {
-  .ui-cal-toolbar {
-    flex-wrap: nowrap;
-  }
-  .ui-cal-branch {
-    min-width: 146px;
-    max-width: 184px;
-    flex: 0 1 168px;
-  }
-  .ui-cal-controls {
-    gap: 6px;
-  }
-  .ui-cal-controls #txtGotodate {
-    width: 118px !important;
-    min-width: 112px;
+  #calPrevBtn,
+  #calNextBtn,
+  #blockSlotModal .ui-modal-close {
+    min-width: var(--ui-tap);
   }
 }
 
-@media (max-width: 576px) {
-  .ui-cal-controls {
+@media (max-width: 767px) {
+  main .ui-cal-toolbar-top {
+    align-items: stretch;
+  }
+  main .ui-cal-toolbar-left {
     width: 100%;
-    gap: 6px;
   }
-  .ui-cal-branch {
-    min-width: 140px;
-    max-width: 100%;
+  main .ui-cal-toolbar-actions {
+    width: 100%;
+  }
+  main .ui-cal-toolbar-actions .btn {
     flex: 1 1 calc(50% - 4px);
+    justify-content: center;
   }
-  #gotoDateInlineForm {
+  main .ui-cal-filter-group {
+    width: 100%;
+  }
+  main .ui-cal-branch,
+  main .ui-cal-branch.ui-cal-doctor {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+  main .ui-cal-nav-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  main #gotoDateInlineForm {
     flex: 1 1 auto;
     min-width: 0;
   }
-  #txtGotodate {
-    width: 118px !important;
-    min-width: 118px;
+  main #txtGotodate {
+    width: 100%;
+    min-width: 0;
     flex: 1 1 auto;
-  }
-  #btnBlockTimeCal,
-  #btnBookApptCal {
-    flex: 1 1 calc(50% - 4px);
-    justify-content: center;
   }
 }
 
