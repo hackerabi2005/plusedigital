@@ -34,6 +34,8 @@ const DENTAL_CONDITION_MAP = {
   '11': 'Filled', '12': 'RCT', '13': 'Crown', '14': 'Implant'
 };
 
+const { normalizeSurfaces } = require('../data/clinical');
+
 async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
   const activeDoctorId = String((doctorAccount && doctorAccount.id) || tenantId);
   const activeDoctorName = String((doctorMeta && doctorMeta.name) || (doctorAccount && doctorAccount.doctorName) || '');

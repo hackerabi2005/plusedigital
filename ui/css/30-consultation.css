@@ -1144,6 +1144,10 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
   body.ui-ux-v2 #dcWorkspace {
     padding-bottom: 164px;
   }
+  body.ui-ux-v2 .ui-flow-toast {
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 124px);
+    right: 12px;
+  }
   .ui-dc-sticky-bar {
     bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px));
     padding: 8px 12px;
