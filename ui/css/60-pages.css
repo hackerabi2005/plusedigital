@@ -2657,11 +2657,6 @@ select.ui-branch-select:focus,
 .ui-branch-select:focus {
   box-shadow: var(--ui-focus);
 }
-.ui-mob-quick-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
 @media (max-width: 576px) {
   .ui-dash-title-row {
     align-items: center;
@@ -2675,17 +2670,6 @@ select.ui-branch-select:focus,
     flex: 1 1 auto;
     min-width: 0;
   }
-}
-.ui-mob-quick-actions .btn {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12.5px;
-  font-weight: var(--ui-weight-semibold);
-  padding: 6px 8px;
-  white-space: nowrap;
-  border-radius: var(--ui-r-control);
 }
 
 /* Full-Card Clickable KPI Strip (Fitts's Law + Similarity + Weber's Law) */
@@ -3357,21 +3341,50 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
   flex: 1 1 130px;
 }
 
-.ui-xray-cmp-select {
+.ui-xray-compare-controls .ui-select-wrap {
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 240px;
+  min-width: 0;
+}
+
+.ui-xray-compare-controls .ui-select-caret {
+  color: var(--ui-dark-ink-secondary);
+}
+
+.ui-xray-compare-controls select.ui-xray-cmp-select {
   min-width: 0;
   width: 100%;
   max-width: 240px;
   min-height: var(--ui-ctrl-sm);
-  padding: 4px 8px;
+  padding: 4px 34px 4px 10px;
   border-radius: 6px;
   border: 1px solid var(--ui-dark-ink-subtle);
-  background: var(--ui-dark-elevated);
+  background-color: var(--ui-dark-elevated);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ui-dark-ink-secondary) 50%),
+    linear-gradient(135deg, var(--ui-dark-ink-secondary) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
   color: var(--ui-dark-ink);
   font-size: var(--ui-fs-sm);
 }
 
-.ui-xray-cmp-select:focus-visible {
-  outline: 2px solid var(--ui-dark-accent);
+.ui-xray-compare-controls .ui-select-wrap > select.ui-xray-cmp-select {
+  background: var(--ui-dark-elevated) !important;
+  background-image: none !important;
+  color: var(--ui-dark-ink);
+  border-color: var(--ui-dark-ink-subtle);
+}
+
+.ui-xray-compare-controls select.ui-xray-cmp-select option {
+  background: var(--ui-dark-elevated);
+  color: var(--ui-dark-ink);
+}
+
+.ui-xray-compare-controls select.ui-xray-cmp-select:focus-visible {
+  outline: 2px solid var(--ui-dark-accent) !important;
   outline-offset: 2px;
 }
 
@@ -3398,7 +3411,7 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
 }
 
 @media (max-width: 768px), (pointer: coarse) {
-  .ui-xray-cmp-select,
+  .ui-xray-compare-controls select.ui-xray-cmp-select,
   .ui-xray-compare-controls .ui-xray-btn {
     min-height: var(--ui-tap);
     min-width: var(--ui-tap);
@@ -3406,7 +3419,8 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
   .ui-xray-cmp-pickers {
     flex: 1 1 100%;
   }
-  .ui-xray-cmp-select {
+  .ui-xray-compare-controls .ui-select-wrap,
+  .ui-xray-compare-controls select.ui-xray-cmp-select {
     max-width: none;
   }
 }

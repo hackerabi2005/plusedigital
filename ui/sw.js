@@ -41,12 +41,14 @@ function isCacheableStaticAsset(request, url) {
     if (p.indexOf(NEVER_CACHE_PREFIXES[i]) === 0) return false;
   }
 
-  // Only cache content-hashed /ui/* bundles (requiring ?v=) plus immutable fonts, tooth artwork, and favicon
+  // Only cache content-hashed /ui/* bundles (requiring ?v=), immutable fonts, vendor CSS, tooth artwork, and favicon
   if (p.indexOf('/ui/') === 0) {
     if (p.indexOf('/ui/fonts/') === 0) return true;
     if (p === '/ui/dentagram-logo.png') return true;
     return Boolean(url.searchParams.get('v'));
   }
+  if (p === '/Content/bootstrap/css/bootstrap.min.css') return true;
+  if (p === '/Content/assets/fontawesome-all.min.css') return true;
   if (p.indexOf('/Content/webfonts/') === 0) return true;
   if (p.indexOf('/Content/images/dental/') === 0) return true;
   if (p === '/favicon.ico') return true;
