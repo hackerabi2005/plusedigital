@@ -1402,3 +1402,92 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
     justify-content: space-between;
   }
 }
+
+/* v57 inventory: valuation KPI strip, batch/expiry dual-coded badges, filter chips */
+.ui-inv-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ui-s2);
+}
+@media (max-width: 768px) {
+  .ui-inv-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ui-inv-kpi-card {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface);
+  padding: 10px 12px;
+  min-width: 0;
+}
+.ui-inv-kpi-card.is-warn {
+  background: var(--ui-saffron-soft);
+  border-color: var(--ui-saffron-border);
+}
+.ui-inv-kpi-card.is-danger {
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-danger-border);
+}
+.ui-inv-kpi-label {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-muted);
+  margin-bottom: 2px;
+}
+.ui-inv-kpi-card.is-warn .ui-inv-kpi-label {
+  color: var(--ui-saffron-ink);
+}
+.ui-inv-kpi-card.is-danger .ui-inv-kpi-label {
+  color: var(--ui-danger-dark);
+}
+.ui-inv-kpi-value {
+  font-size: var(--ui-text-lg);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-ink);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.ui-inv-kpi-card.is-warn .ui-inv-kpi-value {
+  color: var(--ui-saffron-ink-dark);
+}
+.ui-inv-kpi-card.is-danger .ui-inv-kpi-value {
+  color: var(--ui-danger-dark);
+}
+.ui-inv-kpi-sub {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-danger-dark);
+}
+.ui-inv-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ui-inv-filter-chip {
+  border-radius: var(--ui-r-pill);
+  font-size: var(--ui-text-xs);
+  padding: 4px 12px;
+}
+.ui-inv-meta-strong {
+  font-size: 13px;
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+}
+.ui-inv-meta-sub {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+.ui-inv-exp-badge {
+  margin-top: 3px;
+  gap: 4px;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-inv-filter-chip {
+    min-height: var(--ui-tap, 44px);
+    min-width: var(--ui-tap, 44px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

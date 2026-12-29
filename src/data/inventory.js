@@ -134,18 +134,60 @@ async function deleteExpense(d1, tenantId, id, returnAll = false) {
   return returnAll ? (res[2].results || []).map(rowToExpense) : true;
 }
 
+function normalizeInventoryExpiry(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s) return '';
+  if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(s) || /^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    return store.normalizeDateDDMMYYYY(s);
+  }
+  return '';
+}
+
+function parseInventoryUnitCost(raw, fallback = 0) {
+  if (raw === undefined || raw === null) return fallback;
+  const s = String(raw).trim();
+  if (!s) return 0;
+  const cleaned = s.replace(/[₹$€£¥﷼,\s]|(?:A\$|C\$|S\$|NZ\$|CHF|RM|د\.إ|R)/gi, '');
+  const n = cleaned ? Number(cleaned) : Number.NaN;
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return store.roundCurrency(Math.min(100000000, n));
+}
+
+function enrichInventoryRow(r, mapped) {
+  const out = mapped || rowToInventory(r);
+  out.unitCost = store.roundCurrency(Math.max(0, Number(r && r.unit_cost) || 0));
+  out.batchNo = String((r && r.batch_no) || '').trim();
+  out.expiryDate = String((r && r.expiry_date) || '').trim();
+  out.supplierName = String((r && r.supplier_name) || '').trim();
+  return out;
+}
+
+async function listInventory(d1, tenantId) {
+  const tid = requireTenantId(tenantId);
+  const res = await d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid).all();
+  return (res.results || []).map((r) => enrichInventoryRow(r, rowToInventory(r)));
+}
+
 async function saveInventory(d1, tenantId, it, returnAll = false) {
   const tid = requireTenantId(tenantId);
   const sku = it.sku
     ? String(it.sku)
     : `INV-${String(await nextSeq(d1, tid, 'inventory_sku', 0)).padStart(3, '0')}`;
-  const insertStmt = d1.prepare(`INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
-    tid, String(it.id), sku, String(it.name), String(it.category), Number(it.stock || 0), String(it.unit || 'Units'), Number(it.reorderLevel || 5), String(it.status)
+  const unitCost = parseInventoryUnitCost(it.unitCost !== undefined ? it.unitCost : (it.unit_cost !== undefined ? it.unit_cost : it.cost), 0);
+  const batchNo = String(it.batchNo !== undefined ? it.batchNo : (it.batch_no !== undefined ? it.batch_no : (it.batch || ''))).trim().slice(0, 60);
+  const expiryDate = normalizeInventoryExpiry(it.expiryDate !== undefined ? it.expiryDate : (it.expiry_date !== undefined ? it.expiry_date : it.expiry));
+  const supplierName = String(it.supplierName !== undefined ? it.supplierName : (it.supplier_name !== undefined ? it.supplier_name : (it.supplier || ''))).trim().slice(0, 120);
+  const insertStmt = d1.prepare(
+    `INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status, unit_cost, batch_no, expiry_date, supplier_name)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    tid, String(it.id), sku, String(it.name), String(it.category), Number(it.stock || 0), String(it.unit || 'Units'), Number(it.reorderLevel || 5), String(it.status),
+    unitCost, batchNo, expiryDate, supplierName
   );
   const stmts = [insertStmt, touchSavedAtStmt(d1, tid)];
   if (returnAll) stmts.push(d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
   const res = await d1.batch(stmts);
-  return returnAll ? (res[2].results || []).map(rowToInventory) : null;
+  return returnAll ? (res[2].results || []).map((r) => enrichInventoryRow(r, rowToInventory(r))) : null;
 }
 
 async function updateInventory(d1, tenantId, id, fields, returnAll = false) {
@@ -159,6 +201,14 @@ async function updateInventory(d1, tenantId, id, fields, returnAll = false) {
   const category = fields.category !== undefined ? String(fields.category).trim() : String(existing.category);
   const unit = fields.unit !== undefined ? String(fields.unit).trim() : String(existing.unit || 'Units');
   const reorderLevel = fields.reorderLevel !== undefined ? Math.max(0, Number(fields.reorderLevel) || 0) : Number(existing.reorder_level || 5);
+  const rawCost = fields.unitCost !== undefined ? fields.unitCost : (fields.unit_cost !== undefined ? fields.unit_cost : fields.cost);
+  const unitCost = rawCost !== undefined ? parseInventoryUnitCost(rawCost, Math.max(0, Number(existing.unit_cost) || 0)) : Math.max(0, Number(existing.unit_cost) || 0);
+  const rawBatch = fields.batchNo !== undefined ? fields.batchNo : (fields.batch_no !== undefined ? fields.batch_no : fields.batch);
+  const batchNo = rawBatch !== undefined ? String(rawBatch || '').trim().slice(0, 60) : String(existing.batch_no || '').trim();
+  const rawExpiry = fields.expiryDate !== undefined ? fields.expiryDate : (fields.expiry_date !== undefined ? fields.expiry_date : fields.expiry);
+  const expiryDate = rawExpiry !== undefined ? normalizeInventoryExpiry(rawExpiry) : String(existing.expiry_date || '').trim();
+  const rawSupplier = fields.supplierName !== undefined ? fields.supplierName : (fields.supplier_name !== undefined ? fields.supplier_name : fields.supplier);
+  const supplierName = rawSupplier !== undefined ? String(rawSupplier || '').trim().slice(0, 120) : String(existing.supplier_name || '').trim();
   const hasDelta = fields.delta !== undefined && fields.delta !== '';
   const hasAbsStock = !hasDelta && fields.stock !== undefined && fields.stock !== '';
   let updateStmt;
@@ -167,32 +217,34 @@ async function updateInventory(d1, tenantId, id, fields, returnAll = false) {
     updateStmt = d1.prepare(
       `UPDATE inventory
        SET name = ?, category = ?, unit = ?, reorder_level = ?,
+           unit_cost = ?, batch_no = ?, expiry_date = ?, supplier_name = ?,
            stock = MAX(0, stock + ?),
            status = CASE WHEN MAX(0, stock + ?) <= 0 THEN 'Out of Stock' WHEN MAX(0, stock + ?) <= ? THEN 'Low Stock' ELSE 'In Stock' END
        WHERE tenant_id = ? AND id = ?
        RETURNING *`
-    ).bind(name, category, unit, reorderLevel, delta, delta, delta, reorderLevel, tid, String(id));
+    ).bind(name, category, unit, reorderLevel, unitCost, batchNo, expiryDate, supplierName, delta, delta, delta, reorderLevel, tid, String(id));
   } else if (hasAbsStock) {
     const stock = Math.max(0, Number(fields.stock) || 0);
     const status = stock <= 0 ? 'Out of Stock' : (stock <= reorderLevel ? 'Low Stock' : 'In Stock');
     updateStmt = d1.prepare(
-      `UPDATE inventory SET name = ?, category = ?, stock = ?, unit = ?, reorder_level = ?, status = ? WHERE tenant_id = ? AND id = ? RETURNING *`
-    ).bind(name, category, stock, unit, reorderLevel, status, tid, String(id));
+      `UPDATE inventory SET name = ?, category = ?, stock = ?, unit = ?, reorder_level = ?, unit_cost = ?, batch_no = ?, expiry_date = ?, supplier_name = ?, status = ? WHERE tenant_id = ? AND id = ? RETURNING *`
+    ).bind(name, category, stock, unit, reorderLevel, unitCost, batchNo, expiryDate, supplierName, status, tid, String(id));
   } else {
     updateStmt = d1.prepare(
       `UPDATE inventory
        SET name = ?, category = ?, unit = ?, reorder_level = ?,
+           unit_cost = ?, batch_no = ?, expiry_date = ?, supplier_name = ?,
            status = CASE WHEN stock <= 0 THEN 'Out of Stock' WHEN stock <= ? THEN 'Low Stock' ELSE 'In Stock' END
        WHERE tenant_id = ? AND id = ?
        RETURNING *`
-    ).bind(name, category, unit, reorderLevel, reorderLevel, tid, String(id));
+    ).bind(name, category, unit, reorderLevel, unitCost, batchNo, expiryDate, supplierName, reorderLevel, tid, String(id));
   }
   const stmts = [updateStmt, touchSavedAtStmt(d1, tid)];
   if (returnAll) stmts.push(d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
   const res = await d1.batch(stmts);
-  if (returnAll) return (res[2].results || []).map(rowToInventory);
+  if (returnAll) return (res[2].results || []).map((r) => enrichInventoryRow(r, rowToInventory(r)));
   const updatedRow = res[0] && res[0].results && res[0].results[0];
-  return updatedRow ? rowToInventory(updatedRow) : null;
+  return updatedRow ? enrichInventoryRow(updatedRow, rowToInventory(updatedRow)) : null;
 }
 
 async function deleteInventory(d1, tenantId, id, returnAll = false) {
@@ -203,7 +255,7 @@ async function deleteInventory(d1, tenantId, id, returnAll = false) {
   ];
   if (returnAll) stmts.push(d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid));
   const res = await d1.batch(stmts);
-  return returnAll ? (res[2].results || []).map(rowToInventory) : true;
+  return returnAll ? (res[2].results || []).map((r) => enrichInventoryRow(r, rowToInventory(r))) : true;
 }
 
 async function getLabOrderAllottedFiles(d1, tenantId, orderId) {
@@ -414,6 +466,8 @@ module.exports = {
   saveExpense,
   updateExpense,
   deleteExpense,
+  listInventory,
+  enrichInventoryRow,
   saveInventory,
   updateInventory,
   deleteInventory,

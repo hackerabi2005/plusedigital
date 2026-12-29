@@ -3,6 +3,7 @@ const { apptStatusChip } = require('../../lib/views');
 const sec = require('../security');
 const db = require('../db');
 const mut = require('../mutations');
+const { listInventory, updateInventory } = require('../data/inventory');
 const {
   TOKENS_CSS,
   esc,
@@ -50,7 +51,71 @@ async function hydrateLabDueDates(d1, tenantId, orders) {
   return orders;
 }
 
+function computeInventorySummary(items, todayDt) {
+  let lowStockCount = 0;
+  let expiringSoonCount = 0;
+  let expiredCount = 0;
+  let totalStockValue = 0;
+  const baseMs = todayDt && !Number.isNaN(todayDt.getTime())
+    ? new Date(todayDt.getFullYear(), todayDt.getMonth(), todayDt.getDate()).getTime()
+    : Date.now();
+  for (const it of items || []) {
+    const qty = Math.max(0, Number(it.stock || 0));
+    const reorder = Number(it.reorderLevel ?? 5);
+    if (qty <= reorder) lowStockCount += 1;
+    const unitCost = Math.max(0, Number(it.unitCost || 0));
+    totalStockValue += qty * unitCost;
+    const rawExp = String(it.expiryDate || '').trim();
+    if (rawExp) {
+      const isoM = rawExp.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const expDt = isoM
+        ? new Date(Number(isoM[1]), Number(isoM[2]) - 1, Number(isoM[3]))
+        : store.parseDDMMYYYY(rawExp);
+      if (expDt && !Number.isNaN(expDt.getTime())) {
+        const diffDays = Math.floor((new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate()).getTime() - baseMs) / 86400000);
+        if (diffDays < 0) expiredCount += 1;
+        else if (diffDays <= 60) expiringSoonCount += 1;
+      }
+    }
+  }
+  return {
+    totalItems: (items || []).length,
+    lowStockCount,
+    expiringSoonCount,
+    expiredCount,
+    expiringTotalCount: expiringSoonCount + expiredCount,
+    totalStockValue: store.roundCurrency(totalStockValue)
+  };
+}
+
 async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFileStorage, pathname, query, method, activeKey, finish }) {
+  if (pathname === '/api/inventory' && method === 'GET') {
+    const items = await listInventory(d1, tenantId);
+    const todayDt = store.parseDDMMYYYY(store.getClinicTodayDDMMYYYY(env));
+    const summary = computeInventorySummary(items, todayDt);
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state.inventoryList = items;
+    const html = createViews(state, TOKENS_CSS, env).buildInventoryTableHtml();
+    return finish(sendJson({ ok: true, items, summary, html }));
+  }
+
+  if (pathname === '/inventory/meta' && method === 'POST') {
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Inventory item ID is required.' }, 400));
+    const items = await updateInventory(d1, tenantId, id, {
+      unitCost: body.unitCost !== undefined ? body.unitCost : (body.unit_cost !== undefined ? body.unit_cost : body.cost),
+      batchNo: body.batchNo !== undefined ? body.batchNo : (body.batch_no !== undefined ? body.batch_no : body.batch),
+      expiryDate: body.expiryDate !== undefined ? body.expiryDate : (body.expiry_date !== undefined ? body.expiry_date : body.expiry),
+      supplierName: body.supplierName !== undefined ? body.supplierName : (body.supplier_name !== undefined ? body.supplier_name : body.supplier)
+    }, true);
+    if (!items) return finish(sendJson({ ok: false, error: 'Inventory item not found.' }, 404));
+    if (items.error) return finish(sendJson({ ok: false, error: items.error }, 400));
+    const state = db.createBlankStateSkeleton(doctorMeta);
+    state.inventoryList = items;
+    return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildInventoryTableHtml()));
+  }
+
   if (pathname === '/api/lab/orders' && method === 'GET') {
     const [orders, supRows, patRows] = await Promise.all([
       db.listLabOrdersWithFiles(d1, tenantId),
