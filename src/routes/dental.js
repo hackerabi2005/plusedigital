@@ -29,7 +29,8 @@ function isPriceOverrideAuthorized(role) {
 
 const DENTAL_CONDITION_MAP = {
   '1': 'Caries', '2': 'Fracture', '3': 'Mobility', '4': 'Root Stump', '5': 'Missing Tooth',
-  '6': 'Abrasion', '7': 'Attrition', '8': 'Impacted', '9': 'Supra Erupted', '10': 'Periapical Abscess'
+  '6': 'Abrasion', '7': 'Attrition', '8': 'Impacted', '9': 'Supra Erupted', '10': 'Periapical Abscess',
+  '11': 'Filled', '12': 'RCT', '13': 'Crown', '14': 'Implant'
 };
 
 async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {

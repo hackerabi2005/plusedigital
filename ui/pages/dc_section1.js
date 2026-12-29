@@ -51,7 +51,11 @@
     { id: '7', name: 'Attrition' },
     { id: '8', name: 'Impacted' },
     { id: '9', name: 'Supra Erupted' },
-    { id: '10', name: 'Periapical Abscess' }
+    { id: '10', name: 'Periapical Abscess' },
+    { id: '11', name: 'Filled' },
+    { id: '12', name: 'RCT' },
+    { id: '13', name: 'Crown' },
+    { id: '14', name: 'Implant' }
   ];
 
   function escHtml(s) {
@@ -108,7 +112,8 @@
     return '<div class="' + rowCls + '">' +
       teeth.map(function (t, idx) {
         var midCls = idx === (Math.floor(teeth.length / 2) - 1) ? ' ui-dc-mid-left' : '';
-        return '<button type="button" id="' + prefix + t + '" data-tooth="' + t + '" class="tooth' + midCls + '" aria-pressed="false" aria-label="' + escHtml(formatToothAriaLabel(t)) + '">' +
+        var label = escHtml(formatToothAriaLabel(t));
+        return '<button type="button" id="' + prefix + t + '" data-tooth="' + t + '" class="tooth' + midCls + '" aria-pressed="false" aria-label="' + label + '" title="' + label + '">' +
           '<span class="ui-dc-tooth-art ' + arch + '"><img src="/Content/images/dental/' + folder + '/' + t + '.svg' + hashQs + '" class="' + arch + '" width="44" height="96" loading="eager" decoding="sync" alt="" aria-hidden="true" data-ui-tooth-fallback="1"></span>' +
           '<span class="ui-dc-tooth-num tabular-nums">' + t + '</span>' +
         '</button>';
@@ -121,7 +126,7 @@
     'ui-tooth-has-condition', 'ui-tooth-caries', 'ui-tooth-fracture', 'ui-tooth-mobility',
     'ui-tooth-rootstump', 'ui-tooth-missing', 'ui-tooth-abrasion', 'ui-tooth-attrition',
     'ui-tooth-impacted', 'ui-tooth-supraerupted',
-    'ui-tooth-abscess', 'ui-tooth-rct', 'ui-tooth-crown', 'ui-tooth-dentin',
+    'ui-tooth-abscess', 'ui-tooth-rct', 'ui-tooth-crown', 'ui-tooth-implant', 'ui-tooth-dentin',
     'ui-tooth-extraction', 'ui-tooth-bleeding'
   ];
 
@@ -140,7 +145,8 @@
     if (rc === 'cond-missing' || /missing/.test(txt)) return 'ui-tooth-missing';
     if (rc === 'cond-impacted' || /impacted/.test(txt)) return 'ui-tooth-impacted';
     if (rc === 'cond-rct' || /rct|root\s*canal/.test(txt)) return 'ui-tooth-rct';
-    if (rc === 'cond-crown' || rc === 'cond-implant' || /crown|implant/.test(txt)) return 'ui-tooth-crown';
+    if (rc === 'cond-implant' || /implant/.test(txt)) return 'ui-tooth-implant';
+    if (rc === 'cond-crown' || /crown/.test(txt)) return 'ui-tooth-crown';
     if (rc === 'cond-filled' || /fill/.test(txt)) return 'ui-tooth-dentin';
     return 'ui-tooth-caries';
   }
@@ -157,6 +163,10 @@
     if (/fracture/.test(txt) || rc === 'ui-tooth-fracture') return 'fracture';
     if (/missing/.test(txt) || rc === 'ui-tooth-missing') return 'missing';
     if (/impacted/.test(txt) || rc === 'ui-tooth-impacted') return 'impacted';
+    if (/rct|root\s*canal/.test(txt) || rc === 'ui-tooth-rct') return 'rct';
+    if (/implant/.test(txt) || rc === 'ui-tooth-implant') return 'implant';
+    if (/crown/.test(txt) || rc === 'ui-tooth-crown') return 'crown';
+    if (/fill/.test(txt) || rc === 'ui-tooth-dentin') return 'filled';
     if (/caries|decay/.test(txt) || rc === 'ui-tooth-caries') return 'caries';
     return 'caries';
   }
@@ -190,9 +200,9 @@
     if (/impacted/.test(txt) || condCls === 'ui-tooth-impacted') return 'I';
     if (/caries|decay/.test(txt) || condCls === 'ui-tooth-caries') return 'C';
     if (/rct|root\s*canal/.test(txt) || condCls === 'ui-tooth-rct') return 'RCT';
-    if (/crown/.test(txt)) return 'CR';
-    if (/implant/.test(txt)) return 'IM';
-    if (/fill/.test(txt) || condCls === 'ui-tooth-dentin') return 'F';
+    if (/crown/.test(txt) || condCls === 'ui-tooth-crown') return 'CR';
+    if (/implant/.test(txt) || condCls === 'ui-tooth-implant') return 'IM';
+    if (/fill/.test(txt) || condCls === 'ui-tooth-dentin') return 'FL';
     return 'C';
   }
 
@@ -203,7 +213,11 @@
       var oldBadge = el.querySelector('.ui-tooth-badge');
       if (oldBadge) oldBadge.remove();
       var tn = el.getAttribute('data-tooth') || '';
-      if (tn) el.setAttribute('aria-label', formatToothAriaLabel(tn));
+      if (tn) {
+        var baseLabel = formatToothAriaLabel(tn);
+        el.setAttribute('aria-label', baseLabel);
+        el.setAttribute('title', baseLabel);
+      }
       el.removeAttribute('data-cond-code');
     });
     var byTooth = {};
@@ -237,7 +251,9 @@
           tile.setAttribute('data-cond-code', badgeTxt);
         }
         if (meta.labels.length) {
-          tile.setAttribute('aria-label', formatToothAriaLabel(toothNum, meta.labels));
+          var fullLabel = formatToothAriaLabel(toothNum, meta.labels);
+          tile.setAttribute('aria-label', fullLabel);
+          tile.setAttribute('title', fullLabel);
         }
       });
     });
@@ -973,8 +989,8 @@
       }
 
       clearChartAlert();
-      // Missing (cid === '5') records directly at Nil/0 cost with no pop-up
-      if (cid === '5') {
+      // Missing (5) and existing status quick-chips (11-14: Filled, RCT, Crown, Implant) record directly in 1 click
+      if (cid === '5' || cid === '11' || cid === '12' || cid === '13' || cid === '14') {
         submitCondition();
         return;
       }

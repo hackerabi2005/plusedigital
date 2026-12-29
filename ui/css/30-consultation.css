@@ -191,6 +191,39 @@
 .ui-tooth-badge[data-cond="supraerupted"] { background: var(--ui-dental-supraerupted-soft); border-color: var(--ui-dental-supraerupted); color: var(--ui-dental-supraerupted); border-style: solid; }
 .ui-tooth-badge--abscess,
 .ui-tooth-badge[data-cond="abscess"] { background: var(--ui-dental-abscess-soft); border-color: var(--ui-dental-abscess); color: var(--ui-dental-abscess); border-style: double; border-width: 2px; }
+.ui-tooth-badge--filled,
+.ui-tooth-badge[data-cond="filled"] { background: var(--ui-dental-dentin); border-color: var(--ui-saffron-ink); color: var(--ui-saffron-ink); border-style: dashed; }
+.ui-tooth-badge--rct,
+.ui-tooth-badge[data-cond="rct"] { background: var(--ui-saffron-soft); border-color: var(--ui-dental-rct); color: var(--ui-dental-rct); border-style: double; border-width: 2px; }
+.ui-tooth-badge--crown,
+.ui-tooth-badge[data-cond="crown"] { background: var(--ui-dental-supraerupted-soft); border-color: var(--ui-dental-supraerupted); color: var(--ui-dental-supraerupted); border-style: solid; }
+.ui-tooth-badge--implant,
+.ui-tooth-badge[data-cond="implant"] { background: var(--ui-mint); border-color: var(--ui-dental-implant); color: var(--ui-teal-dark); border-style: double; border-width: 2px; }
+
+.ui-dc-status-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink);
+  background: var(--ui-surface);
+}
+.ui-dc-status-chip:hover,
+.ui-dc-status-chip:focus-visible {
+  border-color: var(--ui-teal);
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal-dark);
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-dc-status-chip {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    padding: 6px 12px;
+  }
+}
 
 /* Odontogram clinical legend bar beside/under the chart */
 .ui-odonto-legend {
