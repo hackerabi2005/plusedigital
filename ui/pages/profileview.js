@@ -467,6 +467,337 @@
         });
       }
 
+      /* Simple 3-Step Append-Only CSV Patient Import */
+      var CSV_MAX_BYTES = 2 * 1024 * 1024;
+      var CSV_MAX_ROWS = 2000;
+      var CSV_TARGET_FIELDS = [
+        { key: 'firstName', label: 'First Name *', aliases: ['first name', 'firstname', 'first', 'fname', 'given name'] },
+        { key: 'lastName', label: 'Last Name', aliases: ['last name', 'lastname', 'last', 'lname', 'surname', 'family name'] },
+        { key: 'fullName', label: 'Full Name (optional single col)', aliases: ['full name', 'fullname', 'patient name', 'patient', 'name'] },
+        { key: 'mobile', label: 'Mobile', aliases: ['mobile', 'phone', 'phone number', 'contact', 'tel', 'whatsapp', 'cell', 'mobile number'] },
+        { key: 'gender', label: 'Gender', aliases: ['gender', 'sex'] },
+        { key: 'age', label: 'Age', aliases: ['age', 'years', 'age years'] },
+        { key: 'email', label: 'Email', aliases: ['email', 'email address', 'mail', 'e-mail'] },
+        { key: 'allergies', label: 'Allergies', aliases: ['allergies', 'allergy', 'drug allergy', 'medical alert'] },
+        { key: 'notes', label: 'Notes', aliases: ['notes', 'note', 'remarks', 'remark', 'comments', 'comment'] }
+      ];
+      var csvState = { csvText: '', fileName: '', headers: [], sampleRow: [], rowCount: 0, mapping: {}, validCount: 0 };
+      var csvStep1 = document.getElementById('csvStep1');
+      var csvStep2 = document.getElementById('csvStep2');
+      var csvStep3 = document.getElementById('csvStep3');
+      var csvFb = document.getElementById('csvImportFeedback');
+      var csvFileInput = document.getElementById('csvImportFileInput');
+      var csvChooseBtn = document.getElementById('csvChooseFileBtn');
+      var csvSampleBtn = document.getElementById('csvSampleTemplateBtn');
+      var csvMetaEl = document.getElementById('csvSelectedFileMeta');
+      var csvMapGrid = document.getElementById('csvMappingGrid');
+      var csvStep2Meta = document.getElementById('csvStep2Meta');
+      var csvPreviewBtn = document.getElementById('csvRunPreviewBtn');
+      var csvConfirmBtn = document.getElementById('csvConfirmImportBtn');
+
+      function escCsvUi(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
+
+      function showCsvFeedback(msg, isError) {
+        if (!csvFb) return;
+        if (!msg) {
+          csvFb.classList.add('ui-d-none');
+          csvFb.textContent = '';
+          return;
+        }
+        csvFb.className = isError ? 'ui-error-banner mb-3' : 'ui-alert ui-alert-success mb-3';
+        csvFb.setAttribute('role', isError ? 'alert' : 'status');
+        csvFb.textContent = msg;
+        csvFb.classList.remove('ui-d-none');
+      }
+
+      function setCsvStep(stepNum) {
+        if (csvStep1) csvStep1.classList.toggle('ui-d-none', stepNum !== 1);
+        if (csvStep2) csvStep2.classList.toggle('ui-d-none', stepNum !== 2);
+        if (csvStep3) csvStep3.classList.toggle('ui-d-none', stepNum !== 3);
+        [1, 2, 3].forEach(function (n) {
+          var badge = document.getElementById('csvStepBadge' + n);
+          if (!badge) return;
+          badge.classList.toggle('badge-primary', n === stepNum);
+          badge.classList.toggle('badge-success', n < stepNum);
+          badge.classList.toggle('badge-light', n > stepNum);
+          badge.classList.toggle('border', n > stepNum);
+        });
+      }
+
+      function parseCsvLocalPreview(rawText) {
+        var text = String(rawText || '');
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        var rows = [];
+        var row = [];
+        var field = '';
+        var inQ = false;
+        for (var i = 0; i < text.length; i += 1) {
+          var ch = text[i];
+          if (inQ) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') { field += '"'; i += 1; }
+              else inQ = false;
+            } else field += ch;
+            continue;
+          }
+          if (ch === '"') inQ = true;
+          else if (ch === ',') { row.push(field); field = ''; }
+          else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && text[i + 1] === '\n') i += 1;
+            row.push(field); field = '';
+            if (row.some(function (c) { return String(c).trim() !== ''; })) rows.push(row);
+            row = [];
+          } else field += ch;
+        }
+        if (inQ) return { ok: false, error: 'CSV has an unclosed quoted field.' };
+        row.push(field);
+        if (row.some(function (c) { return String(c).trim() !== ''; })) rows.push(row);
+        if (!rows.length) return { ok: false, error: 'CSV file is empty.' };
+        var headers = rows[0].map(function (h, idx) { return String(h || '').trim() || ('Column ' + (idx + 1)); });
+        var dataRows = rows.slice(1);
+        if (!dataRows.length) return { ok: false, error: 'CSV file has no patient rows under the header.' };
+        if (dataRows.length > CSV_MAX_ROWS) return { ok: false, error: 'CSV exceeds the 2,000 row limit (' + dataRows.length + ' rows found).' };
+        return { ok: true, headers: headers, sampleRow: dataRows[0] || [], rowCount: dataRows.length };
+      }
+
+      function autoMapCsvHeaders(headers) {
+        var used = {};
+        var map = {};
+        CSV_TARGET_FIELDS.forEach(function (tf) {
+          var idx = -1;
+          for (var i = 0; i < headers.length; i += 1) {
+            if (used[i]) continue;
+            var norm = String(headers[i] || '').toLowerCase().replace(/[_\-]+/g, ' ').trim();
+            if (tf.aliases.indexOf(norm) >= 0) { idx = i; break; }
+          }
+          if (idx === -1) {
+            for (var j = 0; j < headers.length; j += 1) {
+              if (used[j]) continue;
+              var norm2 = String(headers[j] || '').toLowerCase().replace(/[_\-]+/g, ' ').trim();
+              if (tf.aliases.some(function (a) { return a.length >= 4 && norm2.indexOf(a) >= 0; })) { idx = j; break; }
+            }
+          }
+          if (idx >= 0) {
+            map[tf.key] = idx;
+            used[idx] = true;
+          }
+        });
+        return map;
+      }
+
+      function renderCsvMappingGrid() {
+        if (!csvMapGrid) return;
+        var html = CSV_TARGET_FIELDS.map(function (tf) {
+          var selIdx = csvState.mapping[tf.key];
+          var opts = '<option value="">-- Skip --</option>' + csvState.headers.map(function (h, i) {
+            return '<option value="' + i + '"' + (selIdx === i ? ' selected' : '') + '>' + escCsvUi(h) + '</option>';
+          }).join('');
+          var sampleVal = (selIdx !== undefined && csvState.sampleRow[selIdx] !== undefined) ? String(csvState.sampleRow[selIdx]).trim() : '';
+          return '<div class="col-12 col-md-6 mb-2">' +
+            '<label class="small font-weight-bold mb-1" for="csvMap_' + tf.key + '">' + escCsvUi(tf.label) + '</label>' +
+            '<select id="csvMap_' + tf.key + '" class="form-control form-control-sm js-csv-map-select" data-csv-target="' + tf.key + '">' + opts + '</select>' +
+            '<div class="small text-muted text-truncate" id="csvSample_' + tf.key + '">' + (sampleVal ? ('Sample: ' + escCsvUi(sampleVal)) : 'Not mapped') + '</div>' +
+          '</div>';
+        }).join('');
+        csvMapGrid.innerHTML = html;
+        if (csvStep2Meta) csvStep2Meta.textContent = 'Loaded "' + csvState.fileName + '" (' + csvState.rowCount + ' rows, ' + csvState.headers.length + ' columns). Confirm column matches below.';
+      }
+
+      function resetCsvWizard() {
+        csvState = { csvText: '', fileName: '', headers: [], sampleRow: [], rowCount: 0, mapping: {}, validCount: 0 };
+        if (csvFileInput) csvFileInput.value = '';
+        if (csvMetaEl) csvMetaEl.textContent = 'Max 2 MB · Up to 2,000 rows · Append-only';
+        showCsvFeedback('', false);
+        setCsvStep(1);
+      }
+
+      if (csvSampleBtn) {
+        csvSampleBtn.addEventListener('click', function () {
+          var sample = '\uFEFFFirst Name,Last Name,Mobile,Gender,Age,Email,Allergies,Notes\r\nAarav,Menon,9876501234,Male,32,aarav@example.com,None,Prefers morning slots\r\nMeera,Nair,9876505678,Female,28,meera@example.com,Penicillin,Regular scaling\r\n';
+          var blob = new Blob([sample], { type: 'text/csv;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'dentagram-patients-sample.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+      }
+
+      if (csvChooseBtn && csvFileInput) {
+        csvChooseBtn.addEventListener('click', function () { csvFileInput.click(); });
+        csvFileInput.addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          showCsvFeedback('', false);
+          if (file.size > CSV_MAX_BYTES) {
+            showCsvFeedback('Selected CSV file exceeds the 2 MB limit.', true);
+            e.target.value = '';
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function () {
+            var raw = String(reader.result || '');
+            var parsed = parseCsvLocalPreview(raw);
+            if (!parsed.ok) {
+              showCsvFeedback(parsed.error, true);
+              return;
+            }
+            csvState.csvText = raw;
+            csvState.fileName = file.name || 'patients.csv';
+            csvState.headers = parsed.headers;
+            csvState.sampleRow = parsed.sampleRow;
+            csvState.rowCount = parsed.rowCount;
+            csvState.mapping = autoMapCsvHeaders(parsed.headers);
+            if (csvMetaEl) csvMetaEl.textContent = csvState.fileName + ' (' + csvState.rowCount + ' rows)';
+            renderCsvMappingGrid();
+            setCsvStep(2);
+          };
+          reader.onerror = function () {
+            showCsvFeedback('Could not read the selected CSV file.', true);
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      if (csvMapGrid) {
+        csvMapGrid.addEventListener('change', function (e) {
+          var sel = e.target && e.target.closest ? e.target.closest('.js-csv-map-select') : null;
+          if (!sel) return;
+          var key = sel.getAttribute('data-csv-target');
+          var val = sel.value;
+          var sampleEl = document.getElementById('csvSample_' + key);
+          if (val === '') {
+            delete csvState.mapping[key];
+            if (sampleEl) sampleEl.textContent = 'Not mapped';
+          } else {
+            var idx = parseInt(val, 10);
+            csvState.mapping[key] = idx;
+            var sv = csvState.sampleRow[idx] !== undefined ? String(csvState.sampleRow[idx]).trim() : '';
+            if (sampleEl) sampleEl.textContent = sv ? ('Sample: ' + sv) : 'Empty in first row';
+          }
+        });
+      }
+
+      var csvBack1 = document.getElementById('csvBackToStep1Btn');
+      var csvBack2 = document.getElementById('csvBackToStep2Btn');
+      var csvReset = document.getElementById('csvResetBtn');
+      if (csvBack1) csvBack1.addEventListener('click', function () { showCsvFeedback('', false); setCsvStep(1); });
+      if (csvBack2) csvBack2.addEventListener('click', function () { showCsvFeedback('', false); setCsvStep(2); });
+      if (csvReset) csvReset.addEventListener('click', resetCsvWizard);
+
+      if (csvPreviewBtn) {
+        csvPreviewBtn.addEventListener('click', function () {
+          showCsvFeedback('', false);
+          if (csvState.mapping.firstName === undefined && csvState.mapping.fullName === undefined) {
+            showCsvFeedback('Please map First Name (or Full Name) before previewing.', true);
+            return;
+          }
+          csvPreviewBtn.disabled = true;
+          fetch('/api/import/csv', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              csvText: csvState.csvText,
+              fileName: csvState.fileName,
+              mapping: csvState.mapping,
+              dryRun: true
+            })
+          })
+            .then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (wrap) {
+              if (!wrap.ok || !wrap.data || !wrap.data.ok) {
+                throw new Error((wrap.data && wrap.data.error) || 'Could not preview CSV import.');
+              }
+              var d = wrap.data;
+              csvState.validCount = Number(d.validCount || 0);
+              document.getElementById('csvMetricTotal').textContent = String(d.totalRows || 0);
+              document.getElementById('csvMetricValid').textContent = String(d.validCount || 0);
+              document.getElementById('csvMetricDupes').textContent = String(d.duplicateCount || 0);
+              document.getElementById('csvMetricSkipped').textContent = String(d.skippedCount || 0);
+              var pBody = document.getElementById('csvPreviewBody');
+              var rows = Array.isArray(d.preview) ? d.preview : [];
+              if (pBody) {
+                pBody.innerHTML = rows.length ? rows.map(function (row) {
+                  var stCls = row.status === 'import' ? 'ui-status-confirmed' : (row.status === 'duplicate' ? 'ui-status-waiting' : 'ui-status-cancelled');
+                  var stLbl = row.status === 'import' ? 'Import' : (row.status === 'duplicate' ? 'Duplicate' : 'Skip');
+                  return '<tr>' +
+                    '<td class="ui-tabular-nums" data-label="Row">' + escCsvUi(row.rowNumber) + '</td>' +
+                    '<td data-label="Name"><strong>' + escCsvUi(row.name) + '</strong></td>' +
+                    '<td class="ui-tabular-nums" data-label="Mobile">' + escCsvUi(row.mobile) + '</td>' +
+                    '<td data-label="Gender">' + escCsvUi(row.gender) + '</td>' +
+                    '<td class="ui-tabular-nums" data-label="Age">' + escCsvUi(row.age || '—') + '</td>' +
+                    '<td data-label="Status"><span class="ui-status ' + stCls + '">' + stLbl + '</span></td>' +
+                    '<td class="small text-muted" data-label="Note">' + escCsvUi(row.reason) + '</td>' +
+                  '</tr>';
+                }).join('') : '<tr><td colspan="7" class="text-center text-muted py-2">No preview rows found.</td></tr>';
+              }
+              if (csvConfirmBtn) {
+                csvConfirmBtn.disabled = csvState.validCount === 0;
+                csvConfirmBtn.textContent = csvState.validCount > 0 ? ('Import ' + csvState.validCount + ' Patients') : 'Nothing to Import';
+              }
+              var fnEl = document.getElementById('csvPreviewFootnote');
+              if (fnEl) fnEl.textContent = d.totalRows > 25 ? ('Showing first 25 of ' + d.totalRows + ' rows.') : ('Showing all ' + d.totalRows + ' rows.');
+              setCsvStep(3);
+            })
+            .catch(function (err) {
+              showCsvFeedback((err && err.message) || 'Could not preview CSV import.', true);
+            })
+            .finally(function () { csvPreviewBtn.disabled = false; });
+        });
+      }
+
+      if (csvConfirmBtn) {
+        csvConfirmBtn.addEventListener('click', function () {
+          if (csvState.validCount <= 0) return;
+          csvConfirmBtn.disabled = true;
+          showCsvFeedback('', false);
+          fetch('/api/import/csv', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              csvText: csvState.csvText,
+              fileName: csvState.fileName,
+              mapping: csvState.mapping,
+              dryRun: false
+            })
+          })
+            .then(function (r) {
+              if (r.status === 401) throw new Error('Session expired. Please sign in again and retry.');
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (wrap) {
+              if (!wrap.ok || !wrap.data || !wrap.data.ok) {
+                throw new Error((wrap.data && wrap.data.error) || 'Could not import CSV patients.');
+              }
+              var d = wrap.data;
+              applyMetrics(d);
+              var summary = 'Imported ' + (d.importedCount || 0) + ' new patients' +
+                ((d.duplicateCount || 0) > 0 ? (', skipped ' + d.duplicateCount + ' duplicate mobile') : '') +
+                ((d.skippedCount || 0) > 0 ? (', skipped ' + d.skippedCount + ' invalid rows') : '') + '.';
+              resetCsvWizard();
+              showCsvFeedback(summary, false);
+              if (window.uiNotify) window.uiNotify('Imported ' + (d.importedCount || 0) + ' patients.', 'success');
+              if (window.dentagramSync) window.dentagramSync.notify('patients');
+              refreshMetrics(true);
+            })
+            .catch(function (err) {
+              showCsvFeedback((err && err.message) || 'Could not import CSV patients.', true);
+              csvConfirmBtn.disabled = false;
+            });
+        });
+      }
+
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { refreshMetrics(); });
       else refreshMetrics();
     })();

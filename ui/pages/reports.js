@@ -197,13 +197,182 @@
         consultation: { mod: 'consultation', file: 'consultation-report.csv' },
         expense: { mod: 'expense', file: 'expense-report.csv' },
         inventory: { mod: 'inventory', file: 'inventory-report.csv' },
-        followups: { mod: 'followups', file: 'followups-report.csv' }
+        followups: { mod: 'followups', file: 'followups-report.csv' },
+        audit: { mod: 'audit', file: 'clinic-audit-log.csv' }
       };
       var exportCsvLink = document.getElementById('reportExportCsvLink');
+      var auditState = { action: 'all', entityType: 'all', q: '', offset: 0, limit: 50, total: 0 };
+
+      function formatAuditLabel(s) {
+        return String(s || '').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      }
+
+      function auditActionTone(a) {
+        var up = String(a || '').toUpperCase();
+        if (/DELETE|CLEAR|RESET/.test(up)) return 'ui-status-cancelled';
+        if (/IMPORT|EXPORT|PASSWORD/.test(up)) return 'ui-status-waiting';
+        return 'ui-status-confirmed';
+      }
+
+      function formatAuditTimestamp(iso) {
+        if (!iso) return '—';
+        try {
+          return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Kolkata',
+            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+          }).format(new Date(iso)).replace(/\b(am|pm)\b/gi, function (m) { return m.toUpperCase(); }) + ' IST';
+        } catch (e) {
+          return String(iso).replace('T', ' ').slice(0, 19);
+        }
+      }
+
+      function renderAuditDiffHtml(diff) {
+        if (!diff || typeof diff !== 'object') return '<span class="small text-muted">No extra details</span>';
+        var entries = Object.entries(diff);
+        if (!entries.length) return '<span class="small text-muted">No extra details</span>';
+        var lis = entries.map(function (pair) {
+          var lbl = String(pair[0]).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
+          var rawVal = pair[1];
+          var valStr = (rawVal && typeof rawVal === 'object')
+            ? (('from' in rawVal || 'to' in rawVal)
+                ? (String(rawVal.from == null ? '—' : rawVal.from) + ' → ' + String(rawVal.to == null ? '—' : rawVal.to))
+                : Object.entries(rawVal).map(function (kv) { return kv[0] + ': ' + (kv[1] == null ? '—' : String(kv[1])); }).join(', '))
+            : String(rawVal == null ? '—' : rawVal);
+          return '<li><strong>' + esc(lbl) + ':</strong> <span class="ui-tabular-nums">' + esc(valStr) + '</span></li>';
+        }).join('');
+        return '<details class="mt-1"><summary class="small ui-text-teal ui-cursor-pointer">View details (' + entries.length + ')</summary><ul class="small text-muted mb-0 pl-3 mt-1">' + lis + '</ul></details>';
+      }
+
+      function buildAuditQueryString(includePaging) {
+        var qp = [];
+        if (auditState.action && auditState.action !== 'all') qp.push('action=' + encodeURIComponent(auditState.action));
+        if (auditState.entityType && auditState.entityType !== 'all') qp.push('entityType=' + encodeURIComponent(auditState.entityType));
+        if (auditState.q) qp.push('q=' + encodeURIComponent(auditState.q));
+        if (modFromEl && modFromEl.value.trim()) qp.push('fromDate=' + encodeURIComponent(modFromEl.value.trim()));
+        if (modToEl && modToEl.value.trim()) qp.push('toDate=' + encodeURIComponent(modToEl.value.trim()));
+        if (includePaging) {
+          qp.push('limit=' + encodeURIComponent(String(auditState.limit)));
+          qp.push('offset=' + encodeURIComponent(String(auditState.offset)));
+        }
+        return qp.join('&');
+      }
+
+      function renderAuditShell(payload) {
+        var items = Array.isArray(payload.items) ? payload.items : [];
+        var actions = Array.isArray(payload.actions) ? payload.actions : [];
+        var entities = Array.isArray(payload.entityTypes) ? payload.entityTypes : [];
+        auditState.total = Number(payload.total || 0);
+        var exportQs = buildAuditQueryString(false);
+        var exportHref = '/api/audit-logs/export.csv' + (exportQs ? ('?' + exportQs) : '');
+        var rowsHtml = items.length
+          ? items.map(function (it) {
+              return '<tr>' +
+                '<td class="ui-tabular-nums ui-nowrap" data-label="Time">' + esc(formatAuditTimestamp(it.createdAt)) + '</td>' +
+                '<td data-label="Actor">' + esc(it.actorName || 'System') + '</td>' +
+                '<td data-label="Action"><span class="ui-status ' + auditActionTone(it.action) + '">' + esc(formatAuditLabel(it.action)) + '</span></td>' +
+                '<td data-label="Record"><strong>' + esc(formatAuditLabel(it.entityType)) + '</strong>' + (it.entityLabel ? ('<div class="small text-muted">' + esc(it.entityLabel) + '</div>') : '') + '</td>' +
+                '<td data-label="Changes">' + renderAuditDiffHtml(it.diff) + '</td>' +
+              '</tr>';
+            }).join('')
+          : '<tr><td colspan="5" data-label="Audit Log" class="text-center text-muted py-3">No matching audit events found. Sensitive clinic actions such as backups, imports, and deletions appear here automatically.</td></tr>';
+        var actionOpts = '<option value="all">All Actions</option>' + actions.map(function (a) {
+          return '<option value="' + esc(a) + '"' + (auditState.action === a ? ' selected' : '') + '>' + esc(formatAuditLabel(a)) + '</option>';
+        }).join('');
+        var entityOpts = '<option value="all">All Records</option>' + entities.map(function (et) {
+          return '<option value="' + esc(et) + '"' + (auditState.entityType === et ? ' selected' : '') + '>' + esc(formatAuditLabel(et)) + '</option>';
+        }).join('');
+        var startNum = auditState.total ? (auditState.offset + 1) : 0;
+        var endNum = Math.min(auditState.total, auditState.offset + items.length);
+        var showPager = auditState.total > auditState.limit;
+        var html = '<div class="card p-3" id="auditLogCard">' +
+          '<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-2">' +
+            '<div>' +
+              '<h2 class="h5 m-0">Clinic Audit Log <span id="auditTotalBadge" class="badge ui-badge ui-badge-teal ml-1 ui-tabular-nums">' + auditState.total + '</span></h2>' +
+              '<p class="small text-muted m-0">Append-only record of sensitive actions. Passwords, tokens, and secrets are always masked.</p>' +
+            '</div>' +
+            '<div class="d-inline-flex ui-gap-1-5">' +
+              '<a id="auditExportCsvLink" href="' + esc(exportHref) + '" download="clinic-audit-log.csv" class="btn btn-sm btn-outline-secondary ui-print-hide">Export CSV</a>' +
+              '<button type="button" class="btn btn-sm btn-outline-secondary ui-print-hide" data-ui-action="print-page">Print</button>' +
+            '</div>' +
+          '</div>' +
+          '<form id="auditFilterForm" class="form-row align-items-end mb-3 ui-print-hide">' +
+            '<div class="col-6 col-md-3 mb-2"><label for="auditActionFilter" class="small text-muted mb-1">Action</label><select id="auditActionFilter" class="form-control form-control-sm">' + actionOpts + '</select></div>' +
+            '<div class="col-6 col-md-3 mb-2"><label for="auditEntityFilter" class="small text-muted mb-1">Record Type</label><select id="auditEntityFilter" class="form-control form-control-sm">' + entityOpts + '</select></div>' +
+            '<div class="col-12 col-md-6 mb-2"><label for="auditSearchInput" class="small text-muted mb-1">Search</label><div class="d-flex ui-gap-1-5"><input id="auditSearchInput" type="search" class="form-control form-control-sm" value="' + esc(auditState.q) + '" placeholder="Actor, record name, or action"><button type="submit" id="auditApplyBtn" class="btn btn-sm btn-primary text-nowrap">Filter</button><button type="button" id="auditResetBtn" class="btn btn-sm btn-outline-secondary text-nowrap">Reset</button></div></div>' +
+          '</form>' +
+          '<div class="table-responsive" tabindex="0" aria-label="Clinic audit log table"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody id="auditLogBody">' + rowsHtml + '</tbody></table></div>' +
+          '<div id="auditPagerWrap" class="d-flex flex-wrap justify-content-between align-items-center mt-3 ui-gap-2' + (showPager ? '' : ' ui-d-none') + '">' +
+            '<span id="auditPagerInfo" class="small text-muted ui-tabular-nums">Showing ' + startNum + '–' + endNum + ' of ' + auditState.total + '</span>' +
+            '<div class="d-inline-flex ui-gap-1-5">' +
+              '<button type="button" id="auditPrevBtn" class="btn btn-sm btn-outline-secondary"' + (auditState.offset <= 0 ? ' disabled' : '') + '>Previous</button>' +
+              '<button type="button" id="auditNextBtn" class="btn btn-sm btn-outline-secondary"' + (endNum >= auditState.total ? ' disabled' : '') + '>Next</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+        swapHtml(otherSection, html);
+        if (exportCsvLink) {
+          exportCsvLink.href = exportHref;
+          exportCsvLink.setAttribute('download', 'clinic-audit-log.csv');
+        }
+        var af = document.getElementById('auditFilterForm');
+        var actSel = document.getElementById('auditActionFilter');
+        var entSel = document.getElementById('auditEntityFilter');
+        var srchEl = document.getElementById('auditSearchInput');
+        var rstBtn = document.getElementById('auditResetBtn');
+        var prevBtn = document.getElementById('auditPrevBtn');
+        var nextBtn = document.getElementById('auditNextBtn');
+        if (actSel) actSel.addEventListener('change', function () { auditState.action = this.value; auditState.offset = 0; loadAuditLogs(); });
+        if (entSel) entSel.addEventListener('change', function () { auditState.entityType = this.value; auditState.offset = 0; loadAuditLogs(); });
+        if (af) af.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          auditState.q = srchEl ? srchEl.value.trim() : '';
+          auditState.offset = 0;
+          loadAuditLogs();
+        });
+        if (rstBtn) rstBtn.addEventListener('click', function () {
+          auditState.action = 'all';
+          auditState.entityType = 'all';
+          auditState.q = '';
+          auditState.offset = 0;
+          if (modFromEl) modFromEl.value = '';
+          if (modToEl) modToEl.value = '';
+          loadAuditLogs();
+        });
+        if (prevBtn) prevBtn.addEventListener('click', function () {
+          auditState.offset = Math.max(0, auditState.offset - auditState.limit);
+          loadAuditLogs();
+        });
+        if (nextBtn) nextBtn.addEventListener('click', function () {
+          auditState.offset = auditState.offset + auditState.limit;
+          loadAuditLogs();
+        });
+      }
+
+      function loadAuditLogs() {
+        var qs = buildAuditQueryString(true);
+        otherSection.innerHTML = '<div class="card p-4 text-center text-muted" role="status">Loading clinic audit log&hellip;</div>';
+        fetch('/api/audit-logs' + (qs ? ('?' + qs) : ''), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not load audit log.');
+              return d;
+            });
+          })
+          .then(function (payload) { renderAuditShell(payload); })
+          .catch(function (err) {
+            otherSection.innerHTML = '<div class="ui-error-banner" role="alert">' + esc((err && err.message) || 'Could not load audit log.') + '</div>';
+          });
+      }
 
       function syncExportCsvLink() {
         if (!exportCsvLink) return;
         var mod = activeModule || 'patient';
+        if (mod === 'audit') {
+          var aQs = buildAuditQueryString(false);
+          exportCsvLink.href = '/api/audit-logs/export.csv' + (aQs ? ('?' + aQs) : '');
+          exportCsvLink.setAttribute('download', 'clinic-audit-log.csv');
+          return;
+        }
         var meta = csvModuleMeta[mod] || csvModuleMeta.patient;
         var qp = ['module=' + encodeURIComponent(meta.mod)];
         if (mod === 'patient') {
@@ -299,11 +468,11 @@
         if (nextMod) activeModule = nextMod;
         var mod = activeModule || 'patient';
         var pageHeading = document.getElementById('reportsPageHeading');
-        if (pageHeading) pageHeading.textContent = mod === 'billing' ? 'Billing & Ledger' : 'Clinic Reports';
-        document.title = (mod === 'billing' ? 'Billing & Ledger' : 'Reports') + ' — Dentagram';
+        if (pageHeading) pageHeading.textContent = mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Clinic Reports');
+        document.title = (mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Reports')) + ' — Dentagram';
         syncModuleTabs(mod);
         var supportsBranch = (mod === 'appointment' || mod === 'billing' || mod === 'followups');
-        var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups');
+        var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups' || mod === 'audit');
         var branchOptCount = branchSel
           ? Array.prototype.filter.call(branchSel.options, function (o) { return o.value && o.value !== 'all' && o.value !== 'N/A'; }).length
           : 0;
@@ -340,6 +509,11 @@
             }
             return;
           }
+        }
+        if (mod === 'audit') {
+          auditState.offset = 0;
+          loadAuditLogs();
+          return;
         }
         otherSection.innerHTML = '<div class="card p-4 text-center text-muted">Loading module report&hellip;</div>';
         var baseUrl = moduleRoutes[mod] || '/report/appointmentreport';
@@ -860,7 +1034,8 @@
         consultation: 'consultation', procedures: 'consultation',
         expense: 'expense', expenses: 'expense',
         inventory: 'inventory', stock: 'inventory',
-        followup: 'followups', followups: 'followups'
+        followup: 'followups', followups: 'followups',
+        audit: 'audit', auditlog: 'audit', 'audit-log': 'audit'
       };
       activeModule = urlModAlias[urlModRaw] || 'patient';
       switchModule(activeModule);

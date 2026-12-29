@@ -1,6 +1,7 @@
 const store = require('../../lib/store');
 const sec = require('../security');
 const db = require('../db');
+const { listAuditLogs } = require('../data/audit');
 const {
   TOKENS_CSS,
   REPORT_MODULE_ROUTES,
@@ -18,29 +19,171 @@ const {
 } = require('./shared');
 const { hydrateLabDueDates } = require('./lab');
 
+function hydrateRawBill(r) {
+  const b = db.rowToBill(r);
+  const hasSub = r.subtotal !== undefined && r.subtotal !== null && r.subtotal !== '';
+  let taxComponents = null;
+  if (r.tax_components_json) {
+    const parsed = db.safeJsonParse(r.tax_components_json, null);
+    if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) taxComponents = parsed;
+  }
+  return {
+    ...b,
+    subtotal: hasSub ? store.roundCurrency(r.subtotal) : null,
+    discountAmount: store.roundCurrency(r.discount_amount || 0),
+    taxRate: Number(r.tax_rate || 0) || 0,
+    taxComponents,
+    dueDate: String(r.due_date || ''),
+    terms: String(r.terms || '')
+  };
+}
+
+function hydrateRawBillPayment(r) {
+  const py = db.rowToBillPayment(r);
+  return {
+    ...py,
+    refundAmount: store.roundCurrency(Math.max(0, Number(r.refund_amount || 0))),
+    refundReason: String(r.refund_reason || ''),
+    refundedAt: String(r.refunded_at || '')
+  };
+}
+
+async function loadBillingReportState(d1, tenantId, doctorMeta, locFilter, range) {
+  const [billsRes, pRes, payRes, procRes] = await d1.batch([
+    locFilter
+      ? d1.prepare(`SELECT b.* FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY b.rowid DESC`).bind(tenantId, locFilter)
+      : d1.prepare(`SELECT b.* FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY b.rowid DESC`).bind(tenantId),
+    locFilter
+      ? d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
+      : d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId),
+    locFilter
+      ? d1.prepare(`SELECT bp.* FROM bill_payments bp JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id WHERE bp.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY bp.rowid DESC`).bind(tenantId, locFilter)
+      : d1.prepare(`SELECT bp.* FROM bill_payments bp LEFT JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id WHERE bp.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY bp.rowid DESC`).bind(tenantId),
+    locFilter
+      ? d1.prepare(`SELECT dp.* FROM dental_procedures dp JOIN patients p ON p.tenant_id = dp.tenant_id AND p.id = dp.patient_id WHERE dp.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY dp.rowid DESC`).bind(tenantId, locFilter)
+      : d1.prepare(`SELECT dp.* FROM dental_procedures dp LEFT JOIN patients p ON p.tenant_id = dp.tenant_id AND p.id = dp.patient_id WHERE dp.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY dp.rowid DESC`).bind(tenantId)
+  ]);
+  const state = db.createBlankStateSkeleton(doctorMeta);
+  state.patients = (pRes.results || []).map((r) => ({
+    id: String(r.id),
+    fullName: String(r.full_name || ''),
+    mobile: String(r.mobile || ''),
+    fileNumber: String(r.file_number || ''),
+    locationName: String(r.location_name || ''),
+    active: r.active !== 0
+  }));
+  const allPayments = (payRes.results || []).map(hydrateRawBillPayment);
+  for (const r of billsRes.results || []) {
+    const bill = hydrateRawBill(r);
+    if (!inDateRange(bill.date, range)) continue;
+    const pid = String(r.patient_id || '');
+    if (!pid) continue;
+    (state.patientBills[pid] = state.patientBills[pid] || []).push(bill);
+  }
+  for (const pid of Object.keys(state.patientBills)) {
+    state.patientBills[pid] = db.attachPaymentsToBills(state.patientBills[pid], allPayments);
+  }
+  state.dentalProcedures = (procRes.results || []).map(db.rowToDentalProcedure);
+  state.billPayments = allPayments.filter((py) => inDateRange(py.date, range));
+  return state;
+}
+
+function toIsoFilterDate(dt) {
+  if (!dt || Number.isNaN(dt.getTime())) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function summarizeAuditDiffPlain(diff) {
+  if (!diff || typeof diff !== 'object') return '';
+  const parts = [];
+  for (const [k, v] of Object.entries(diff)) {
+    const label = String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    if (v && typeof v === 'object' && ('from' in v || 'to' in v)) {
+      parts.push(`${label}: ${v.from ?? '—'} → ${v.to ?? '—'}`);
+    } else if (v && typeof v === 'object') {
+      parts.push(`${label}: ${Object.entries(v).map(([sk, sv]) => `${sk}=${sv}`).join(', ')}`);
+    } else {
+      parts.push(`${label}: ${v ?? '—'}`);
+    }
+  }
+  return parts.join('; ');
+}
+
 async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, activeKey, finish }) {
-  // SSR initial Billing & Ledger state on /report/reports?module=billing so Sidebar "Billing" never flashes Patient Reports
+  // Append-only masked clinic audit log API & CSV export (tenant-scoped)
+  if (pathname === '/api/audit-logs' && method === 'GET') {
+    const range = parseReportDateFilter(query);
+    if (range.invalid) {
+      return finish(sendJson({ ok: false, error: 'Start date cannot be after end date.' }, 400));
+    }
+    const result = await listAuditLogs(d1, tenantId, {
+      action: query.action || '',
+      entityType: query.entityType || query.entity || '',
+      q: query.q || query.search || '',
+      fromIso: toIsoFilterDate(range.fromDt),
+      toIso: toIsoFilterDate(range.toDt),
+      limit: Math.min(200, Math.max(1, parseInt(query.limit || '50', 10) || 50)),
+      offset: Math.max(0, parseInt(query.offset || '0', 10) || 0)
+    });
+    return finish(sendJson({ ok: true, ...result }));
+  }
+
+  if (pathname === '/api/audit-logs/export.csv' && method === 'GET') {
+    const range = parseReportDateFilter(query);
+    if (range.invalid) {
+      return finish(sendPlain('Start date cannot be after end date.', 400));
+    }
+    const result = await listAuditLogs(d1, tenantId, {
+      action: query.action || '',
+      entityType: query.entityType || query.entity || '',
+      q: query.q || query.search || '',
+      fromIso: toIsoFilterDate(range.fromDt),
+      toIso: toIsoFilterDate(range.toDt),
+      limit: 2000,
+      offset: 0
+    });
+    const lines = [
+      ['Timestamp', 'Actor', 'Action', 'Entity', 'Record', 'Record ID', 'Changes'].join(','),
+      ...result.items.map((it) => [
+        it.createdAt,
+        it.actorName,
+        it.action,
+        it.entityType,
+        it.entityLabel,
+        it.entityId,
+        summarizeAuditDiffPlain(it.diff)
+      ].map(sec.safeCsvCell).join(','))
+    ];
+    return finish(new Response('\uFEFF' + lines.join('\r\n'), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="clinic-audit-log.csv"',
+        'Cache-Control': 'no-store'
+      }
+    }), { isHtml: false });
+  }
+
+  // SSR initial Billing & Ledger or Audit Log state on /report/reports?module=...
   if ((pathname === '/report/reports' || pathname === '/reports') && method === 'GET') {
     const rawMod = String(query.module || '').trim().toLowerCase();
-    if (rawMod === 'billing' || rawMod === 'financial' || rawMod === 'payment') {
-      const [billsRes, pRes] = await d1.batch([
-        d1.prepare(`SELECT b.* FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY b.rowid DESC`).bind(tenantId),
-        d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)
-      ]);
+    if (rawMod === 'audit' || rawMod === 'auditlog' || rawMod === 'audit-log') {
+      const auditData = await listAuditLogs(d1, tenantId, { limit: 50, offset: 0 });
       const state = db.createBlankStateSkeleton(doctorMeta);
-      state.patients = (pRes.results || []).map((r) => ({
-        id: String(r.id),
-        fullName: String(r.full_name || ''),
-        mobile: String(r.mobile || ''),
-        fileNumber: String(r.file_number || ''),
-        locationName: String(r.location_name || ''),
-        active: r.active !== 0
-      }));
-      for (const r of billsRes.results || []) {
-        const pid = String(r.patient_id || '');
-        if (!pid) continue;
-        (state.patientBills[pid] = state.patientBills[pid] || []).push(db.rowToBill(r));
-      }
+      state.auditLogsData = auditData;
+      const auditHtml = createViews(state, TOKENS_CSS, env).buildReportModuleHtml('audit', readPartial, {});
+      let pageHtml = readPage('reports.html')
+        .replace('<title>Reports — Dentagram</title>', '<title>Clinic Audit Log — Dentagram</title>')
+        .replace('<h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Reports</h1>', '<h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Audit Log</h1>')
+        .replace('id="reportTab_patient" class="btn btn-sm btn-primary active" data-report-module="patient" aria-selected="true" aria-controls="patientReportSection" tabindex="0"', 'id="reportTab_patient" class="btn btn-sm btn-outline-secondary" data-report-module="patient" aria-selected="false" aria-controls="patientReportSection" tabindex="-1"')
+        .replace('id="reportTab_audit" class="btn btn-sm btn-outline-secondary" data-report-module="audit" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1"', 'id="reportTab_audit" class="btn btn-sm btn-primary active" data-report-module="audit" aria-selected="true" aria-controls="otherModuleReportSection" tabindex="0"')
+        .replace('<div id="patientReportSection">', '<div id="patientReportSection" class="ui-d-none">')
+        .replace('<div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide ui-d-none">', '<div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide">')
+        .replace('<div class="ui-d-none" id="otherModuleReportSection" aria-live="polite"></div>', `<div id="otherModuleReportSection" aria-live="polite">${auditHtml}</div>`);
+      return finish(sendHtml(pageHtml, 200, activeKey || 'reports', doctorMeta));
+    }
+    if (rawMod === 'billing' || rawMod === 'financial' || rawMod === 'payment') {
+      const state = await loadBillingReportState(d1, tenantId, doctorMeta, '', {});
       const billingHtml = createViews(state, TOKENS_CSS, env).buildReportModuleHtml('billing', readPartial, {});
       let pageHtml = readPage('reports.html')
         .replace('<title>Reports — Dentagram</title>', '<title>Billing &amp; Ledger — Dentagram</title>')
@@ -204,10 +347,10 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
         ...list.map((e) => [store.formatDisplayDate(e.date), e.category, e.vendor, e.amount, e.mode, e.notes].map(sec.safeCsvCell).join(','))
       ];
     } else if (mod === 'inventory') {
-      const rows = await d1.prepare(`SELECT sku, name, category, stock, unit, reorder_level, status FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
+      const rows = await d1.prepare(`SELECT sku, name, category, batch_no, expiry_date, unit_cost, supplier_name, stock, unit, reorder_level, status FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
       lines = [
-        ['SKU', 'Item', 'Category', 'Stock', 'Unit', 'ReorderLevel', 'Status'].join(','),
-        ...(rows.results || []).map((it) => [it.sku || '', it.name || '', it.category || '', Number(it.stock || 0), it.unit || '', Number(it.reorder_level || 5), it.status || ''].map(sec.safeCsvCell).join(','))
+        ['SKU', 'Item', 'Category', 'Batch', 'Expiry', 'UnitCost', 'Supplier', 'Stock', 'Unit', 'ReorderLevel', 'Status'].join(','),
+        ...(rows.results || []).map((it) => [it.sku || '', it.name || '', it.category || '', it.batch_no || '', it.expiry_date ? store.formatDisplayDate(it.expiry_date) : '', Number(it.unit_cost || 0), it.supplier_name || '', Number(it.stock || 0), it.unit || '', Number(it.reorder_level || 5), it.status || ''].map(sec.safeCsvCell).join(','))
       ];
     } else if (mod === 'consultation') {
       const rows = await d1.prepare(
@@ -294,22 +437,8 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
         .sort(store.compareAppointmentsChronological);
       state.checkins = (checkinRes.results || []).map(db.rowToCheckin);
     } else if (mod === 'billing' || mod === 'financial' || mod === 'payment') {
-      const [billsRes, pRes] = await d1.batch([
-        locFilter
-          ? d1.prepare(`SELECT b.* FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY b.rowid DESC`).bind(tenantId, locFilter)
-          : d1.prepare(`SELECT b.* FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY b.rowid DESC`).bind(tenantId),
-        locFilter
-          ? d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
-          : d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId)
-      ]);
-      state.patients = (pRes.results || []).map((r) => ({ id: String(r.id), fullName: String(r.full_name || ''), mobile: String(r.mobile || ''), fileNumber: String(r.file_number || ''), locationName: String(r.location_name || ''), active: r.active !== 0 }));
-      for (const r of billsRes.results || []) {
-        const bill = db.rowToBill(r);
-        if (!inDateRange(bill.date, range)) continue;
-        const pid = String(r.patient_id || '');
-        if (!pid) continue;
-        (state.patientBills[pid] = state.patientBills[pid] || []).push(bill);
-      }
+      const billingState = await loadBillingReportState(d1, tenantId, doctorMeta, locFilter, range);
+      return finish(sendPartialHtml(createViews(billingState, TOKENS_CSS, env).buildReportModuleHtml(mod, readPartial, range)));
     } else if (mod === 'lab') {
       const orders = await db.listLabOrdersWithFiles(d1, tenantId);
       await hydrateLabDueDates(d1, tenantId, orders);
@@ -319,7 +448,13 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
       state.expensesList = (r.results || []).map(db.rowToExpense).filter((e) => inDateRange(e.date, range));
     } else if (mod === 'inventory') {
       const r = await d1.prepare(`SELECT * FROM inventory WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all();
-      state.inventoryList = (r.results || []).map(db.rowToInventory);
+      state.inventoryList = (r.results || []).map((row) => ({
+        ...db.rowToInventory(row),
+        unitCost: store.roundCurrency(Math.max(0, Number(row.unit_cost || 0))),
+        batchNo: String(row.batch_no || ''),
+        expiryDate: String(row.expiry_date || ''),
+        supplierName: String(row.supplier_name || '')
+      }));
     } else if (mod === 'checkin') {
       const r = await d1.prepare(`SELECT * FROM checkins WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId).all();
       state.checkins = (r.results || []).map(db.rowToCheckin);

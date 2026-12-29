@@ -16,6 +16,7 @@ const {
   rowToWalletTx
 } = require('./mappers');
 const { buildInsertPatientStmt } = require('./patients');
+const { logAuditEvent, HIDDEN } = require('./audit');
 
 async function getDoctorAccountById(db, tenantId) {
   const tid = requireTenantId(tenantId);
@@ -258,6 +259,17 @@ async function updateDoctorPassword(db, tenantId, newPasswordHash) {
   const res = await db.prepare(
     `UPDATE doctor_accounts SET password_hash = ?, token_version = token_version + 1, updated_at = ? WHERE id = ? RETURNING *`
   ).bind(String(newPasswordHash), now, tid).first();
+  if (res) {
+    await logAuditEvent(db, tid, {
+      actorId: tid,
+      actorName: res.doctor_name || res.login_id || 'Doctor',
+      action: 'PASSWORD_CHANGE',
+      entityType: 'account',
+      entityId: tid,
+      entityLabel: res.login_id || tid,
+      diff: { passwordHash: HIDDEN, tokenVersion: Number(res.token_version || 1) }
+    });
+  }
   return rowToDoctorAccount(res);
 }
 
@@ -269,6 +281,17 @@ async function setDoctorStatus(db, tenantId, status) {
   const res = await db.prepare(
     `UPDATE doctor_accounts SET status = ?, token_version = token_version + ?, updated_at = ? WHERE id = ? RETURNING *`
   ).bind(cleanStatus, bumpVersion, now, tid).first();
+  if (res) {
+    await logAuditEvent(db, tid, {
+      actorId: 'admin',
+      actorName: 'Clinic Admin',
+      action: 'STATUS_CHANGE',
+      entityType: 'account',
+      entityId: tid,
+      entityLabel: res.login_id || tid,
+      diff: { status: cleanStatus }
+    });
+  }
   return rowToDoctorAccount(res);
 }
 
