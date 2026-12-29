@@ -313,7 +313,7 @@
     var badge = document.getElementById('dcSelectedTeethBadge');
     var stickyCnt = document.getElementById('dcStickySelCount');
     var selected = getSelectedTeeth();
-    if (stickyCnt) stickyCnt.textContent = selected.length + ' sel:';
+    if (stickyCnt) stickyCnt.textContent = selected.length + ' selected';
     if (!badge) return;
     if (!selected.length) {
       badge.textContent = '0 teeth selected';
@@ -424,7 +424,7 @@
         var isGrid = focusWrap.classList.toggle('ui-dc-quadrant-mode');
         quadToggle.setAttribute('aria-pressed', isGrid ? 'true' : 'false');
         quadToggle.innerHTML = isGrid
-          ? '<i class="fas fa-th mr-1" aria-hidden="true"></i>2x8 Grid'
+          ? '<i class="fas fa-th mr-1" aria-hidden="true"></i>Wrap Arch'
           : '<i class="fas fa-arrows-alt-h mr-1" aria-hidden="true"></i>Scroll Arch';
       });
     }
@@ -433,11 +433,68 @@
     var examDirty = false;
     var examSaveTimer = null;
     var examSaveInFlight = null;
+    var activeExamId = ((document.getElementById('dcExamId') || {}).value || '').trim();
+    var examHydratePromise = Promise.resolve();
+
+    function setActiveExamId(id) {
+      activeExamId = String(id || '').trim();
+      var hid = document.getElementById('dcExamId');
+      if (hid) hid.value = activeExamId;
+    }
+
+    function formatSavedClock() {
+      try {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      } catch (_e) {
+        return '';
+      }
+    }
 
     function autoGrowExamTextarea(ta) {
       if (!ta) return;
       ta.style.height = 'auto';
       ta.style.height = Math.max(44, Math.min(220, ta.scrollHeight)) + 'px';
+    }
+
+    function hydrateCurrentExam() {
+      var pid = (document.getElementById('patientID') || {}).value || '';
+      if (!pid || !quickExamForm) return Promise.resolve();
+      var p = fetch('/dental/clinicalexam?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), {
+        headers: { 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store'
+      }).then(function (r) {
+        if (!r.ok) return null;
+        return r.json().catch(function () { return null; });
+      }).then(function (data) {
+        var exam = data && data.exam;
+        if (!exam || !exam.id) return;
+        if (!activeExamId) setActiveExamId(exam.id);
+        if (examDirty) return;
+        var map = [
+          ['dcExamComplaint', exam.chiefComplaint],
+          ['dcExamFindings', exam.oralExam],
+          ['dcExamDiagnosis', exam.diagnosis],
+          ['dcExamPlan', exam.treatmentPlan]
+        ];
+        var anyFilled = false;
+        map.forEach(function (pair) {
+          var el = document.getElementById(pair[0]);
+          if (!el) return;
+          if (!String(el.value || '').trim() && pair[1]) {
+            el.value = String(pair[1]);
+            autoGrowExamTextarea(el);
+            anyFilled = true;
+          }
+        });
+        var fb = document.getElementById('dcExamFeedback');
+        if (fb && (anyFilled || activeExamId)) {
+          fb.className = 'small text-success font-weight-bold';
+          fb.textContent = exam.date ? ('Saved · ' + exam.date) : 'Saved';
+        }
+      }).catch(function () {});
+      examHydratePromise = p;
+      return p;
     }
 
     function saveExamNotesNow(opts) {
@@ -459,25 +516,34 @@
       if (fb) { fb.className = 'small text-muted'; fb.textContent = 'Saving...'; }
       if (sb) sb.disabled = true;
       examDirty = false;
-      var req = fetch('/patient/getclinicalexamination', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        credentials: 'same-origin',
-        cache: 'no-store',
-        body: JSON.stringify({
+
+      var prev = examSaveInFlight || examHydratePromise || Promise.resolve();
+      var req = prev.catch(function () {}).then(function () {
+        var payload = {
           patientId: pid,
-          chiefComplaint: cc,
-          oralExam: oe,
-          diagnosis: dx,
-          treatmentPlan: tp
-        })
+          chiefComplaint: ((document.getElementById('dcExamComplaint') || {}).value || '').trim(),
+          oralExam: ((document.getElementById('dcExamFindings') || {}).value || '').trim(),
+          diagnosis: ((document.getElementById('dcExamDiagnosis') || {}).value || '').trim(),
+          treatmentPlan: ((document.getElementById('dcExamPlan') || {}).value || '').trim()
+        };
+        if (activeExamId) payload.examId = activeExamId;
+        return fetch('/dental/clinicalexam', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          body: JSON.stringify(payload)
+        });
       }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d, hdrId: r.headers && r.headers.get ? r.headers.get('X-Exam-Id') : '' }; });
       }).then(function (wrap) {
         if (!wrap.ok || (wrap.data && wrap.data.ok === false)) {
           throw new Error((wrap.data && wrap.data.error) || 'Could not save examination notes.');
         }
-        if (fb) { fb.className = 'small text-success font-weight-bold'; fb.textContent = 'Saved'; }
+        var returnedId = (wrap.data && (wrap.data.examId || (wrap.data.exam && wrap.data.exam.id))) || wrap.hdrId || '';
+        if (returnedId) setActiveExamId(returnedId);
+        var stamp = formatSavedClock();
+        if (fb) { fb.className = 'small text-success font-weight-bold'; fb.textContent = stamp ? ('Saved · ' + stamp) : 'Saved'; }
         if (window.dentagramSync) window.dentagramSync.notify('clinical');
         if (isManual && window.uiNotify) window.uiNotify('Clinical exam notes saved.', 'success');
         return true;
@@ -487,7 +553,7 @@
         return false;
       }).finally(function () {
         if (sb) sb.disabled = false;
-        examSaveInFlight = null;
+        if (examSaveInFlight === req) examSaveInFlight = null;
       });
       examSaveInFlight = req;
       return req;
@@ -501,6 +567,7 @@
     };
 
     if (quickExamForm) {
+      hydrateCurrentExam();
       qsa('.ui-dc-exam-textarea', quickExamForm).forEach(function (ta) {
         autoGrowExamTextarea(ta);
         ta.addEventListener('input', function () {
@@ -859,22 +926,47 @@
       return ws.getAttribute('data-can-edit-price') !== '0';
     }
 
-    function postDentalCondition(pid, cid, selected, surfaces) {
+    function postDentalCondition(pid, cid, selected, surfaces, opts) {
+      var payload = {
+        CreateDateTime: (document.getElementById('consultationDate') || {}).value || '',
+        consultationID: (document.getElementById('consultationID') || {}).value || '',
+        patientID: pid,
+        dentalConditionID: cid,
+        teethNumbers: selected.join(','),
+        surfaces: normalizeSurfaces(surfaces)
+      };
+      if (cid === '0' && opts && opts.confirmClearAll === true) {
+        payload.confirmClearAll = true;
+      }
       return fetch('/dental/patientdentaldetailconditions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({
-          CreateDateTime: (document.getElementById('consultationDate') || {}).value || '',
-          consultationID: (document.getElementById('consultationID') || {}).value || '',
-          patientID: pid,
-          dentalConditionID: cid,
-          teethNumbers: selected.join(','),
-          surfaces: normalizeSurfaces(surfaces)
-        })
+        body: JSON.stringify(payload)
       }).then(function (r) {
-        if (!r.ok) throw new Error('Could not save dental condition (HTTP ' + r.status + ').');
-        return true;
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (!r.ok || (data && data.ok === false)) {
+            throw new Error((data && data.error) || ('Could not save dental condition (HTTP ' + r.status + ').'));
+          }
+          return data;
+        });
+      });
+    }
+
+    function deleteDentalConditionById(pid, id) {
+      return fetch('/dental/deletecondition', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ id: id, patientId: pid })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (!r.ok || (data && data.ok === false)) {
+            throw new Error((data && data.error) || 'Could not undo dental condition.');
+          }
+          return data;
+        });
       });
     }
 
@@ -1103,8 +1195,12 @@
         : ((btn.textContent || '').replace(new RegExp('^' + String(condCode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '').trim() || 'Condition');
       var appliedText = '#' + selected.join(', #') + (surfaces ? (' ' + surfaces) : '') + ' ' + condLabel;
 
-      function submitCondition() {
-        return postDentalCondition(pid, cid, selected, surfaces).then(function () {
+      function submitCondition(confirmClearAll) {
+        if (cid === '0' && confirmClearAll !== true) return Promise.resolve(false);
+        return postDentalCondition(pid, cid, selected, surfaces, { confirmClearAll: confirmClearAll === true }).then(function (res) {
+          var createdIds = Array.isArray(res && res.ids) && res.ids.length
+            ? res.ids.filter(Boolean)
+            : (res && res.id ? [res.id] : []);
           clearSelectedTeethUi();
           clearSelectedSurfaces();
           refreshDentalConditionsTable();
@@ -1114,8 +1210,13 @@
               actionLabel: 'Undo',
               durationMs: 6000,
               onAction: function () {
-                postDentalCondition(pid, '0', selected).then(function () {
+                if (!createdIds.length) {
+                  if (window.uiNotify) window.uiNotify('Could not undo dental condition: missing record ID.', 'error');
+                  return;
+                }
+                Promise.all(createdIds.map(function (rid) { return deleteDentalConditionById(pid, rid); })).then(function () {
                   refreshDentalConditionsTable();
+                  if (window.dentagramSync) window.dentagramSync.notify('clinical');
                 }).catch(function (uErr) {
                   if (window.uiNotify) window.uiNotify((uErr && uErr.message) || 'Could not undo dental condition.', 'error');
                 });
@@ -1136,8 +1237,8 @@
             message: 'Remove all charted tooth conditions for this patient? This action cannot be undone.',
             confirmLabel: 'Remove All',
             danger: true
-          }).then(function (ok) { if (ok) submitCondition(); });
-        } else { submitCondition(); }
+          }).then(function (ok) { if (ok) submitCondition(true); });
+        } else { submitCondition(true); }
         return;
       }
 
@@ -1155,7 +1256,7 @@
       clearChartAlert();
       // Missing (5) and existing status quick-chips (11-14: Filled, RCT, Crown, Implant) record directly in 1 click
       if (cid === '5' || cid === '11' || cid === '12' || cid === '13' || cid === '14') {
-        submitCondition();
+        submitCondition(false);
         return;
       }
 
@@ -1169,12 +1270,12 @@
           selected: selected,
           surfaces: surfaces,
           opener: btn,
-          onRecordOnly: submitCondition
+          onRecordOnly: function () { return submitCondition(false); }
         });
         return;
       }
 
-      submitCondition();
+      submitCondition(false);
     }
 
     document.getElementById('diseasebutton').addEventListener('click', handleConditionActionClick);

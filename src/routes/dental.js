@@ -18,6 +18,7 @@ const {
   isJsonRequest,
   getRawPatientId,
   parseStrictMoney,
+  validateVitalsInput,
   attachKpiHeader
 } = require('./shared');
 
@@ -480,6 +481,64 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalConditionsHtml(pid)));
   }
 
+  if (pathname === '/dental/clinicalexam') {
+    if (method === 'POST') {
+      const body = await parseBody(request);
+      const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
+      if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
+      const vitalsCheck = validateVitalsInput({ bp: body.bp, pulse: body.pulse, temp: body.temp }, { requireAtLeastOne: false });
+      if (!vitalsCheck.ok) return finish(sendJson({ ok: false, error: vitalsCheck.error }, 400));
+      const examId = sec.clampString(body.examId || body.id || '', 80);
+      const exam = {
+        id: db.newId(),
+        examId,
+        patientId: patient.id,
+        date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
+        chiefComplaint: sec.clampString(body.chiefComplaint || body.complaint || '', 500),
+        oralExam: sec.clampString(body.oralExam || body.findings || '', 1000),
+        diagnosis: sec.clampString(body.diagnosis || '', 500),
+        treatmentPlan: sec.clampString(body.treatmentPlan || body.plan || '', 1000),
+        notes: body.notes !== undefined ? sec.clampString(body.notes, 1000) : undefined,
+        bp: body.bp !== undefined ? vitalsCheck.values.bp : undefined,
+        pulse: body.pulse !== undefined ? vitalsCheck.values.pulse : undefined,
+        temp: body.temp !== undefined ? vitalsCheck.values.temp : undefined
+      };
+      const saved = await mut.saveClinicalExam(d1, tenantId, exam, 'detail');
+      const resp = sendJson({
+        ok: true,
+        message: saved.updated ? 'Clinical examination updated.' : 'Clinical examination saved.',
+        examId: saved.id,
+        updated: saved.updated,
+        exam: saved.exam,
+        items: saved.items
+      });
+      resp.headers.set('X-Exam-Id', saved.id);
+      return finish(resp);
+    }
+    const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
+      doctorMeta,
+      tables: ['clinical_exams']
+    });
+    const items = patient ? (state.clinicalExams || []) : [];
+    if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
+      return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildClinicalExamPanelHtml(patient ? patient.id : '')));
+    }
+    const todayRaw = store.getClinicTodayDDMMYYYY(env);
+    const todayDisplay = store.formatDisplayDate(todayRaw);
+    const currentExam = items.find((e) => {
+      const raw = String(e.date || '').trim();
+      return raw === todayRaw || store.formatDisplayDate(raw) === todayDisplay;
+    }) || null;
+    return finish(sendJson({
+      ok: true,
+      patientId: patient ? patient.id : '',
+      today: todayDisplay,
+      examId: currentExam ? currentExam.id : '',
+      exam: currentExam,
+      items
+    }));
+  }
+
   if (pathname === '/dental/patientdentaldetailconditions') {
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, body.patientID || body.patientId || body.patientid);
@@ -488,20 +547,28 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     const teeth = sec.clampString(String(body.teethNumbers || '').replace(/,+$/, ''), 120);
     const surfaces = normalizeSurfaces(body.surfaces);
     if (cid === '0') {
-      await mut.clearDentalConditions(d1, tenantId, patient.id);
-    } else if (teeth) {
-      await mut.saveDentalCondition(d1, tenantId, {
-        id: db.newId(),
-        patientId: patient.id,
-        consultationId: sec.clampString(body.consultationID || body.consultationId || '', 80),
-        teeth,
-        surfaces,
-        conditionId: cid,
-        conditionName: DENTAL_CONDITION_MAP[cid] || 'Caries',
-        date: store.normalizeDateDDMMYYYY(body.CreateDateTime || store.getClinicTodayDDMMYYYY(env), env)
-      });
+      const explicit = body.confirmClearAll === true || body.confirmClearAll === '1' || body.explicitClearAll === true;
+      if (!explicit) {
+        return finish(sendJson({ ok: false, error: 'Explicit confirmation required to remove all dental conditions.' }, 400));
+      }
+      await mut.clearDentalConditions(d1, tenantId, patient.id, { explicitClearAll: true });
+      return finish(sendJson({ ok: true, cleared: true }));
     }
-    return finish(sendJson(true));
+    if (!teeth) {
+      return finish(sendJson({ ok: true, id: '', ids: [] }));
+    }
+    const condRec = {
+      id: db.newId(),
+      patientId: patient.id,
+      consultationId: sec.clampString(body.consultationID || body.consultationId || '', 80),
+      teeth,
+      surfaces,
+      conditionId: cid,
+      conditionName: DENTAL_CONDITION_MAP[cid] || 'Caries',
+      date: store.normalizeDateDDMMYYYY(body.CreateDateTime || store.getClinicTodayDDMMYYYY(env), env)
+    };
+    const createdId = await mut.saveDentalCondition(d1, tenantId, condRec);
+    return finish(sendJson({ ok: true, id: createdId, ids: [createdId], condition: condRec }));
   }
 
   if (pathname === '/dental/updatecondition' && method === 'POST') {
