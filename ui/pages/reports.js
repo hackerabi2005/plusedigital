@@ -25,12 +25,6 @@
         });
       }
 
-      function getDialCode() {
-        var m = document.querySelector('meta[name="clinic-dial-code"]');
-        var v = m && m.getAttribute('content') ? String(m.getAttribute('content')).replace(/\D/g, '') : '';
-        return v || '91';
-      }
-
       function swapHtml(el, html) {
         if (!el) return;
         if (typeof window.uiSwapHtml === 'function') window.uiSwapHtml(el, html);
@@ -262,8 +256,6 @@
         var actions = Array.isArray(payload.actions) ? payload.actions : [];
         var entities = Array.isArray(payload.entityTypes) ? payload.entityTypes : [];
         auditState.total = Number(payload.total || 0);
-        var exportQs = buildAuditQueryString(false);
-        var exportHref = '/api/audit-logs/export.csv' + (exportQs ? ('?' + exportQs) : '');
         var rowsHtml = items.length
           ? items.map(function (it) {
               return '<tr>' +
@@ -310,7 +302,8 @@
         '</div>';
         swapHtml(otherSection, html);
         if (exportCsvLink) {
-          exportCsvLink.href = exportHref;
+          var auditExportQs = buildAuditQueryString(false);
+          exportCsvLink.href = '/api/audit-logs/export.csv' + (auditExportQs ? ('?' + auditExportQs) : '');
           exportCsvLink.setAttribute('download', 'clinic-audit-log.csv');
         }
         var af = document.getElementById('auditFilterForm');
@@ -563,29 +556,6 @@
               el.setAttribute('tabindex', '0');
               if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Report results table');
             });
-            if (mod === 'followups') {
-              var dial = getDialCode();
-              otherSection.querySelectorAll('tbody tr').forEach(function (tr) {
-                if (tr.querySelector('.js-fu-wa')) return;
-                var cells = tr.querySelectorAll('td');
-                if (cells.length < 3) return;
-                var phoneCell = cells[4] || cells[cells.length - 2];
-                var digits = String((phoneCell && phoneCell.textContent) || '').replace(/\D/g, '');
-                if (digits.length < 7) return;
-                var waNum = digits.length === 10 ? (dial + digits) : digits;
-                var ptName = String((cells[2] && cells[2].textContent) || 'Patient').trim();
-                var link = document.createElement('a');
-                link.className = 'btn btn-xs btn-outline-success ml-1 js-fu-wa';
-                link.href = 'https://wa.me/' + encodeURIComponent(waNum) + '?text=' + encodeURIComponent('Hello ' + ptName + ', this is a reminder for your dental follow-up visit.');
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                link.title = 'Send WhatsApp recall to ' + ptName;
-                link.setAttribute('aria-label', 'Send WhatsApp recall to ' + ptName);
-                link.innerHTML = '<i class="fab fa-whatsapp" aria-hidden="true"></i>';
-                var actCell = cells[cells.length - 1];
-                if (actCell) actCell.appendChild(link);
-              });
-            }
           })
           .catch(function (err) {
             var msg = (err && err.message) || ('Failed to load ' + mod + ' report.');

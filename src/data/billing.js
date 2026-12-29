@@ -3,6 +3,7 @@ const {
   RESOLVED_PID_SQL,
   requireTenantId,
   newId,
+  nextSeq,
   cleanRawPid,
   safeJsonParse,
   touchSavedAtStmt
@@ -851,7 +852,7 @@ async function getBilledProcIdsForPatient(d1, tenantId, patientId) {
   return billed;
 }
 
-async function convertEstimateToBill(d1, tenantId, estimateId, env = null) {
+async function convertEstimateToBill(d1, tenantId, estimateId, env = null, opts = {}) {
   const tid = requireTenantId(tenantId);
   const eid = String(estimateId || '').trim();
   if (!eid) return null;
@@ -861,14 +862,37 @@ async function convertEstimateToBill(d1, tenantId, estimateId, env = null) {
   if (est.active === false) {
     return { error: 'Estimate is already inactive or converted.' };
   }
-  const amount = store.roundCurrency(Number(est.total || 0));
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const baseSubtotal = store.roundCurrency(Number(est.total || 0));
+  if (!Number.isFinite(baseSubtotal) || baseSubtotal <= 0) {
     return { error: 'Estimate amount must be greater than zero to convert to an invoice.' };
   }
+  const billingSettings = await getBillingSettings(d1, tid);
+  const useTax = Boolean(billingSettings.taxEnabled && Number(billingSettings.taxRate || 0) > 0);
+  const taxRes = computeInvoiceTax({
+    subtotal: baseSubtotal,
+    discountAmount: 0,
+    taxEnabled: useTax,
+    taxType: billingSettings.taxType || 'cgst_sgst',
+    taxRate: useTax ? Number(billingSettings.taxRate || 0) : 0,
+    clinicState: String((opts && opts.clinicState) || '')
+  });
+  const invSeq = await nextSeq(d1, tid, 'invoice_no', 1000);
+  const billNo = `${billingSettings.invoicePrefix || 'INV'}-${invSeq}`;
+  const todayDDMMYYYY = store.getClinicTodayDDMMYYYY(env);
+  let dueDate = '';
+  const dueDays = Number(billingSettings.defaultDueDays || 0);
+  if (dueDays > 0) {
+    const dt = store.parseDDMMYYYY(todayDDMMYYYY);
+    if (dt && !Number.isNaN(dt.getTime())) {
+      const dueDt = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate() + Math.floor(dueDays)));
+      dueDate = `${String(dueDt.getUTCDate()).padStart(2, '0')}/${String(dueDt.getUTCMonth() + 1).padStart(2, '0')}/${dueDt.getUTCFullYear()}`;
+    }
+  }
+  const amount = taxRes.total;
   const bill = {
     id: newId(),
-    billNo: `INV-${String(Date.now()).slice(-6)}`,
-    date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
+    billNo,
+    date: store.formatDisplayDate(todayDDMMYYYY),
     title: est.name || 'Treatment Estimate',
     description: est.name || 'Treatment Estimate',
     amount,
@@ -877,7 +901,18 @@ async function convertEstimateToBill(d1, tenantId, estimateId, env = null) {
     mode: 'Pending',
     notes: 'Converted from Estimate',
     invoiceType: 'op',
-    status: 'Pending'
+    status: 'Pending',
+    subtotal: taxRes.subtotal,
+    discountAmount: taxRes.discountAmount,
+    taxRate: taxRes.taxRate,
+    taxComponents: {
+      type: taxRes.taxType,
+      taxableAmount: taxRes.taxableAmount,
+      totalTax: taxRes.totalTax,
+      components: taxRes.components
+    },
+    dueDate,
+    terms: String(billingSettings.invoiceTerms || '')
   };
   await saveBill(d1, tid, est.patientId, bill, false, env);
   await d1.batch([

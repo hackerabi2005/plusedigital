@@ -282,6 +282,23 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const res = await mut.addBillPayment(d1, tenantId, billId, { amount, mode, notes, date: body.date || '' }, env);
     if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'PAYMENT_CREATE',
+      entityType: 'bill_payment',
+      entityId: res.paymentId || '',
+      entityLabel: (res.bill && res.bill.billNo) ? `Invoice ${res.bill.billNo}` : `Patient #${res.patientId || ''}`,
+      diff: {
+        patientId: res.patientId || '',
+        billId: (res.bill && res.bill.id) || billId,
+        amount,
+        mode,
+        ...(notes ? { notes } : {}),
+        billStatus: (res.bill && res.bill.status) || '',
+        billBalance: res.bill ? res.bill.balance : undefined
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Payment recorded.', ...res, kpis }), kpis));
   }
@@ -494,7 +511,7 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const body = await parseBody(request);
     const eid = sec.clampString(body.estimateId || body.estimateID || body.id || '', 80);
     if (!eid) return finish(sendJson({ ok: false, error: 'Estimate ID is required.' }, 400));
-    const res = await mut.convertEstimateToBill(d1, tenantId, eid, env);
+    const res = await mut.convertEstimateToBill(d1, tenantId, eid, env, { clinicState: doctorMeta.state || '' });
     if (!res) return finish(sendJson({ ok: false, error: 'Estimate not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
