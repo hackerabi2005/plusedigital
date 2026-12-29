@@ -388,23 +388,243 @@ main #txtGotodate {
 .ui-cal-day-num { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
 .ui-cal-day-evs { display: flex; flex-direction: column; gap: 3px; }
 .ui-cal-ev {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
   width: 100%;
   text-align: left;
-  border: none;
+  border: 1px solid var(--ui-ok-border);
+  border-left: 3px solid var(--ui-ok);
   border-radius: 6px;
-  padding: 3px 6px;
+  padding: 4px 6px;
   font-size: var(--ui-text-xs);
   line-height: 1.25;
-  color: var(--ui-on-accent);
-  background: var(--ui-teal);
+  color: var(--ui-ok-dark);
+  background: var(--ui-ok-soft);
   cursor: pointer;
+  overflow: hidden;
+  transition: border-color var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
+}
+.ui-cal-ev:hover {
+  border-color: var(--ui-teal);
+}
+.ui-cal-ev-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.ui-cal-ev-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ui-cal-ev-icon {
+  flex: 0 0 auto;
+  font-size: var(--ui-text-xs);
+}
+.ui-cal-ev-time {
+  font-weight: var(--ui-weight-bold);
+  white-space: nowrap;
+}
+.ui-cal-ev-dur {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  border-radius: var(--ui-r-pill);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  background: var(--ui-surface);
+  color: inherit;
+  border: 1px solid var(--ui-line);
+  line-height: 1.35;
+}
+.ui-cal-ev-title {
+  display: block;
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: var(--ui-weight-medium);
 }
-.ui-cal-ev.is-blocked { background: var(--ui-danger); }
-.ui-cal-ev-time { font-weight: 700; opacity: 0.92; }
+
+/* Dual-coded status colors (Tokens only, >= 6:1 contrast) */
+.ui-cal-ev.is-confirmed {
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok-dark);
+  border-color: var(--ui-ok-border);
+  border-left-color: var(--ui-ok);
+}
+.ui-cal-ev.is-checked-in {
+  background: var(--ui-saffron-soft);
+  color: var(--ui-saffron-ink);
+  border-color: var(--ui-saffron-border);
+  border-left-color: var(--ui-saffron);
+}
+.ui-cal-ev.is-in-chair {
+  background: var(--ui-mint);
+  color: var(--ui-teal-dark);
+  border-color: var(--ui-teal-border);
+  border-left-color: var(--ui-teal);
+}
+.ui-cal-ev.is-completed {
+  background: var(--ui-surface-subtle);
+  color: var(--ui-ink-secondary);
+  border-color: var(--ui-line-strong);
+  border-left-color: var(--ui-ink-secondary);
+}
+.ui-cal-ev.is-cancelled {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger-dark);
+  border-color: var(--ui-danger-border);
+  border-left-color: var(--ui-danger);
+  border-style: dashed;
+  border-left-style: solid;
+}
+.ui-cal-ev.is-cancelled .ui-cal-ev-title {
+  text-decoration: line-through;
+}
+.ui-cal-ev.is-blocked {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger-dark);
+  border-color: var(--ui-danger-border);
+  border-left-color: var(--ui-danger-dark);
+}
+
+/* Duration height cues inside week/day time grid */
+.ui-cal-timegrid .ui-cal-ev.dur-15 { min-height: 36px; }
+.ui-cal-timegrid .ui-cal-ev.dur-30 { min-height: 48px; }
+.ui-cal-timegrid .ui-cal-ev.dur-45 { min-height: 64px; }
+.ui-cal-timegrid .ui-cal-ev.dur-60 { min-height: 82px; }
+.ui-cal-timegrid .ui-cal-ev.dur-90 { min-height: 104px; }
+
+/* Month view keeps compact single-line pills */
+.ui-cal-month .ui-cal-ev {
+  padding: 2px 5px;
+  gap: 0;
+}
+.ui-cal-month .ui-cal-ev-dur {
+  display: none;
+}
+
+/* Calendar error & retry banner */
+.ui-cal-error-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) var(--ui-s3);
+  border-radius: var(--ui-r-control);
+  border: 1px solid var(--ui-danger-border);
+  border-left: 3px solid var(--ui-danger);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger-dark);
+  font-size: var(--ui-text-sm);
+}
+.ui-cal-error-text {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  font-weight: var(--ui-weight-medium);
+}
+
+/* Status legend strip below calendar */
+.ui-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2) var(--ui-s3);
+  padding-top: var(--ui-s3);
+  border-top: 1px solid var(--ui-line);
+  font-size: var(--ui-text-xs);
+}
+.ui-cal-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+.ui-cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s1);
+  padding: 3px 8px;
+  border-radius: var(--ui-r-pill);
+  font-weight: var(--ui-weight-semibold);
+  border: 1px solid var(--ui-line);
+  white-space: nowrap;
+}
+.ui-cal-legend-item.is-confirmed {
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok-dark);
+  border-color: var(--ui-ok-border);
+}
+.ui-cal-legend-item.is-checked-in {
+  background: var(--ui-saffron-soft);
+  color: var(--ui-saffron-ink);
+  border-color: var(--ui-saffron-border);
+}
+.ui-cal-legend-item.is-in-chair {
+  background: var(--ui-mint);
+  color: var(--ui-teal-dark);
+  border-color: var(--ui-teal-border);
+}
+.ui-cal-legend-item.is-completed {
+  background: var(--ui-surface-subtle);
+  color: var(--ui-ink-secondary);
+  border-color: var(--ui-line-strong);
+}
+.ui-cal-legend-item.is-cancelled {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger-dark);
+  border-color: var(--ui-danger-border);
+  border-style: dashed;
+}
+.ui-cal-legend-item.is-blocked {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger-dark);
+  border-color: var(--ui-danger-border);
+}
+.ui-cal-toggle-cancelled {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ui-ink-secondary);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ui-cal-toggle-cancelled input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ui-teal);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-cal-toggle-cancelled {
+    min-height: var(--ui-tap);
+    padding: 0 var(--ui-s2);
+  }
+  .ui-cal-toggle-cancelled input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+  }
+  #calRetryBtn {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+  }
+}
 
 /* v45: Booked-slot popover & lab inline status stepper */
 .ui-status-stepper {

@@ -613,14 +613,21 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
   if (pathname === '/calendar/getdiaryevents' || pathname === '/calendar/getdiarysummary') {
     const locFilter = String(query.locationId || query.LocationID || '').trim();
     const filterByLoc = Boolean(locFilter && locFilter !== '0' && locFilter.toLowerCase() !== 'all');
+    const includeCancelled = String(query.includeCancelled || '') === '1';
+    const cancelClause = includeCancelled ? '' : " AND lower(a.status) != 'cancelled'";
     const [apptRes, blkRes, blkMetaRes] = await d1.batch([
       filterByLoc
-        ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter)
-        : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId),
+        ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ?${cancelClause} AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter)
+        : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ?${cancelClause} AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId),
       d1.prepare(`SELECT * FROM blocked_slots WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId),
       d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'blockedSlotMeta'`).bind(tenantId)
     ]);
-    const appointments = (apptRes.results || []).map(db.rowToAppointment);
+    const rawApptRows = apptRes.results || [];
+    const appointments = rawApptRows.map((r) => {
+      const a = db.rowToAppointment(r);
+      a.cancelReason = String(r.cancel_reason || '');
+      return a;
+    });
     const blkLocMap = new Map();
     for (const mRow of blkMetaRes.results || []) {
       const meta = db.safeJsonParse(mRow.data_json, {});
@@ -638,11 +645,17 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       const min = m ? parseInt(m[2], 10) : 30;
       if (m && m[3].toUpperCase() === 'PM' && h < 12) h += 12;
       if (m && m[3].toUpperCase() === 'AM' && h === 12) h = 0;
+      const duration = Math.max(5, Number(a.duration) || 15);
       const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, min, 0);
-      const end = new Date(start.getTime() + (Number(a.duration) || 15) * 60000);
+      const end = new Date(start.getTime() + duration * 60000);
       return {
         id: a.id,
         title: `${a.title} (${a.treatment || 'Consultation'})`,
+        patientName: a.title,
+        treatment: a.treatment || 'Consultation',
+        doctorId: a.doctorId || '',
+        doctorName: a.doctorName || '',
+        duration,
         start: store.formatLocalISO(start),
         end: store.formatLocalISO(end),
         allDay: false,
@@ -650,7 +663,8 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         patientId: a.patientId,
         mobile: a.mobile,
         locationId: a.locationId,
-        status: a.status
+        status: a.status || 'Confirmed',
+        cancelReason: a.cancelReason || ''
       };
     });
 
@@ -662,14 +676,17 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       const eMin = store.parseTimeMinutes(blk.endTime || '10:00 AM');
       const start = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate(), Math.floor(sMin / 60), sMin % 60, 0);
       const end = new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), Math.floor(eMin / 60), eMin % 60, 0);
+      const blkDuration = Math.max(15, Math.round((end.getTime() - start.getTime()) / 60000) || 60);
       events.push({
         id: blk.id,
         title: `Blocked: ${blk.title}`,
+        duration: blkDuration,
         start: store.formatLocalISO(start),
         end: store.formatLocalISO(end),
         allDay: false,
         color: '#B42318',
         blocked: true,
+        status: 'Blocked',
         locationId: blk.locationId || '',
         userId: blk.userId || '',
         startTime: blk.startTime || '09:00 AM',

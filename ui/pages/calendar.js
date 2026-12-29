@@ -168,12 +168,55 @@
       });
     }
 
+    function getEventStatusMeta(ev) {
+      if (ev && ev.blocked) return { cls: 'is-blocked', label: 'Blocked', icon: 'fas fa-ban', draggable: false };
+      var st = String((ev && ev.status) || 'Confirmed').trim().toLowerCase();
+      if (st === 'checked in' || st === 'checked-in' || st === 'waiting') {
+        return { cls: 'is-checked-in', label: ev.status || 'Checked In', icon: 'far fa-clock', draggable: true };
+      }
+      if (st === 'in chair' || st === 'in progress' || st === 'consulting') {
+        return { cls: 'is-in-chair', label: ev.status || 'In Chair', icon: 'fas fa-stethoscope', draggable: true };
+      }
+      if (st === 'completed' || st === 'done') {
+        return { cls: 'is-completed', label: 'Completed', icon: 'far fa-check-circle', draggable: false };
+      }
+      if (st === 'cancelled' || st === 'canceled' || st === 'no-show' || st === 'no show') {
+        return { cls: 'is-cancelled', label: ev.status || 'Cancelled', icon: 'far fa-times-circle', draggable: false };
+      }
+      return { cls: 'is-confirmed', label: ev && ev.status ? ev.status : 'Confirmed', icon: 'far fa-calendar-check', draggable: true };
+    }
+
+    function getEventDurationMins(ev) {
+      var d = Number(ev && ev.duration);
+      if (Number.isFinite(d) && d > 0) return Math.round(d);
+      var s = ev && ev.start ? new Date(ev.start) : null;
+      var e = ev && ev.end ? new Date(ev.end) : null;
+      if (s && e && !Number.isNaN(s.getTime()) && !Number.isNaN(e.getTime()) && e > s) {
+        return Math.max(5, Math.round((e.getTime() - s.getTime()) / 60000));
+      }
+      return 15;
+    }
+
+    function getDurationClass(mins) {
+      if (mins > 75) return 'dur-90';
+      if (mins > 50) return 'dur-60';
+      if (mins > 35) return 'dur-45';
+      if (mins > 20) return 'dur-30';
+      return 'dur-15';
+    }
+
     function eventPillHtml(ev, dtInfo) {
-      var cls = ev.blocked ? 'ui-cal-ev is-blocked' : 'ui-cal-ev';
+      var meta = getEventStatusMeta(ev);
+      var durMins = getEventDurationMins(ev);
+      var durCls = getDurationClass(durMins);
       var tLabel = fmt12h(dtInfo.hour, dtInfo.min);
-      var dragAttr = ev.blocked ? '' : ' draggable="true"';
-      return '<button type="button" class="' + cls + '" data-ev-id="' + esc(ev.id) + '"' + dragAttr + ' title="' + esc((ev.title || '') + ' · ' + tLabel) + '">' +
-        '<span class="ui-cal-ev-time tabular-nums">' + esc(tLabel) + '</span> ' +
+      var dragAttr = meta.draggable ? ' draggable="true"' : '';
+      var tip = (ev.title || 'Appointment') + ' · ' + tLabel + ' · ' + durMins + 'm · ' + meta.label + (ev.cancelReason ? ' (' + ev.cancelReason + ')' : '');
+      return '<button type="button" class="ui-cal-ev ' + meta.cls + ' ' + durCls + '" data-ev-id="' + esc(ev.id) + '" data-ev-status="' + esc(meta.label) + '" data-duration="' + esc(durMins) + '"' + dragAttr + ' title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+        '<span class="ui-cal-ev-top">' +
+          '<span class="ui-cal-ev-meta"><i class="' + meta.icon + ' ui-cal-ev-icon" aria-hidden="true"></i><span class="ui-cal-ev-time tabular-nums">' + esc(tLabel) + '</span></span>' +
+          '<span class="ui-cal-ev-dur tabular-nums">' + esc(durMins) + 'm</span>' +
+        '</span>' +
         '<span class="ui-cal-ev-title">' + esc(ev.title || 'Appointment') + '</span></button>';
     }
 
@@ -279,12 +322,13 @@
         var evId = btn.getAttribute('data-ev-id');
         var ev = allEvents.find(function (x) { return String(x.id) === String(evId); });
         if (!ev) return;
+        var metaEv = getEventStatusMeta(ev);
         btn.addEventListener('dragstart', function (e) {
-          if (ev.blocked) { e.preventDefault(); return; }
+          if (!metaEv.draggable) { e.preventDefault(); return; }
           draggedEventId = ev.id;
           if (e.dataTransfer) e.dataTransfer.setData('text/plain', String(ev.id));
         });
-        if (!ev.blocked) {
+        if (metaEv.draggable) {
           btn.addEventListener('pointerdown', function (e) {
             if (e.button !== 0 && e.pointerType === 'mouse') return;
             var startX = e.clientX, startY = e.clientY;
@@ -381,15 +425,37 @@
       });
     }
 
+    function setCalendarError(msg) {
+      var banner = document.getElementById('calErrorBanner');
+      var msgEl = document.getElementById('calErrorMsg');
+      if (!banner) return;
+      if (!msg) {
+        banner.classList.add('d-none');
+        return;
+      }
+      if (msgEl) msgEl.textContent = msg;
+      banner.classList.remove('d-none');
+    }
+
     function fetchAndRender() {
       var loc = (document.getElementById('LnameC') || {}).value || 'all';
-      return fetch('/calendar/getdiaryevents?locationId=' + encodeURIComponent(loc), { credentials: 'same-origin', cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : []; })
+      var showCancelledEl = document.getElementById('calShowCancelled');
+      var incCancel = Boolean(showCancelledEl && showCancelledEl.checked);
+      var url = '/calendar/getdiaryevents?locationId=' + encodeURIComponent(loc) + (incCancel ? '&includeCancelled=1' : '');
+      return fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('Could not load calendar appointments (HTTP ' + r.status + ').');
+          return r.json();
+        })
         .then(function (list) {
+          setCalendarError('');
           allEvents = Array.isArray(list) ? list : [];
           hydrateDoctorFilter(allEvents);
           renderCalendar();
-        }).catch(function () { allEvents = []; renderCalendar(); });
+        }).catch(function (err) {
+          setCalendarError((err && err.message) || 'Could not load calendar appointments. Check your connection and retry.');
+          renderCalendar();
+        });
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -415,6 +481,10 @@
         renderCalendar();
       });
       if (todayBtn) todayBtn.addEventListener('click', function () { anchorDate = getIstTodayDate(); renderCalendar(); });
+      var retryBtn = document.getElementById('calRetryBtn');
+      var showCancelledEl = document.getElementById('calShowCancelled');
+      if (retryBtn) retryBtn.addEventListener('click', fetchAndRender);
+      if (showCancelledEl) showCancelledEl.addEventListener('change', fetchAndRender);
       if (locEl) locEl.addEventListener('change', fetchAndRender);
       if (docEl) docEl.addEventListener('change', renderCalendar);
       if (bookBtn) bookBtn.addEventListener('click', function () { if (window.uiOpenQuickBook) window.uiOpenQuickBook({ date: dmyOf(anchorDate) }); });
