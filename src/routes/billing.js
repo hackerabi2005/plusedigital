@@ -3,6 +3,7 @@ const { apptStatusChip, renderClinicalTableHtml } = require('../../lib/views');
 const sec = require('../security');
 const db = require('../db');
 const mut = require('../mutations');
+const { logAuditEvent } = require('../data/audit');
 const {
   TOKENS_CSS,
   esc,
@@ -119,6 +120,24 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
       return finish(sendJson({ ok: false, error: parsed.error }, 400));
     }
     const settings = await mut.saveBillingSettings(d1, tenantId, parsed.settings);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'BILLING_SETTINGS_UPDATE',
+      entityType: 'billing_settings',
+      entityId: tenantId,
+      entityLabel: doctorMeta.clinicName || 'Billing Settings',
+      diff: {
+        taxEnabled: settings.taxEnabled,
+        taxType: settings.taxType,
+        taxRate: settings.taxRate,
+        defaultDueDays: settings.defaultDueDays,
+        invoicePrefix: settings.invoicePrefix,
+        hasGstin: Boolean(settings.gstin),
+        hasUpiId: Boolean(settings.upiId),
+        hasBankDetails: Boolean(settings.bankDetails)
+      }
+    });
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       return finish(sendPartialHtml('<div class="ui-alert ui-alert-success mt-2" role="status">Invoice &amp; tax settings saved.</div>'));
     }
@@ -294,6 +313,21 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const res = await mut.refundBillPayment(d1, tenantId, paymentId, { amount: refCheck.value, reason });
     if (!res) return finish(sendJson({ ok: false, error: 'Payment not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'PAYMENT_REFUND',
+      entityType: 'bill_payment',
+      entityId: res.paymentId || paymentId,
+      entityLabel: (res.bill && res.bill.billNo) ? `Invoice ${res.bill.billNo}` : `Patient #${res.patientId || ''}`,
+      diff: {
+        patientId: res.patientId || '',
+        billId: (res.bill && res.bill.id) || '',
+        refundAmount: res.refundAmount,
+        totalRefunded: res.totalRefunded,
+        reason
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Refund recorded.', ...res, kpis }), kpis));
   }
@@ -315,6 +349,22 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const res = await mut.editBill(d1, tenantId, billId, { title, amount, notes, dueDate, terms });
     if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'BILL_EDIT',
+      entityType: 'patient_bill',
+      entityId: (res.bill && res.bill.id) || billId,
+      entityLabel: (res.bill && (res.bill.billNo || res.bill.title)) || billId,
+      diff: {
+        patientId: res.patientId || '',
+        ...(title !== undefined ? { title } : {}),
+        ...(amount !== undefined ? { amount } : {}),
+        ...(dueDate !== undefined ? { dueDate } : {}),
+        status: (res.bill && res.bill.status) || '',
+        balance: res.bill ? res.bill.balance : undefined
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Invoice updated.', ...res, kpis }), kpis));
   }
@@ -324,6 +374,20 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const reason = sec.clampString(body.reason || body.voidReason || 'Voided by clinic', 240);
     const res = await mut.voidBill(d1, tenantId, billId, reason);
     if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'BILL_VOID',
+      entityType: 'patient_bill',
+      entityId: (res.bill && res.bill.id) || billId,
+      entityLabel: (res.bill && (res.bill.billNo || res.bill.title)) || billId,
+      diff: {
+        patientId: res.patientId || '',
+        amount: res.bill ? res.bill.amount : undefined,
+        paid: res.bill ? res.bill.paid : undefined,
+        reason
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Invoice voided.', ...res, kpis }), kpis));
   }
@@ -332,6 +396,20 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const paymentId = sec.clampString(body.paymentId || body.id || '', 80);
     const res = await mut.deleteBillPayment(d1, tenantId, paymentId);
     if (!res) return finish(sendJson({ ok: false, error: 'Payment not found.' }, 404));
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'PAYMENT_DELETE',
+      entityType: 'bill_payment',
+      entityId: res.deletedPaymentId || paymentId,
+      entityLabel: (res.bill && res.bill.billNo) ? `Invoice ${res.bill.billNo}` : `Patient #${res.patientId || ''}`,
+      diff: {
+        patientId: res.patientId || '',
+        billId: (res.bill && res.bill.id) || '',
+        billStatus: (res.bill && res.bill.status) || '',
+        billBalance: res.bill ? res.bill.balance : undefined
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Payment deleted.', ...res, kpis }), kpis));
   }
@@ -340,6 +418,18 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const billId = sec.clampString(body.billId || body.billID || body.id || '', 80);
     const res = await mut.deleteBill(d1, tenantId, billId);
     if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'BILL_DELETE',
+      entityType: 'patient_bill',
+      entityId: res.deletedBillId || billId,
+      entityLabel: `Patient #${res.patientId || ''}`,
+      diff: {
+        patientId: res.patientId || '',
+        pendingAfter: res.pending
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Invoice deleted.', ...res, kpis }), kpis));
   }
