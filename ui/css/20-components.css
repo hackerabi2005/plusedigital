@@ -2778,6 +2778,20 @@ button.ui-acct-menu-btn {
   cursor: pointer;
 }
 
+/* Settings → Timings Copy-to-All-Days Helper */
+.ui-timings-action-col {
+  width: 260px;
+  min-width: 230px;
+}
+
+.ui-timings-row-actions {
+  gap: 6px;
+}
+
+.ui-timings-copy-bar {
+  border-color: var(--ui-line);
+}
+
 /* Suggested Procedure Chip (Consultation) */
 .ui-proc-chip {
   display: inline-flex;

@@ -197,8 +197,176 @@
     });
   }
 
+  var WEEK_DAYS_MON_SAT = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var WEEK_DAYS_ALL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  function normalizeDayKey(raw) {
+    var s = String(raw || '').trim().toLowerCase().replace(/[^a-z]/g, '');
+    var map = {
+      mon: 'monday', monday: 'monday',
+      tue: 'tuesday', tues: 'tuesday', tuesday: 'tuesday',
+      wed: 'wednesday', wednesday: 'wednesday',
+      thu: 'thursday', thur: 'thursday', thurs: 'thursday', thursday: 'thursday',
+      fri: 'friday', friday: 'friday',
+      sat: 'saturday', saturday: 'saturday',
+      sun: 'sunday', sunday: 'sunday'
+    };
+    return map[s] || '';
+  }
+
+  function isCombinedWeekdayRange(raw) {
+    return /^(?:mon(?:day)?)\s*(?:-|–|—|to)\s*(?:sat(?:urday)?|sun(?:day)?)$/i.test(String(raw || '').trim());
+  }
+
+  function postTimingsJson(url, payload) {
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok || (d && d.ok === false)) {
+          throw new Error((d && d.error) || ('Could not save timings (HTTP ' + r.status + ').'));
+        }
+        return d;
+      });
+    });
+  }
+
+  function readQuickAddTimingValues(container) {
+    var qa = container && container.querySelector('tr[data-settings-quick-add="timings"]');
+    if (!qa) return null;
+    var slot1El = qa.querySelector('[name="slot1"]');
+    var slot1 = slot1El ? String(slot1El.value || '').trim() : '';
+    if (!slot1) return null;
+    var slot2El = qa.querySelector('[name="slot2"]');
+    var durEl = qa.querySelector('[name="slotDuration"]');
+    var stEl = qa.querySelector('[name="status"]');
+    return {
+      slot1: slot1,
+      slot2: slot2El ? String(slot2El.value || '').trim() : '',
+      slotDuration: durEl ? String(durEl.value || '').trim() : '',
+      status: stEl ? String(stEl.value || 'Open').trim() : 'Open'
+    };
+  }
+
+  function collectExistingTimingRows(container) {
+    var rows = [];
+    if (!container) return rows;
+    container.querySelectorAll('tbody tr:not(.ui-settings-quick-add) .js-settings-inline-edit[data-row]').forEach(function (btn) {
+      try {
+        var parsed = JSON.parse(btn.getAttribute('data-row') || '{}');
+        if (parsed && parsed.id !== undefined) rows.push(parsed);
+      } catch (_e) {}
+    });
+    return rows;
+  }
+
+  function refreshTimingsPanel() {
+    if (!panel) return Promise.resolve();
+    if (window.htmx && typeof window.htmx.ajax === 'function') {
+      window.htmx.ajax('GET', '/settings/timings/table', { target: panel, swap: 'innerHTML' });
+      return Promise.resolve();
+    }
+    return fetch('/settings/timings/table', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('Could not reload timings.'); return r.text(); })
+      .then(function (html) {
+        if (typeof window.uiSwapHtml === 'function') window.uiSwapHtml(panel, html);
+        else panel.innerHTML = html;
+      });
+  }
+
+  function handleCopyTimingsClick(btn) {
+    if (!wsPanel) return;
+    var scope = btn.getAttribute('data-copy-scope') === 'all' ? 'all' : 'mon-sat';
+    var existingRows = collectExistingTimingRows(wsPanel);
+    var source = null;
+    if (btn.hasAttribute('data-row')) {
+      try { source = JSON.parse(btn.getAttribute('data-row') || '{}'); } catch (_e) { source = null; }
+    } else {
+      source = readQuickAddTimingValues(wsPanel) || existingRows[0] || null;
+    }
+    if (!source || !String(source.slot1 || '').trim()) {
+      if (window.uiNotify) window.uiNotify('Enter Morning hours first (or save a timing row) before copying.', 'error');
+      var slot1Input = wsPanel.querySelector('tr[data-settings-quick-add="timings"] [name="slot1"]');
+      if (slot1Input) slot1Input.focus();
+      return;
+    }
+    var targetDays = scope === 'all' ? WEEK_DAYS_ALL : WEEK_DAYS_MON_SAT;
+    var hours = {
+      slot1: String(source.slot1 || '').trim(),
+      slot2: String(source.slot2 || '').trim(),
+      slotDuration: String(source.slotDuration || '').trim(),
+      status: String(source.status || 'Open').trim() || 'Open'
+    };
+    var existingByDay = {};
+    var combinedIdsToRemove = [];
+    existingRows.forEach(function (row) {
+      var dk = normalizeDayKey(row.day);
+      if (dk && !existingByDay[dk]) existingByDay[dk] = row;
+      else if (isCombinedWeekdayRange(row.day)) combinedIdsToRemove.push(String(row.id));
+    });
+
+    var allBtns = wsPanel.querySelectorAll('.js-timings-copy-btn');
+    allBtns.forEach(function (b) { b.disabled = true; });
+    var origText = btn.textContent;
+    btn.textContent = 'Copying...';
+
+    var chain = Promise.resolve();
+    targetDays.forEach(function (dayName) {
+      var match = existingByDay[normalizeDayKey(dayName)];
+      chain = chain.then(function () {
+        if (match) {
+          return postTimingsJson('/settings/timings/update', {
+            id: String(match.id),
+            day: match.day || dayName,
+            slot1: hours.slot1,
+            slot2: hours.slot2,
+            slotDuration: hours.slotDuration,
+            status: hours.status
+          });
+        }
+        return postTimingsJson('/settings/timings/add', {
+          day: dayName,
+          slot1: hours.slot1,
+          slot2: hours.slot2,
+          slotDuration: hours.slotDuration,
+          status: hours.status
+        });
+      });
+    });
+    combinedIdsToRemove.forEach(function (cid) {
+      chain = chain.then(function () {
+        return postTimingsJson('/settings/timings/delete', { id: cid });
+      });
+    });
+
+    chain.then(function () {
+      refreshSettingsCounts();
+      if (window.dentagramSync && typeof window.dentagramSync.notify === 'function') {
+        window.dentagramSync.notify('settings');
+      }
+      if (window.uiNotify) {
+        window.uiNotify(scope === 'all' ? 'Hours copied to all 7 days.' : 'Hours copied to Monday–Saturday.', 'success');
+      }
+      return refreshTimingsPanel();
+    }).catch(function (err) {
+      allBtns.forEach(function (b) { b.disabled = false; });
+      btn.textContent = origText;
+      if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not copy clinic hours.', 'error');
+    });
+  }
+
   var wsPanel = document.getElementById('settingsWorkspacePanel');
   if (wsPanel) {
+    wsPanel.addEventListener('click', function (e) {
+      var copyBtn = e.target && e.target.closest ? e.target.closest('.js-timings-copy-btn') : null;
+      if (copyBtn) {
+        e.preventDefault();
+        handleCopyTimingsClick(copyBtn);
+      }
+    });
     wsPanel.addEventListener('htmx:beforeSwap', function (e) {
       var xhr = e.detail && e.detail.xhr;
       if (xhr && (xhr.status === 400 || xhr.status === 422)) {
