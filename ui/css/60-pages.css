@@ -3409,3 +3409,150 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
     max-width: none;
   }
 }
+
+.ui-sig-consent-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--ui-fs-sm);
+  color: var(--ui-ink);
+  cursor: pointer;
+  margin: 0;
+}
+
+.ui-sig-consent-chk input[type="checkbox"],
+.ui-sig-agree-label input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--ui-teal);
+}
+
+.ui-sig-pad-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  height: 180px;
+  border: 1.5px solid var(--ui-border-control);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface);
+  overflow: hidden;
+}
+
+.ui-sig-canvas {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.ui-sig-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 var(--ui-s4) var(--ui-s4);
+}
+
+.ui-sig-placeholder.is-hidden {
+  display: none;
+}
+
+.ui-sig-baseline {
+  display: block;
+  width: 100%;
+  border-bottom: 1px dashed var(--ui-line-strong);
+  margin-bottom: 6px;
+}
+
+.ui-sig-placeholder-text {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+
+.ui-sig-agree-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--ui-fs-sm);
+  color: var(--ui-ink-secondary);
+  line-height: 1.4;
+  cursor: pointer;
+  margin: 0;
+}
+
+.ui-sig-field-err {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-danger-dark);
+  margin-top: 4px;
+}
+
+.ui-sig-saved {
+  border: 1px solid var(--ui-ok-border);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-ok-soft);
+  padding: var(--ui-s2) var(--ui-s3);
+}
+
+.ui-sig-saved-img-wrap {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 6px;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.ui-sig-saved-img {
+  display: block;
+  max-width: 100%;
+  max-height: 88px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.ui-sig-saved--compact .ui-sig-saved-img {
+  max-height: 54px;
+}
+
+.ui-sig-saved-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ok-dark);
+}
+
+.ui-sig-saved-by {
+  font-weight: var(--ui-weight-semibold);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-sig-consent-chk,
+  .ui-sig-agree-label {
+    min-height: var(--ui-tap);
+  }
+  .ui-sig-consent-chk input[type="checkbox"],
+  .ui-sig-agree-label input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+  }
+  #pdSigUndoBtn,
+  #pdSigClearBtn,
+  #pdConsentSaveBtn,
+  #pdConsentResignBtn,
+  #pdConsentClearSavedBtn,
+  #pdConsentCancelResignBtn {
+    min-height: var(--ui-tap);
+  }
+}
