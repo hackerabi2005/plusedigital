@@ -486,8 +486,15 @@
             var fnEl = document.getElementById('PatientFirstName');
             var lnEl = document.getElementById('PatientLastName');
             var fnumEl = document.getElementById('PatientFileNumber');
-            if (fnEl) fnEl.textContent = (p.title ? p.title + ' ' : '') + (p.firstName || '') + (p.lastName ? ' ' : '');
-            if (lnEl) lnEl.textContent = p.lastName || '';
+            var fnText = ((p.title ? String(p.title).trim() + ' ' : '') + String(p.firstName || '').trim()).trim();
+            var lnText = String(p.lastName || '').trim();
+            if (fnEl && lnEl && fnText && lnText && fnEl.nextSibling === lnEl) {
+              fnEl.textContent = fnText + ' ';
+              lnEl.textContent = lnText;
+            } else {
+              if (fnEl) fnEl.textContent = fnText;
+              if (lnEl) lnEl.textContent = lnText;
+            }
             if (fnumEl) fnumEl.textContent = p.fileNumber ? (' · #' + p.fileNumber) : '';
             var mobEl = document.getElementById('dcHeaderMobile');
             if (mobEl) mobEl.textContent = p.mobile || '--';
@@ -1619,7 +1626,144 @@
         var peakPrintBtn = document.getElementById('dcPeakPrintRx');
         var peakReceiptBtn = document.getElementById('dcPeakReceipt');
         var peakRecallBtn = document.getElementById('dcPeakBookRecall');
+        var postOpSel = document.getElementById('dcPostOpSelect');
+        var postOpBtn = document.getElementById('dcPostOpPrintBtn');
         var peakWaLink = document.getElementById('dcPeakWhatsApp');
+
+        var POST_OP_GUIDES = {
+          extraction: {
+            title: 'Tooth Extraction — Post-Care Instructions',
+            sections: [
+              { heading: 'First 24 Hours', items: ['Bite gently but firmly on the gauze pad for 30 to 45 minutes. If mild oozing continues, place a fresh damp gauze pad and bite for another 30 minutes.', 'Avoid rinsing forcefully, spitting, using straws, smoking, or alcohol for at least 24 hours so the healing clot stays in place.', 'Rest and keep your head slightly raised while lying down.'] },
+              { heading: 'Eating & Drinking', items: ['Start with cool, soft foods such as yogurt, curd rice, smoothies (by spoon), mashed potatoes, or lukewarm soup.', 'Chew on the opposite side and avoid hot, spicy, crunchy, or sticky foods for 2 to 3 days.'] },
+              { heading: 'Oral Care', items: ['After 24 hours, rinse gently with warm salt water (half a teaspoon of salt in a glass of warm water) 2 to 3 times a day after meals.', 'Brush normally away from the extraction area; keep the site clean without poking it with your tongue or fingers.'] },
+              { heading: 'Comfort & When to Call Us', items: ['Apply a cold compress on the cheek for 15 minutes on and 15 minutes off during the first few hours to limit swelling.', 'Take prescribed medicines only as directed. Call the clinic right away for heavy bleeding that will not stop, worsening swelling after day 3, fever, or severe pain.'] }
+            ]
+          },
+          rct: {
+            title: 'Root Canal Treatment (RCT) — Post-Care Instructions',
+            sections: [
+              { heading: 'Until Numbness Wears Off', items: ['Avoid chewing or drinking hot liquids until your lip, cheek, and tongue feel normal again so you do not bite or burn yourself.'] },
+              { heading: 'Protecting the Tooth', items: ['If a temporary filling is in place, avoid chewing hard, crunchy, or sticky foods on that tooth until your final restoration or crown is fitted.', 'Mild tenderness when biting is normal for a few days as the area settles.'] },
+              { heading: 'Oral Care', items: ['Continue brushing gently twice a day and rinsing with warm salt water if the gums feel sore around the treated tooth.', 'Take prescribed pain relief or antibiotics exactly as instructed by your dentist.'] },
+              { heading: 'Follow-Up & When to Call Us', items: ['Complete your scheduled follow-up appointment for the final filling or crown to protect the tooth from fracture.', 'Call the clinic if you notice swelling, severe throbbing pain, a loose temporary filling, or an uneven bite.'] }
+            ]
+          },
+          scaling: {
+            title: 'Scaling & Cleaning — Post-Care Instructions',
+            sections: [
+              { heading: 'First 24 to 48 Hours', items: ['Mild gum soreness, slight bleeding while brushing, or temporary sensitivity to cold drinks is common for a day or two.', 'Avoid very hot, icy, acidic, or strongly colored foods and drinks for the rest of the day, especially if polishing was done.'] },
+              { heading: 'Oral Care', items: ['Brush gently twice daily with a soft-bristled toothbrush and clean between teeth with floss or interdental brushes.', 'Rinse gently with warm salt water twice a day if gums feel tender.'] },
+              { heading: 'Ongoing Care & When to Call Us', items: ['Schedule routine cleanings every 6 months or as advised by your dentist to prevent plaque buildup.', 'Call the clinic if gum pain, swelling, or bleeding lasts longer than 3 to 4 days.'] }
+            ]
+          },
+          crown: {
+            title: 'Crown / Bridge — Post-Care Instructions',
+            sections: [
+              { heading: 'While Wearing a Temporary Crown', items: ['Avoid sticky, chewy, or hard foods (gum, toffee, nuts, ice) on that side until your permanent crown or bridge is cemented.', 'When flossing next to a temporary crown, slide the floss out gently sideways rather than snapping it upward.'] },
+              { heading: 'After Permanent Fitting', items: ['Avoid hard or sticky foods for the first 24 hours so the cement sets completely.', 'Mild temperature sensitivity usually settles within a few days to two weeks.'] },
+              { heading: 'Oral Care & When to Call Us', items: ['Brush twice daily and floss carefully around the margins (use a floss threader or interdental brush under a bridge).', 'Call the clinic if the bite feels high or uneven, if the crown feels loose, or if pain persists.'] }
+            ]
+          },
+          filling: {
+            title: 'Dental Filling — Post-Care Instructions',
+            sections: [
+              { heading: 'Eating & Drinking', items: ['Avoid chewing until numbness completely wears off to prevent accidentally biting your cheek, lip, or tongue.', 'White (composite) fillings harden right away; if you had a metal/GIC filling, chew softly on the opposite side for 24 hours.'] },
+              { heading: 'Sensitivity & Oral Care', items: ['Brief sensitivity to cold, heat, or pressure can be normal for several days and should gradually fade.', 'Brush and floss normally around the restored tooth.'] },
+              { heading: 'When to Call Us', items: ['Call the clinic if your bite feels too high or uncomfortable after numbness wears off, if the filling feels rough or chipped, or if sensitivity lasts more than 2 weeks.'] }
+            ]
+          }
+        };
+
+        function detectDefaultPostOpKey() {
+          var sec2 = document.getElementById('section2');
+          var txt = sec2 ? String(sec2.textContent || '').toLowerCase() : '';
+          if (/extract/.test(txt)) return 'extraction';
+          if (/root\s*canal|\brct\b/.test(txt)) return 'rct';
+          if (/crown|bridge/.test(txt)) return 'crown';
+          if (/scal/.test(txt)) return 'scaling';
+          if (/fill/.test(txt)) return 'filling';
+          return 'extraction';
+        }
+
+        function buildPostOpSheetHtml(key) {
+          var guide = POST_OP_GUIDES[key] || POST_OP_GUIDES.extraction;
+          var doc = window.__DENTAGRAM_DOCTOR__ || {};
+          var clinicName = doc.clinicName || 'Dentagram Dental Clinic';
+          var docName = doc.name ? String(doc.name) : '';
+          var docLine = [docName, doc.qualification, doc.registrationNo ? ('Reg. No: ' + doc.registrationNo) : ''].filter(Boolean).join(' \u00B7 ');
+          var contactLine = [doc.address, doc.city, doc.phone ? ('Tel: ' + doc.phone) : ''].filter(Boolean).join(' \u00B7 ');
+          var logoUrl = String(doc.clinicLogoUrl || '').trim();
+          var pName = (currentPatient && currentPatient.fullName) || 'Patient';
+          var pFile = (currentPatient && currentPatient.fileNumber) || '';
+          var todayTxt = todayDDMMYYYY();
+          var sectionsHtml = guide.sections.map(function (sec) {
+            return '<section class="ui-postop-section">' +
+              '<h2 class="ui-postop-heading">' + esc(sec.heading) + '</h2>' +
+              '<ul class="ui-postop-list">' + sec.items.map(function (it) { return '<li>' + esc(it) + '</li>'; }).join('') + '</ul>' +
+            '</section>';
+          }).join('');
+          return '<div class="ui-invoice-sheet">' +
+            '<header class="ui-invoice-header">' +
+              (logoUrl ? '<img src="' + esc(logoUrl) + '" alt="' + esc(clinicName) + ' logo" class="ui-invoice-logo">' : '') +
+              '<h1 class="ui-invoice-clinic-name">' + esc(clinicName) + '</h1>' +
+              (docLine ? '<div class="ui-invoice-doc-line">' + esc(docLine) + '</div>' : '') +
+              (contactLine ? '<div class="ui-invoice-clinic-sub">' + esc(contactLine) + '</div>' : '') +
+            '</header>' +
+            '<div class="ui-invoice-badge-bar">POST-OP CARE INSTRUCTIONS</div>' +
+            '<div class="ui-invoice-meta-grid">' +
+              '<div class="ui-invoice-meta-col"><div><span class="ui-invoice-meta-label">Patient:</span> <strong>' + esc(pName) + '</strong></div>' +
+              (pFile ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">File #:</span> ' + esc(pFile) + '</div>' : '') + '</div>' +
+              '<div class="ui-invoice-meta-col ui-invoice-meta-col-right"><div class="tabular-nums"><span class="ui-invoice-meta-label">Date:</span> ' + esc(todayTxt) + '</div></div>' +
+            '</div>' +
+            '<h2 class="ui-postop-title">' + esc(guide.title) + '</h2>' +
+            sectionsHtml +
+            '<div class="ui-invoice-footer">' +
+              '<div class="small text-muted">For questions or urgent concerns, please contact ' + esc(clinicName) + (doc.phone ? (' at ' + esc(doc.phone)) : '') + '.</div>' +
+              '<div class="ui-invoice-sig"><div class="ui-invoice-sig-line"></div><div class="small text-muted">Clinician Signature</div></div>' +
+            '</div>' +
+          '</div>';
+        }
+
+        if (postOpBtn) {
+          postOpBtn.addEventListener('click', function () {
+            var key = (postOpSel && postOpSel.value) || 'extraction';
+            var guide = POST_OP_GUIDES[key] || POST_OP_GUIDES.extraction;
+            var sheetHtml = buildPostOpSheetHtml(key);
+            var w = window.open('', '_blank', 'width=820,height=760');
+            if (!w) {
+              var titleEl = document.getElementById('dcClinicalModalTitle');
+              var bodyEl = document.getElementById('dcClinicalModalBody');
+              if (titleEl) titleEl.textContent = guide.title;
+              if (bodyEl && window.uiOpenModal) {
+                swapHtml(bodyEl, '<div class="small text-muted mb-2">Pop-ups are blocked. Allow pop-ups for direct printing, or press Ctrl+P to print this guide.</div>' + sheetHtml);
+                window.uiOpenModal('#dcClinicalModal', postOpBtn);
+              } else {
+                window.print();
+              }
+              return;
+            }
+            var assetHash = (document.querySelector('meta[name="ui-asset-hash"]') && document.querySelector('meta[name="ui-asset-hash"]').content) || '';
+            var vQs = assetHash ? ('?v=' + encodeURIComponent(assetHash)) : '';
+            var origin = (window.location && window.location.origin) ? window.location.origin : '';
+            w.document.open();
+            w.document.write(
+              '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + esc(guide.title) + '</title>' +
+              '<link rel="stylesheet" href="' + esc(origin + '/ui/tokens.css' + vQs) + '">' +
+              '<link rel="stylesheet" href="' + esc(origin + '/ui/ui.css' + vQs) + '">' +
+              '</head><body class="ui-print-popup ui-print-popup-centered">' + sheetHtml + '</body></html>'
+            );
+            w.document.close();
+            var didPrint = false;
+            function triggerPrint() {
+              if (didPrint) return;
+              didPrint = true;
+              try { w.focus(); w.print(); } catch (_e) {}
+            }
+            try { w.addEventListener('load', triggerPrint); } catch (_e) {}
+            setTimeout(triggerPrint, 350);
+          });
+        }
         var peakNextLink = document.getElementById('dcPeakNextPatient');
         var railPostActions = document.getElementById('dcRailPostActions');
         var railWaReceipt = document.getElementById('dcRailWhatsAppReceipt');
@@ -1787,6 +1931,7 @@
           var apptIdParam = (urlParams.get('appointmentid') || urlParams.get('appointmentID') || '').trim();
 
           var showPeakBar = function (nextPatient, paidAmt) {
+            if (postOpSel) postOpSel.value = detectDefaultPostOpKey();
             if (peakBar) {
               peakBar.classList.remove('d-none');
               peakBar.classList.add('d-flex');

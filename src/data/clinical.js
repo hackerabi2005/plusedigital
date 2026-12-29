@@ -253,12 +253,25 @@ async function deleteArchNote(d1, tenantId, noteId, patientId = '') {
   return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
 }
 
+const VALID_SURFACES = ['M', 'O', 'D', 'B', 'L', 'I'];
+
+function normalizeSurfaces(raw) {
+  const tokens = Array.isArray(raw) ? raw.join('') : String(raw || '');
+  const upper = tokens.toUpperCase();
+  const out = [];
+  for (const ch of VALID_SURFACES) {
+    if (upper.indexOf(ch) !== -1) out.push(ch);
+  }
+  return out.join('');
+}
+
 async function saveDentalCondition(d1, tenantId, c) {
   const tid = requireTenantId(tenantId);
+  const surfaces = normalizeSurfaces(c.surfaces);
   await d1.batch([
-    d1.prepare(`INSERT INTO dental_conditions (tenant_id, id, patient_id, consultation_id, arch, teeth, condition_id, condition_name, note, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+    d1.prepare(`INSERT INTO dental_conditions (tenant_id, id, patient_id, consultation_id, arch, teeth, condition_id, condition_name, note, date, surfaces) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
       tid, String(c.id), String(c.patientId), String(c.consultationId || ''), String(c.arch || ''), String(c.teeth || ''),
-      String(c.conditionId || ''), String(c.conditionName || ''), String(c.note || ''), String(c.date || '')
+      String(c.conditionId || ''), String(c.conditionName || ''), String(c.note || ''), String(c.date || ''), surfaces
     ),
     touchSavedAtStmt(d1, tid)
   ]);
@@ -283,15 +296,16 @@ async function updateDentalCondition(d1, tenantId, condId, fields = {}) {
   const conditionId = fields.conditionId !== undefined ? String(fields.conditionId) : String(ex.condition_id || '');
   const conditionName = String(fields.conditionName !== undefined ? fields.conditionName : ex.condition_name || '').trim() || String(ex.condition_name || 'Caries');
   const note = fields.note !== undefined ? String(fields.note) : String(ex.note || '');
+  const surfaces = fields.surfaces !== undefined ? normalizeSurfaces(fields.surfaces) : normalizeSurfaces(ex.surfaces || '');
   const res = await d1.batch([
-    d1.prepare(`UPDATE dental_conditions SET teeth = ?, condition_id = ?, condition_name = ?, note = ? WHERE tenant_id = ? AND id = ?`).bind(
-      teeth, conditionId, conditionName, note, tid, idStr
+    d1.prepare(`UPDATE dental_conditions SET teeth = ?, condition_id = ?, condition_name = ?, note = ?, surfaces = ? WHERE tenant_id = ? AND id = ?`).bind(
+      teeth, conditionId, conditionName, note, surfaces, tid, idStr
     ),
     touchSavedAtStmt(d1, tid),
     d1.prepare(`SELECT * FROM dental_conditions WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
   ]);
   const updated = res[2] && res[2].results && res[2].results[0];
-  return updated ? rowToDentalCondition(updated) : null;
+  return updated ? { ...rowToDentalCondition(updated), surfaces: normalizeSurfaces(updated.surfaces || '') } : null;
 }
 
 async function deleteDentalCondition(d1, tenantId, condId, patientId = '') {
@@ -589,6 +603,7 @@ module.exports = {
   updateDentalCondition,
   clearDentalConditions,
   deleteDentalCondition,
+  normalizeSurfaces,
   parseRxKitItems,
   rowToDoctorRxKit,
   listDoctorRxKits,

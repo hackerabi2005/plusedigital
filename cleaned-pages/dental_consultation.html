@@ -25,7 +25,7 @@
               <div>
                 <h1 class="ui-page-title h5 m-0">
                   <a id="dcPatientNameLink" href="/patient/detail" class="recentPatientName text-decoration-none">
-                    <span id="PatientFirstName"></span><span id="PatientLastName"></span><span id="PatientFileNumber" class="tabular-nums text-muted ml-1"></span>
+                    <span id="PatientFirstName"></span> <span id="PatientLastName"></span><span id="PatientFileNumber" class="tabular-nums text-muted ml-1"></span>
                   </a>
                 </h1>
                 <div class="d-flex flex-wrap align-items-center mt-1 small text-muted ui-dc-gap-sm">
@@ -79,6 +79,16 @@
             <div class="d-flex flex-wrap align-items-center ui-gap-1-5">
               <button type="button" id="dcPeakPrintRx" class="btn btn-xs btn-primary"><i class="fas fa-print mr-1" aria-hidden="true"></i>Print Prescription</button>
               <button type="button" id="dcPeakReceipt" class="btn btn-xs btn-outline-primary"><i class="fas fa-file-alt mr-1" aria-hidden="true"></i>Receipt</button>
+              <span class="d-inline-flex align-items-center ui-gap-1 ui-dc-postop-group">
+                <select id="dcPostOpSelect" class="form-control form-control-sm ui-dc-postop-select" aria-label="Choose procedure for post-op care sheet">
+                  <option value="extraction">Extraction</option>
+                  <option value="rct">Root Canal (RCT)</option>
+                  <option value="scaling">Scaling &amp; Cleaning</option>
+                  <option value="crown">Crown / Bridge</option>
+                  <option value="filling">Filling</option>
+                </select>
+                <button type="button" id="dcPostOpPrintBtn" class="btn btn-xs btn-outline-secondary"><i class="fas fa-file-medical mr-1" aria-hidden="true"></i>Post-Op Care</button>
+              </span>
               <button type="button" id="dcPeakBookRecall" class="btn btn-xs btn-outline-secondary"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Book 1w Recall</button>
               <a id="dcPeakWhatsApp" href="#" aria-disabled="true" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success disabled"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>
               <a id="dcPeakNextPatient" href="/dental/consultation" class="btn btn-xs btn-outline-primary d-none"><i class="fas fa-arrow-right mr-1" aria-hidden="true"></i>Next Patient</a>
