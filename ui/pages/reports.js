@@ -195,7 +195,7 @@
         audit: { mod: 'audit', file: 'clinic-audit-log.csv' }
       };
       var exportCsvLink = document.getElementById('reportExportCsvLink');
-      var auditState = { action: 'all', entityType: 'all', q: '', offset: 0, limit: 50, total: 0 };
+      var auditState = { action: 'all', entityType: 'all', q: '', offset: 0, limit: 50, total: 0, actions: [], entityTypes: [] };
 
       function formatAuditLabel(s) {
         return String(s || '').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
@@ -253,8 +253,10 @@
 
       function renderAuditShell(payload) {
         var items = Array.isArray(payload.items) ? payload.items : [];
-        var actions = Array.isArray(payload.actions) ? payload.actions : [];
-        var entities = Array.isArray(payload.entityTypes) ? payload.entityTypes : [];
+        var actions = (Array.isArray(payload.actions) && payload.actions.length) ? payload.actions : (auditState.offset > 0 ? auditState.actions : []);
+        var entities = (Array.isArray(payload.entityTypes) && payload.entityTypes.length) ? payload.entityTypes : (auditState.offset > 0 ? auditState.entityTypes : []);
+        if (actions.length || auditState.offset === 0) auditState.actions = actions;
+        if (entities.length || auditState.offset === 0) auditState.entityTypes = entities;
         auditState.total = Number(payload.total || 0);
         var rowsHtml = items.length
           ? items.map(function (it) {
