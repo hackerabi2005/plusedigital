@@ -287,9 +287,18 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
     if (hideBranchFilter) {
       html = html.replace('<div class="ui-branch-group">', '<div class="ui-branch-group d-none" hidden>');
     }
+    const todayBreakdown = views.buildTodayBreakdown(anchorDate);
+    const avgWaitBadgeCls = todayBreakdown.avgWaitMins >= 30
+      ? 'ui-badge-error'
+      : (todayBreakdown.avgWaitMins >= 15 ? 'ui-badge-warning' : 'ui-badge-neutral');
+    const avgWaitHtml = todayBreakdown.avgWaitMins !== null
+      ? `<span id="todayQueueAvgWait" class="ui-badge ${avgWaitBadgeCls} ui-text-xs tabular-nums"><i class="${todayBreakdown.avgWaitMins >= 30 ? 'fas fa-exclamation-triangle' : 'far fa-clock'}" aria-hidden="true"></i> Avg wait ${todayBreakdown.avgWaitMins}m</span>`
+      : `<span id="todayQueueAvgWait" class="ui-badge ui-badge-neutral ui-text-xs tabular-nums d-none">Avg wait 0m</span>`;
     html = html
       .replace(/<select id="dashboardBranchFilter"[^>]*>[\s\S]*?<\/select>/i, `<select id="dashboardBranchFilter" class="form-control form-control-sm ui-branch-select" data-clinic-locations="all" data-loc-hydrated="1" aria-label="Filter dashboard by clinic branch">${branchFilterOptions}</select>`)
       .replace('<div id="divalertApptNotification"></div>', `<div id="divalertApptNotification"></div>\n      ${buildDashboardKpiStripHtml(kpis, doctorMeta)}`)
+      .replace(/<span id="todayQueueSummary"[^>]*>[\s\S]*?<\/span>/i, `<span id="todayQueueSummary" class="ui-badge ui-badge-neutral ui-text-xs tabular-nums">${todayBreakdown.done} done &middot; ${todayBreakdown.waiting} waiting &middot; ${todayBreakdown.upcoming} upcoming</span>`)
+      .replace(/<span id="todayQueueAvgWait"[^>]*>[\s\S]*?<\/span>/i, avgWaitHtml)
       .replace(/<span class="badge badge-pill todaysSchedule tabular-nums">[^<]*<\/span>/i, `<span class="badge badge-pill todaysSchedule tabular-nums">${kpis.todayAppointments}</span>`)
       .replace(/<span class="badge badge-pill todayCheckInCount tabular-nums">[^<]*<\/span>/i, `<span class="badge badge-pill todayCheckInCount tabular-nums">${kpis.checkinsCount}</span>`)
       .replace(/<select class="form-control" id="Lname2" name="Location">[\s\S]*?<\/select>/i, `<select class="form-control" id="Lname2" name="Location">${locOptions}</select>`)
