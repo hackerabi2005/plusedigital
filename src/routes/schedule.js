@@ -82,6 +82,30 @@ async function loadTenantTimings(d1, tenantId) {
   }
 }
 
+async function loadTenantDoctors(d1, tenantId, doctorMeta) {
+  const defaultId = String((doctorMeta && doctorMeta.userId) || tenantId);
+  const defaultName = String((doctorMeta && doctorMeta.name) || 'Doctor').trim() || 'Doctor';
+  const res = await d1.prepare(
+    `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'users' ORDER BY sort_order ASC, rowid ASC`
+  ).bind(tenantId).all();
+  const list = [];
+  const seen = new Set();
+  for (const r of (res.results || [])) {
+    const u = db.safeJsonParse(r.data_json, { id: r.id });
+    const id = String((u && u.id) || r.id || '').trim();
+    const name = String((u && u.name) || '').trim();
+    const status = String((u && u.status) || 'Active').trim().toLowerCase();
+    if (!id || !name || seen.has(id)) continue;
+    if (status && status !== 'active') continue;
+    seen.add(id);
+    list.push({ id, name, role: String((u && u.role) || '').trim() });
+  }
+  if (!seen.has(defaultId)) {
+    list.unshift({ id: defaultId, name: defaultName, role: 'Doctor / Clinic Admin' });
+  }
+  return list;
+}
+
 function hydrateClinicTimingsScript(timingsList) {
   const safeJson = JSON.stringify(Array.isArray(timingsList) ? timingsList : []).replace(/</g, '\\u003c');
   return `<script id="dentagram-clinic-timings" type="application/json">${safeJson}</script>`;
@@ -417,8 +441,19 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     const locId = store.resolveLocationId(locRaw, doctorMeta.locations);
     const locName = store.resolveLocationName(locId, doctorMeta.locations);
     const normMobile = store.normalizePhone(body.Mobile || body.MobileNumber || '', doctorMeta.dialCode);
-    const doctorId = doctorMeta.userId;
-    const doctorName = doctorMeta.name;
+    const requestedDoctorId = sec.clampString(body.DoctorID || body.doctorId || '', 80);
+    let doctorId = doctorMeta.userId;
+    let doctorName = doctorMeta.name;
+    let doctorExplicitlyMatched = requestedDoctorId === String(doctorMeta.userId);
+    if (requestedDoctorId && !doctorExplicitlyMatched) {
+      const doctorsList = await loadTenantDoctors(d1, tenantId, doctorMeta);
+      const matchedDoc = doctorsList.find((d) => String(d.id) === requestedDoctorId);
+      if (matchedDoc) {
+        doctorId = matchedDoc.id;
+        doctorName = matchedDoc.name;
+        doctorExplicitlyMatched = true;
+      }
+    }
 
     const forceDoubleBook = body.ForceDoubleBook === true || String(body.ForceDoubleBook || '') === '1' || String(body.ForceDoubleBook || '').toLowerCase() === 'true';
     const allowAfterHours = forceDoubleBook || body.AllowAfterHours === true || String(body.AllowAfterHours || '') === '1' || String(body.AllowAfterHours || '').toLowerCase() === 'true';
@@ -495,12 +530,15 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       const exRow = await d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND id = ?`).bind(tenantId, eventId).first();
       if (exRow) {
         const ex = db.rowToAppointment(exRow);
+        const editDocId = doctorExplicitlyMatched ? doctorId : (ex.doctorId || doctorId);
+        const editDocName = doctorExplicitlyMatched ? doctorName : (ex.doctorName || doctorName);
         Object.assign(ex, {
-          date: normDate, time: eventTime, duration, doctorId, locationId: locId, locationName: locName,
+          date: normDate, time: eventTime, duration, doctorId: editDocId, doctorName: editDocName, locationId: locId, locationName: locName,
           treatment: sec.clampString(body.Treatment || ex.treatment, 120)
         });
         if (normMobile.length === 10) ex.mobile = normMobile;
         await db.updateAppointment(d1, tenantId, ex);
+        await d1.prepare(`UPDATE appointments SET doctor_name = ? WHERE tenant_id = ? AND id = ?`).bind(editDocName, tenantId, ex.id).run();
         await logAfterHoursOverride();
         const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
         const updResp = attachKpiHeader(sendPartialHtml('True'), kpis);
@@ -856,10 +894,17 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     const locOpts = (doctorMeta.locations || [{ id: 'loc-1', name: 'Main Clinic' }])
       .map((l) => `<option value="${esc(l.id)}" ${String(loc) === String(l.id) ? 'selected' : ''}>${esc(l.name)}</option>`)
       .join('');
-    const [allBlocked, timingsList] = await Promise.all([
+    const [allBlocked, timingsList, doctorsList] = await Promise.all([
       db.loadBlockedSlotsWithMeta(d1, tenantId),
-      loadTenantTimings(d1, tenantId)
+      loadTenantTimings(d1, tenantId),
+      loadTenantDoctors(d1, tenantId, doctorMeta)
     ]);
+    const selectedDocId = (ex && ex.doctorId && doctorsList.some((d) => String(d.id) === String(ex.doctorId)))
+      ? String(ex.doctorId)
+      : String((doctorsList.find((d) => String(d.id) === String(doctorMeta.userId)) || doctorsList[0]).id);
+    const doctorOpts = doctorsList
+      .map((d) => `<option value="${esc(d.id)}"${String(d.id) === selectedDocId ? ' selected' : ''}>${esc(d.name)}</option>`)
+      .join('');
     let dateInfo = getBookedTimesForDate(dayAppts, preDate, env, getBlockedSlotsForDate(allBlocked, preDate, loc), timingsList);
     const shouldRolloverNext = !ex && !query.time && !dateInfo.nextOpenSlot &&
       (String(query.autoNext || '') === '1' || !query.date || preDate === store.getClinicTodayDDMMYYYY(env));
@@ -975,7 +1020,7 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       <div class="ui-qb-grid-2">
         <div class="ui-qb-field">
           <label class="ui-qb-label" for="Dname">Doctor</label>
-          <select class="form-control" id="Dname"><option value="${esc(doctorMeta.userId)}" selected>${esc(doctorMeta.name)}</option></select>
+          <select class="form-control" id="Dname">${doctorOpts}</select>
         </div>
         <div class="ui-qb-field">
           <label class="ui-qb-label" for="Lname">Location</label>
