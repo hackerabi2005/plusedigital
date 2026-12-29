@@ -14,6 +14,46 @@ const {
   attachAllottedFilesToLabOrders
 } = require('./mappers');
 
+const MAX_LAB_HISTORY = 50;
+
+function parseLabHistory(raw) {
+  if (!raw) return [];
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((e) => e && typeof e === 'object' && e.to)
+      .slice(-MAX_LAB_HISTORY)
+      .map((e) => ({
+        from: String(e.from || '').slice(0, 40),
+        to: String(e.to || '').slice(0, 40),
+        at: String(e.at || '').slice(0, 40)
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function appendLabHistory(rawHistory, fromStatus, toStatus) {
+  const list = parseLabHistory(rawHistory);
+  const fromVal = String(fromStatus || '').trim().slice(0, 40);
+  const toVal = String(toStatus || '').trim().slice(0, 40);
+  if (!toVal) return list;
+  const last = list[list.length - 1];
+  if (last && last.to.toLowerCase() === toVal.toLowerCase() && fromVal.toLowerCase() === toVal.toLowerCase()) {
+    return list;
+  }
+  list.push({ from: fromVal, to: toVal, at: new Date().toISOString() });
+  return list.slice(-MAX_LAB_HISTORY);
+}
+
+function enrichLabOrderRow(r, mapped) {
+  const out = mapped || rowToLabOrder(r);
+  out.dueDate = String((r && r.due_date) || out.dueDate || '');
+  out.history = parseLabHistory(r && r.history_json);
+  return out;
+}
+
 async function listLabOrdersWithFiles(db, tenantId, { patientId = '' } = {}) {
   const tid = requireTenantId(tenantId);
   const cleaned = cleanRawPid(patientId);
@@ -38,7 +78,7 @@ async function listLabOrdersWithFiles(db, tenantId, { patientId = '' } = {}) {
            ORDER BY lof.rowid ASC`
         ).bind(tid)
       ]);
-  const orders = (ordRes.results || []).map(rowToLabOrder);
+  const orders = (ordRes.results || []).map((r) => enrichLabOrderRow(r, rowToLabOrder(r)));
   return attachAllottedFilesToLabOrders(orders, joinRes.results || []);
 }
 
@@ -224,15 +264,18 @@ async function validatePatientFileIds(d1, tenantId, patientId, rawFileIds) {
 async function saveLabOrder(d1, tenantId, order, returnMode = null) {
   const tid = requireTenantId(tenantId);
   const id = order.id ? String(order.id) : await nextSeq(d1, tid, 'lab_order_id', 100);
-  const rec = { ...order, id, allottedFiles: Array.isArray(order.allottedFiles) ? order.allottedFiles : [] };
+  const initStatus = String(order.status || 'Ordered').trim() || 'Ordered';
+  const initHistory = appendLabHistory([], '', initStatus);
+  const rec = { ...order, id, status: initStatus, history: initHistory, allottedFiles: Array.isArray(order.allottedFiles) ? order.allottedFiles : [] };
   const stmts = [
     d1.prepare(
-      `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message, history_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       tid, rec.id, String(rec.labId || '1'), String(rec.labName || ''), String(rec.date || ''),
       String(rec.patientId || ''), String(rec.patientName || ''), String(rec.title || ''),
-      String(rec.tooth || ''), Number(rec.cost || 0), String(rec.status || 'New'), String(rec.message || '')
+      String(rec.tooth || ''), Number(rec.cost || 0), initStatus, String(rec.message || ''),
+      JSON.stringify(initHistory)
     ),
     touchSavedAtStmt(d1, tid)
   ];
@@ -243,7 +286,7 @@ async function saveLabOrder(d1, tenantId, order, returnMode = null) {
   }
   const res = await d1.batch(stmts);
   if (returnMode) {
-    const items = (res[2].results || []).map(rowToLabOrder);
+    const items = (res[2].results || []).map((r) => enrichLabOrderRow(r, rowToLabOrder(r)));
     return { order: rec, items };
   }
   return rec;
@@ -265,33 +308,44 @@ async function updateLabOrder(d1, tenantId, orderId, fields) {
   const patientName = fields.patientName !== undefined ? String(fields.patientName).trim() : String(existing.patient_name);
   const patientId = fields.patientId !== undefined ? String(fields.patientId).trim() : String(existing.patient_id || '');
   const title = fields.title !== undefined ? String(fields.title).trim() : String(existing.title);
-  const status = fields.status !== undefined ? String(fields.status).trim() : String(existing.status);
+  const prevStatus = String(existing.status || 'Ordered').trim();
+  const status = fields.status !== undefined ? String(fields.status).trim() : prevStatus;
+  const nextHistory = status.toLowerCase() !== prevStatus.toLowerCase()
+    ? appendLabHistory(existing.history_json, prevStatus, status)
+    : parseLabHistory(existing.history_json);
   const message = fields.message !== undefined ? String(fields.message).trim() : String(existing.message || '');
   const tooth = fields.tooth !== undefined ? String(fields.tooth).trim() : String(existing.tooth || '');
   const cost = fields.cost !== undefined ? store.roundCurrency(Math.max(0, Number(fields.cost) || 0)) : Number(existing.cost || 0);
   const date = fields.date !== undefined ? store.normalizeDateDDMMYYYY(fields.date) : String(existing.date);
   const res = await d1.batch([
-    d1.prepare(`UPDATE lab_orders SET lab_id = ?, lab_name = ?, patient_id = ?, patient_name = ?, title = ?, tooth = ?, cost = ?, status = ?, message = ?, date = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(
-      labId, labName, patientId, patientName, title, tooth, cost, status, message, date, tid, String(orderId)
+    d1.prepare(`UPDATE lab_orders SET lab_id = ?, lab_name = ?, patient_id = ?, patient_name = ?, title = ?, tooth = ?, cost = ?, status = ?, message = ?, date = ?, history_json = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(
+      labId, labName, patientId, patientName, title, tooth, cost, status, message, date, JSON.stringify(nextHistory), tid, String(orderId)
     ),
     touchSavedAtStmt(d1, tid)
   ]);
   const row = res[0].results && res[0].results[0];
   if (!row) return null;
-  const mapped = rowToLabOrder(row);
+  const mapped = enrichLabOrderRow(row, rowToLabOrder(row));
   mapped.allottedFiles = await getLabOrderAllottedFiles(d1, tid, orderId);
   return mapped;
 }
 
 async function updateLabOrderStatus(d1, tenantId, orderId, newStatus) {
   const tid = requireTenantId(tenantId);
+  const existing = await d1.prepare(`SELECT id, status, history_json FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(orderId)).first();
+  if (!existing) return null;
+  const prevStatus = String(existing.status || 'Ordered').trim();
+  const cleanStatus = String(newStatus || 'Ordered').trim() || 'Ordered';
+  const nextHistory = cleanStatus.toLowerCase() !== prevStatus.toLowerCase()
+    ? appendLabHistory(existing.history_json, prevStatus, cleanStatus)
+    : parseLabHistory(existing.history_json);
   const res = await d1.batch([
-    d1.prepare(`UPDATE lab_orders SET status = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(String(newStatus), tid, String(orderId)),
+    d1.prepare(`UPDATE lab_orders SET status = ?, history_json = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(cleanStatus, JSON.stringify(nextHistory), tid, String(orderId)),
     touchSavedAtStmt(d1, tid)
   ]);
   const row = res[0].results && res[0].results[0];
   if (!row) return null;
-  const mapped = rowToLabOrder(row);
+  const mapped = enrichLabOrderRow(row, rowToLabOrder(row));
   mapped.allottedFiles = await getLabOrderAllottedFiles(d1, tid, orderId);
   return mapped;
 }

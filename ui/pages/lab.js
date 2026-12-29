@@ -57,11 +57,14 @@
         if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
         return null;
       }
+      var dueDateManuallyEdited = false;
+      var activeWorkPreset = '';
       var LAB_STAGE_DEFS = [
         { key: 'ordered', label: 'Ordered', value: 'Ordered' },
         { key: 'try-in', label: 'Try-In', value: 'Try-In' },
         { key: 'ready', label: 'Ready', value: 'Ready' },
-        { key: 'fitted', label: 'Fitted', value: 'Fitted' }
+        { key: 'fitted', label: 'Fitted', value: 'Fitted' },
+        { key: 'remake', label: 'Remake', value: 'Remake', isRemake: true }
       ];
 
       function normalizeLabStage(raw) {
@@ -70,7 +73,85 @@
         if (s === 'in progress' || s === 'try-in' || s === 'try in') return 'try-in';
         if (s === 'received' || s === 'ready') return 'ready';
         if (s === 'delivered' || s === 'fitted') return 'fitted';
+        if (s === 'remake' || s === 'remake required' || s === 'remake_required') return 'remake';
         return s || 'ordered';
+      }
+
+      function addDaysDDMMYYYY(days) {
+        var dt = new Date();
+        dt.setDate(dt.getDate() + Math.max(0, days));
+        var dd = String(dt.getDate()).padStart(2, '0');
+        var mm = String(dt.getMonth() + 1).padStart(2, '0');
+        return dd + '/' + mm + '/' + dt.getFullYear();
+      }
+
+      function getSelectedLabTurnaroundDays() {
+        var lSel = document.getElementById('orderLabSelect');
+        if (!lSel || lSel.selectedIndex < 0) return 0;
+        var opt = lSel.options[lSel.selectedIndex];
+        var lid = (opt && opt.getAttribute('data-lab-id')) || '';
+        var partner = (lid && labPartners.find(function (l) { return String(l.id) === String(lid); }))
+          || labPartners.find(function (l) { return String(l.name) === String(lSel.value); });
+        var raw = partner ? (partner.avgTurnaround || partner.turnaroundDays || 0) : 0;
+        var n = parseInt(raw, 10);
+        return (Number.isFinite(n) && n > 0 && n <= 90) ? n : 0;
+      }
+
+      function applyTurnaroundSuggestion(presetLabel, presetDays, forceDue) {
+        var editIdEl = document.getElementById('editOrderId');
+        var isEditing = Boolean(editIdEl && editIdEl.value);
+        var hintEl = document.getElementById('orderTurnaroundHint');
+        var dueInp = document.getElementById('orderDueDateInput');
+        var vendorDays = getSelectedLabTurnaroundDays();
+        var days = vendorDays || presetDays || 7;
+        var sourceText = vendorDays
+          ? ('Lab turnaround: +' + vendorDays + 'd')
+          : (presetLabel ? (presetLabel + ' typical: +' + days + 'd') : ('Typical: +' + days + 'd'));
+        if (hintEl) hintEl.textContent = sourceText;
+        if (!isEditing && dueInp && (forceDue || !dueDateManuallyEdited)) {
+          dueInp.value = addDaysDDMMYYYY(days);
+        }
+      }
+
+      function formatHistoryTimestamp(iso) {
+        var s = String(iso || '').trim();
+        if (!s) return '';
+        var dt = new Date(s);
+        if (Number.isNaN(dt.getTime())) return s;
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var dd = String(dt.getDate()).padStart(2, '0');
+        var hh = dt.getHours();
+        var ampm = hh >= 12 ? 'PM' : 'AM';
+        hh = hh % 12;
+        if (hh === 0) hh = 12;
+        var min = String(dt.getMinutes()).padStart(2, '0');
+        return dd + ' ' + months[dt.getMonth()] + ' ' + dt.getFullYear() + ', ' + hh + ':' + min + ' ' + ampm;
+      }
+
+      function renderOrderHistory(history) {
+        var detailsEl = document.getElementById('orderHistoryDetails');
+        var countEl = document.getElementById('orderHistoryCount');
+        var listEl = document.getElementById('orderHistoryList');
+        if (!detailsEl || !listEl) return;
+        var items = Array.isArray(history) ? history.filter(function (h) { return h && h.to; }) : [];
+        if (countEl) countEl.textContent = String(items.length);
+        detailsEl.classList.remove('ui-d-none');
+        if (!items.length) {
+          listEl.innerHTML = '<li class="small text-muted py-1">No stage changes recorded yet.</li>';
+          return;
+        }
+        listEl.innerHTML = items.slice().reverse().map(function (h) {
+          var fromLabel = h.from ? canonicalLabStage(h.from) : '';
+          var toLabel = canonicalLabStage(h.to);
+          var transition = fromLabel
+            ? (esc(fromLabel) + ' &rarr; <strong>' + esc(toLabel) + '</strong>')
+            : ('Created as <strong>' + esc(toLabel) + '</strong>');
+          var badgeCls = normalizeLabStage(h.to) === 'remake' ? ' is-remake' : '';
+          return '<li class="ui-lab-history-item' + badgeCls + '">' +
+            '<span>' + transition + '</span>' +
+            '<span class="small text-muted tabular-nums">' + esc(formatHistoryTimestamp(h.at)) + '</span>' +
+          '</li>';
+        }).join('');
       }
 
       function canonicalLabStage(raw) {
@@ -372,7 +453,9 @@
           var patientCell = o.patientId
             ? '<a href="/patient/detail?patientid=' + encodeURIComponent(o.patientId) + '" class="font-weight-bold">' + esc(o.patientName) + '</a>'
             : '<strong>' + esc(o.patientName) + '</strong>';
-          var workCell = '<span class="ui-lab-work-wrap">' + esc(o.title) + (o.tooth ? ' <span class="badge ui-badge ui-badge-teal tabular-nums">#' + esc(o.tooth) + '</span>' : '') + '</span>';
+          var curStage = normalizeLabStage(o.status);
+          var remakeTag = curStage === 'remake' ? ' <span class="ui-status ui-status-remake ml-1"><i class="fas fa-redo-alt" aria-hidden="true"></i>Remake</span>' : '';
+          var workCell = '<span class="ui-lab-work-wrap">' + esc(o.title) + (o.tooth ? ' <span class="badge ui-badge ui-badge-teal tabular-nums">#' + esc(o.tooth) + '</span>' : '') + remakeTag + '</span>';
           var afList = Array.isArray(o.allottedFiles) ? o.allottedFiles : [];
           var xraysCell = afList.length
             ? '<div class="d-flex flex-wrap ui-gap-1" data-xray-gallery="1">' + afList.map(function (af) {
@@ -386,11 +469,14 @@
               }).join('') + '</div>'
             : '<span class="text-muted small">\u2014</span>';
 
-          var curStage = normalizeLabStage(o.status);
           var stepperHtml = '<div class="ui-status-stepper" role="group" aria-label="Lab order stage">' +
             LAB_STAGE_DEFS.map(function (stDef) {
               var on = curStage === stDef.key;
-              return '<button type="button" class="btn btn-xs ' + (on ? 'btn-primary' : 'btn-outline-secondary') + ' js-order-step" data-order-id="' + esc(o.id) + '" data-step-status="' + esc(stDef.value) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(stDef.label) + '</button>';
+              var cls = stDef.isRemake
+                ? ('btn btn-xs ui-lab-step-remake' + (on ? ' is-active' : ''))
+                : ('btn btn-xs ' + (on ? 'btn-primary' : 'btn-outline-secondary'));
+              var iconHtml = stDef.isRemake ? '<i class="fas fa-redo-alt mr-1" aria-hidden="true"></i>' : '';
+              return '<button type="button" class="' + cls + ' js-order-step" data-order-id="' + esc(o.id) + '" data-step-status="' + esc(stDef.value) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + iconHtml + esc(stDef.label) + '</button>';
             }).join('') + '</div>';
           var waReadyBtn = (curStage === 'ready')
             ? (function () {
@@ -626,6 +712,20 @@
         if (lSel) {
           Array.from(lSel.querySelectorAll('option[data-fallback-lab="1"]')).forEach(function (opt) { opt.remove(); });
         }
+        dueDateManuallyEdited = false;
+        activeWorkPreset = '';
+        document.querySelectorAll('.js-lab-work-preset').forEach(function (chip) {
+          chip.setAttribute('aria-pressed', 'false');
+          chip.classList.remove('btn-primary');
+          chip.classList.add('btn-outline-secondary');
+        });
+        var histDetails = document.getElementById('orderHistoryDetails');
+        var hintEl = document.getElementById('orderTurnaroundHint');
+        if (histDetails) {
+          histDetails.open = false;
+          histDetails.classList.add('ui-d-none');
+        }
+        if (hintEl) hintEl.textContent = '';
 
         if (orderToEdit) {
           editIdEl.value = orderToEdit.id || '';
@@ -661,6 +761,7 @@
           if (toothEl) toothEl.value = orderToEdit.tooth || '';
           if (dueEl) dueEl.value = orderToEdit.dueDate || '';
           if (notesEl) notesEl.value = orderToEdit.message || '';
+          renderOrderHistory(orderToEdit.history || []);
           preselectIds = Array.isArray(orderToEdit.allottedFiles) ? orderToEdit.allottedFiles.map(function (af) { return af.id; }) : [];
         } else {
           editIdEl.value = '';
@@ -668,6 +769,7 @@
           submitBtn.textContent = 'Create Lab Order';
           if (costEl) costEl.value = '';
           if (stSel) stSel.value = 'Ordered';
+          applyTurnaroundSuggestion('', 7, true);
           targetPid = opts.patientId ? String(opts.patientId) : '';
           preselectIds = Array.isArray(opts.preselectFileIds) ? opts.preselectFileIds : [];
           renderPatientPicker(targetPid || undefined);
@@ -895,15 +997,52 @@
         }
       });
 
+      document.querySelectorAll('.js-lab-work-preset').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var work = chip.getAttribute('data-work') || '';
+          var days = parseInt(chip.getAttribute('data-days'), 10) || 7;
+          var titleInp = document.getElementById('orderTitleInput');
+          var toothInp = document.getElementById('orderToothInput');
+          var tooth = toothInp ? toothInp.value.trim() : '';
+          var nextTitle = tooth ? (work + ' (#' + tooth + ')') : work;
+          if (titleInp) {
+            titleInp.value = nextTitle;
+            titleInp.focus();
+          }
+          activeWorkPreset = work;
+          document.querySelectorAll('.js-lab-work-preset').forEach(function (c) {
+            var on = c === chip;
+            c.setAttribute('aria-pressed', on ? 'true' : 'false');
+            c.classList.toggle('btn-primary', on);
+            c.classList.toggle('btn-outline-secondary', !on);
+          });
+          applyTurnaroundSuggestion(work, days, false);
+        });
+      });
+
+      var orderLabSelEl = document.getElementById('orderLabSelect');
+      if (orderLabSelEl) {
+        orderLabSelEl.addEventListener('change', function () {
+          var pressed = document.querySelector('.js-lab-work-preset[aria-pressed="true"]');
+          var pWork = pressed ? (pressed.getAttribute('data-work') || '') : '';
+          var pDays = pressed ? (parseInt(pressed.getAttribute('data-days'), 10) || 7) : 7;
+          applyTurnaroundSuggestion(pWork, pDays, false);
+        });
+      }
+
+      var orderDueDateInp = document.getElementById('orderDueDateInput');
+      if (orderDueDateInp) {
+        orderDueDateInp.addEventListener('input', function () {
+          dueDateManuallyEdited = true;
+        });
+      }
+
       document.querySelectorAll('.js-lab-due-chip').forEach(function (chip) {
         chip.addEventListener('click', function () {
-          var days = parseInt(chip.getAttribute('data-days'), 10) || 3;
-          var dt = new Date();
-          dt.setDate(dt.getDate() + days);
-          var dd = String(dt.getDate()).padStart(2, '0');
-          var mm = String(dt.getMonth() + 1).padStart(2, '0');
+          var days = parseInt(chip.getAttribute('data-days'), 10) || 7;
           var dueInp = document.getElementById('orderDueDateInput');
-          if (dueInp) dueInp.value = dd + '/' + mm + '/' + dt.getFullYear();
+          if (dueInp) dueInp.value = addDaysDDMMYYYY(days);
+          dueDateManuallyEdited = true;
         });
       });
 

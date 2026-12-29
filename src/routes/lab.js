@@ -25,7 +25,7 @@ const { handleMultipartPatientFileUpload } = require('./ops');
 function isLabOrderOverdue(order, todayDt) {
   if (!order || !todayDt) return false;
   const st = String(order.status || '').trim().toLowerCase();
-  if (st === 'fitted' || st === 'delivered' || st === 'received' || st === 'completed' || st === 'cancelled') return false;
+  if (st === 'fitted' || st === 'delivered' || st === 'received' || st === 'ready' || st === 'completed' || st === 'cancelled') return false;
   const due = String(order.dueDate || '').trim();
   if (!due) return false;
   const dueDt = store.parseDDMMYYYY(due);
@@ -360,7 +360,7 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
       title: sec.clampString(body.Title || body.title || 'Dental Crown', 160),
       tooth: sec.clampString(body.tooth || body.Tooth || '', 40),
       cost: costCheck.value,
-      status: sec.clampString(body.OrderStatus || body.status || 'New', 40),
+      status: sec.clampString(body.OrderStatus || body.status || 'Ordered', 40),
       message: sec.clampString(body.Message || body.message || body.notes || '', 500)
     });
     const rawDue = sec.clampString(body.dueDate || body.due_date || body.DueDate || body.expectedDeliveryDate || '', 40);
@@ -471,7 +471,7 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
   if (pathname === '/lab/updatelaborderstatus' && method === 'POST') {
     const body = await parseBody(request);
     const orderId = sec.clampString(body.id || body.orderId || body.OrderID || '', 80);
-    const newStatus = sec.clampString(body.status || body.OrderStatus || 'Pending', 40);
+    const newStatus = sec.clampString(body.status || body.OrderStatus || 'Ordered', 40);
     const order = await mut.updateLabOrderStatus(d1, tenantId, orderId, newStatus);
     if (!order) return finish(sendJson({ error: 'Lab order not found' }, 404));
     return finish(sendJson({ ok: true, order }));
