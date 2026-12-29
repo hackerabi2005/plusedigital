@@ -486,8 +486,15 @@
             var fnEl = document.getElementById('PatientFirstName');
             var lnEl = document.getElementById('PatientLastName');
             var fnumEl = document.getElementById('PatientFileNumber');
-            if (fnEl) fnEl.textContent = (p.title ? p.title + ' ' : '') + (p.firstName || '') + (p.lastName ? ' ' : '');
-            if (lnEl) lnEl.textContent = p.lastName || '';
+            var fnText = ((p.title ? String(p.title).trim() + ' ' : '') + String(p.firstName || '').trim()).trim();
+            var lnText = String(p.lastName || '').trim();
+            if (fnEl && lnEl && fnText && lnText && fnEl.nextSibling === lnEl) {
+              fnEl.textContent = fnText + ' ';
+              lnEl.textContent = lnText;
+            } else {
+              if (fnEl) fnEl.textContent = fnText;
+              if (lnEl) lnEl.textContent = lnText;
+            }
             if (fnumEl) fnumEl.textContent = p.fileNumber ? (' · #' + p.fileNumber) : '';
             var mobEl = document.getElementById('dcHeaderMobile');
             if (mobEl) mobEl.textContent = p.mobile || '--';

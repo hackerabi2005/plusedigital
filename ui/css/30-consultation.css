@@ -896,6 +896,21 @@
 }
 
 /* Mobile compact sticky patient bar (<=768px) */
+@media (max-width: 768px), (pointer: coarse) {
+  /* Preserve word spacing when 80-mobile.css sets a#dcPatientNameLink to inline-flex */
+  a#dcPatientNameLink {
+    flex-wrap: wrap;
+    column-gap: 0.25em;
+    row-gap: 0;
+  }
+  a#dcPatientNameLink > span:empty {
+    display: none;
+  }
+  a#dcPatientNameLink #PatientFileNumber {
+    margin-left: 0 !important;
+  }
+}
+
 @media (max-width: 768px) {
   #dcHeaderCard:not(.is-mobile-expanded) {
     padding: 8px 12px !important;
