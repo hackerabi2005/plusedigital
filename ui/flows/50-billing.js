@@ -311,3 +311,103 @@ export function openQuickCollectModal(opts) {
   if (state.patientId) loadPendingBills();
 }
 
+export function openInlineRefundForm(btn, opts) {
+  if (!btn) return;
+  var cfg = (opts && typeof opts === 'object') ? opts : {};
+  var card = btn.closest ? btn.closest('[data-bill-card]') : null;
+  var host = card && card.querySelector('.js-bill-inline-editor');
+  if (!host) return;
+  var paymentId = btn.getAttribute('data-payment-id') || '';
+  var refundable = Number(btn.getAttribute('data-refundable') || btn.getAttribute('data-amount') || 0);
+  var mode = btn.getAttribute('data-mode') || 'Payment';
+  if (!paymentId || !Number.isFinite(refundable) || refundable <= 0) return;
+
+  var curSym = getCurrencyMeta().symbol;
+  var amtId = 'refAmt_' + paymentId;
+  var reasonId = 'refReason_' + paymentId;
+  host.classList.remove('ui-d-none');
+  uiSwapHtml(host,
+    '<div class="p-2 rounded border ui-bg-saffron" data-refund-form="1">' +
+      '<div class="small font-weight-bold mb-1">Issue Refund (' + escHtml(mode) + ')</div>' +
+      '<div class="small text-muted mb-2 tabular-nums">Max refundable: <strong>' + escHtml(formatMoney(refundable)) + '</strong>. Payment history is preserved.</div>' +
+      '<div class="form-row">' +
+        '<div class="col-12 col-sm-4 mb-2">' +
+          '<label for="' + escHtml(amtId) + '" class="small mb-1">Refund Amount (' + escHtml(curSym) + ')</label>' +
+          '<input id="' + escHtml(amtId) + '" type="number" inputmode="decimal" min="0.01" step="0.01" max="' + escHtml(refundable) + '" class="form-control form-control-sm tabular-nums js-ref-amt" value="' + escHtml(refundable) + '">' +
+        '</div>' +
+        '<div class="col-12 col-sm-8 mb-2">' +
+          '<label for="' + escHtml(reasonId) + '" class="small mb-1">Reason (optional)</label>' +
+          '<input id="' + escHtml(reasonId) + '" type="text" maxlength="240" class="form-control form-control-sm js-ref-reason" placeholder="e.g. Cancelled crown, deposit returned">' +
+        '</div>' +
+      '</div>' +
+      '<div class="small text-danger mb-2 ui-d-none js-ref-err" role="alert"></div>' +
+      '<div class="d-flex justify-content-end ui-gap-1-5">' +
+        '<button type="button" class="btn btn-xs btn-outline-secondary js-ref-cancel">Cancel</button>' +
+        '<button type="button" class="btn btn-xs btn-danger js-ref-submit">Confirm Refund</button>' +
+      '</div>' +
+    '</div>');
+
+  var amtEl = host.querySelector('.js-ref-amt');
+  var reasonEl = host.querySelector('.js-ref-reason');
+  var errEl = host.querySelector('.js-ref-err');
+  var submitBtn = host.querySelector('.js-ref-submit');
+  var cancelBtn = host.querySelector('.js-ref-cancel');
+
+  function closeInline() {
+    host.classList.add('ui-d-none');
+    uiSwapHtml(host, '');
+  }
+  if (cancelBtn) cancelBtn.addEventListener('click', closeInline);
+  if (amtEl) try { amtEl.focus(); } catch (_e) { /* ignore */ }
+
+  if (submitBtn) {
+    submitBtn.addEventListener('click', function () {
+      var val = Number(amtEl && amtEl.value);
+      if (errEl) { errEl.classList.add('ui-d-none'); errEl.textContent = ''; }
+      if (!Number.isFinite(val) || val <= 0 || val > refundable + 0.0001) {
+        if (errEl) {
+          errEl.textContent = 'Enter a refund amount between ' + formatMoney(0.01) + ' and ' + formatMoney(refundable) + '.';
+          errEl.classList.remove('ui-d-none');
+        }
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Refunding...';
+      uiFetch('/patient/refundpayment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          paymentId: paymentId,
+          amount: Math.round(val * 100) / 100,
+          reason: String((reasonEl && reasonEl.value) || '').trim()
+        }),
+        silent: true,
+        parseJson: true
+      }).then(function (data) {
+        if (!data || data.ok === false) throw new Error((data && data.error) || 'Could not record refund.');
+        coreState.patientsCache = null;
+        coreState.patientsCacheAt = 0;
+        if (data.pending !== undefined && data.pending !== null) {
+          var pendHdr = document.getElementById('pdHeaderPending');
+          if (pendHdr) pendHdr.textContent = formatMoney(Number(data.pending) || 0);
+        }
+        if (data.kpis) applyDashboardKpisToDom(data.kpis);
+        else refreshDashboardKpis();
+        notifyDataChanged('billing', { kpisFresh: Boolean(data.kpis) });
+        if (typeof cfg.onSuccess === 'function') {
+          cfg.onSuccess(data.message || 'Refund recorded.', data);
+        } else {
+          showToast(data.message || 'Refund recorded.', 'success');
+          closeInline();
+        }
+      }).catch(function (err) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Confirm Refund';
+        var msg = formatFriendlyError(err, 'Could not record refund.');
+        if (errEl) { errEl.textContent = msg; errEl.classList.remove('ui-d-none'); }
+        showToast(msg, 'error');
+      });
+    });
+  }
+}
+

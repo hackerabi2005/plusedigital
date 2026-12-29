@@ -4,6 +4,7 @@ import { clearErrorBanner, escHtml, formatFriendlyError, recordUiWarning, showTo
 import { applyKpisFromResponse, formatMoney, getActiveCurrencyCode, notifyDataChanged } from './10-sync.js';
 import { resolveChartPatientId } from './30-patients.js';
 import { openConfirmModal } from './80-shell.js';
+import { openInlineRefundForm } from './50-billing.js';
 
 function parseMoneyInputUi(raw) {
   var s = String(raw == null ? '' : raw).trim();
@@ -831,7 +832,11 @@ export function wireUnifiedClinicalWorkspaces() {
       ? '<div class="ui-invoice-payments mb-3"><div class="ui-invoice-section-title">Payment History</div>' +
         '<div class="table-responsive"><table class="table table-sm table-bordered mb-0 ui-invoice-table"><thead><tr><th>Date</th><th>Mode</th><th>Notes</th><th class="text-right">Amount</th></tr></thead><tbody>' +
         payments.map(function (py) {
-          return '<tr><td class="tabular-nums">' + escHtml(py.date || '\u2014') + '</td><td>' + escHtml(py.mode || 'Cash') + '</td><td>' + escHtml(py.notes || '\u2014') + '</td><td class="text-right tabular-nums font-weight-bold">' + escHtml(formatMoney(py.amount || 0)) + '</td></tr>';
+          var refAmt = Number(py.refundAmount || 0);
+          var refNote = refAmt > 0
+            ? ('<div class="small text-danger">Refunded ' + escHtml(formatMoney(refAmt)) + (py.refundReason ? (' (' + escHtml(py.refundReason) + ')') : '') + '</div>')
+            : '';
+          return '<tr><td class="tabular-nums">' + escHtml(py.date || '\u2014') + '</td><td>' + escHtml(py.mode || 'Cash') + '</td><td>' + escHtml(py.notes || '\u2014') + refNote + '</td><td class="text-right tabular-nums font-weight-bold">' + escHtml(formatMoney(py.amount || 0)) + '</td></tr>';
         }).join('') +
         '</tbody></table></div></div>'
       : '';
@@ -1117,6 +1122,15 @@ export function wireUnifiedClinicalWorkspaces() {
   }, true);
 
   document.addEventListener('click', function (e) {
+    var refundPayBtn = e.target && e.target.closest ? e.target.closest('.js-bill-refund-pay') : null;
+    if (refundPayBtn) {
+      e.preventDefault();
+      openInlineRefundForm(refundPayBtn, {
+        onSuccess: function (msg) { reloadBillingWorkspace(refundPayBtn, msg); }
+      });
+      return;
+    }
+
     var fillBtn = e.target && e.target.closest ? e.target.closest('.js-bill-fill-procs') : null;
     if (fillBtn) {
       e.preventDefault();

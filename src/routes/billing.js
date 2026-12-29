@@ -283,6 +283,19 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Payment updated.', ...res, kpis }), kpis));
   }
+  if (pathname === '/patient/refundpayment' && method === 'POST') {
+    const body = await parseBody(request);
+    const paymentId = sec.clampString(body.paymentId || body.id || '', 80);
+    if (!paymentId) return finish(sendJson({ ok: false, error: 'Payment ID is required.' }, 400));
+    const refCheck = parseStrictMoney(body.amount ?? body.refundAmount, 'Refund amount', { allowZero: false });
+    if (!refCheck.ok) return finish(sendJson({ ok: false, error: refCheck.error }, 400));
+    const reason = sec.clampString(body.reason ?? body.refundReason ?? '', 240);
+    const res = await mut.refundBillPayment(d1, tenantId, paymentId, { amount: refCheck.value, reason });
+    if (!res) return finish(sendJson({ ok: false, error: 'Payment not found.' }, 404));
+    if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
+    return finish(attachKpiHeader(sendJson({ ok: true, message: 'Refund recorded.', ...res, kpis }), kpis));
+  }
   if (pathname === '/patient/editbill' && method === 'POST') {
     const body = await parseBody(request);
     const billId = sec.clampString(body.billId || body.billID || body.id || '', 80);

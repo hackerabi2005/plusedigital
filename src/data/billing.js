@@ -150,6 +150,19 @@ function enrichBillRow(r) {
   };
 }
 
+function enrichPaymentRow(r) {
+  const base = rowToBillPayment(r);
+  const refundAmount = store.roundCurrency(Math.max(0, Number((r && r.refund_amount) || 0)));
+  const netAmount = store.roundCurrency(Math.max(0, base.amount - refundAmount));
+  return {
+    ...base,
+    refundAmount,
+    refundReason: String((r && r.refund_reason) || ''),
+    refundedAt: String((r && r.refunded_at) || ''),
+    netAmount
+  };
+}
+
 async function getBillsWithPaymentsForPatient(d1, tenantId, patientId) {
   const tid = requireTenantId(tenantId);
   const pid = String(patientId);
@@ -158,7 +171,8 @@ async function getBillsWithPaymentsForPatient(d1, tenantId, patientId) {
     d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, pid)
   ]);
   const bills = (res[0].results || []).map(enrichBillRow);
-  return attachPaymentsToBills(bills, res[1].results || []);
+  const payments = (res[1].results || []).map(enrichPaymentRow);
+  return attachPaymentsToBills(bills, payments);
 }
 
 async function recomputeBillFromPayments(d1, tenantId, billId) {
@@ -171,7 +185,7 @@ async function recomputeBillFromPayments(d1, tenantId, billId) {
   ]);
   const row = billRes.results && billRes.results[0];
   if (!row) return null;
-  const payments = (payRes.results || []).map(rowToBillPayment);
+  const payments = (payRes.results || []).map(enrichPaymentRow);
   if (String(row.status || '').toLowerCase() === 'voided') {
     const pendRes = await d1.prepare(`SELECT COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND patient_id = ? AND lower(status) != 'voided'`).bind(tid, String(row.patient_id)).first();
     return {
@@ -182,7 +196,7 @@ async function recomputeBillFromPayments(d1, tenantId, billId) {
     };
   }
   const amount = store.roundCurrency(Math.max(0, Number(row.amount || 0)));
-  const paidRaw = payments.reduce((sum, p) => sum + store.roundCurrency(Math.max(0, p.amount)), 0);
+  const paidRaw = payments.reduce((sum, p) => sum + store.roundCurrency(Math.max(0, p.netAmount)), 0);
   const paid = store.roundCurrency(Math.min(amount, paidRaw));
   const balance = store.roundCurrency(Math.max(0, amount - paid));
   const status = balance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
@@ -352,17 +366,21 @@ async function editBillPayment(d1, tenantId, paymentId, { amount, mode, notes, d
     return { error: 'Payments on voided invoices cannot be edited.' };
   }
   let nextAmt = store.roundCurrency(row.amount);
+  const existingRefund = store.roundCurrency(Math.max(0, Number(row.refund_amount || 0)));
   if (amount !== undefined) {
     const rawNext = Number(amount);
     if (!Number.isFinite(rawNext) || rawNext <= 0) {
       return { error: 'Payment amount must be greater than zero.' };
     }
     nextAmt = store.roundCurrency(rawNext);
+    if (nextAmt < existingRefund) {
+      return { error: `Payment amount cannot be less than already refunded amount (${existingRefund}).` };
+    }
     const otherRes = await d1.prepare(
-      `SELECT COALESCE(SUM(amount), 0) AS other_paid FROM bill_payments WHERE tenant_id = ? AND bill_id = ? AND id != ?`
+      `SELECT COALESCE(SUM(MAX(0, amount - COALESCE(refund_amount, 0))), 0) AS other_paid FROM bill_payments WHERE tenant_id = ? AND bill_id = ? AND id != ?`
     ).bind(tid, String(row.bill_id), pid).first();
     const otherPaid = store.roundCurrency(Number((otherRes && otherRes.other_paid) || 0));
-    const maxAllowed = store.roundCurrency(Math.max(0, Number(billRow.amount || 0) - otherPaid));
+    const maxAllowed = store.roundCurrency(Math.max(0, Number(billRow.amount || 0) - otherPaid + existingRefund));
     if (nextAmt > maxAllowed) {
       return { error: `Edited payment (${nextAmt}) exceeds remaining invoice allowance (${maxAllowed}).` };
     }
@@ -404,9 +422,9 @@ async function editBill(d1, tenantId, billId, { title, amount, notes, dueDate, t
   const nextDueDate = dueDate !== undefined ? String(dueDate || '').trim() : String(row.due_date || '');
   const nextTerms = terms !== undefined ? String(terms || '').trim() : String(row.terms || '');
   const payRes = await d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND bill_id = ? ORDER BY rowid DESC`).bind(tid, String(row.id)).all();
-  const payments = (payRes.results || []).map(rowToBillPayment);
+  const payments = (payRes.results || []).map(enrichPaymentRow);
   const paidBase = store.roundCurrency(payments.length
-    ? payments.reduce((sum, p) => sum + store.roundCurrency(Math.max(0, p.amount)), 0)
+    ? payments.reduce((sum, p) => sum + store.roundCurrency(Math.max(0, p.netAmount)), 0)
     : store.roundCurrency(Math.max(0, Number(row.paid || 0))));
   if (nextAmount < paidBase) {
     return { error: `Invoice total cannot be less than already collected amount (${paidBase}).` };
@@ -445,6 +463,63 @@ async function voidBill(d1, tenantId, billId, reason = '') {
   const pending = store.roundCurrency(bills.filter((b) => String(b.status || '').toLowerCase() !== 'voided').reduce((s, b) => s + Math.max(0, Number(b.balance || 0)), 0));
   const updated = bills.find((b) => String(b.id) === String(row.id)) || enrichBillRow({ ...row, status: 'Voided', balance: 0, void_reason: voidReason, voided_at: voidedAt });
   return { patientId: String(row.patient_id), bill: updated, bills, pending };
+}
+
+async function refundBillPayment(d1, tenantId, paymentId, { amount, reason = '' } = {}) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(paymentId || '').trim();
+  if (!pid) return null;
+  const row = await d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, pid).first();
+  if (!row) return null;
+  const billRow = await d1.prepare(`SELECT * FROM patient_bills WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(row.bill_id)).first();
+  if (!billRow) return null;
+  if (String(billRow.status || '').toLowerCase() === 'voided') {
+    return { error: 'Cannot refund a payment on a voided invoice.' };
+  }
+  const rawAmt = Number(amount);
+  if (!Number.isFinite(rawAmt) || rawAmt <= 0) {
+    return { error: 'Refund amount must be greater than zero.' };
+  }
+  const refundAmt = store.roundCurrency(rawAmt);
+  const payTotal = store.roundCurrency(Math.max(0, Number(row.amount || 0)));
+  const alreadyRefunded = store.roundCurrency(Math.max(0, Number(row.refund_amount || 0)));
+  const maxRefundable = store.roundCurrency(Math.max(0, payTotal - alreadyRefunded));
+  if (maxRefundable <= 0) {
+    return { error: 'This payment has already been fully refunded.' };
+  }
+  if (refundAmt > maxRefundable) {
+    return { error: `Refund amount (${refundAmt}) exceeds remaining refundable amount (${maxRefundable}).` };
+  }
+  const cleanReason = String(reason || '').trim().slice(0, 240);
+  const prevReason = String(row.refund_reason || '').trim();
+  const nextReason = cleanReason
+    ? (prevReason && prevReason !== cleanReason ? `${prevReason}; ${cleanReason}`.slice(0, 300) : cleanReason)
+    : prevReason;
+  const refundedAt = new Date().toISOString();
+  const updRes = await d1.batch([
+    d1.prepare(
+      `UPDATE bill_payments
+       SET refund_amount = ROUND(COALESCE(refund_amount, 0) + ?, 2),
+           refund_reason = ?,
+           refunded_at = ?
+       WHERE tenant_id = ? AND id = ?
+         AND ROUND(amount - COALESCE(refund_amount, 0), 2) >= ROUND(?, 2)`
+    ).bind(refundAmt, nextReason, refundedAt, tid, pid, refundAmt),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const changed = Number((updRes[0] && updRes[0].meta && updRes[0].meta.changes) || 0);
+  if (changed === 0) {
+    return { error: 'Refund exceeds remaining refundable amount.' };
+  }
+  const recomputed = await recomputeBillFromPayments(d1, tid, row.bill_id);
+  const bills = await getBillsWithPaymentsForPatient(d1, tid, row.patient_id);
+  return {
+    ...recomputed,
+    paymentId: pid,
+    refundAmount: refundAmt,
+    totalRefunded: store.roundCurrency(alreadyRefunded + refundAmt),
+    bills
+  };
 }
 
 async function deleteBillPayment(d1, tenantId, paymentId) {
@@ -712,11 +787,13 @@ module.exports = {
   getBillingSettings,
   saveBillingSettings,
   enrichBillRow,
+  enrichPaymentRow,
   getBillsWithPaymentsForPatient,
   recomputeBillFromPayments,
   saveBill,
   addBillPayment,
   editBillPayment,
+  refundBillPayment,
   editBill,
   voidBill,
   deleteBillPayment,
