@@ -41,6 +41,33 @@ const {
 } = require('./schedule');
 const { isLabOrderOverdue } = require('./lab');
 
+function computeTenantInventoryCounts(rows, todayDt) {
+  let lowStockCount = 0;
+  let expiringSoonCount = 0;
+  let expiredCount = 0;
+  const baseMs = todayDt && !Number.isNaN(todayDt.getTime())
+    ? new Date(todayDt.getFullYear(), todayDt.getMonth(), todayDt.getDate()).getTime()
+    : Date.now();
+  for (const r of rows || []) {
+    const qty = Math.max(0, Number(r.stock || 0));
+    const reorder = Number(r.reorder_level ?? 5);
+    if (qty <= reorder) lowStockCount += 1;
+    const rawExp = String(r.expiry_date || '').trim();
+    if (rawExp) {
+      const isoM = rawExp.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const expDt = isoM
+        ? new Date(Number(isoM[1]), Number(isoM[2]) - 1, Number(isoM[3]))
+        : store.parseDDMMYYYY(rawExp);
+      if (expDt && !Number.isNaN(expDt.getTime())) {
+        const diffDays = Math.floor((new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate()).getTime() - baseMs) / 86400000);
+        if (diffDays < 0) expiredCount += 1;
+        else if (diffDays <= 60) expiringSoonCount += 1;
+      }
+    }
+  }
+  return { expiredCount, expiringSoonCount, lowStockCount };
+}
+
 function replaceSkeletonInside(html, containerId, replacement) {
   const re = new RegExp(
     `(<div\\b[^>]*\\bid="${containerId}"[^>]*>)\\s*<div class="p-3">(?:\\s*<div class="ui-loading-skeleton[^"]*"[^>]*><\\/div>)+\\s*<\\/div>`,
@@ -160,12 +187,13 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
     const apptStmt = locFilter
       ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, anchorDate, locFilter)
       : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, anchorDate);
-    const [kpis, timingsList, allBlocked, todayApptRes, labRes, recallData, onboardRes, dueCntRes] = await Promise.all([
+    const [kpis, timingsList, allBlocked, todayApptRes, labRes, invRes, recallData, onboardRes, dueCntRes] = await Promise.all([
       db.loadDashboardKpisOnly(d1, tenantId, anchorDate, locFilter),
       loadTenantTimings(d1, tenantId),
       db.loadBlockedSlotsWithMeta(d1, tenantId),
       apptStmt.all(),
       d1.prepare(`SELECT id, status, due_date FROM lab_orders WHERE tenant_id = ?`).bind(tenantId).all(),
+      d1.prepare(`SELECT stock, reorder_level, expiry_date FROM inventory WHERE tenant_id = ?`).bind(tenantId).all(),
       loadTenantRecalls(d1, tenantId, env, { days: 30, limit: 5, locFilter }),
       d1.batch([
         d1.prepare(`SELECT COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? AND catalog = 'appointmentTimingsList'`).bind(tenantId),
@@ -187,6 +215,7 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       nextAvailableSlot = rollover.nextOpenSlot;
     }
     const overdueLabCount = (labRes.results || []).filter((r) => isLabOrderOverdue({ status: r.status, dueDate: r.due_date }, todayDt)).length;
+    const invSummary = computeTenantInventoryCounts(invRes.results || [], todayDt);
     const cntAt = (idx) => Number((onboardRes[idx] && onboardRes[idx].results && onboardRes[idx].results[0] && onboardRes[idx].results[0].cnt) || 0);
     const onboarding = {
       timingsConfigured: cntAt(0) > 0,
@@ -222,6 +251,9 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       },
       dueCount: Number((dueCntRes && dueCntRes.cnt) || 0),
       overdueLabCount,
+      expiredCount: invSummary.expiredCount,
+      expiringSoonCount: invSummary.expiringSoonCount,
+      lowStockCount: invSummary.lowStockCount,
       recallCount: recallData.total,
       recalls: recallData.recalls,
       onboarding,
