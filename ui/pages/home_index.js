@@ -231,6 +231,129 @@
         });
     }
 
+    function getIstNowInfo() {
+      var now = new Date();
+      try {
+        var parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        }).formatToParts(now);
+        var map = {};
+        parts.forEach(function (p) { if (p.type !== 'literal') map[p.type] = p.value; });
+        var hh = Number(map.hour || 0);
+        if (hh === 24) hh = 0;
+        var mm = Number(map.minute || 0);
+        return {
+          dateDDMMYYYY: String(map.day || '01').padStart(2, '0') + '/' + String(map.month || '01').padStart(2, '0') + '/' + String(map.year || now.getFullYear()),
+          nowMins: hh * 60 + mm
+        };
+      } catch (_e) {
+        return {
+          dateDDMMYYYY: toDDMMYYYY(now),
+          nowMins: now.getHours() * 60 + now.getMinutes()
+        };
+      }
+    }
+
+    function parseTimeToMins(raw) {
+      var s = String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      var m12 = s.match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/);
+      if (m12) {
+        var h = parseInt(m12[1], 10);
+        var min = Math.min(59, Math.max(0, parseInt(m12[2], 10)));
+        if (m12[3] === 'PM' && h < 12) h += 12;
+        if (m12[3] === 'AM' && h === 12) h = 0;
+        return h * 60 + min;
+      }
+      var m24 = s.match(/^(\d{1,2}):(\d{1,2})$/);
+      if (m24) return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
+      return null;
+    }
+
+    function getWaitMeta(mins) {
+      if (mins === null || !Number.isFinite(mins)) return null;
+      if (mins >= 30) return { cls: 'ui-badge-error', icon: 'fas fa-exclamation-triangle', label: mins + 'm wait' };
+      if (mins >= 15) return { cls: 'ui-badge-warning', icon: 'far fa-clock', label: mins + 'm wait' };
+      return { cls: 'ui-badge-neutral', icon: 'far fa-clock', label: mins === 0 ? 'Just in' : (mins + 'm') };
+    }
+
+    function syncLiveWaitBadges() {
+      var info = getIstNowInfo();
+      var cards = qsa('#todayCheckin .ui-checkin-card');
+      var waits = [];
+      cards.forEach(function (card) {
+        var rawTime = card.getAttribute('data-checkin-time') || '';
+        var rawDate = card.getAttribute('data-checkin-date') || '';
+        if (rawDate && rawDate !== info.dateDDMMYYYY) return;
+        var chkMins = parseTimeToMins(rawTime);
+        if (chkMins === null) return;
+        var diff = info.nowMins - chkMins;
+        if (diff < 0 || diff > 720) return;
+        waits.push(diff);
+        var meta = getWaitMeta(diff);
+        var pill = card.querySelector('.ui-wait-pill');
+        if (!pill && meta) {
+          var timeEl = card.querySelector('.ui-checkin-time');
+          if (timeEl && timeEl.parentNode) {
+            pill = document.createElement('span');
+            pill.className = 'ui-badge ' + meta.cls + ' ui-text-xs ui-wait-pill tabular-nums';
+            pill.setAttribute('title', 'Elapsed wait time');
+            timeEl.parentNode.insertBefore(pill, timeEl);
+          }
+        }
+        if (pill && meta) {
+          pill.className = 'ui-badge ' + meta.cls + ' ui-text-xs ui-wait-pill tabular-nums';
+          pill.setAttribute('data-wait-mins', String(diff));
+          pill.innerHTML = '<i class="' + meta.icon + '" aria-hidden="true"></i> ' + escSvg(meta.label);
+        }
+      });
+
+      var avg = waits.length ? Math.round(waits.reduce(function (a, b) { return a + b; }, 0) / waits.length) : null;
+      var avgMeta = avg !== null ? getWaitMeta(avg) : null;
+      var headerAvg = document.getElementById('todayQueueAvgWait');
+      var listAvg = document.getElementById('uiAvgWaitPill');
+      var listBar = document.getElementById('uiCheckinWaitBar');
+      var listHost = qs('#todayCheckin .ui-checkin-list');
+      if (listHost) listHost.setAttribute('data-avg-wait-mins', avg !== null ? String(avg) : '');
+      if (avgMeta) {
+        if (headerAvg) {
+          headerAvg.className = 'ui-badge ' + avgMeta.cls + ' ui-text-xs tabular-nums';
+          headerAvg.innerHTML = '<i class="' + avgMeta.icon + '" aria-hidden="true"></i> Avg wait ' + escSvg(String(avg)) + 'm';
+        }
+        if (listAvg) {
+          listAvg.className = 'ui-badge ' + avgMeta.cls + ' ui-text-xs tabular-nums';
+          listAvg.setAttribute('data-avg-wait-mins', String(avg));
+          listAvg.innerHTML = '<i class="' + avgMeta.icon + '" aria-hidden="true"></i> Avg wait ' + escSvg(String(avg)) + 'm';
+        }
+        if (listBar) listBar.classList.remove('d-none');
+      } else {
+        if (headerAvg) headerAvg.classList.add('d-none');
+        if (listBar) listBar.classList.add('d-none');
+      }
+    }
+
+    function syncTodayQueueBreakdown() {
+      var summaryEl = document.getElementById('todayQueueSummary');
+      if (!summaryEl) return;
+      var schNode = qs('#todayAppointment [data-queue-done]');
+      if (!schNode) return;
+      var done = Number(schNode.getAttribute('data-queue-done') || 0) || 0;
+      var waiting = Number(schNode.getAttribute('data-queue-waiting') || 0) || 0;
+      var upcoming = Number(schNode.getAttribute('data-queue-upcoming') || 0) || 0;
+      summaryEl.textContent = done + ' done \u00B7 ' + waiting + ' waiting \u00B7 ' + upcoming + ' upcoming';
+    }
+
+    var waitTickInterval = null;
+    function ensureWaitTickTimer() {
+      if (waitTickInterval) return;
+      waitTickInterval = setInterval(syncLiveWaitBadges, 60000);
+    }
+
     function refreshDashboardSchedule() {
       var seq = branchReqSeq;
       var qsLoc = branchQuerySuffix(false);
@@ -249,6 +372,7 @@
               var sCnt = schNode.getAttribute('data-schedule-count');
               if (sCnt !== null) qsa('.todaysSchedule').forEach(function (el) { el.textContent = String(sCnt); });
             }
+            syncTodayQueueBreakdown();
           }
         }).catch(function () {
           if (seq !== branchReqSeq) return;
@@ -270,6 +394,7 @@
               var cCnt = chkNode.getAttribute('data-checkin-count');
               if (cCnt !== null) qsa('.todayCheckInCount').forEach(function (el) { el.textContent = String(cCnt); });
             }
+            syncLiveWaitBadges();
           }
         }).catch(function () {
           if (seq !== branchReqSeq) return;
@@ -500,6 +625,8 @@
                 var target = qs(targetSel);
                 if (target && html) {
                   swapHtml(target, html);
+                  syncTodayQueueBreakdown();
+                  syncLiveWaitBadges();
                 }
                 if (window.uiClearError) window.uiClearError();
                 if (window.uiSyncDashboardScheduleBadges) window.uiSyncDashboardScheduleBadges();
@@ -570,6 +697,9 @@
         if (tgt && tgt.id === 'AppointmentTimingsdiv') {
           applyPreferredSlotPeriod(tgt);
           syncBookNextSlotPreview(tgt);
+        } else if (tgt && (tgt.id === 'todayAppointment' || tgt.id === 'todayCheckin')) {
+          syncTodayQueueBreakdown();
+          syncLiveWaitBadges();
         }
       });
       var emptyBook = document.getElementById('emptyChartBookBtn');
@@ -1035,6 +1165,9 @@
       }
       hydrateSummaryCards();
       applyPreferredSlotPeriod();
+      syncTodayQueueBreakdown();
+      syncLiveWaitBadges();
+      ensureWaitTickTimer();
       if (window.location.hash === '#quickAdd') {
         setTimeout(function () { openQuickAddModal(); }, 80);
       }

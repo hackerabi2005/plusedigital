@@ -14,39 +14,55 @@
   <main id="main-content" role="main" class="content-wrapper">
     <div class="container-fluid py-3">
       <div class="ui-cal-toolbar mb-2">
-        <div class="d-flex flex-wrap align-items-center ui-gap-2-5">
-          <h1 class="ui-page-title h4 m-0">Schedule</h1>
-          <nav class="ui-subnav-pills" aria-label="Schedule views">
-            <a href="/calendar/index" class="ui-subnav-pill is-active" aria-current="page"><i class="fas fa-calendar-alt mr-1" aria-hidden="true"></i>Calendar Diary</a>
-            <a href="/home/appointmentlist" class="ui-subnav-pill"><i class="fas fa-list-alt mr-1" aria-hidden="true"></i>Appointments List</a>
-          </nav>
+        <div class="ui-cal-toolbar-row ui-cal-toolbar-top">
+          <div class="ui-cal-toolbar-left">
+            <h1 class="ui-page-title h4 m-0">Schedule</h1>
+            <nav class="ui-subnav-pills" aria-label="Schedule views">
+              <a href="/calendar/index" class="ui-subnav-pill is-active" aria-current="page"><i class="fas fa-calendar-alt mr-1" aria-hidden="true"></i>Calendar Diary</a>
+              <a href="/home/appointmentlist" class="ui-subnav-pill"><i class="fas fa-list-alt mr-1" aria-hidden="true"></i>Appointments List</a>
+              <a href="/home/appointmentlist?tab=waitlist" class="ui-subnav-pill"><i class="far fa-clock mr-1" aria-hidden="true"></i>Waitlist</a>
+            </nav>
+          </div>
+          <div class="ui-cal-toolbar-actions">
+            <button type="button" id="btnBlockTimeCal" class="btn btn-sm btn-outline-secondary">Block Slot</button>
+            <button type="button" id="btnBookApptCal" class="btn btn-sm btn-primary" title="Book Appointment" aria-label="Book Appointment" data-ui-event="book_slot">+ Book</button>
+          </div>
         </div>
-        <div class="ui-cal-controls">
-          <div class="ui-cal-branch">
-            <label for="LnameC" class="sr-only">Clinic branch filter</label>
-            <select id="LnameC" class="form-control form-control-sm" data-clinic-locations="all" aria-label="Clinic branch filter">
-              <option value="all">All Clinic Branches</option>
-            </select>
+        <div class="ui-cal-toolbar-row ui-cal-toolbar-filters">
+          <div class="ui-cal-filter-group">
+            <div class="ui-cal-branch">
+              <label for="LnameC" class="sr-only">Clinic branch filter</label>
+              <select id="LnameC" class="form-control form-control-sm" data-clinic-locations="all" aria-label="Clinic branch filter">
+                <option value="all">All Clinic Branches</option>
+              </select>
+            </div>
+            <div class="ui-cal-branch ui-cal-doctor">
+              <label for="calDoctorFilter" class="sr-only">Doctor filter</label>
+              <select id="calDoctorFilter" class="form-control form-control-sm" aria-label="Filter calendar by doctor">
+                <option value="all">All Doctors</option>
+              </select>
+            </div>
           </div>
-          <div class="ui-cal-branch">
-            <label for="calDoctorFilter" class="sr-only">Doctor filter</label>
-            <select id="calDoctorFilter" class="form-control form-control-sm" aria-label="Filter calendar by doctor">
-              <option value="all">All Doctors</option>
-            </select>
+          <div class="ui-cal-nav-group">
+            <button type="button" id="btnTodayCal" class="btn btn-sm btn-outline-secondary">Today</button>
+            <form id="gotoDateInlineForm" class="d-inline-flex align-items-center m-0">
+              <label for="txtGotodate" class="sr-only">Jump to date</label>
+              <input id="txtGotodate" type="text" class="form-control form-control-sm tabular-nums" placeholder="DD MMM YYYY" title="Jump to date (e.g. 10 Dec 2026, 10/12/2026, or YYYY-MM-DD)" autocomplete="off">
+              <button type="submit" id="btnGoSubmit" class="btn btn-sm btn-outline-secondary ui-rounded-pill">Go</button>
+            </form>
           </div>
-          <button type="button" id="btnTodayCal" class="btn btn-sm btn-outline-secondary">Today</button>
-          <form id="gotoDateInlineForm" class="d-inline-flex align-items-center m-0">
-            <label for="txtGotodate" class="sr-only">Jump to date</label>
-            <input id="txtGotodate" type="text" class="form-control form-control-sm tabular-nums" placeholder="DD MMM YYYY" title="Jump to date (e.g. 10 Dec 2026, 10/12/2026, or YYYY-MM-DD)" autocomplete="off">
-            <button type="submit" id="btnGoSubmit" class="btn btn-sm btn-outline-secondary ui-rounded-pill">Go</button>
-          </form>
-          <button type="button" id="btnBlockTimeCal" class="btn btn-sm btn-outline-secondary">Block Slot</button>
-          <button type="button" id="btnBookApptCal" class="btn btn-sm btn-primary" title="Book Appointment" aria-label="Book Appointment" data-ui-event="book_slot">+ Book</button>
         </div>
       </div>
 
       <div class="card p-3">
         <div id="calOffscreenNotice" class="d-none"></div>
+        <div id="calErrorBanner" class="ui-cal-error-banner d-none mb-3" role="alert">
+          <div class="ui-cal-error-text">
+            <i class="fas fa-exclamation-triangle mr-2" aria-hidden="true"></i>
+            <span id="calErrorMsg">Could not load appointments. Please try again.</span>
+          </div>
+          <button type="button" id="calRetryBtn" class="btn btn-sm btn-outline-danger">Retry</button>
+        </div>
         <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 ui-gap-2">
           <div class="btn-group btn-group-sm" role="group" aria-label="Calendar period navigation">
             <button type="button" id="calPrevBtn" class="btn btn-outline-secondary" aria-label="Previous period">&larr;</button>
@@ -60,6 +76,20 @@
           </div>
         </div>
         <div id="calendar" class="ui-cal-host" aria-label="Clinic appointment calendar"></div>
+        <div id="calStatusLegend" class="ui-cal-legend mt-3" aria-label="Appointment status legend">
+          <div class="ui-cal-legend-items">
+            <span class="ui-cal-legend-item is-confirmed"><i class="far fa-calendar-check" aria-hidden="true"></i><span>Confirmed</span></span>
+            <span class="ui-cal-legend-item is-checked-in"><i class="far fa-clock" aria-hidden="true"></i><span>Checked In</span></span>
+            <span class="ui-cal-legend-item is-in-chair"><i class="fas fa-stethoscope" aria-hidden="true"></i><span>In Chair</span></span>
+            <span class="ui-cal-legend-item is-completed"><i class="far fa-check-circle" aria-hidden="true"></i><span>Completed</span></span>
+            <span class="ui-cal-legend-item is-cancelled"><i class="far fa-times-circle" aria-hidden="true"></i><span>Cancelled</span></span>
+            <span class="ui-cal-legend-item is-blocked"><i class="fas fa-ban" aria-hidden="true"></i><span>Blocked</span></span>
+          </div>
+          <label class="ui-cal-toggle-cancelled" for="calShowCancelled">
+            <input type="checkbox" id="calShowCancelled">
+            <span>Show cancelled</span>
+          </label>
+        </div>
       </div>
     </div>
   </main>
