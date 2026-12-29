@@ -2792,6 +2792,68 @@ button.ui-acct-menu-btn {
   border-color: var(--ui-line);
 }
 
+/* Compact Reusable Breadcrumb */
+.ui-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--ui-s2);
+  padding: 0 2px;
+  font-size: var(--ui-fs-xs);
+  line-height: 1.4;
+  color: var(--ui-muted);
+}
+
+.ui-breadcrumb-link {
+  color: var(--ui-ink-secondary);
+  text-decoration: none;
+  font-weight: var(--ui-weight-medium);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-breadcrumb-link:hover,
+.ui-breadcrumb-link:focus-visible {
+  color: var(--ui-teal);
+  text-decoration: underline;
+}
+
+.ui-breadcrumb-sep {
+  color: var(--ui-line-strong);
+  user-select: none;
+}
+
+.ui-breadcrumb-current {
+  color: var(--ui-ink);
+  font-weight: var(--ui-weight-semibold);
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings → Billing & Tax Sub-Panel */
+.ui-billing-settings-card {
+  padding: var(--ui-s4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-surface);
+}
+
+.ui-billing-gst-preview {
+  margin-top: var(--ui-s2);
+  padding: var(--ui-s2) var(--ui-s3);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-mint-soft);
+  border: 1px solid var(--ui-teal-border);
+  color: var(--ui-teal-dark);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+}
+
 /* Suggested Procedure Chip (Consultation) */
 .ui-proc-chip {
   display: inline-flex;

@@ -657,6 +657,11 @@
   .ui-cmd-footer {
     display: none;
   }
+  .ui-breadcrumb-link {
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 /* v45: Reduced motion & reduced transparency fallbacks */

@@ -80,7 +80,7 @@ function matchesIfNoneMatch(headerVal, rawEtag) {
 
 const SETTINGS_TAB_CAT = {
   users: 'clinic', locations: 'clinic', timings: 'clinic',
-  fees: 'tariffs', procedures: 'tariffs', groups: 'tariffs',
+  fees: 'tariffs', procedures: 'tariffs', groups: 'tariffs', billing: 'tariffs',
   medical: 'formulary', remedies: 'formulary', packageremedies: 'formulary', consents: 'formulary',
   suppliers: 'labs', referral: 'labs'
 };
@@ -277,14 +277,26 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
     return finish(sendJson({ ok: true, counts, byTab, byStoreKey, total, updatedAt: savedAt }));
   }
 
+  async function loadBillingSettings() {
+    try {
+      const row = await d1.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'billingSettings' LIMIT 1`).bind(tenantId).first();
+      return row ? db.safeJsonParse(row.value_json, {}) : {};
+    } catch {
+      return {};
+    }
+  }
+
   if ((pathname === '/home/settings' || pathname === '/settings') && method === 'GET') {
     const reqTab = String(query.tab || '').trim().toLowerCase();
-    const initKey = SETTINGS_SCHEMAS[reqTab] ? reqTab : 'users';
-    const schema = SETTINGS_SCHEMAS[initKey];
+    const initKey = reqTab === 'billing' ? 'billing' : (SETTINGS_SCHEMAS[reqTab] ? reqTab : 'users');
     let state;
-    if (initKey === 'packageremedies') {
+    if (initKey === 'billing') {
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state.billingSettings = await loadBillingSettings();
+    } else if (initKey === 'packageremedies') {
       ({ state } = await buildPackageRemediesState(query.doctorId));
     } else {
+      const schema = SETTINGS_SCHEMAS[initKey];
       const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
       state = db.createBlankStateSkeleton(doctorMeta);
       state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
@@ -347,6 +359,12 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
   const settingsTableMatch = pathname.match(/^\/settings\/([a-z]+)\/table$/);
   if (settingsTableMatch && method === 'GET') {
     const key = settingsTableMatch[1];
+    if (key === 'billing') {
+      const state = db.createBlankStateSkeleton(doctorMeta);
+      state.billingSettings = await loadBillingSettings();
+      const views = createViews(state, TOKENS_CSS, env);
+      return finish(sendPartialHtml(views.buildSettingsTabPanelHtml('billing')));
+    }
     const schema = SETTINGS_SCHEMAS[key];
     if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
     let state;

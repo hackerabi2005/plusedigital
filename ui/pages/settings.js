@@ -18,6 +18,13 @@
     }
   }
 
+  function syncBreadcrumbCurrentTab(tab) {
+    var cur = document.querySelector('.ui-breadcrumb [aria-current="page"]');
+    if (!cur || !tab) return;
+    var label = String(tab.textContent || '').trim();
+    if (label) cur.textContent = 'Settings \u00B7 ' + label;
+  }
+
   function setActiveTab(tab) {
     if (!nav || !tab) return;
     nav.querySelectorAll('.ui-settings-tab').forEach(function (t) {
@@ -25,6 +32,7 @@
       t.classList.toggle('is-active', active);
       t.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    syncBreadcrumbCurrentTab(tab);
   }
 
   function syncTabFromUrl(triggerFetch) {
@@ -358,8 +366,119 @@
     });
   }
 
+  function syncBillingPreview(form) {
+    if (!form) return;
+    var enabledEl = form.querySelector('#bsGstEnabled');
+    var fieldsBox = form.querySelector('#bsGstFields');
+    var modeEl = form.querySelector('#bsGstMode');
+    var rateEl = form.querySelector('#bsGstRate');
+    var previewEl = form.querySelector('#bsGstPreview');
+    var on = Boolean(enabledEl && enabledEl.checked);
+    if (fieldsBox) fieldsBox.hidden = !on;
+    if (!previewEl) return;
+    if (!on) {
+      previewEl.textContent = 'Tax is off — invoices show 0% GST (standard for exempt healthcare services).';
+      return;
+    }
+    var rate = parseFloat(rateEl && rateEl.value);
+    if (!isFinite(rate) || rate < 0) rate = 0;
+    if (modeEl && modeEl.value === 'igst') {
+      previewEl.textContent = rate + '% GST applied as IGST ' + rate + '%.';
+    } else {
+      var half = Math.round((rate / 2) * 100) / 100;
+      previewEl.textContent = rate + '% GST applied as CGST ' + half + '% + SGST ' + half + '%.';
+    }
+  }
+
+  function showBillingFeedback(form, msg, isError) {
+    var box = form && form.querySelector('#bsFeedback');
+    if (!box) return;
+    box.className = 'ui-alert mb-3 ' + (isError ? 'ui-alert-error' : 'ui-alert-success');
+    box.setAttribute('role', isError ? 'alert' : 'status');
+    box.textContent = msg;
+    box.classList.remove('d-none');
+  }
+
+  function handleBillingFormSubmit(form) {
+    var enabledEl = form.querySelector('#bsGstEnabled');
+    var modeEl = form.querySelector('#bsGstMode');
+    var rateEl = form.querySelector('#bsGstRate');
+    var gstinEl = form.querySelector('#bsGstin');
+    var upiEl = form.querySelector('#bsUpiId');
+    var bankEl = form.querySelector('#bsBankDetails');
+    var termsEl = form.querySelector('#bsInvoiceTerms');
+    var saveBtn = form.querySelector('#bsSaveBtn');
+
+    var gstEnabled = Boolean(enabledEl && enabledEl.checked);
+    var rateVal = rateEl ? Number(rateEl.value || 0) : 0;
+    if (rateEl) rateEl.removeAttribute('aria-invalid');
+    if (gstEnabled && (!isFinite(rateVal) || rateVal < 0 || rateVal > 28)) {
+      if (rateEl) { rateEl.setAttribute('aria-invalid', 'true'); rateEl.focus(); }
+      showBillingFeedback(form, 'GST rate must be between 0% and 28%.', true);
+      return;
+    }
+
+    var payload = {
+      gstEnabled: gstEnabled,
+      gstMode: (modeEl && modeEl.value === 'igst') ? 'igst' : 'cgst_sgst',
+      gstRate: gstEnabled ? rateVal : 0,
+      gstin: gstinEl ? String(gstinEl.value || '').trim().toUpperCase() : '',
+      upiId: upiEl ? String(upiEl.value || '').trim() : '',
+      bankDetails: bankEl ? String(bankEl.value || '').trim() : '',
+      invoiceTerms: termsEl ? String(termsEl.value || '').trim() : ''
+    };
+    if (gstinEl) gstinEl.value = payload.gstin;
+
+    var prevLabel = saveBtn ? saveBtn.textContent : '';
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+
+    fetch('/settings/billing/save', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok || (d && d.ok === false)) {
+          if (r.status === 404 || r.status === 405 || r.status === 501) {
+            throw new Error('Billing & tax settings could not be saved yet on this server. Your entries remain on screen.');
+          }
+          throw new Error((d && d.error) || ('Could not save billing & tax settings (HTTP ' + r.status + ').'));
+        }
+        return d;
+      });
+    }).then(function () {
+      showBillingFeedback(form, 'Billing & tax settings saved.', false);
+      if (window.uiNotify) window.uiNotify('Billing & tax settings saved.', 'success');
+      if (window.dentagramSync && typeof window.dentagramSync.notify === 'function') {
+        window.dentagramSync.notify('settings');
+      }
+    }).catch(function (err) {
+      var msg = (err && err.message) || 'Could not save billing & tax settings. Your entries remain on screen.';
+      showBillingFeedback(form, msg, true);
+      if (window.uiNotify) window.uiNotify(msg, 'error');
+    }).finally(function () {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = prevLabel || 'Save Billing & Tax Settings'; }
+    });
+  }
+
   var wsPanel = document.getElementById('settingsWorkspacePanel');
   if (wsPanel) {
+    wsPanel.addEventListener('change', function (e) {
+      var form = e.target && e.target.closest ? e.target.closest('#billingSettingsForm') : null;
+      if (form) syncBillingPreview(form);
+    });
+    wsPanel.addEventListener('input', function (e) {
+      var form = e.target && e.target.closest ? e.target.closest('#billingSettingsForm') : null;
+      if (form) syncBillingPreview(form);
+    });
+    wsPanel.addEventListener('submit', function (e) {
+      var form = e.target && e.target.closest ? e.target.closest('#billingSettingsForm') : null;
+      if (form) {
+        e.preventDefault();
+        handleBillingFormSubmit(form);
+      }
+    });
     wsPanel.addEventListener('click', function (e) {
       var copyBtn = e.target && e.target.closest ? e.target.closest('.js-timings-copy-btn') : null;
       if (copyBtn) {
