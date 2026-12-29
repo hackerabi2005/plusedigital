@@ -1,7 +1,7 @@
 /* ui/flows/60-clinical.js — Doctor context hydration, Rx allergy alerts, clinical form validations & unified billing/Rx/procedure workspaces */
 
 import { clearErrorBanner, escHtml, formatFriendlyError, recordUiWarning, showToast, uiSwapHtml } from './00-core.js';
-import { applyKpisFromResponse, formatMoney, notifyDataChanged } from './10-sync.js';
+import { applyKpisFromResponse, formatMoney, getActiveCurrencyCode, notifyDataChanged } from './10-sync.js';
 import { resolveChartPatientId } from './30-patients.js';
 import { openConfirmModal } from './80-shell.js';
 
@@ -676,6 +676,78 @@ export function wireUnifiedClinicalWorkspaces() {
     '</header>';
   }
 
+  var CURRENCY_WORDS = {
+    INR: { major: 'Rupees', minor: 'Paise' },
+    USD: { major: 'Dollars', minor: 'Cents' },
+    EUR: { major: 'Euros', minor: 'Cents' },
+    GBP: { major: 'Pounds', minor: 'Pence' },
+    AED: { major: 'Dirhams', minor: 'Fils' },
+    SGD: { major: 'Dollars', minor: 'Cents' },
+    AUD: { major: 'Dollars', minor: 'Cents' },
+    CAD: { major: 'Dollars', minor: 'Cents' },
+    JPY: { major: 'Yen', minor: 'Sen' }
+  };
+
+  function numberToWords(num, options) {
+    var cur = String((options && options.currency) || getActiveCurrencyCode() || 'INR').trim().toUpperCase();
+    var units = CURRENCY_WORDS[cur] || { major: cur, minor: 'Cents' };
+    var useIndian = cur === 'INR';
+    var n = Number(num);
+    if (!Number.isFinite(n) || n === 0) return 'Zero ' + units.major + ' Only';
+    var isNeg = n < 0;
+    var abs = Math.abs(n);
+    var whole = Math.floor(abs);
+    var fraction = cur === 'JPY' ? 0 : Math.round((abs - whole) * 100);
+    if (fraction === 100) {
+      whole += 1;
+      fraction = 0;
+    }
+    var ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    var tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    function group(v) {
+      if (v === 0) return '';
+      if (v < 20) return ones[v];
+      if (v < 100) return tens[Math.floor(v / 10)] + (v % 10 ? ' ' + ones[v % 10] : '');
+      return ones[Math.floor(v / 100)] + ' Hundred' + (v % 100 ? ' ' + group(v % 100) : '');
+    }
+    function toIndian(w) {
+      if (w === 0) return '';
+      var out = '';
+      if (w >= 10000000) out += toIndian(Math.floor(w / 10000000)) + ' Crore ';
+      var r = w % 10000000;
+      if (r >= 100000) out += group(Math.floor(r / 100000)) + ' Lakh ';
+      r %= 100000;
+      if (r >= 1000) out += group(Math.floor(r / 1000)) + ' Thousand ';
+      r %= 1000;
+      if (r > 0) out += group(r);
+      return out.trim();
+    }
+    function toShort(w) {
+      if (w === 0) return '';
+      var scales = ['', 'Thousand', 'Million', 'Billion', 'Trillion', 'Quadrillion'];
+      var parts = [];
+      var g = 0;
+      var rem = w;
+      while (rem > 0 && g < scales.length) {
+        var chunk = rem % 1000;
+        if (chunk > 0) parts.unshift(group(chunk) + (scales[g] ? ' ' + scales[g] : ''));
+        rem = Math.floor(rem / 1000);
+        g += 1;
+      }
+      return parts.join(' ');
+    }
+    if (whole === 0 && fraction === 0) return 'Zero ' + units.major + ' Only';
+    var res = isNeg ? 'Minus ' : '';
+    if (whole > 0) {
+      res += (useIndian ? toIndian(whole) : toShort(whole)) + ' ' + units.major;
+    }
+    if (fraction > 0) {
+      res += (whole > 0 ? ' and ' : '') + group(fraction) + ' ' + units.minor;
+    }
+    return (res + ' Only').replace(/\s+/g, ' ').trim();
+  }
+  window.uiNumberToWords = numberToWords;
+
   function buildProfessionalInvoiceHtml(inv) {
     var doc = window.__DENTAGRAM_DOCTOR__ || {};
     var clinicName = doc.clinicName || 'Dentagram Dental Clinic';
@@ -742,6 +814,10 @@ export function wireUnifiedClinicalWorkspaces() {
       (hasPaidInfo ? '<div class="ui-invoice-totals-row"><span>Amount Paid</span><strong class="tabular-nums text-success">' + escHtml(formatMoney(paidAmt)) + '</strong></div>' : '') +
       (hasPaidInfo ? '<div class="ui-invoice-totals-row ui-invoice-totals-grand"><span>Balance Due</span><strong class="tabular-nums">' + escHtml(formatMoney(balAmt)) + '</strong></div>' : '') +
     '</div>';
+    var isReceiptWords = /receipt/i.test(String(docType || '')) && hasPaidInfo && paidAmt > 0;
+    var wordsAmt = isReceiptWords ? paidAmt : totalAmt;
+    var wordsLabel = isReceiptWords ? 'Amount received in words:' : 'Amount in words:';
+    var wordsHtml = '<div class="ui-invoice-words"><span class="ui-invoice-meta-label">' + wordsLabel + '</span> <strong>' + escHtml(numberToWords(wordsAmt, { currency: inv.currency || getActiveCurrencyCode() })) + '</strong></div>';
 
     return '<div class="ui-invoice-sheet">' +
       '<header class="ui-invoice-header">' +
@@ -767,6 +843,7 @@ export function wireUnifiedClinicalWorkspaces() {
       '</div>' +
       tableHtml +
       totalsHtml +
+      wordsHtml +
       paymentsHtml +
       (inv.notes ? '<div class="small text-muted mb-3"><strong>Notes:</strong> ' + escHtml(inv.notes) + '</div>' : '') +
       '<div class="ui-invoice-footer">' +

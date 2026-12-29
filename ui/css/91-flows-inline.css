@@ -239,6 +239,16 @@ body.ui-print-popup-centered {
   font-size: var(--ui-text-md);
 }
 
+.ui-invoice-words {
+  margin: 0 0 14px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--ui-line);
+  border-bottom: 1px solid var(--ui-line-strong);
+  font-size: var(--ui-text-xs);
+  line-height: 1.45;
+  color: var(--ui-ink-secondary);
+}
+
 .ui-invoice-footer {
   display: flex;
   justify-content: space-between;

@@ -323,6 +323,15 @@
     page-break-inside: avoid !important;
   }
 
+  .ui-invoice-words {
+    margin: 0 0 12px !important;
+    padding: 6px 0 !important;
+    border-top: 1px dashed var(--ui-line-strong) !important;
+    border-bottom: 1px solid var(--ui-print-ink) !important;
+    font-size: 9.5pt !important;
+    page-break-inside: avoid !important;
+  }
+
   .ui-invoice-footer {
     display: flex !important;
     justify-content: space-between !important;
