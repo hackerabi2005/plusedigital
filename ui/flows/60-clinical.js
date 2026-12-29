@@ -1676,7 +1676,7 @@ export function wireUnifiedClinicalWorkspaces() {
         '</div>' +
         allergyLineHtml +
         dxLineHtml +
-        '<div class="ui-rx-symbol" aria-label="Rx">&#8478;</div>' +
+        '<div class="ui-rx-symbol" aria-label="Prescription">&#8478;</div>' +
         '<div class="table-responsive"><table class="table table-sm ui-invoice-table ui-rx-print-table">' +
           '<thead><tr><th class="ui-w-36">#</th><th>Medicine</th><th>Dosage</th><th>Duration</th><th>Instructions</th></tr></thead>' +
           '<tbody>' + rowsHtml + '</tbody>' +
