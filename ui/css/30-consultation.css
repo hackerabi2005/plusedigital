@@ -256,43 +256,6 @@
   }
 }
 
-/* Odontogram clinical legend bar beside/under the chart */
-.ui-odonto-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 8px 10px;
-  margin-top: var(--ui-s2);
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-r-control);
-  background: var(--ui-surface-subtle);
-  font-size: var(--ui-text-xs);
-  color: var(--ui-ink-secondary);
-}
-
-.ui-odonto-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  font-weight: var(--ui-weight-medium);
-}
-
-.ui-odonto-legend-swatch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 18px;
-  padding: 0 3px;
-  border-radius: 4px;
-  font-family: var(--ui-font-num);
-  font-size: var(--ui-text-xs);
-  font-weight: var(--ui-weight-bold);
-  line-height: 1;
-}
-
 .tooth img {
   display: block;
   pointer-events: none;

@@ -565,8 +565,52 @@ body .custom-switch .custom-control-input:checked ~ .custom-control-label::befor
 }
 
 body .custom-checkbox .custom-control-input:focus ~ .custom-control-label::before,
-body .custom-radio .custom-control-input:focus ~ .custom-control-label::before {
+body .custom-radio .custom-control-input:focus ~ .custom-control-label::before,
+body .custom-switch .custom-control-input:focus ~ .custom-control-label::before {
   box-shadow: var(--ui-focus);
+}
+
+/* Bootstrap 4.0 fallback: pill toggle switches for .custom-control.custom-switch */
+.custom-control.custom-switch {
+  padding-left: 46px;
+}
+
+.custom-control.custom-switch .custom-control-input {
+  width: 38px;
+  height: 24px;
+}
+
+.custom-control.custom-switch .custom-control-label::before {
+  left: 0;
+  top: 4px;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--ui-r-pill);
+  border: 1.5px solid var(--ui-border-control);
+  background-color: var(--ui-surface-subtle);
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+.custom-control.custom-switch .custom-control-label::after {
+  left: 3px;
+  top: 7px;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--ui-r-pill);
+  background-color: var(--ui-ink-secondary);
+  background-image: none;
+  transition: transform var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
+}
+
+.custom-control.custom-switch .custom-control-input:checked ~ .custom-control-label::before {
+  border-color: var(--ui-teal);
+  background-color: var(--ui-teal);
+}
+
+.custom-control.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+  background-color: var(--ui-on-accent);
+  background-image: none;
+  transform: translateX(16px);
 }
 
 /* Desktop/Tablet Horizontal Scroll Container */
@@ -1564,7 +1608,7 @@ body.ui-ux-v2 .ui-scroll-top {
     bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
   }
   body.ui-ux-v2 .ui-scroll-top {
-    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 84px);
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 116px);
   }
 }
 

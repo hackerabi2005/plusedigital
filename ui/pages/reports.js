@@ -291,7 +291,6 @@
               '<p class="small text-muted m-0">Append-only record of sensitive actions. Passwords, tokens, and secrets are always masked.</p>' +
             '</div>' +
             '<div class="d-inline-flex ui-gap-1-5">' +
-              '<a id="auditExportCsvLink" href="' + esc(exportHref) + '" download="clinic-audit-log.csv" class="btn btn-sm btn-outline-secondary ui-print-hide">Export CSV</a>' +
               '<button type="button" class="btn btn-sm btn-outline-secondary ui-print-hide" data-ui-action="print-page">Print</button>' +
             '</div>' +
           '</div>' +
