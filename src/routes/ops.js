@@ -272,7 +272,7 @@ async function verifyDoctorReauth(d1, tenantId, rawPassword) {
 const MAX_CSV_IMPORT_BYTES = 2 * 1024 * 1024;
 const MAX_CSV_IMPORT_ROWS = 2000;
 const CSV_IMPORT_TARGET_FIELDS = {
-  patients: new Set(['firstName', 'lastName', 'fullName', 'mobile', 'gender', 'age', 'email', 'allergies', 'notes']),
+  patients: new Set(['fileNumber', 'firstName', 'lastName', 'fullName', 'mobile', 'gender', 'age', 'email', 'allergies', 'notes']),
   procedures: new Set(['code', 'name', 'cost', 'category', 'notes']),
   inventory: new Set(['sku', 'name', 'category', 'stock', 'unit', 'reorderLevel', 'unitCost', 'batchNo', 'expiryDate', 'supplier'])
 };
@@ -338,16 +338,18 @@ function parseRfc4180Csv(rawText) {
 
 function normalizeCsvGender(raw) {
   const s = String(raw || '').trim().toLowerCase();
-  if (!s) return '1';
+  if (!s) return '';
+  if (s === '1' || s === 'm' || s === 'male' || s === 'man') return '1';
   if (s === '2' || s === 'f' || s === 'female' || s === 'woman') return '2';
   if (s === '3' || s === 'o' || s === 'other') return '3';
-  return '1';
+  return '';
 }
 
-function sanitizeCsvEmail(raw) {
+function validateCsvEmail(raw) {
   const s = sec.clampString(raw || '', 120);
-  if (!s) return '';
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : '';
+  if (!s) return { ok: true, value: '' };
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return { ok: true, value: s };
+  return { ok: false, error: 'Invalid email address' };
 }
 
 function sanitizeCsvAge(raw) {
@@ -764,7 +766,7 @@ function buildCsvPatientInsertStmt(d1, tenantId, p) {
     String(p.firstName || ''),
     String(p.lastName || ''),
     String(p.fullName || ''),
-    String(p.gender || '1'),
+    p.gender === undefined || p.gender === null ? '' : String(p.gender),
     String(p.mobile || ''),
     String(p.email || ''),
     String(p.locationId || 'loc-1'),
@@ -1160,18 +1162,23 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     }
 
     const dialCode = String((doctorMeta && doctorMeta.dialCode) || '91').replace(/\D/g, '').slice(0, 4) || '91';
-    const existingRes = await d1.prepare(`SELECT mobile FROM patients WHERE tenant_id = ?`).bind(tenantId).all();
+    const existingRes = await d1.prepare(`SELECT mobile, file_number FROM patients WHERE tenant_id = ?`).bind(tenantId).all();
     const existingMobiles = new Set();
+    const existingFileNumbers = new Set();
     for (const r of existingRes.results || []) {
       const m = store.normalizePhone(r.mobile || '', dialCode);
-      if (m.length >= 7) existingMobiles.add(m);
+      if (m.length >= 10) existingMobiles.add(m);
+      const fn = String(r.file_number || '').trim().toLowerCase();
+      if (fn) existingFileNumbers.add(fn);
     }
 
     const seenBatchMobiles = new Set();
+    const seenBatchFileNumbers = new Set();
     const validRows = [];
     const preview = [];
     let duplicateCount = 0;
     let skippedCount = 0;
+    let warningCount = 0;
 
     const locs = (doctorMeta && Array.isArray(doctorMeta.locations) && doctorMeta.locations.length) ? doctorMeta.locations : [{ id: 'loc-1', name: 'Main Clinic' }];
     const defaultLocId = String(locs[0].id || 'loc-1');
@@ -1180,6 +1187,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
 
     for (let i = 0; i < parsed.dataRows.length; i += 1) {
       const r = parsed.dataRows[i];
+      const rawFileNumber = sec.clampString(getCell(r, 'fileNumber'), 40);
+      const fileNumKey = rawFileNumber.toLowerCase();
       let firstName = sec.clampString(getCell(r, 'firstName'), 80);
       let lastName = sec.clampString(getCell(r, 'lastName'), 80);
       if (!firstName && colMap.has('fullName')) {
@@ -1192,42 +1201,68 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       }
       const rawMobile = getCell(r, 'mobile');
       const normMobile = store.normalizePhone(rawMobile, dialCode);
-      const gender = normalizeCsvGender(getCell(r, 'gender'));
+      const rawGender = getCell(r, 'gender');
+      const gender = normalizeCsvGender(rawGender);
+      const genderTrimmedLow = rawGender.trim().toLowerCase();
+      const isKnownUnspecified = !genderTrimmedLow || /^(?:n\/a|na|none|unknown|unspecified|other\/unknown|prefer not to say|-|--)$/.test(genderTrimmedLow);
+      const hasUnknownGender = Boolean(rawGender && !gender && !isKnownUnspecified);
       const age = sanitizeCsvAge(getCell(r, 'age'));
-      const email = sanitizeCsvEmail(getCell(r, 'email'));
+      const rawEmail = sec.clampString(getCell(r, 'email'), 120);
+      const emailCheck = validateCsvEmail(rawEmail);
       const allergies = sec.clampString(getCell(r, 'allergies'), 500);
       const notes = sec.clampString(getCell(r, 'notes'), 1000);
       const displayName = `${firstName}${lastName ? ' ' + lastName : ''}`.trim();
 
+      const rowErrors = [];
+      if (!firstName) rowErrors.push('Missing name');
+      if (rawMobile) {
+        if (normMobile.length < 10) {
+          rowErrors.push(normMobile.length > 0 ? `Invalid mobile (${normMobile.length} digits, need >=10)` : 'Invalid mobile (<10 digits)');
+        } else if (normMobile.length > 15) {
+          rowErrors.push('Invalid mobile (>15 digits)');
+        }
+      }
+      if (!emailCheck.ok) rowErrors.push(emailCheck.error);
+
       let status = 'import';
       let reason = 'Ready';
-      if (!firstName) {
+      if (rowErrors.length > 0) {
         status = 'skip';
-        reason = 'Missing name';
+        reason = rowErrors.join('; ');
         skippedCount += 1;
-      } else if (rawMobile && normMobile.length < 7) {
-        status = 'skip';
-        reason = 'Invalid mobile number';
-        skippedCount += 1;
-      } else if (normMobile.length >= 7 && existingMobiles.has(normMobile)) {
+      } else if (normMobile.length >= 10 && existingMobiles.has(normMobile)) {
         status = 'duplicate';
         reason = 'Mobile already registered';
         duplicateCount += 1;
-      } else if (normMobile.length >= 7 && seenBatchMobiles.has(normMobile)) {
+      } else if (normMobile.length >= 10 && seenBatchMobiles.has(normMobile)) {
         status = 'duplicate';
         reason = 'Duplicate mobile in file';
         duplicateCount += 1;
+      } else if (fileNumKey && existingFileNumbers.has(fileNumKey)) {
+        status = 'duplicate';
+        reason = 'File # already registered';
+        duplicateCount += 1;
+      } else if (fileNumKey && seenBatchFileNumbers.has(fileNumKey)) {
+        status = 'duplicate';
+        reason = 'Duplicate File # in file';
+        duplicateCount += 1;
       } else {
-        if (normMobile.length >= 7) seenBatchMobiles.add(normMobile);
-        const title = gender === '2' ? 'Ms.' : (gender === '3' ? '' : 'Mr.');
+        if (normMobile.length >= 10) seenBatchMobiles.add(normMobile);
+        if (fileNumKey) seenBatchFileNumbers.add(fileNumKey);
+        if (hasUnknownGender) {
+          warningCount += 1;
+          reason = 'Unknown gender left unspecified';
+        }
+        const title = gender === '2' ? 'Ms.' : (gender === '1' ? 'Mr.' : '');
         validRows.push({
+          fileNumber: rawFileNumber,
           title,
           firstName,
           lastName,
           fullName: `${title ? title + ' ' : ''}${displayName}`.trim(),
           gender,
-          mobile: normMobile.length >= 7 ? normMobile : '',
-          email,
+          mobile: normMobile.length >= 10 ? normMobile : '',
+          email: emailCheck.value,
           age,
           allergies,
           notes,
@@ -1241,9 +1276,11 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       if (preview.length < 25) {
         preview.push({
           rowNumber: i + 2,
+          fileNumber: rawFileNumber || 'Auto',
           name: displayName || '—',
           mobile: rawMobile || '—',
-          gender: gender === '2' ? 'Female' : (gender === '3' ? 'Other' : 'Male'),
+          email: rawEmail || '—',
+          gender: gender === '2' ? 'Female' : (gender === '1' ? 'Male' : (gender === '3' ? 'Other' : 'Unspecified')),
           age: age === null ? '' : String(age),
           status,
           reason
@@ -1261,6 +1298,7 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
         validCount: validRows.length,
         duplicateCount,
         skippedCount,
+        warningCount,
         preview
       }));
     }
@@ -1268,28 +1306,65 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     let importedCount = 0;
     if (validRows.length > 0) {
       const n = validRows.length;
-      const seqRes = await d1.batch([
+      const autoFileCount = validRows.filter((p) => !p.fileNumber).length;
+      let maxImportedNumericFile = 0;
+      for (const p of validRows) {
+        if (p.fileNumber && /^\d{1,7}$/.test(p.fileNumber)) {
+          const fnVal = parseInt(p.fileNumber, 10);
+          if (fnVal > maxImportedNumericFile) maxImportedNumericFile = fnVal;
+        }
+      }
+
+      const seqBatch = [
         d1.prepare(
           `INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'patient_id', ?)
            ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = id_sequences.next_val + ?
            RETURNING next_val`
-        ).bind(tenantId, 2224000 + n, n),
-        d1.prepare(
-          `INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'file_number', ?)
-           ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = id_sequences.next_val + ?
-           RETURNING next_val`
-        ).bind(tenantId, 1000 + n, n)
-      ]);
+        ).bind(tenantId, 2224000 + n, n)
+      ];
+      if (autoFileCount > 0) {
+        seqBatch.push(
+          d1.prepare(
+            `INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'file_number', ?)
+             ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = id_sequences.next_val + ?
+             RETURNING next_val`
+          ).bind(tenantId, 1000 + autoFileCount, autoFileCount)
+        );
+      }
+      const seqRes = await d1.batch(seqBatch);
       const lastPid = Number((seqRes[0].results && seqRes[0].results[0] && seqRes[0].results[0].next_val) || (2224000 + n));
-      const lastFile = Number((seqRes[1].results && seqRes[1].results[0] && seqRes[1].results[0].next_val) || (1000 + n));
+      const lastFile = autoFileCount > 0
+        ? Number((seqRes[1].results && seqRes[1].results[0] && seqRes[1].results[0].next_val) || (1000 + autoFileCount))
+        : 0;
       const startPid = lastPid - n + 1;
-      const startFile = lastFile - n + 1;
+      let nextAutoFile = autoFileCount > 0 ? (lastFile - autoFileCount + 1) : 1001;
 
-      const insertStmts = validRows.map((p, idx) => buildCsvPatientInsertStmt(d1, tenantId, {
-        ...p,
-        id: String(startPid + idx),
-        fileNumber: String(startFile + idx)
-      }));
+      const insertStmts = validRows.map((p, idx) => {
+        let resolvedFile = p.fileNumber;
+        if (!resolvedFile) {
+          while (existingFileNumbers.has(String(nextAutoFile)) || seenBatchFileNumbers.has(String(nextAutoFile))) {
+            nextAutoFile += 1;
+          }
+          resolvedFile = String(nextAutoFile);
+          nextAutoFile += 1;
+          seenBatchFileNumbers.add(resolvedFile);
+        }
+        return buildCsvPatientInsertStmt(d1, tenantId, {
+          ...p,
+          id: String(startPid + idx),
+          fileNumber: resolvedFile
+        });
+      });
+
+      const highestFileUsed = Math.max(autoFileCount > 0 ? (nextAutoFile - 1) : 0, maxImportedNumericFile);
+      if (highestFileUsed > lastFile && highestFileUsed > 0) {
+        insertStmts.push(
+          d1.prepare(
+            `INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'file_number', ?)
+             ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = MAX(id_sequences.next_val, excluded.next_val)`
+          ).bind(tenantId, highestFileUsed)
+        );
+      }
       insertStmts.push(db.touchSavedAtStmt(d1, tenantId));
 
       for (let i = 0; i < insertStmts.length; i += 40) {

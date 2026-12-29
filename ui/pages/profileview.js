@@ -479,16 +479,18 @@
           noRowsError: 'CSV file has no patient rows under the header.',
           defaultFileName: 'patients.csv',
           sampleFileName: 'dentagram-patients-sample.csv',
-          sampleCsv: '\uFEFFFirst Name,Last Name,Mobile,Gender,Age,Email,Allergies,Notes\r\nAarav,Menon,9876501234,Male,32,aarav@example.com,None,Prefers morning slots\r\nMeera,Nair,9876505678,Female,28,meera@example.com,Penicillin,Regular scaling\r\n',
+          sampleCsv: '\uFEFFFile #,First Name,Last Name,Mobile,Gender,Age,Email,Allergies,Notes\r\nPF-101,Aarav,Menon,9876501234,Male,32,aarav@example.com,None,Prefers morning slots\r\nPF-102,Meera,Nair,9876505678,Female,28,meera@example.com,Penicillin,Regular scaling\r\n',
           confirmLabel: 'Import Patients',
           confirmNoun: 'Patients',
           importedNoun: 'patients',
-          dupeSummaryLabel: 'duplicate mobile',
+          dupeSummaryLabel: 'duplicate mobile / File #',
           syncKey: 'patients',
           previewCols: [
             { label: 'Row', key: 'rowNumber', cls: 'ui-tabular-nums' },
+            { label: 'File #', key: 'fileNumber', cls: 'ui-tabular-nums', dashIfEmpty: true },
             { label: 'Name', key: 'name', bold: true },
             { label: 'Mobile', key: 'mobile', cls: 'ui-tabular-nums' },
+            { label: 'Email', key: 'email', dashIfEmpty: true },
             { label: 'Gender', key: 'gender' },
             { label: 'Age', key: 'age', cls: 'ui-tabular-nums', dashIfEmpty: true },
             { label: 'Status', key: 'status', isStatus: true },
@@ -500,6 +502,7 @@
               : '';
           },
           fields: [
+            { key: 'fileNumber', label: 'File # (optional)', aliases: ['file number', 'filenumber', 'file no', 'file #', 'chart no', 'chart number', 'patient id', 'mrn', 'uhid', 'reg no', 'registration no', 'card no'] },
             { key: 'firstName', label: 'First Name *', aliases: ['first name', 'firstname', 'first', 'fname', 'given name'] },
             { key: 'lastName', label: 'Last Name', aliases: ['last name', 'lastname', 'last', 'lname', 'surname', 'family name'] },
             { key: 'fullName', label: 'Full Name (optional single col)', aliases: ['full name', 'fullname', 'patient name', 'patient', 'name'] },
@@ -701,7 +704,7 @@
         fields.forEach(function (tf) {
           for (var i = 0; i < headers.length; i += 1) {
             if (used[i]) continue;
-            var norm = String(headers[i] || '').toLowerCase().replace(/[_\-]+/g, ' ').trim();
+            var norm = String(headers[i] || '').toLowerCase().replace(/[_\-]+/g, ' ').replace(/\.+$/g, '').trim();
             if (tf.aliases.indexOf(norm) >= 0) {
               map[tf.key] = i;
               used[i] = true;
@@ -713,7 +716,7 @@
           if (map[tf.key] !== undefined) return;
           for (var j = 0; j < headers.length; j += 1) {
             if (used[j]) continue;
-            var norm2 = String(headers[j] || '').toLowerCase().replace(/[_\-]+/g, ' ').trim();
+            var norm2 = String(headers[j] || '').toLowerCase().replace(/[_\-]+/g, ' ').replace(/\.+$/g, '').trim();
             if (tf.aliases.some(function (a) { return a.length >= 4 && norm2.indexOf(a) >= 0; })) {
               map[tf.key] = j;
               used[j] = true;
@@ -873,6 +876,21 @@
               document.getElementById('csvMetricDupes').textContent = String(d.duplicateCount || 0);
               document.getElementById('csvMetricSkipped').textContent = String(d.skippedCount || 0);
               applyCsvTargetCopy();
+              if (csvFb) {
+                var warnParts = [];
+                if (Number(d.skippedCount || 0) > 0) {
+                  warnParts.push(d.skippedCount + ' row' + (d.skippedCount === 1 ? '' : 's') + ' skipped (check Note column for invalid email, <10-digit mobile, or missing name)');
+                }
+                if (Number(d.warningCount || 0) > 0) {
+                  warnParts.push(d.warningCount + ' row' + (d.warningCount === 1 ? '' : 's') + ' with unrecognized gender left Unspecified');
+                }
+                if (warnParts.length) {
+                  csvFb.className = 'ui-alert ui-alert-warning mb-3';
+                  csvFb.setAttribute('role', 'alert');
+                  csvFb.textContent = warnParts.join('. ') + '.';
+                  csvFb.classList.remove('ui-d-none');
+                }
+              }
               var pBody = document.getElementById('csvPreviewBody');
               var rows = Array.isArray(d.preview) ? d.preview : [];
               if (pBody) {
@@ -881,11 +899,14 @@
                     var rawVal = row[col.key];
                     var val = col.dashIfEmpty ? (rawVal || '—') : rawVal;
                     if (col.isStatus) {
-                      var stCls = rawVal === 'import' ? 'ui-status-confirmed' : (rawVal === 'duplicate' ? 'ui-status-waiting' : 'ui-status-cancelled');
-                      var stLbl = rawVal === 'import' ? 'Import' : (rawVal === 'duplicate' ? 'Duplicate' : 'Skip');
+                      var stCls = rawVal === 'import' ? 'ui-status-confirmed' : ((rawVal === 'duplicate' || rawVal === 'warning') ? 'ui-status-waiting' : 'ui-status-cancelled');
+                      var stLbl = rawVal === 'import' ? 'Import' : (rawVal === 'duplicate' ? 'Duplicate' : (rawVal === 'warning' ? 'Warning' : 'Skip'));
                       return '<td data-label="' + escCsvUi(col.label) + '"><span class="ui-status ' + stCls + '">' + stLbl + '</span></td>';
                     }
-                    var clsAttr = col.cls ? (' class="' + col.cls + '"') : '';
+                    var resolvedCls = (col.key === 'reason' && row.status === 'skip')
+                      ? 'small text-danger font-weight-semibold'
+                      : ((col.key === 'reason' && row.status === 'duplicate') ? 'small ui-text-warn font-weight-semibold' : (col.cls || ''));
+                    var clsAttr = resolvedCls ? (' class="' + resolvedCls + '"') : '';
                     var inner = col.bold ? ('<strong>' + escCsvUi(val) + '</strong>') : escCsvUi(val);
                     return '<td' + clsAttr + ' data-label="' + escCsvUi(col.label) + '">' + inner + '</td>';
                   }).join('');
