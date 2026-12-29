@@ -4,9 +4,60 @@
     var activeStatus = 'all';
     var activeDateMode = 'all';
     var activeCustomDateIso = '';
+    var PAGE_SIZE = 25;
+    var currentPage = 1;
+    var lastFilteredRows = [];
     var checkedInByApptId = {};
     var apptMetaById = {};
     var patientAlertsById = {};
+
+    function safeCsvCell(v) {
+      var s = String(v == null ? '' : v);
+      if (/^[\s]*[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    function exportFilteredCsv() {
+      var rows = lastFilteredRows || [];
+      if (!rows.length) {
+        if (window.uiNotify) window.uiNotify('No appointments match the current filter to export.', 'info');
+        return;
+      }
+      var headers = ['Date', 'Time', 'Duration (min)', 'Patient', 'Mobile', 'Doctor', 'Location', 'Treatment', 'Status', 'Cancel Reason'];
+      var lines = [headers.map(safeCsvCell).join(',')];
+      rows.forEach(function (tr) {
+        var apptId = tr.getAttribute('data-appointmentid') || '';
+        var meta = apptMetaById[String(apptId)] || {};
+        var cells = tr.querySelectorAll('td');
+        var nameLink = cells[1] ? cells[1].querySelector('a') : null;
+        var mobEl = cells[1] ? cells[1].querySelector('small') : null;
+        var stBadge = cells[5] ? cells[5].querySelector('.ui-status') : null;
+        var dtText = cells[0] ? (cells[0].querySelector('strong') ? cells[0].querySelector('strong').textContent : cells[0].textContent) : '';
+        var timeSpan = cells[0] ? cells[0].querySelector('span') : null;
+        var dateVal = (dtText || meta.date || '').trim();
+        var timeVal = (meta.time || (timeSpan ? timeSpan.textContent : '')).trim();
+        var durVal = String(meta.duration || tr.getAttribute('data-duration') || '15');
+        var patientVal = (nameLink ? nameLink.textContent : (meta.title || '')).trim();
+        var mobileVal = (mobEl ? mobEl.textContent : (meta.mobile || '')).trim();
+        var doctorVal = cells[2] ? cells[2].textContent.trim() : (meta.doctorName || '');
+        var locVal = cells[3] ? cells[3].textContent.trim() : (meta.locationName || '');
+        var txVal = cells[4] ? cells[4].textContent.trim() : (meta.treatment || '');
+        var statusVal = (stBadge ? stBadge.textContent : (meta.status || '')).trim();
+        var reasonVal = (meta.cancelReason || tr.getAttribute('data-cancel-reason') || '').trim();
+        lines.push([dateVal, timeVal, durVal, patientVal, mobileVal, doctorVal, locVal, txVal, statusVal, reasonVal].map(safeCsvCell).join(','));
+      });
+      var csv = '\uFEFF' + lines.join('\r\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'appointments-' + getIstIsoOffset(0) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      if (window.uiNotify) window.uiNotify('Exported ' + rows.length + ' appointment' + (rows.length === 1 ? '' : 's') + ' to CSV.', 'success');
+    }
 
     function getIstIsoOffset(daysOffset) {
       var now = new Date(Date.now() + (daysOffset || 0) * 86400000);
@@ -334,19 +385,30 @@
       updateStatusCounts(baseRows);
 
       var baseSet = new Set(baseRows);
-      var visibleCount = 0;
+      var filteredRows = [];
       rows.forEach(function (tr) {
         var statusEl = tr.querySelector('.ui-status');
         var bucket = mapStatusBucket(statusEl ? statusEl.textContent : '');
         var statusMatch = activeStatus === 'all' || bucket === activeStatus;
-        var show = baseSet.has(tr) && statusMatch;
-        tr.style.display = show ? '' : 'none';
-        if (show) visibleCount += 1;
+        var matches = baseSet.has(tr) && statusMatch;
+        if (matches) filteredRows.push(tr);
+      });
+      lastFilteredRows = filteredRows;
+      var totalMatched = filteredRows.length;
+      var totalPages = Math.max(1, Math.ceil(totalMatched / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+      var startIdx = (currentPage - 1) * PAGE_SIZE;
+      var endIdx = startIdx + PAGE_SIZE;
+      var pageSet = new Set(filteredRows.slice(startIdx, endIdx));
+      rows.forEach(function (tr) {
+        tr.classList.toggle('d-none', !pageSet.has(tr));
       });
       var listHeading = document.querySelector('#AppointmentList h2');
-      if (listHeading) listHeading.textContent = 'Appointments (' + visibleCount + ')';
+      if (listHeading) listHeading.textContent = 'Appointments (' + totalMatched + ')';
+      renderPagination(totalMatched, startIdx, endIdx, totalPages);
 
-      if (visibleCount === 0) {
+      if (totalMatched === 0) {
         var trEmpty = document.createElement('tr');
         trEmpty.id = 'apptFilterEmptyRow';
         trEmpty.innerHTML =
@@ -359,6 +421,26 @@
           '</td>';
         tbody.appendChild(trEmpty);
       }
+    }
+
+    function renderPagination(total, startIdx, endIdx, totalPages) {
+      var host = document.getElementById('apptPagination');
+      if (!host) return;
+      if (total <= PAGE_SIZE) {
+        host.classList.add('d-none');
+        host.innerHTML = '';
+        return;
+      }
+      var fromNum = total ? startIdx + 1 : 0;
+      var toNum = Math.min(total, endIdx);
+      host.classList.remove('d-none');
+      host.innerHTML =
+        '<div class="small text-muted tabular-nums">Showing ' + fromNum + '&ndash;' + toNum + ' of ' + total + '</div>' +
+        '<div class="d-flex align-items-center ui-gap-2">' +
+          '<button type="button" class="btn btn-sm btn-outline-secondary" id="apptPrevPageBtn"' + (currentPage <= 1 ? ' disabled' : '') + '>&larr; Previous</button>' +
+          '<span class="small font-weight-semibold tabular-nums">Page ' + currentPage + ' of ' + totalPages + '</span>' +
+          '<button type="button" class="btn btn-sm btn-outline-secondary" id="apptNextPageBtn"' + (currentPage >= totalPages ? ' disabled' : '') + '>Next &rarr;</button>' +
+        '</div>';
     }
 
     function reloadAppointments() {
@@ -387,11 +469,16 @@
         });
       }
 
+      var exportBtn = document.getElementById('alExportCsvBtn');
+      if (exportBtn) {
+        exportBtn.addEventListener('click', exportFilteredCsv);
+      }
+
       var searchEl = document.getElementById('apptQuickSearch');
-      if (searchEl) searchEl.addEventListener('input', applyAppointmentFilters);
+      if (searchEl) searchEl.addEventListener('input', function () { currentPage = 1; applyAppointmentFilters(); });
 
       var docFilterEl = document.getElementById('apptDoctorFilter');
-      if (docFilterEl) docFilterEl.addEventListener('change', applyAppointmentFilters);
+      if (docFilterEl) docFilterEl.addEventListener('change', function () { currentPage = 1; applyAppointmentFilters(); });
 
       var dateCtrlWrap = document.getElementById('apptDateControls');
       var dateInputEl = document.getElementById('apptDateFilter');
@@ -414,6 +501,7 @@
           activeCustomDateIso = '';
           if (dateInputEl) dateInputEl.value = '';
           setDatePillState(dp.getAttribute('data-date-mode') || 'all');
+          currentPage = 1;
           applyAppointmentFilters();
         });
       }
@@ -421,6 +509,7 @@
         dateInputEl.addEventListener('change', function () {
           activeCustomDateIso = (dateInputEl.value || '').trim();
           setDatePillState(activeCustomDateIso ? 'custom' : 'all');
+          currentPage = 1;
           applyAppointmentFilters();
         });
       }
@@ -431,6 +520,7 @@
           var pill = e.target && e.target.closest ? e.target.closest('.appt-status-pill') : null;
           if (!pill) return;
           activeStatus = pill.getAttribute('data-status') || 'all';
+          currentPage = 1;
           qsa('.appt-status-pill', pillsWrap).forEach(function (b) {
             var on = b === pill;
             b.classList.toggle('btn-primary', on);
@@ -449,13 +539,81 @@
         else btn.removeAttribute('aria-busy');
       }
 
+      function submitCancelAppointment(apptId, cancelReason, triggerBtn) {
+        if (!apptId) return Promise.resolve();
+        setBtnBusy(triggerBtn, true);
+        return fetch('/calendar/deleteevent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          body: JSON.stringify({ EventID: apptId, cancelReason: cancelReason || '' })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('Could not cancel appointment.');
+          if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+          var ct = (r.headers && r.headers.get('content-type')) || '';
+          return /application\/json/i.test(ct) ? r.json().catch(function () { return {}; }) : r.text().then(function () { return {}; });
+        }).then(function (data) {
+          if (window.uiNotify) window.uiNotify('Appointment cancelled.', 'success');
+          if (window.dentagramSync) window.dentagramSync.notify('appointments', { skipSelfKpiFetch: true });
+          reloadAppointments();
+          return data;
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not cancel appointment.', 'error');
+        }).finally(function () {
+          if (document.contains(triggerBtn)) setBtnBusy(triggerBtn, false);
+        });
+      }
+
+      var cancelForm = document.getElementById('alCancelForm');
+      if (cancelForm) {
+        cancelForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var apptId = (document.getElementById('alCancelApptId') || {}).value || '';
+          var reason = ((document.getElementById('alCancelReasonInput') || {}).value || '').trim();
+          var confirmBtn = document.getElementById('alCancelConfirmBtn');
+          submitCancelAppointment(apptId, reason, confirmBtn).then(function () {
+            if (window.uiCloseModal) window.uiCloseModal('#alCancelModal');
+          });
+        });
+      }
+
       document.addEventListener('click', function (e) {
+        var chipBtn = e.target && e.target.closest ? e.target.closest('.js-cancel-reason-chip') : null;
+        if (chipBtn) {
+          var rInput = document.getElementById('alCancelReasonInput');
+          if (rInput) {
+            rInput.value = chipBtn.getAttribute('data-reason') || '';
+            rInput.focus();
+          }
+          return;
+        }
+
+        var prevPageBtn = e.target && e.target.closest ? e.target.closest('#apptPrevPageBtn') : null;
+        if (prevPageBtn && currentPage > 1) {
+          currentPage -= 1;
+          applyAppointmentFilters();
+          var tblP = document.getElementById('AppointmentList');
+          if (tblP && tblP.scrollIntoView) tblP.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          return;
+        }
+
+        var nextPageBtn = e.target && e.target.closest ? e.target.closest('#apptNextPageBtn') : null;
+        if (nextPageBtn) {
+          currentPage += 1;
+          applyAppointmentFilters();
+          var tblN = document.getElementById('AppointmentList');
+          if (tblN && tblN.scrollIntoView) tblN.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          return;
+        }
+
         var resetBtn = e.target && e.target.closest ? e.target.closest('#resetApptFilters, #apptClearFiltersBtn') : null;
         if (resetBtn) {
           if (searchEl) searchEl.value = '';
           if (docFilterEl) docFilterEl.value = 'all';
           if (dateInputEl) dateInputEl.value = '';
           activeCustomDateIso = '';
+          currentPage = 1;
           setDatePillState('all');
           var allPill = qs('.appt-status-pill[data-status="all"]', pillsWrap);
           if (allPill) allPill.click();
@@ -557,38 +715,24 @@
         if (cancelBtn) {
           var apptId = cancelBtn.getAttribute('data-appointmentid') || '';
           var pName = cancelBtn.getAttribute('data-patient') || 'this patient';
-          var doCancel = function () {
-            if (cancelBtn.disabled) return;
-            setBtnBusy(cancelBtn, true);
-            fetch('/calendar/deleteevent', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'same-origin',
-              cache: 'no-store',
-              body: JSON.stringify({ EventID: apptId })
-            }).then(function (r) {
-              if (!r.ok) throw new Error('Could not cancel appointment.');
-              if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
-              return r.text();
-            }).then(function () {
-              if (window.uiNotify) window.uiNotify('Appointment cancelled.', 'success');
-              if (window.dentagramSync) window.dentagramSync.notify('appointments', { skipSelfKpiFetch: true });
-              reloadAppointments();
-            }).catch(function (err) {
-              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not cancel appointment.', 'error');
-            }).finally(function () {
-              if (document.contains(cancelBtn)) setBtnBusy(cancelBtn, false);
-            });
-          };
-          if (typeof window.uiConfirm === 'function') {
+          var modalEl = document.getElementById('alCancelModal');
+          if (modalEl && typeof window.uiOpenModal === 'function') {
+            var idInput = document.getElementById('alCancelApptId');
+            var labelEl = document.getElementById('alCancelPatientLabel');
+            var reasonEl = document.getElementById('alCancelReasonInput');
+            if (idInput) idInput.value = apptId;
+            if (labelEl) labelEl.textContent = 'Cancel scheduled appointment for ' + pName + '?';
+            if (reasonEl) reasonEl.value = '';
+            window.uiOpenModal('#alCancelModal', cancelBtn);
+          } else if (typeof window.uiConfirm === 'function') {
             window.uiConfirm({
               title: 'Cancel Appointment',
               message: 'Cancel scheduled appointment for ' + pName + '?',
               confirmLabel: 'Cancel Appointment',
               danger: true
-            }).then(function (ok) { if (ok) doCancel(); });
+            }).then(function (ok) { if (ok) submitCancelAppointment(apptId, '', cancelBtn); });
           } else {
-            doCancel();
+            submitCancelAppointment(apptId, '', cancelBtn);
           }
         }
       });

@@ -271,7 +271,11 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       db.loadBlockedSlotsWithMeta(d1, tenantId)
     ]);
     const state = db.createBlankStateSkeleton(doctorMeta);
-    state.appointments = (apptRows.results || []).map(db.rowToAppointment).sort(store.compareAppointmentsChronological);
+    state.appointments = (apptRows.results || []).map((r) => {
+      const a = db.rowToAppointment(r);
+      a.cancelReason = String(r.cancel_reason || '');
+      return a;
+    }).sort(store.compareAppointmentsChronological);
     await db.loadSchedulePatientsAndConditions(d1, tenantId, state);
     return finish(sendJson({
       ok: true,
@@ -300,7 +304,11 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       d1.prepare(`SELECT c.* FROM checkins c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND c.checkin_date = ? AND (p.id IS NULL OR p.active != 0) ORDER BY c.rowid ASC`).bind(tenantId, todayStr)
     ]);
     const state = db.createBlankStateSkeleton(doctorMeta);
-    state.appointments = (apptRes.results || []).map(db.rowToAppointment).sort(store.compareAppointmentsChronological);
+    state.appointments = (apptRes.results || []).map((r) => {
+      const a = db.rowToAppointment(r);
+      a.cancelReason = String(r.cancel_reason || '');
+      return a;
+    }).sort(store.compareAppointmentsChronological);
     state.checkins = (checkinRes.results || []).map(db.rowToCheckin);
     await db.loadSchedulePatientsAndConditions(d1, tenantId, state);
     const views = createViews(state, TOKENS_CSS, env);
@@ -603,11 +611,21 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
   if (pathname === '/calendar/deleteevent') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
-    const id = body.EventID || body.eventID || body.id;
+    const id = sec.clampString(body.EventID || body.eventID || body.id || '', 80);
+    const cancelReason = sec.clampString(body.cancelReason || body.cancel_reason || body.reason || '', 240);
     const headerLoc = db.normalizeBranchFilter(body.DashboardLocationId || query.locationId || '');
-    if (id) await db.deleteAppointment(d1, tenantId, id);
+    if (id) {
+      await db.deleteAppointment(d1, tenantId, id);
+      if (cancelReason) {
+        await d1.prepare(`UPDATE appointments SET cancel_reason = ? WHERE tenant_id = ? AND id = ?`).bind(cancelReason, tenantId, id).run();
+      }
+    }
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
-    return finish(attachKpiHeader(sendPartialHtml('True'), kpis));
+    const wantsJson = /application\/json/i.test(String(request.headers.get('Accept') || '')) || String(query.format || '') === 'json';
+    const resp = wantsJson
+      ? sendJson({ ok: true, deletedId: id, cancelReason, kpis })
+      : sendPartialHtml('True');
+    return finish(attachKpiHeader(resp, kpis));
   }
 
   if (pathname === '/calendar/getdiaryevents' || pathname === '/calendar/getdiarysummary') {

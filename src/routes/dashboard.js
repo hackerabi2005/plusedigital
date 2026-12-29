@@ -676,7 +676,14 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       }, null, store.getClinicTodayDDMMYYYY(env));
       appt = db.rowToAppointment({ ...apptRow, status: 'Checked In' });
     } else {
+      const cancelReason = status === 'Cancelled'
+        ? sec.clampString(body.cancelReason || body.cancel_reason || body.reason || '', 240)
+        : '';
       appt = await db.updateAppointmentStatus(d1, tenantId, id, status);
+      if (appt && status === 'Cancelled' && cancelReason) {
+        await d1.prepare(`UPDATE appointments SET cancel_reason = ? WHERE tenant_id = ? AND id = ?`).bind(cancelReason, tenantId, id).run();
+        appt.cancelReason = cancelReason;
+      }
       if (appt && (status === 'Completed' || status === 'Cancelled' || status === 'No-Show')) {
         await db.deleteCheckin(d1, tenantId, { appointmentId: id, todayIST: store.getClinicTodayDDMMYYYY(env) }, false);
       }
