@@ -778,6 +778,7 @@
         }
 
         openModal(addOrderModal, opts.focusFiles ? 'labInlineUploadFileInput' : 'orderTitleInput', openerEl);
+        syncLabShadeChips();
         loadPatientFilesForOrder(targetPid, preselectIds).then(function () {
           if (opts.focusFiles) {
             var sec = document.getElementById('orderFilesSection');
@@ -1035,6 +1036,53 @@
         orderDueDateInp.addEventListener('input', function () {
           dueDateManuallyEdited = true;
         });
+      }
+
+      function syncLabShadeChips() {
+        var notesEl = document.getElementById('orderNotesInput');
+        var val = notesEl ? String(notesEl.value || '') : '';
+        var m = val.match(/\bshade\s*[:\-]?\s*(A1|A2|A3|B1|BL2)\b/i);
+        var activeShade = m ? m[1].toUpperCase() : '';
+        document.querySelectorAll('.js-lab-shade-chip').forEach(function (chip) {
+          var s = String(chip.getAttribute('data-shade') || '').toUpperCase();
+          var on = Boolean(activeShade && s === activeShade);
+          chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+          chip.classList.toggle('btn-primary', on);
+          chip.classList.toggle('btn-outline-secondary', !on);
+        });
+      }
+
+      document.querySelectorAll('.js-lab-shade-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var shade = String(chip.getAttribute('data-shade') || '').trim().toUpperCase();
+          var notesEl = document.getElementById('orderNotesInput');
+          if (!notesEl || !shade) return;
+          var cur = String(notesEl.value || '').trim();
+          var shadeRe = /\bshade\s*[:\-]?\s*[A-Za-z0-9]+\b/i;
+          var curMatch = cur.match(/\bshade\s*[:\-]?\s*(A1|A2|A3|B1|BL2)\b/i);
+          var curShade = curMatch ? curMatch[1].toUpperCase() : '';
+          if (curShade === shade) {
+            notesEl.value = cur
+              .replace(/\s*(?:,|;|·|\|)?\s*\bshade\s*[:\-]?\s*[A-Za-z0-9]+\b\s*(?:,|;|·|\|)?\s*/gi, function (all, offset, full) {
+                return (offset > 0 && offset + all.length < full.length) ? ', ' : '';
+              })
+              .replace(/^[\s,;·|]+|[\s,;·|]+$/g, '');
+          } else if (shadeRe.test(cur)) {
+            notesEl.value = cur.replace(shadeRe, 'Shade: ' + shade);
+          } else if (cur) {
+            var sep = /[,;·|\n]\s*$/.test(cur) ? ' ' : ', ';
+            notesEl.value = cur + sep + 'Shade: ' + shade;
+          } else {
+            notesEl.value = 'Shade: ' + shade;
+          }
+          syncLabShadeChips();
+          notesEl.focus();
+        });
+      });
+
+      var orderNotesInp = document.getElementById('orderNotesInput');
+      if (orderNotesInp) {
+        orderNotesInp.addEventListener('input', syncLabShadeChips);
       }
 
       document.querySelectorAll('.js-lab-due-chip').forEach(function (chip) {

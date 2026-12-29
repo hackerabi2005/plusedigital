@@ -251,8 +251,17 @@
           </div>
         </div>
         <div class="form-group mb-2">
-          <label for="orderNotesInput" class="small font-weight-bold mb-1">Shade &amp; Lab Instructions</label>
-          <textarea id="orderNotesInput" name="Message" rows="2" class="form-control form-control-sm" placeholder="Shade A2, check occlusal clearance"></textarea>
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-1 ui-gap-1">
+            <label for="orderNotesInput" class="small font-weight-bold mb-0">Shade &amp; Lab Instructions</label>
+            <div class="ui-lab-preset-row" role="group" aria-label="Quick shade presets">
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="A1" aria-pressed="false">A1</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="A2" aria-pressed="false">A2</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="A3" aria-pressed="false">A3</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="B1" aria-pressed="false">B1</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="BL2" aria-pressed="false">BL2</button>
+            </div>
+          </div>
+          <textarea id="orderNotesInput" name="Message" rows="2" class="form-control form-control-sm" placeholder="Shade: A2, check occlusal clearance"></textarea>
         </div>
 
         <!-- X-Ray / OPG Allotment & Inline Upload -->
