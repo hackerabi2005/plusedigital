@@ -7,7 +7,7 @@ const CATALOG_BY_STATE_KEY = Object.fromEntries(
 const ALL_CATALOGS = Object.keys(CATALOG_BY_STATE_KEY);
 
 const PATIENT_TABLES = [
-  'patients', 'legacy_patient_id_map', 'appointments', 'checkins', 'blocked_slots',
+  'patients', 'legacy_patient_id_map', 'appointments', 'checkins', 'blocked_slots', 'waitlist',
   'dental_conditions', 'dental_procedures', 'prescriptions', 'notes',
   'clinical_exams', 'consultations', 'lab_order_files', 'lab_orders', 'communications',
   'payment_requests', 'wallet_transactions', 'support_tickets', 'expenses',
@@ -16,7 +16,7 @@ const PATIENT_TABLES = [
 ];
 
 const PATIENT_SCOPED_TABLES = [
-  'appointments', 'checkins', 'dental_conditions', 'dental_procedures',
+  'appointments', 'checkins', 'waitlist', 'dental_conditions', 'dental_procedures',
   'prescriptions', 'notes', 'clinical_exams', 'consultations', 'lab_order_files', 'lab_orders',
   'communications', 'payment_requests', 'patient_bills', 'bill_payments',
   'patient_conditions', 'patient_file_blobs', 'patient_files', 'patient_consents',
@@ -25,7 +25,7 @@ const PATIENT_SCOPED_TABLES = [
 
 const ALL_TENANT_TABLES = [
   ...PATIENT_TABLES,
-  'settings_items', 'videos', 'clinic_meta', 'id_sequences', 'ui_events', 'clinic_logos', 'doctor_rx_kits'
+  'settings_items', 'videos', 'clinic_meta', 'id_sequences', 'ui_events', 'clinic_logos', 'doctor_rx_kits', 'audit_logs'
 ];
 
 function requireTenantId(tenantId) {

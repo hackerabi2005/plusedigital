@@ -578,7 +578,7 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/home/getappointmentdetail', '/home/quickconsultationpatientdetails', '/patient/getheaingcentreclinicalexamination',
   '/patient/gethomeopathyclinicalexamination', '/dental/completeconsultation', '/dental/reopenconsultation', '/dental/patientdentalnotesupper',
   '/dental/patientdentalnoteslower', '/dental/deletearchnote', '/dental/conditions', '/dental/getdentalconditions',
-  '/dental/patientdentaldetailconditions', '/dental/updatecondition', '/dental/deletecondition', '/dental/getteethimage', '/dental/addprocedure', '/dental/updateprocedure', '/dental/deleteprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription', '/dental/applypackage', '/dental/rxkits', '/dental/rxkits/save', '/dental/rxkits/delete',
+  '/dental/patientdentaldetailconditions', '/dental/updatecondition', '/dental/deletecondition', '/dental/clinicalexam', '/dental/getteethimage', '/dental/addprocedure', '/dental/updateprocedure', '/dental/deleteprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription', '/dental/applypackage', '/dental/rxkits', '/dental/rxkits/save', '/dental/rxkits/delete',
   '/dental/procedures', '/dental/prescriptionremedies', '/dental/billing', '/dental/previewandprint',
   '/lab/getlabs', '/lab/checkduplicatelab', '/lab/laborders', '/lab/labnameautocomplete', '/lab/addlab', '/lab/updatepartner', '/lab/deletepartner',
   '/lab/quickaddpatient', '/lab/addlaborder', '/lab/updatelaborder', '/lab/updatelaborderstatus', '/lab/deletelaborder',
@@ -586,7 +586,13 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/api/patientconnect/audience', '/patientconnect/templates', '/patientconnect/getbulkpatientcount',
   '/patientconnect/addcredit', '/patientconnect/sendbulkpatientmessage', '/patientconnect/smshistorydetail',
   '/social/showimages', '/home/submitsupport', '/home/getvideos', '/home/videonameautocomplete',
-  '/home/videos/save', '/home/videos/delete', '/report/patientreportresult', '/report/patientreportresult1', '/report/export.csv'
+  '/home/videos/save', '/home/videos/delete', '/report/patientreportresult', '/report/patientreportresult1', '/report/export.csv',
+  '/api/billing/settings', '/settings/billing/save',
+  '/patient/refundpayment', '/patient/updateestimate',
+  '/patient/getannotations', '/patient/saveannotations', '/patient/saveconsent',
+  '/api/waitlist', '/waitlist/add', '/waitlist/update', '/waitlist/delete',
+  '/api/inventory', '/inventory/meta', '/api/lab/orders',
+  '/api/audit-logs', '/api/audit-logs/export.csv', '/api/import/csv'
 ]);
 
 function isKnownProtectedRoute(pathname) {

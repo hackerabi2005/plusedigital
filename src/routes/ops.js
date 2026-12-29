@@ -4,6 +4,7 @@ const sec = require('../security');
 const messaging = require('../messaging');
 const db = require('../db');
 const mut = require('../mutations');
+const { logAuditEvent } = require('../data/audit');
 const {
   TOKENS_CSS,
   MAX_IMPORT_BYTES,
@@ -268,6 +269,538 @@ async function verifyDoctorReauth(d1, tenantId, rawPassword) {
   return { ok: true };
 }
 
+const MAX_CSV_IMPORT_BYTES = 2 * 1024 * 1024;
+const MAX_CSV_IMPORT_ROWS = 2000;
+const CSV_IMPORT_TARGET_FIELDS = {
+  patients: new Set(['fileNumber', 'firstName', 'lastName', 'fullName', 'mobile', 'gender', 'age', 'email', 'allergies', 'notes']),
+  procedures: new Set(['code', 'name', 'cost', 'category', 'notes']),
+  inventory: new Set(['sku', 'name', 'category', 'stock', 'unit', 'reorderLevel', 'unitCost', 'batchNo', 'expiryDate', 'supplier'])
+};
+const CSV_IMPORT_TARGETS = new Set(Object.keys(CSV_IMPORT_TARGET_FIELDS));
+const PROCEDURES_SETTINGS_CATALOG = 'proceduresMasterList';
+
+function parseRfc4180Csv(rawText) {
+  let text = String(rawText || '');
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\r') {
+      if (text[i + 1] === '\n') i += 1;
+      row.push(field);
+      field = '';
+      if (row.some((c) => String(c).trim() !== '')) rows.push(row);
+      row = [];
+    } else if (ch === '\n') {
+      row.push(field);
+      field = '';
+      if (row.some((c) => String(c).trim() !== '')) rows.push(row);
+      row = [];
+    } else {
+      field += ch;
+    }
+  }
+  if (inQuotes) {
+    return { ok: false, error: 'CSV has an unclosed quoted field. Please re-export the file and try again.' };
+  }
+  row.push(field);
+  if (row.some((c) => String(c).trim() !== '')) rows.push(row);
+  if (!rows.length) return { ok: false, error: 'CSV file is empty.' };
+  const headers = rows[0].map((h, idx) => String(h || '').trim() || `Column ${idx + 1}`);
+  const dataRows = rows.slice(1);
+  if (!dataRows.length) return { ok: false, error: 'CSV file has a header row but no data rows.' };
+  if (dataRows.length > MAX_CSV_IMPORT_ROWS) {
+    return { ok: false, error: `CSV exceeds the ${MAX_CSV_IMPORT_ROWS.toLocaleString()} row limit (${dataRows.length.toLocaleString()} rows found). Please split the file.` };
+  }
+  return { ok: true, headers, dataRows };
+}
+
+function normalizeCsvGender(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s) return '';
+  if (s === '1' || s === 'm' || s === 'male' || s === 'man') return '1';
+  if (s === '2' || s === 'f' || s === 'female' || s === 'woman') return '2';
+  if (s === '3' || s === 'o' || s === 'other') return '3';
+  return '';
+}
+
+function validateCsvEmail(raw) {
+  const s = sec.clampString(raw || '', 120);
+  if (!s) return { ok: true, value: '' };
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return { ok: true, value: s };
+  return { ok: false, error: 'Invalid email address' };
+}
+
+function sanitizeCsvAge(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0 || n > 130) return null;
+  return Math.floor(n);
+}
+
+function resolveCsvMapping(headers, rawMapping, allowedKeys = CSV_IMPORT_TARGET_FIELDS.patients) {
+  const cleanMap = new Map();
+  if (!rawMapping || typeof rawMapping !== 'object' || Array.isArray(rawMapping)) return cleanMap;
+  for (const key of Object.keys(rawMapping)) {
+    if (!allowedKeys.has(key)) continue;
+    const rawVal = rawMapping[key];
+    if (rawVal === '' || rawVal === null || rawVal === undefined || rawVal === -1 || rawVal === '-1') continue;
+    if (typeof rawVal === 'number' && Number.isInteger(rawVal) && rawVal >= 0 && rawVal < headers.length) {
+      cleanMap.set(key, rawVal);
+    } else if (typeof rawVal === 'string') {
+      const trimmed = rawVal.trim();
+      if (/^\d+$/.test(trimmed)) {
+        const idx = parseInt(trimmed, 10);
+        if (idx >= 0 && idx < headers.length) cleanMap.set(key, idx);
+      } else {
+        const found = headers.findIndex((h) => h.toLowerCase() === trimmed.toLowerCase());
+        if (found >= 0) cleanMap.set(key, found);
+      }
+    }
+  }
+  return cleanMap;
+}
+
+function parseCsvNonNegInt(raw, fallback, label, max = 1000000) {
+  const s = String(raw || '').trim().replace(/,/g, '');
+  if (!s) return { ok: true, value: fallback };
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0 || n > max) {
+    return { ok: false, error: `Invalid ${label}` };
+  }
+  return { ok: true, value: Math.floor(n) };
+}
+
+function parseCsvExpiryDate(raw, env) {
+  const s = String(raw || '').trim();
+  if (!s) return { ok: true, value: '' };
+  if (!/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(s) && !/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    return { ok: false, error: 'Invalid expiry date' };
+  }
+  const norm = store.normalizeDateDDMMYYYY(s, env);
+  if (!store.isValidCalendarDateDDMMYYYY(norm, { minYear: 1990, maxYear: 2100 })) {
+    return { ok: false, error: 'Invalid expiry date' };
+  }
+  return { ok: true, value: norm };
+}
+
+async function runBatchedStatements(d1, stmts, chunkSize = 40) {
+  for (let i = 0; i < stmts.length; i += chunkSize) {
+    const chunk = stmts.slice(i, i + chunkSize);
+    if (chunk.length) await d1.batch(chunk);
+  }
+}
+
+async function handleCatalogCsvImport({ d1, tenantId, doctorMeta, env, target, parsed, colMap, dryRun, fileName, getCell, finish }) {
+  const currencyCode = doctorMeta && doctorMeta.currencyCode;
+
+  if (target === 'procedures') {
+    if (!colMap.has('name')) {
+      return finish(sendJson({ ok: false, error: 'Please map Procedure Name before importing.' }, 400));
+    }
+    if (!colMap.has('cost')) {
+      return finish(sendJson({ ok: false, error: 'Please map Cost before importing.' }, 400));
+    }
+
+    const existingRes = await d1.prepare(
+      `SELECT id, sort_order, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`
+    ).bind(tenantId, PROCEDURES_SETTINGS_CATALOG).all();
+    const existingRows = existingRes.results || [];
+    const existingNames = new Set();
+    let maxSortOrder = -1;
+    for (const row of existingRows) {
+      const so = Number(row.sort_order);
+      if (Number.isFinite(so) && so > maxSortOrder) maxSortOrder = so;
+      const item = db.safeJsonParse(row.data_json, null);
+      const nameKey = item && item.name ? String(item.name).trim().toLowerCase() : '';
+      if (nameKey) existingNames.add(nameKey);
+    }
+
+    const seenBatchNames = new Set();
+    const validRows = [];
+    const preview = [];
+    let duplicateCount = 0;
+    let skippedCount = 0;
+
+    for (let i = 0; i < parsed.dataRows.length; i += 1) {
+      const r = parsed.dataRows[i];
+      const rawCode = sec.clampString(getCell(r, 'code'), 40);
+      const name = sec.clampString(getCell(r, 'name'), 160);
+      const rawCost = getCell(r, 'cost');
+      const category = sec.clampString(getCell(r, 'category'), 80) || 'General Dentistry';
+      const notes = sec.clampString(getCell(r, 'notes'), 240);
+      const costCheck = parseStrictMoney(rawCost, 'Cost', { allowZero: true });
+      const formattedCost = costCheck.ok
+        ? store.formatMoney(store.roundForCurrency(costCheck.value, currencyCode), currencyCode)
+        : '';
+      const nameKey = name.toLowerCase();
+
+      let status = 'import';
+      let reason = 'Ready';
+      if (!name) {
+        status = 'skip';
+        reason = 'Missing procedure name';
+        skippedCount += 1;
+      } else if (!costCheck.ok) {
+        status = 'skip';
+        reason = costCheck.error;
+        skippedCount += 1;
+      } else if (existingNames.has(nameKey)) {
+        status = 'duplicate';
+        reason = 'Procedure already exists';
+        duplicateCount += 1;
+      } else if (seenBatchNames.has(nameKey)) {
+        status = 'duplicate';
+        reason = 'Duplicate procedure in file';
+        duplicateCount += 1;
+      } else {
+        seenBatchNames.add(nameKey);
+        const code = rawCode || `PROC-${String(existingRows.length + validRows.length + 1).padStart(3, '0')}`;
+        validRows.push({
+          id: db.newId(),
+          code,
+          name,
+          category,
+          cost: formattedCost,
+          notes,
+          status: 'Active'
+        });
+      }
+
+      if (preview.length < 25) {
+        preview.push({
+          rowNumber: i + 2,
+          code: rawCode || 'Auto',
+          name: name || '—',
+          category,
+          cost: formattedCost || rawCost || '—',
+          status,
+          reason
+        });
+      }
+    }
+
+    if (dryRun) {
+      return finish(sendJson({
+        ok: true,
+        target,
+        dryRun: true,
+        headers: parsed.headers,
+        totalRows: parsed.dataRows.length,
+        validCount: validRows.length,
+        duplicateCount,
+        skippedCount,
+        preview
+      }));
+    }
+
+    let importedCount = 0;
+    if (validRows.length > 0) {
+      const insertStmts = validRows.map((entry, idx) => d1.prepare(
+        `INSERT INTO settings_items (tenant_id, catalog, id, sort_order, data_json)
+         VALUES (?, ?, ?, ?, ?)`
+      ).bind(tenantId, PROCEDURES_SETTINGS_CATALOG, String(entry.id), maxSortOrder + idx + 1, JSON.stringify(entry)));
+      insertStmts.push(db.touchSavedAtStmt(d1, tenantId));
+      await runBatchedStatements(d1, insertStmts);
+      importedCount = validRows.length;
+    }
+
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'CSV_IMPORT',
+      entityType: 'procedures',
+      entityId: tenantId,
+      entityLabel: fileName,
+      diff: {
+        target,
+        totalRows: parsed.dataRows.length,
+        importedCount,
+        duplicateCount,
+        skippedCount
+      }
+    });
+
+    const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+    return finish(sendJson({
+      ok: true,
+      target,
+      dryRun: false,
+      totalRows: parsed.dataRows.length,
+      importedCount,
+      duplicateCount,
+      skippedCount,
+      counts,
+      savedAt: lastSavedAt
+    }));
+  }
+
+  // target === 'inventory'
+  if (!colMap.has('name')) {
+    return finish(sendJson({ ok: false, error: 'Please map Item Name before importing.' }, 400));
+  }
+
+  const existingRes = await d1.prepare(`SELECT sku, name FROM inventory WHERE tenant_id = ?`).bind(tenantId).all();
+  const existingSkus = new Set();
+  const existingNames = new Set();
+  for (const row of existingRes.results || []) {
+    const skuKey = String(row.sku || '').trim().toLowerCase();
+    const nameKey = String(row.name || '').trim().toLowerCase();
+    if (skuKey) existingSkus.add(skuKey);
+    if (nameKey) existingNames.add(nameKey);
+  }
+
+  const seenBatchSkus = new Set();
+  const seenBatchNames = new Set();
+  const validRows = [];
+  const preview = [];
+  let duplicateCount = 0;
+  let skippedCount = 0;
+  let autoSkuCount = 0;
+
+  for (let i = 0; i < parsed.dataRows.length; i += 1) {
+    const r = parsed.dataRows[i];
+    const sku = sec.clampString(getCell(r, 'sku'), 40);
+    const name = sec.clampString(getCell(r, 'name'), 120);
+    const category = sec.clampString(getCell(r, 'category'), 80) || 'Consumables';
+    const stockCheck = parseCsvNonNegInt(getCell(r, 'stock'), 0, 'stock quantity');
+    const unit = sec.clampString(getCell(r, 'unit'), 40) || 'Units';
+    const reorderCheck = parseCsvNonNegInt(getCell(r, 'reorderLevel'), 5, 'reorder level');
+    const rawUnitCost = getCell(r, 'unitCost');
+    const costCheck = rawUnitCost
+      ? parseStrictMoney(rawUnitCost, 'Unit cost', { allowZero: true })
+      : { ok: true, value: 0 };
+    const batchNo = sec.clampString(getCell(r, 'batchNo'), 60);
+    const expiryCheck = parseCsvExpiryDate(getCell(r, 'expiryDate'), env);
+    const supplierName = sec.clampString(getCell(r, 'supplier'), 120);
+    const skuKey = sku.toLowerCase();
+    const nameKey = name.toLowerCase();
+
+    let status = 'import';
+    let reason = 'Ready';
+    if (!name) {
+      status = 'skip';
+      reason = 'Missing item name';
+      skippedCount += 1;
+    } else if (!stockCheck.ok) {
+      status = 'skip';
+      reason = stockCheck.error;
+      skippedCount += 1;
+    } else if (!reorderCheck.ok) {
+      status = 'skip';
+      reason = reorderCheck.error;
+      skippedCount += 1;
+    } else if (!costCheck.ok) {
+      status = 'skip';
+      reason = costCheck.error;
+      skippedCount += 1;
+    } else if (!expiryCheck.ok) {
+      status = 'skip';
+      reason = expiryCheck.error;
+      skippedCount += 1;
+    } else if (skuKey && existingSkus.has(skuKey)) {
+      status = 'duplicate';
+      reason = 'SKU already exists';
+      duplicateCount += 1;
+    } else if (existingNames.has(nameKey)) {
+      status = 'duplicate';
+      reason = 'Item name already exists';
+      duplicateCount += 1;
+    } else if (skuKey && seenBatchSkus.has(skuKey)) {
+      status = 'duplicate';
+      reason = 'Duplicate SKU in file';
+      duplicateCount += 1;
+    } else if (seenBatchNames.has(nameKey)) {
+      status = 'duplicate';
+      reason = 'Duplicate item name in file';
+      duplicateCount += 1;
+    } else {
+      if (skuKey) seenBatchSkus.add(skuKey);
+      else autoSkuCount += 1;
+      seenBatchNames.add(nameKey);
+      const stock = stockCheck.value;
+      const reorderLevel = reorderCheck.value;
+      validRows.push({
+        id: db.newId(),
+        sku,
+        name,
+        category,
+        stock,
+        unit,
+        reorderLevel,
+        unitCost: costCheck.value,
+        batchNo,
+        expiryDate: expiryCheck.value,
+        supplierName,
+        status: stock <= 0 ? 'Out of Stock' : (stock <= reorderLevel ? 'Low Stock' : 'In Stock')
+      });
+    }
+
+    if (preview.length < 25) {
+      preview.push({
+        rowNumber: i + 2,
+        sku: sku || 'Auto',
+        name: name || '—',
+        category,
+        stock: stockCheck.ok ? String(stockCheck.value) : (getCell(r, 'stock') || '—'),
+        unit,
+        unitCost: costCheck.ok && costCheck.value > 0
+          ? store.formatMoney(store.roundForCurrency(costCheck.value, currencyCode), currencyCode)
+          : (rawUnitCost || '—'),
+        status,
+        reason
+      });
+    }
+  }
+
+  if (dryRun) {
+    return finish(sendJson({
+      ok: true,
+      target,
+      dryRun: true,
+      headers: parsed.headers,
+      totalRows: parsed.dataRows.length,
+      validCount: validRows.length,
+      duplicateCount,
+      skippedCount,
+      preview
+    }));
+  }
+
+  let importedCount = 0;
+  if (validRows.length > 0) {
+    let nextAutoSku = 1;
+    if (autoSkuCount > 0) {
+      const seqRes = await d1.batch([
+        d1.prepare(
+          `INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'inventory_sku', ?)
+           ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = id_sequences.next_val + ?
+           RETURNING next_val`
+        ).bind(tenantId, autoSkuCount, autoSkuCount)
+      ]);
+      const lastSku = Number((seqRes[0].results && seqRes[0].results[0] && seqRes[0].results[0].next_val) || autoSkuCount);
+      nextAutoSku = lastSku - autoSkuCount + 1;
+    }
+
+    const insertStmts = validRows.map((it) => {
+      const resolvedSku = it.sku || `INV-${String(nextAutoSku++).padStart(3, '0')}`;
+      return d1.prepare(
+        `INSERT INTO inventory (tenant_id, id, sku, name, category, stock, unit, reorder_level, status, unit_cost, batch_no, expiry_date, supplier_name)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        tenantId, String(it.id), resolvedSku, it.name, it.category, it.stock, it.unit,
+        it.reorderLevel, it.status, it.unitCost, it.batchNo, it.expiryDate, it.supplierName
+      );
+    });
+    insertStmts.push(db.touchSavedAtStmt(d1, tenantId));
+    await runBatchedStatements(d1, insertStmts);
+    importedCount = validRows.length;
+  }
+
+  await logAuditEvent(d1, tenantId, {
+    actorId: doctorMeta.userId || tenantId,
+    actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+    action: 'CSV_IMPORT',
+    entityType: 'inventory',
+    entityId: tenantId,
+    entityLabel: fileName,
+    diff: {
+      target,
+      totalRows: parsed.dataRows.length,
+      importedCount,
+      duplicateCount,
+      skippedCount
+    }
+  });
+
+  const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+  return finish(sendJson({
+    ok: true,
+    target,
+    dryRun: false,
+    totalRows: parsed.dataRows.length,
+    importedCount,
+    duplicateCount,
+    skippedCount,
+    counts,
+    savedAt: lastSavedAt
+  }));
+}
+
+function buildCsvPatientInsertStmt(d1, tenantId, p) {
+  return d1.prepare(
+    `INSERT INTO patients (
+      tenant_id, id, file_number, title, first_name, last_name, full_name, gender, mobile, email,
+      location_id, location_name, added_date, avatar, color, active, dob, age,
+      marital_status, children, phone, fax, address1, address2, country, state, city,
+      region, zip, patient_group, note, referred_by, allergies, medical_history,
+      blood_group, occupation, emergency_contact, notes, last_visit_date
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    tenantId,
+    String(p.id),
+    String(p.fileNumber || ''),
+    String(p.title || ''),
+    String(p.firstName || ''),
+    String(p.lastName || ''),
+    String(p.fullName || ''),
+    p.gender === undefined || p.gender === null ? '' : String(p.gender),
+    String(p.mobile || ''),
+    String(p.email || ''),
+    String(p.locationId || 'loc-1'),
+    String(p.locationName || 'Main Clinic'),
+    String(p.addedDate || ''),
+    String(p.avatar || ''),
+    'var(--ui-teal)',
+    1,
+    '',
+    p.age === null ? null : Number(p.age),
+    '',
+    0,
+    '',
+    '',
+    '',
+    '',
+    'India',
+    '',
+    '',
+    '',
+    '',
+    'Regular Patients',
+    '',
+    '',
+    String(p.allergies || ''),
+    '',
+    '',
+    '',
+    '',
+    String(p.notes || ''),
+    ''
+  );
+}
+
 async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, finish }) {
   // D1 Store Backup/Import/Reset & JSON Data APIs (strictly scoped to tenantId!)
   if (pathname === '/api/local-store') {
@@ -282,6 +815,18 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     state.billPayments = allBillPayments;
     state.r2Enabled = true;
     state.hasFileStorage = true;
+    const counts = store.getStateCounts(state);
+    if (String(query.download || '') === '1' || String(query.export || '') === '1') {
+      await logAuditEvent(d1, tenantId, {
+        actorId: doctorMeta.userId || tenantId,
+        actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+        action: 'BACKUP_EXPORT',
+        entityType: 'clinic_backup',
+        entityId: tenantId,
+        entityLabel: doctorMeta.clinicName || doctorMeta.loginId || 'Clinic Backup',
+        diff: { patients: counts.patients, appointments: counts.appointments, labOrders: counts.labOrders }
+      });
+    }
     return finish(sendJson({
       ok: true,
       version: 2,
@@ -291,7 +836,7 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       r2Enabled: true,
       hasFileStorage: true,
       storageBackend: (env && env.CLINIC_FILES) ? 'r2' : 'd1',
-      counts: store.getStateCounts(state),
+      counts,
       messaging: messaging.getMessagingCapabilities(env),
       state
     }));
@@ -338,6 +883,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       throw err;
     }
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'BACKUP_IMPORT',
+      entityType: 'clinic_backup',
+      entityId: tenantId,
+      entityLabel: doctorMeta.clinicName || doctorMeta.loginId || 'Clinic Backup',
+      diff: { patients: counts.patients, appointments: counts.appointments, labOrders: counts.labOrders, currentPassword: confirmPw }
+    });
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/reset' && method === 'POST') {
@@ -349,6 +903,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     }
     await db.replaceFullState(d1, tenantId, store.createEmptyState(doctorMeta), doctorMeta, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'WORKSPACE_RESET',
+      entityType: 'clinic_data',
+      entityId: tenantId,
+      entityLabel: doctorMeta.clinicName || doctorMeta.loginId || 'Clinic Workspace',
+      diff: { patients: counts.patients, appointments: counts.appointments }
+    });
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/clear-patients' && method === 'POST') {
@@ -358,8 +921,22 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     if (!reauth.ok) {
       return finish(sendJson({ ok: false, error: reauth.error }, reauth.status));
     }
+    const beforeMeta = await db.getDbCountsAndSavedAt(d1, tenantId);
     await db.clearPatientsData(d1, tenantId, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'CLEAR_PATIENTS',
+      entityType: 'patients',
+      entityId: tenantId,
+      entityLabel: 'All patient records cleared',
+      diff: {
+        clearedPatients: beforeMeta.counts ? beforeMeta.counts.patients : 0,
+        clearedAppointments: beforeMeta.counts ? beforeMeta.counts.appointments : 0,
+        remainingPatients: counts.patients
+      }
+    });
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
 
@@ -481,6 +1058,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     const fileId = sec.clampString(decodeURIComponent(fileDeleteMatch[1] || ''), 100);
     const delRes = await mut.deletePatientFile(d1, tenantId, fileId, env && env.CLINIC_FILES);
     if (!delRes.ok) return finish(sendJson({ ok: false, error: delRes.error }, delRes.status || 404));
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'DELETE',
+      entityType: 'patient_file',
+      entityId: delRes.id,
+      entityLabel: `Patient #${delRes.patientId || ''}`,
+      diff: { patientId: delRes.patientId || '' }
+    });
     const usedBytes = await db.getTenantFileUsageBytes(d1, tenantId);
     return finish(sendJson({
       ok: true,
@@ -488,6 +1074,333 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       patientId: delRes.patientId,
       usedBytes,
       quotaBytes: TENANT_FILE_QUOTA_BYTES
+    }));
+  }
+
+  // Append-only 3-step CSV import: patients (default), procedures, inventory (max 2 MB / 2,000 rows, tenant-scoped)
+  if (pathname === '/api/import/csv' && method === 'POST') {
+    const ct = String(request.headers.get('content-type') || '').toLowerCase();
+    let csvText = '';
+    let rawMapping = null;
+    let dryRun = true;
+    let target = 'patients';
+    let fileName = '';
+
+    if (ct.includes('multipart/form-data')) {
+      const cl = parseInt(request.headers.get('content-length') || '0', 10);
+      if (Number.isFinite(cl) && cl > MAX_CSV_IMPORT_BYTES + 262144) {
+        return finish(sendJson({ ok: false, error: 'CSV file exceeds the 2 MB limit.' }, 413));
+      }
+      let fd;
+      try {
+        fd = await request.formData();
+      } catch {
+        return finish(sendJson({ ok: false, error: 'Invalid file upload.' }, 400));
+      }
+      const fileEntry = fd.get('file');
+      if (!fileEntry || typeof fileEntry === 'string' || typeof fileEntry.text !== 'function') {
+        return finish(sendJson({ ok: false, error: 'Please select a CSV file.' }, 400));
+      }
+      if (fileEntry.size > MAX_CSV_IMPORT_BYTES) {
+        return finish(sendJson({ ok: false, error: 'CSV file exceeds the 2 MB limit.' }, 413));
+      }
+      target = String(fd.get('target') || 'patients').trim().toLowerCase() || 'patients';
+      fileName = sec.sanitizeFilename(fileEntry.name || `${target}.csv`);
+      csvText = await fileEntry.text();
+      const mapRaw = fd.get('mapping');
+      if (typeof mapRaw === 'string' && mapRaw.trim()) {
+        try { rawMapping = sec.stripProtoPollution(JSON.parse(mapRaw)); } catch { rawMapping = null; }
+      }
+      dryRun = String(fd.get('dryRun') ?? 'true').toLowerCase() !== 'false';
+    } else {
+      const cl = parseInt(request.headers.get('content-length') || '0', 10);
+      if (Number.isFinite(cl) && cl > MAX_CSV_IMPORT_BYTES * 1.5) {
+        return finish(sendJson({ ok: false, error: 'CSV payload exceeds the 2 MB limit.' }, 413));
+      }
+      const rawBody = await request.text();
+      if (rawBody.length > MAX_CSV_IMPORT_BYTES * 1.5) {
+        return finish(sendJson({ ok: false, error: 'CSV payload exceeds the 2 MB limit.' }, 413));
+      }
+      let parsedBody;
+      try {
+        parsedBody = sec.stripProtoPollution(JSON.parse(rawBody));
+      } catch {
+        return finish(sendJson({ ok: false, error: 'Invalid CSV import request.' }, 400));
+      }
+      target = String((parsedBody && parsedBody.target) || 'patients').trim().toLowerCase() || 'patients';
+      csvText = String((parsedBody && parsedBody.csvText) || '');
+      rawMapping = parsedBody && parsedBody.mapping;
+      dryRun = !(parsedBody && parsedBody.dryRun === false);
+      fileName = sec.sanitizeFilename((parsedBody && parsedBody.fileName) || `${target}.csv`);
+    }
+
+    if (!CSV_IMPORT_TARGETS.has(target)) {
+      return finish(sendJson({ ok: false, error: 'Unsupported import target. Choose patients, procedures, or inventory.' }, 400));
+    }
+
+    const csvByteLen = new TextEncoder().encode(csvText).byteLength;
+    if (csvByteLen > MAX_CSV_IMPORT_BYTES) {
+      return finish(sendJson({ ok: false, error: 'CSV file exceeds the 2 MB limit.' }, 413));
+    }
+
+    const parsed = parseRfc4180Csv(csvText);
+    if (!parsed.ok) return finish(sendJson({ ok: false, error: parsed.error }, 400));
+
+    const colMap = resolveCsvMapping(parsed.headers, rawMapping, CSV_IMPORT_TARGET_FIELDS[target]);
+    const getCell = (row, key) => {
+      if (!colMap.has(key)) return '';
+      const idx = colMap.get(key);
+      return idx >= 0 && idx < row.length ? String(row[idx] || '').trim() : '';
+    };
+
+    if (target !== 'patients') {
+      return handleCatalogCsvImport({ d1, tenantId, doctorMeta, env, target, parsed, colMap, dryRun, fileName, getCell, finish });
+    }
+
+    if (!colMap.has('firstName') && !colMap.has('fullName')) {
+      return finish(sendJson({ ok: false, error: 'Please map First Name (or Full Name) before importing.' }, 400));
+    }
+
+    const dialCode = String((doctorMeta && doctorMeta.dialCode) || '91').replace(/\D/g, '').slice(0, 4) || '91';
+    const existingRes = await d1.prepare(`SELECT mobile, file_number FROM patients WHERE tenant_id = ?`).bind(tenantId).all();
+    const existingMobiles = new Set();
+    const existingFileNumbers = new Set();
+    for (const r of existingRes.results || []) {
+      const m = store.normalizePhone(r.mobile || '', dialCode);
+      if (m.length >= 10) existingMobiles.add(m);
+      const fn = String(r.file_number || '').trim().toLowerCase();
+      if (fn) existingFileNumbers.add(fn);
+    }
+
+    const seenBatchMobiles = new Set();
+    const seenBatchFileNumbers = new Set();
+    const validRows = [];
+    const preview = [];
+    let duplicateCount = 0;
+    let skippedCount = 0;
+    let warningCount = 0;
+
+    const locs = (doctorMeta && Array.isArray(doctorMeta.locations) && doctorMeta.locations.length) ? doctorMeta.locations : [{ id: 'loc-1', name: 'Main Clinic' }];
+    const defaultLocId = String(locs[0].id || 'loc-1');
+    const defaultLocName = String(locs[0].name || 'Main Clinic');
+    const todayDmy = store.getClinicTodayDDMMYYYY(env);
+
+    for (let i = 0; i < parsed.dataRows.length; i += 1) {
+      const r = parsed.dataRows[i];
+      const rawFileNumber = sec.clampString(getCell(r, 'fileNumber'), 40);
+      const fileNumKey = rawFileNumber.toLowerCase();
+      let firstName = sec.clampString(getCell(r, 'firstName'), 80);
+      let lastName = sec.clampString(getCell(r, 'lastName'), 80);
+      if (!firstName && colMap.has('fullName')) {
+        const fullRaw = sec.clampString(getCell(r, 'fullName'), 160);
+        if (fullRaw) {
+          const parts = fullRaw.split(/\s+/);
+          firstName = parts[0] || '';
+          if (!lastName && parts.length > 1) lastName = parts.slice(1).join(' ');
+        }
+      }
+      const rawMobile = getCell(r, 'mobile');
+      const normMobile = store.normalizePhone(rawMobile, dialCode);
+      const rawGender = getCell(r, 'gender');
+      const gender = normalizeCsvGender(rawGender);
+      const genderTrimmedLow = rawGender.trim().toLowerCase();
+      const isKnownUnspecified = !genderTrimmedLow || /^(?:n\/a|na|none|unknown|unspecified|other\/unknown|prefer not to say|-|--)$/.test(genderTrimmedLow);
+      const hasUnknownGender = Boolean(rawGender && !gender && !isKnownUnspecified);
+      const age = sanitizeCsvAge(getCell(r, 'age'));
+      const rawEmail = sec.clampString(getCell(r, 'email'), 120);
+      const emailCheck = validateCsvEmail(rawEmail);
+      const allergies = sec.clampString(getCell(r, 'allergies'), 500);
+      const notes = sec.clampString(getCell(r, 'notes'), 1000);
+      const displayName = `${firstName}${lastName ? ' ' + lastName : ''}`.trim();
+
+      const rowErrors = [];
+      if (!firstName) rowErrors.push('Missing name');
+      if (rawMobile) {
+        if (normMobile.length < 10) {
+          rowErrors.push(normMobile.length > 0 ? `Invalid mobile (${normMobile.length} digits, need >=10)` : 'Invalid mobile (<10 digits)');
+        } else if (normMobile.length > 15) {
+          rowErrors.push('Invalid mobile (>15 digits)');
+        }
+      }
+      if (!emailCheck.ok) rowErrors.push(emailCheck.error);
+
+      let status = 'import';
+      let reason = 'Ready';
+      if (rowErrors.length > 0) {
+        status = 'skip';
+        reason = rowErrors.join('; ');
+        skippedCount += 1;
+      } else if (normMobile.length >= 10 && existingMobiles.has(normMobile)) {
+        status = 'duplicate';
+        reason = 'Mobile already registered';
+        duplicateCount += 1;
+      } else if (normMobile.length >= 10 && seenBatchMobiles.has(normMobile)) {
+        status = 'duplicate';
+        reason = 'Duplicate mobile in file';
+        duplicateCount += 1;
+      } else if (fileNumKey && existingFileNumbers.has(fileNumKey)) {
+        status = 'duplicate';
+        reason = 'File # already registered';
+        duplicateCount += 1;
+      } else if (fileNumKey && seenBatchFileNumbers.has(fileNumKey)) {
+        status = 'duplicate';
+        reason = 'Duplicate File # in file';
+        duplicateCount += 1;
+      } else {
+        if (normMobile.length >= 10) seenBatchMobiles.add(normMobile);
+        if (fileNumKey) seenBatchFileNumbers.add(fileNumKey);
+        if (hasUnknownGender) {
+          warningCount += 1;
+          reason = 'Unknown gender left unspecified';
+        }
+        const title = gender === '2' ? 'Ms.' : (gender === '1' ? 'Mr.' : '');
+        validRows.push({
+          fileNumber: rawFileNumber,
+          title,
+          firstName,
+          lastName,
+          fullName: `${title ? title + ' ' : ''}${displayName}`.trim(),
+          gender,
+          mobile: normMobile.length >= 10 ? normMobile : '',
+          email: emailCheck.value,
+          age,
+          allergies,
+          notes,
+          locationId: defaultLocId,
+          locationName: defaultLocName,
+          addedDate: todayDmy,
+          avatar: firstName[0] ? firstName[0].toUpperCase() : 'P'
+        });
+      }
+
+      if (preview.length < 25) {
+        preview.push({
+          rowNumber: i + 2,
+          fileNumber: rawFileNumber || 'Auto',
+          name: displayName || '—',
+          mobile: rawMobile || '—',
+          email: rawEmail || '—',
+          gender: gender === '2' ? 'Female' : (gender === '1' ? 'Male' : (gender === '3' ? 'Other' : 'Unspecified')),
+          age: age === null ? '' : String(age),
+          status,
+          reason
+        });
+      }
+    }
+
+    if (dryRun) {
+      return finish(sendJson({
+        ok: true,
+        target: 'patients',
+        dryRun: true,
+        headers: parsed.headers,
+        totalRows: parsed.dataRows.length,
+        validCount: validRows.length,
+        duplicateCount,
+        skippedCount,
+        warningCount,
+        preview
+      }));
+    }
+
+    let importedCount = 0;
+    if (validRows.length > 0) {
+      const n = validRows.length;
+      const autoFileCount = validRows.filter((p) => !p.fileNumber).length;
+      let maxImportedNumericFile = 0;
+      for (const p of validRows) {
+        if (p.fileNumber && /^\d{1,7}$/.test(p.fileNumber)) {
+          const fnVal = parseInt(p.fileNumber, 10);
+          if (fnVal > maxImportedNumericFile) maxImportedNumericFile = fnVal;
+        }
+      }
+
+      const seqBatch = [
+        d1.prepare(
+          `INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'patient_id', ?)
+           ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = id_sequences.next_val + ?
+           RETURNING next_val`
+        ).bind(tenantId, 2224000 + n, n)
+      ];
+      if (autoFileCount > 0) {
+        seqBatch.push(
+          d1.prepare(
+            `INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'file_number', ?)
+             ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = id_sequences.next_val + ?
+             RETURNING next_val`
+          ).bind(tenantId, 1000 + autoFileCount, autoFileCount)
+        );
+      }
+      const seqRes = await d1.batch(seqBatch);
+      const lastPid = Number((seqRes[0].results && seqRes[0].results[0] && seqRes[0].results[0].next_val) || (2224000 + n));
+      const lastFile = autoFileCount > 0
+        ? Number((seqRes[1].results && seqRes[1].results[0] && seqRes[1].results[0].next_val) || (1000 + autoFileCount))
+        : 0;
+      const startPid = lastPid - n + 1;
+      let nextAutoFile = autoFileCount > 0 ? (lastFile - autoFileCount + 1) : 1001;
+
+      const insertStmts = validRows.map((p, idx) => {
+        let resolvedFile = p.fileNumber;
+        if (!resolvedFile) {
+          while (existingFileNumbers.has(String(nextAutoFile)) || seenBatchFileNumbers.has(String(nextAutoFile))) {
+            nextAutoFile += 1;
+          }
+          resolvedFile = String(nextAutoFile);
+          nextAutoFile += 1;
+          seenBatchFileNumbers.add(resolvedFile);
+        }
+        return buildCsvPatientInsertStmt(d1, tenantId, {
+          ...p,
+          id: String(startPid + idx),
+          fileNumber: resolvedFile
+        });
+      });
+
+      const highestFileUsed = Math.max(autoFileCount > 0 ? (nextAutoFile - 1) : 0, maxImportedNumericFile);
+      if (highestFileUsed > lastFile && highestFileUsed > 0) {
+        insertStmts.push(
+          d1.prepare(
+            `INSERT INTO id_sequences (tenant_id, name, next_val) VALUES (?, 'file_number', ?)
+             ON CONFLICT(tenant_id, name) DO UPDATE SET next_val = MAX(id_sequences.next_val, excluded.next_val)`
+          ).bind(tenantId, highestFileUsed)
+        );
+      }
+      insertStmts.push(db.touchSavedAtStmt(d1, tenantId));
+
+      for (let i = 0; i < insertStmts.length; i += 40) {
+        const chunk = insertStmts.slice(i, i + 40);
+        if (chunk.length) await d1.batch(chunk);
+      }
+      importedCount = n;
+    }
+
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'CSV_IMPORT',
+      entityType: 'patients',
+      entityId: tenantId,
+      entityLabel: fileName,
+      diff: {
+        target: 'patients',
+        totalRows: parsed.dataRows.length,
+        importedCount,
+        duplicateCount,
+        skippedCount
+      }
+    });
+
+    const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+    return finish(sendJson({
+      ok: true,
+      target: 'patients',
+      dryRun: false,
+      totalRows: parsed.dataRows.length,
+      importedCount,
+      duplicateCount,
+      skippedCount,
+      counts,
+      savedAt: lastSavedAt
     }));
   }
 
@@ -559,6 +1472,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     const list = await mut.deleteExpense(d1, tenantId, id, true);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'DELETE',
+      entityType: 'expense',
+      entityId: id,
+      entityLabel: 'Expense entry removed',
+      diff: { expenseId: id }
+    });
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.expensesList = list;
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildExpensesTableHtml(true)));
@@ -582,6 +1504,17 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
         reorderLevel = Math.floor(parsedReorder);
       }
     }
+    let unitCost = 0;
+    const rawUnitCost = body.unitCost ?? body.unit_cost ?? body.cost;
+    if (rawUnitCost !== undefined && String(rawUnitCost).trim() !== '') {
+      const costCheck = parseStrictMoney(rawUnitCost, 'Unit cost', { allowZero: true, allowEmptyZero: true });
+      if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+      unitCost = costCheck.value;
+    }
+    const rawExpiry = sec.clampString(body.expiryDate ?? body.expiry_date ?? body.expiry ?? '', 20);
+    const expiryDate = rawExpiry ? store.normalizeDateDDMMYYYY(rawExpiry, env) : '';
+    const batchNo = sec.clampString(body.batchNo ?? body.batch_no ?? body.batch ?? '', 60);
+    const supplierName = sec.clampString(body.supplierName ?? body.supplier_name ?? body.supplier ?? '', 120);
     const list = await mut.saveInventory(d1, tenantId, {
       id: db.newId(),
       sku: sec.clampString(body.sku || '', 40),
@@ -590,6 +1523,10 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       stock,
       unit: sec.clampString(body.unit || 'Units', 40),
       reorderLevel,
+      unitCost,
+      batchNo,
+      expiryDate,
+      supplierName,
       status: stock <= 0 ? 'Out of Stock' : (stock <= reorderLevel ? 'Low Stock' : 'In Stock')
     }, true);
     const state = db.createBlankStateSkeleton(doctorMeta);
@@ -605,14 +1542,34 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     if (body.sku !== undefined && String(body.sku).trim() !== '') {
       await d1.prepare(`UPDATE inventory SET sku = ? WHERE tenant_id = ? AND id = ?`).bind(sec.clampString(body.sku, 40), tenantId, id).run();
     }
-    const list = await mut.updateInventory(d1, tenantId, id, {
+    const updateFields = {
       name: body.name,
       category: body.category,
       stock: body.stock,
       delta: body.delta,
       unit: body.unit,
       reorderLevel: body.reorderLevel
-    }, true);
+    };
+    const rawUpdCost = body.unitCost ?? body.unit_cost ?? body.cost;
+    if (rawUpdCost !== undefined) {
+      if (String(rawUpdCost).trim() === '') {
+        updateFields.unitCost = 0;
+      } else {
+        const costCheck = parseStrictMoney(rawUpdCost, 'Unit cost', { allowZero: true, allowEmptyZero: true });
+        if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+        updateFields.unitCost = costCheck.value;
+      }
+    }
+    const rawUpdBatch = body.batchNo ?? body.batch_no ?? body.batch;
+    if (rawUpdBatch !== undefined) updateFields.batchNo = sec.clampString(rawUpdBatch, 60);
+    const rawUpdExpiry = body.expiryDate ?? body.expiry_date ?? body.expiry;
+    if (rawUpdExpiry !== undefined) {
+      const s = sec.clampString(rawUpdExpiry, 20);
+      updateFields.expiryDate = s ? store.normalizeDateDDMMYYYY(s, env) : '';
+    }
+    const rawUpdSupplier = body.supplierName ?? body.supplier_name ?? body.supplier;
+    if (rawUpdSupplier !== undefined) updateFields.supplierName = sec.clampString(rawUpdSupplier, 120);
+    const list = await mut.updateInventory(d1, tenantId, id, updateFields, true);
     if (!list) return finish(sendJson({ ok: false, error: 'Inventory item not found' }, 404));
     if (list.error) return finish(sendJson({ ok: false, error: list.error }, 400));
     const state = db.createBlankStateSkeleton(doctorMeta);
@@ -623,6 +1580,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     const list = await mut.deleteInventory(d1, tenantId, id, true);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'DELETE',
+      entityType: 'inventory',
+      entityId: id,
+      entityLabel: 'Inventory item removed',
+      diff: { inventoryId: id }
+    });
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.inventoryList = list;
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildInventoryTableHtml()));

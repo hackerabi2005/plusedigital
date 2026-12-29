@@ -151,7 +151,8 @@ function rowToAppointment(r) {
     duration: Number(r.duration || 15),
     status: String(r.status || 'Confirmed'),
     treatment: String(r.treatment || 'Consultation'),
-    consultationCode: String(r.consultation_code || 'dental')
+    consultationCode: String(r.consultation_code || 'dental'),
+    cancelReason: String(r.cancel_reason || '')
   };
 }
 
@@ -191,6 +192,7 @@ function rowToDentalCondition(r) {
     teeth: String(r.teeth || ''),
     conditionId: String(r.condition_id || ''),
     conditionName: String(r.condition_name || ''),
+    surfaces: String(r.surfaces || ''),
     note: String(r.note || ''),
     date: String(r.date || '')
   };
@@ -274,13 +276,15 @@ function rowToLabOrder(r) {
     labId: String(r.lab_id || '1'),
     labName: String(r.lab_name || ''),
     date: String(r.date || ''),
+    dueDate: String(r.due_date || ''),
     patientId: r.patient_id ? String(r.patient_id) : undefined,
     patientName: String(r.patient_name || ''),
     title: String(r.title || ''),
     tooth: String(r.tooth || ''),
     cost: Number(r.cost || 0),
-    status: String(r.status || 'New'),
+    status: String(r.status || 'Ordered'),
     message: String(r.message || ''),
+    history: safeJsonParse(r.history_json, []),
     allottedFiles: []
   };
 }
@@ -354,6 +358,10 @@ function rowToInventory(r) {
     stock: Number(r.stock || 0),
     unit: String(r.unit || 'Units'),
     reorderLevel: Number(r.reorder_level || 5),
+    unitCost: Number(r.unit_cost || 0),
+    batchNo: String(r.batch_no || ''),
+    expiryDate: String(r.expiry_date || ''),
+    supplierName: String(r.supplier_name || ''),
     status: String(r.status || 'In Stock')
   };
 }
@@ -389,6 +397,12 @@ function rowToBill(r) {
     notes: String(r.notes || ''),
     invoiceType: String(r.invoice_type || 'op'),
     status: statusStr,
+    subtotal: r.subtotal !== null && r.subtotal !== undefined ? store.roundCurrency(r.subtotal) : amount,
+    discountAmount: store.roundCurrency(r.discount_amount || 0),
+    taxRate: Number(r.tax_rate || 0),
+    taxComponents: safeJsonParse(r.tax_components_json, {}),
+    dueDate: String(r.due_date || ''),
+    terms: String(r.terms || ''),
     voidReason: String(r.void_reason || ''),
     voidedAt: String(r.voided_at || ''),
     payments: []
@@ -402,6 +416,9 @@ function rowToBillPayment(r) {
     patientId: String(r.patient_id || ''),
     date: String(r.date || ''),
     amount: store.roundCurrency(r.amount || 0),
+    refundAmount: store.roundCurrency(r.refund_amount || 0),
+    refundReason: String(r.refund_reason || ''),
+    refundedAt: String(r.refunded_at || ''),
     mode: String(r.mode || 'UPI / GPay'),
     notes: String(r.notes || ''),
     createdAt: String(r.created_at || '')
@@ -444,6 +461,7 @@ function rowToFile(r) {
     contentUrl: `/api/files/${encodeURIComponent(id)}/content`,
     thumbUrl: `/api/files/${encodeURIComponent(id)}/thumb`,
     downloadUrl: `/api/files/${encodeURIComponent(id)}/content?download=1`,
+    annotations: safeJsonParse(r.annotations_json, []),
     isLegacyRef: !r2Key
   };
 }
@@ -492,7 +510,10 @@ function rowToConsent(r) {
     notes: String(r.notes || ''),
     email: String(r.email || ''),
     emailSentAt: String(r.email_sent_at || ''),
-    updatedAt: String(r.updated_at || '')
+    updatedAt: String(r.updated_at || ''),
+    signatureData: String(r.signature_data || ''),
+    signedAt: String(r.signed_at || ''),
+    signedName: String(r.signed_name || '')
   };
 }
 
@@ -504,6 +525,8 @@ function rowToEstimate(r) {
     total: Number(r.total || 0),
     active: r.active !== 0 && r.active !== false,
     items: safeJsonParse(r.items_json, []),
+    status: String(r.status || 'Proposed'),
+    acceptedAt: String(r.accepted_at || ''),
     createdAt: String(r.created_at || '')
   };
 }

@@ -48,6 +48,7 @@
         <button type="button" role="tab" id="reportTab_expense" class="btn btn-sm btn-outline-secondary" data-report-module="expense" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Clinic Expenses</button>
         <button type="button" role="tab" id="reportTab_inventory" class="btn btn-sm btn-outline-secondary" data-report-module="inventory" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Inventory Stock</button>
         <button type="button" role="tab" id="reportTab_followups" class="btn btn-sm btn-outline-secondary" data-report-module="followups" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Follow-ups</button>
+        <button type="button" role="tab" id="reportTab_audit" class="btn btn-sm btn-outline-secondary" data-report-module="audit" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Audit Log</button>
       </div>
 
       <div id="patientReportSection">
@@ -211,11 +212,11 @@
         <div class="form-row">
           <div class="form-group col-6 mb-2">
             <label for="billingInvTotal" class="small font-weight-bold mb-1">Total Amount *</label>
-            <input id="billingInvTotal" name="total" type="number" min="0.01" step="0.01" class="form-control form-control-sm tabular-nums" placeholder="e.g. 2500" required>
+            <input id="billingInvTotal" name="total" type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm tabular-nums" placeholder="e.g. 2500" required>
           </div>
           <div class="form-group col-6 mb-2">
             <label for="billingInvPaid" class="small font-weight-bold mb-1">Paid Now (Optional)</label>
-            <input id="billingInvPaid" name="paid" type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums" placeholder="0">
+            <input id="billingInvPaid" name="paid" type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm tabular-nums" placeholder="0">
           </div>
         </div>
         <div class="form-group mb-3">
@@ -252,7 +253,7 @@
         <div class="form-row">
           <div class="form-group col-6 mb-2">
             <label for="billingPayAmount" class="small font-weight-bold mb-1">Payment Amount *</label>
-            <input id="billingPayAmount" name="amount" type="number" min="0.01" step="0.01" class="form-control form-control-sm tabular-nums" placeholder="Enter amount" required>
+            <input id="billingPayAmount" name="amount" type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm tabular-nums" placeholder="Enter amount" required>
           </div>
           <div class="form-group col-6 mb-2">
             <label for="billingPayMode" class="small font-weight-bold mb-1">Mode</label>

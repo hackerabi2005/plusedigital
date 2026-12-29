@@ -4,9 +4,99 @@
     var activeStatus = 'all';
     var activeDateMode = 'all';
     var activeCustomDateIso = '';
+    var PAGE_SIZE = 25;
+    var currentPage = 1;
+    var lastFilteredRows = [];
+    var activeTab = 'list';
+    var waitlistFilterStatus = 'Waiting';
+    var waitlistEntries = [];
+    var waitlistSummary = { waiting: 0, notified: 0, booked: 0, cancelled: 0, total: 0 };
+    var waitlistDialCode = '91';
+    var waitlistPatientsCache = null;
     var checkedInByApptId = {};
     var apptMetaById = {};
     var patientAlertsById = {};
+
+    function getClinicDialCode() {
+      var m = document.querySelector('meta[name="clinic-dial-code"]');
+      var v = m && m.getAttribute('content') ? String(m.getAttribute('content')).replace(/\D/g, '') : '';
+      return v || waitlistDialCode || '91';
+    }
+
+    function buildWaUrl(mobile, message) {
+      var digits = String(mobile || '').replace(/\D/g, '');
+      if (digits.length < 7) return '';
+      var dc = getClinicDialCode();
+      var waPhone = digits.length === 10 ? (dc + digits) : digits;
+      return 'https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(message || '');
+    }
+
+    function formatDisplayFromDDMMYYYY(raw) {
+      var s = String(raw || '').trim();
+      var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!m) return s;
+      var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var mi = parseInt(m[2], 10) - 1;
+      if (mi < 0 || mi > 11) return s;
+      return m[1] + ' ' + months[mi] + ' ' + m[3];
+    }
+
+    function formatWaitlistStatusBadge(status) {
+      var st = String(status || 'Waiting').trim();
+      var low = st.toLowerCase();
+      if (low === 'booked') return '<span class="ui-status ui-status-done">Booked</span>';
+      if (low === 'notified') return '<span class="ui-status ui-status-inchair">Notified</span>';
+      if (low === 'cancelled') return '<span class="ui-status ui-status-cancelled">Cancelled</span>';
+      return '<span class="ui-status ui-status-waiting">Waiting</span>';
+    }
+
+    function safeCsvCell(v) {
+      var s = String(v == null ? '' : v);
+      if (/^[\s]*[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    function exportFilteredCsv() {
+      var rows = lastFilteredRows || [];
+      if (!rows.length) {
+        if (window.uiNotify) window.uiNotify('No appointments match the current filter to export.', 'info');
+        return;
+      }
+      var headers = ['Date', 'Time', 'Duration (min)', 'Patient', 'Mobile', 'Doctor', 'Location', 'Treatment', 'Status', 'Cancel Reason'];
+      var lines = [headers.map(safeCsvCell).join(',')];
+      rows.forEach(function (tr) {
+        var apptId = tr.getAttribute('data-appointmentid') || '';
+        var meta = apptMetaById[String(apptId)] || {};
+        var cells = tr.querySelectorAll('td');
+        var nameLink = cells[1] ? cells[1].querySelector('a') : null;
+        var mobEl = cells[1] ? cells[1].querySelector('small') : null;
+        var stBadge = cells[5] ? cells[5].querySelector('.ui-status') : null;
+        var dtText = cells[0] ? (cells[0].querySelector('strong') ? cells[0].querySelector('strong').textContent : cells[0].textContent) : '';
+        var timeSpan = cells[0] ? cells[0].querySelector('span') : null;
+        var dateVal = (dtText || meta.date || '').trim();
+        var timeVal = (meta.time || (timeSpan ? timeSpan.textContent : '')).trim();
+        var durVal = String(meta.duration || tr.getAttribute('data-duration') || '15');
+        var patientVal = (nameLink ? nameLink.textContent : (meta.title || '')).trim();
+        var mobileVal = (mobEl ? mobEl.textContent : (meta.mobile || '')).trim();
+        var doctorVal = cells[2] ? cells[2].textContent.trim() : (meta.doctorName || '');
+        var locVal = cells[3] ? cells[3].textContent.trim() : (meta.locationName || '');
+        var txVal = cells[4] ? cells[4].textContent.trim() : (meta.treatment || '');
+        var statusVal = (stBadge ? stBadge.textContent : (meta.status || '')).trim();
+        var reasonVal = (meta.cancelReason || tr.getAttribute('data-cancel-reason') || '').trim();
+        lines.push([dateVal, timeVal, durVal, patientVal, mobileVal, doctorVal, locVal, txVal, statusVal, reasonVal].map(safeCsvCell).join(','));
+      });
+      var csv = '\uFEFF' + lines.join('\r\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'appointments-' + getIstIsoOffset(0) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      if (window.uiNotify) window.uiNotify('Exported ' + rows.length + ' appointment' + (rows.length === 1 ? '' : 's') + ' to CSV.', 'success');
+    }
 
     function getIstIsoOffset(daysOffset) {
       var now = new Date(Date.now() + (daysOffset || 0) * 86400000);
@@ -334,19 +424,30 @@
       updateStatusCounts(baseRows);
 
       var baseSet = new Set(baseRows);
-      var visibleCount = 0;
+      var filteredRows = [];
       rows.forEach(function (tr) {
         var statusEl = tr.querySelector('.ui-status');
         var bucket = mapStatusBucket(statusEl ? statusEl.textContent : '');
         var statusMatch = activeStatus === 'all' || bucket === activeStatus;
-        var show = baseSet.has(tr) && statusMatch;
-        tr.style.display = show ? '' : 'none';
-        if (show) visibleCount += 1;
+        var matches = baseSet.has(tr) && statusMatch;
+        if (matches) filteredRows.push(tr);
+      });
+      lastFilteredRows = filteredRows;
+      var totalMatched = filteredRows.length;
+      var totalPages = Math.max(1, Math.ceil(totalMatched / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+      var startIdx = (currentPage - 1) * PAGE_SIZE;
+      var endIdx = startIdx + PAGE_SIZE;
+      var pageSet = new Set(filteredRows.slice(startIdx, endIdx));
+      rows.forEach(function (tr) {
+        tr.classList.toggle('d-none', !pageSet.has(tr));
       });
       var listHeading = document.querySelector('#AppointmentList h2');
-      if (listHeading) listHeading.textContent = 'Appointments (' + visibleCount + ')';
+      if (listHeading) listHeading.textContent = 'Appointments (' + totalMatched + ')';
+      renderPagination(totalMatched, startIdx, endIdx, totalPages);
 
-      if (visibleCount === 0) {
+      if (totalMatched === 0) {
         var trEmpty = document.createElement('tr');
         trEmpty.id = 'apptFilterEmptyRow';
         trEmpty.innerHTML =
@@ -358,6 +459,244 @@
             '</div>' +
           '</td>';
         tbody.appendChild(trEmpty);
+      }
+    }
+
+    function renderPagination(total, startIdx, endIdx, totalPages) {
+      var host = document.getElementById('apptPagination');
+      if (!host) return;
+      if (total <= PAGE_SIZE) {
+        host.classList.add('d-none');
+        host.innerHTML = '';
+        return;
+      }
+      var fromNum = total ? startIdx + 1 : 0;
+      var toNum = Math.min(total, endIdx);
+      host.classList.remove('d-none');
+      host.innerHTML =
+        '<div class="small text-muted tabular-nums">Showing ' + fromNum + '&ndash;' + toNum + ' of ' + total + '</div>' +
+        '<div class="d-flex align-items-center ui-gap-2">' +
+          '<button type="button" class="btn btn-sm btn-outline-secondary" id="apptPrevPageBtn"' + (currentPage <= 1 ? ' disabled' : '') + '>&larr; Previous</button>' +
+          '<span class="small font-weight-semibold tabular-nums">Page ' + currentPage + ' of ' + totalPages + '</span>' +
+          '<button type="button" class="btn btn-sm btn-outline-secondary" id="apptNextPageBtn"' + (currentPage >= totalPages ? ' disabled' : '') + '>Next &rarr;</button>' +
+        '</div>';
+    }
+
+    function setActiveTab(tab, pushUrl) {
+      activeTab = tab === 'waitlist' ? 'waitlist' : 'list';
+      var isWaitlist = activeTab === 'waitlist';
+      var apptSec = document.getElementById('alAppointmentsSection');
+      var wlSec = document.getElementById('alWaitlistSection');
+      var listLink = document.getElementById('alListTabLink');
+      var wlLink = document.getElementById('alWaitlistTabLink');
+      if (apptSec) apptSec.classList.toggle('d-none', isWaitlist);
+      if (wlSec) wlSec.classList.toggle('d-none', !isWaitlist);
+      if (listLink) {
+        listLink.classList.toggle('is-active', !isWaitlist);
+        if (!isWaitlist) listLink.setAttribute('aria-current', 'page');
+        else listLink.removeAttribute('aria-current');
+      }
+      if (wlLink) {
+        wlLink.classList.toggle('is-active', isWaitlist);
+        if (isWaitlist) wlLink.setAttribute('aria-current', 'page');
+        else wlLink.removeAttribute('aria-current');
+      }
+      if (pushUrl && window.history && typeof window.history.replaceState === 'function') {
+        var nextUrl = isWaitlist ? '/home/appointmentlist?tab=waitlist' : '/home/appointmentlist';
+        window.history.replaceState(null, '', nextUrl);
+      }
+      if (isWaitlist) loadWaitlist();
+    }
+
+    function updateWaitlistCounts() {
+      var badge = document.getElementById('alWaitlistTabBadge');
+      if (badge) {
+        var w = Number(waitlistSummary.waiting || 0);
+        badge.textContent = String(w);
+        badge.classList.toggle('d-none', w <= 0);
+      }
+      ['waiting', 'notified', 'booked', 'total'].forEach(function (k) {
+        var el = document.querySelector('[data-wl-count="' + k + '"]');
+        if (el) el.textContent = String(waitlistSummary[k] || 0);
+      });
+    }
+
+    function renderWaitlistTable() {
+      var host = document.getElementById('wlTableHost');
+      if (!host) return;
+      var filtered = waitlistEntries.filter(function (e) {
+        if (waitlistFilterStatus === 'all' || !waitlistFilterStatus) return true;
+        return String(e.status || 'Waiting').toLowerCase() === waitlistFilterStatus.toLowerCase();
+      });
+      if (!filtered.length) {
+        host.innerHTML =
+          '<div class="ui-empty-state" role="status">' +
+            '<p class="ui-empty-state-title">No waitlisted patients' + (waitlistFilterStatus && waitlistFilterStatus !== 'all' ? ' (' + escHtml(waitlistFilterStatus) + ')' : '') + '</p>' +
+            '<p class="ui-empty-state-desc">Add patients who want an earlier slot when appointments cancel.</p>' +
+            '<div class="ui-empty-state-actions"><button type="button" class="btn btn-sm btn-primary js-wl-open-add">+ Add to Waitlist</button></div>' +
+          '</div>';
+        return;
+      }
+      var clinic = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'our clinic';
+      var rowsHtml = filtered.map(function (e) {
+        var msg = 'Hello ' + (e.patientName || 'Patient') + ', an earlier appointment slot may be available at ' + clinic + (e.reason ? ' for ' + e.reason : '') + '. Please reply to confirm.';
+        var waUrl = buildWaUrl(e.mobile, msg);
+        var waBtn = waUrl
+          ? '<a href="' + escAttr(waUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>'
+          : '';
+        var bookBtn = e.status !== 'Booked'
+          ? '<button type="button" class="btn btn-xs btn-outline-primary js-wl-book" data-wl-id="' + escAttr(e.id) + '" data-patientid="' + escAttr(e.patientId || '') + '" data-patientname="' + escAttr(e.patientName || '') + '">Book</button>'
+          : '';
+        var notifyBtn = e.status === 'Waiting'
+          ? '<button type="button" class="btn btn-xs btn-outline-secondary js-wl-status" data-wl-id="' + escAttr(e.id) + '" data-wl-next="Notified">Notified</button>'
+          : (e.status === 'Notified'
+            ? '<button type="button" class="btn btn-xs btn-outline-success js-wl-status" data-wl-id="' + escAttr(e.id) + '" data-wl-next="Booked">Booked</button>'
+            : '');
+        var delBtn = '<button type="button" class="btn btn-xs btn-outline-danger js-wl-delete" data-wl-id="' + escAttr(e.id) + '" data-patient="' + escAttr(e.patientName || 'this patient') + '">Remove</button>';
+        var docLabel = e.doctorName || 'Any doctor';
+        var daysLabel = e.preferredDaysLabel || 'Any day';
+        var winLabel = e.preferredWindowLabel || 'Any time';
+        var patientHtml = e.patientId
+          ? '<a class="ui-fw-600" href="/patient/detail?patientid=' + encodeURIComponent(e.patientId) + '">' + escHtml(e.patientName) + '</a>'
+          : '<strong>' + escHtml(e.patientName) + '</strong>';
+        return '<tr data-wl-row-id="' + escAttr(e.id) + '">' +
+          '<td data-label="Patient">' + patientHtml + (e.mobile ? '<br><small class="text-muted tabular-nums">' + escHtml(e.mobile) + '</small>' : '') + '</td>' +
+          '<td data-label="Preferred Doctor">' + escHtml(docLabel) + '</td>' +
+          '<td data-label="Preferred Days">' + escHtml(daysLabel) + '</td>' +
+          '<td data-label="Preferred Window">' + escHtml(winLabel) + '</td>' +
+          '<td data-label="Reason">' + escHtml(e.reason || '—') + (e.notes ? '<div class="small text-muted">' + escHtml(e.notes) + '</div>' : '') + '</td>' +
+          '<td data-label="Status">' + formatWaitlistStatusBadge(e.status) + '</td>' +
+          '<td data-label="Actions" class="ui-card-actions"><div class="d-flex flex-wrap flex-lg-nowrap align-items-center ui-gap-1 ui-nowrap">' + waBtn + bookBtn + notifyBtn + delBtn + '</div></td>' +
+        '</tr>';
+      }).join('');
+      host.innerHTML =
+        '<div class="table-responsive" tabindex="0">' +
+          '<table class="table table-hover mb-0 ui-responsive-cards" id="waitlistTable">' +
+            '<thead><tr><th>Patient</th><th>Preferred Doctor</th><th>Preferred Days</th><th>Preferred Window</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>';
+    }
+
+    function loadWaitlist() {
+      var errEl = document.getElementById('wlErrorBanner');
+      var errMsg = document.getElementById('wlErrorMsg');
+      return fetch('/api/waitlist', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('Could not load waitlist (HTTP ' + r.status + ').');
+          return r.json();
+        })
+        .then(function (d) {
+          if (errEl) { errEl.classList.add('d-none'); errEl.classList.remove('d-flex'); }
+          waitlistEntries = Array.isArray(d.entries) ? d.entries : [];
+          waitlistSummary = d.summary || { waiting: 0, notified: 0, booked: 0, cancelled: 0, total: waitlistEntries.length };
+          if (d.dialCode) waitlistDialCode = String(d.dialCode).replace(/\D/g, '') || '91';
+          updateWaitlistCounts();
+          if (activeTab === 'waitlist') renderWaitlistTable();
+        })
+        .catch(function (err) {
+          if (errEl) {
+            if (errMsg) errMsg.textContent = (err && err.message) || 'Could not load waitlist.';
+            errEl.classList.remove('d-none');
+            errEl.classList.add('d-flex');
+          }
+        });
+    }
+
+    function hydrateWaitlistDoctorOptions() {
+      var sel = document.getElementById('wlDoctorSelect');
+      if (!sel) return;
+      var cur = sel.value || '';
+      var srcSel = document.getElementById('apptDoctorFilter');
+      var names = [];
+      var seen = Object.create(null);
+      function pushDoc(id, name) {
+        var clean = String(name || '').trim();
+        if (!clean || /^all\b/i.test(clean)) return;
+        var k = clean.toLowerCase();
+        if (seen[k]) return;
+        seen[k] = true;
+        names.push({ id: id || '', name: clean });
+      }
+      if (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.name) {
+        pushDoc(window.__DENTAGRAM_DOCTOR__.userId || '', window.__DENTAGRAM_DOCTOR__.name);
+      }
+      if (srcSel) {
+        Array.prototype.forEach.call(srcSel.options, function (o) {
+          if (o.value && o.value !== 'all') pushDoc('', o.value);
+        });
+      }
+      sel.innerHTML = '<option value="">Any doctor</option>' + names.map(function (d) {
+        var val = d.id ? d.id : d.name;
+        return '<option value="' + escAttr(val) + '" data-doc-name="' + escAttr(d.name) + '"' + (val === cur ? ' selected' : '') + '>' + escHtml(d.name) + '</option>';
+      }).join('');
+    }
+
+    function loadWaitlistPatientSuggestions() {
+      if (waitlistPatientsCache) return Promise.resolve(waitlistPatientsCache);
+      return fetch('/api/patients', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (d) {
+          var list = Array.isArray(d.patients) ? d.patients : (Array.isArray(d) ? d : []);
+          waitlistPatientsCache = list;
+          var dl = document.getElementById('wlPatientSuggestions');
+          if (dl) {
+            dl.innerHTML = list.slice(0, 150).map(function (p) {
+              return '<option value="' + escAttr(p.fullName || '') + '" data-pid="' + escAttr(p.id || '') + '" data-mobile="' + escAttr(p.mobile || '') + '"></option>';
+            }).join('');
+          }
+          return list;
+        }).catch(function () { return []; });
+    }
+
+    function openWaitlistModal(opener) {
+      hydrateWaitlistDoctorOptions();
+      loadWaitlistPatientSuggestions();
+      var form = document.getElementById('wlAddForm');
+      if (form) form.reset();
+      var pidEl = document.getElementById('wlPatientId');
+      if (pidEl) pidEl.value = '';
+      var errEl = document.getElementById('wlFormErr');
+      if (errEl) { errEl.classList.add('d-none'); errEl.textContent = ''; }
+      if (window.uiOpenModal) window.uiOpenModal('#waitlistAddModal', opener || null);
+    }
+
+    function showWaitlistMatchBanner(matches, slot, dialCode) {
+      var banner = document.getElementById('alWaitlistMatchBanner');
+      var subEl = document.getElementById('alWaitlistMatchSub');
+      var listEl = document.getElementById('alWaitlistMatchList');
+      if (!banner || !listEl) return;
+      if (!Array.isArray(matches) || !matches.length) {
+        banner.classList.add('d-none');
+        return;
+      }
+      if (dialCode) waitlistDialCode = String(dialCode).replace(/\D/g, '') || waitlistDialCode;
+      var slotDateDisplay = slot && slot.date ? formatDisplayFromDDMMYYYY(slot.date) : '';
+      var slotTime = (slot && slot.time) || '';
+      var slotDesc = [slotDateDisplay, slotTime, slot && slot.doctorName ? slot.doctorName : ''].filter(Boolean).join(' · ');
+      if (subEl) subEl.textContent = slotDesc ? ('Freed slot: ' + slotDesc) : 'Matching patients from your waitlist';
+      var clinic = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'our clinic';
+      listEl.innerHTML = matches.slice(0, 3).map(function (m) {
+        var waMsg = 'Hello ' + (m.patientName || 'Patient') + ', a slot just opened at ' + clinic + (slotDesc ? (' on ' + slotDesc) : '') + '. Would you like us to book it for you?';
+        var waUrl = buildWaUrl(m.mobile, waMsg);
+        var waBtn = waUrl
+          ? '<a href="' + escAttr(waUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>'
+          : '';
+        return '<div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-2 p-2 border rounded">' +
+          '<div class="small">' +
+            '<strong>' + escHtml(m.patientName || 'Patient') + '</strong>' +
+            (m.mobile ? ' <span class="text-muted tabular-nums">&middot; ' + escHtml(m.mobile) + '</span>' : '') +
+            '<div class="text-muted">' + escHtml([m.preferredWindowLabel || 'Any time', m.reason || ''].filter(Boolean).join(' · ')) + '</div>' +
+          '</div>' +
+          '<div class="d-flex align-items-center ui-gap-1">' +
+            waBtn +
+            '<button type="button" class="btn btn-xs btn-primary js-match-book" data-wl-id="' + escAttr(m.id || '') + '" data-patientid="' + escAttr(m.patientId || '') + '" data-patientname="' + escAttr(m.patientName || '') + '" data-date="' + escAttr((slot && slot.date) || '') + '" data-time="' + escAttr((slot && slot.time) || '') + '">Quick-Book</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      banner.classList.remove('d-none');
+      if (window.uiNotify) {
+        window.uiNotify('Appointment cancelled — ' + matches.length + ' waitlisted patient' + (matches.length === 1 ? '' : 's') + ' match this slot.', 'info');
       }
     }
 
@@ -378,7 +717,110 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+      var initTab = '';
+      try { initTab = new URLSearchParams(window.location.search).get('tab') || ''; } catch (_e) { initTab = ''; }
       syncCheckinsMap().then(enhanceAppointmentRows);
+      loadWaitlist();
+      if (initTab === 'waitlist') setActiveTab('waitlist', false);
+
+      var listTabLink = document.getElementById('alListTabLink');
+      var wlTabLink = document.getElementById('alWaitlistTabLink');
+      if (listTabLink) listTabLink.addEventListener('click', function (e) { e.preventDefault(); setActiveTab('list', true); });
+      if (wlTabLink) wlTabLink.addEventListener('click', function (e) { e.preventDefault(); setActiveTab('waitlist', true); });
+
+      var dismissMatchBtn = document.getElementById('alDismissMatchBannerBtn');
+      if (dismissMatchBtn) dismissMatchBtn.addEventListener('click', function () {
+        var b = document.getElementById('alWaitlistMatchBanner');
+        if (b) b.classList.add('d-none');
+      });
+
+      var wlOpenAddBtn = document.getElementById('wlOpenAddBtn');
+      if (wlOpenAddBtn) wlOpenAddBtn.addEventListener('click', function () { openWaitlistModal(wlOpenAddBtn); });
+
+      var wlRetryBtn = document.getElementById('wlRetryBtn');
+      if (wlRetryBtn) wlRetryBtn.addEventListener('click', loadWaitlist);
+
+      var wlStatusWrap = document.getElementById('wlStatusFilters');
+      if (wlStatusWrap) {
+        wlStatusWrap.addEventListener('click', function (e) {
+          var pill = e.target && e.target.closest ? e.target.closest('.wl-status-pill') : null;
+          if (!pill) return;
+          waitlistFilterStatus = pill.getAttribute('data-wl-status') || 'Waiting';
+          qsa('.wl-status-pill', wlStatusWrap).forEach(function (b) {
+            var on = b === pill;
+            b.classList.toggle('ui-chip-teal', on);
+            b.classList.toggle('active', on);
+            b.classList.toggle('btn-outline-secondary', !on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          renderWaitlistTable();
+        });
+      }
+
+      var wlNameInput = document.getElementById('wlPatientName');
+      if (wlNameInput) {
+        wlNameInput.addEventListener('change', function () {
+          var val = (wlNameInput.value || '').trim().toLowerCase();
+          var pidEl = document.getElementById('wlPatientId');
+          var mobEl = document.getElementById('wlMobile');
+          if (!val || !Array.isArray(waitlistPatientsCache)) return;
+          var match = waitlistPatientsCache.find(function (p) { return String(p.fullName || '').trim().toLowerCase() === val; });
+          if (match) {
+            if (pidEl) pidEl.value = match.id || '';
+            if (mobEl && !mobEl.value) mobEl.value = match.mobile || '';
+          } else if (pidEl) {
+            pidEl.value = '';
+          }
+        });
+      }
+
+      var wlForm = document.getElementById('wlAddForm');
+      if (wlForm) {
+        wlForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var errEl = document.getElementById('wlFormErr');
+          var nameVal = ((document.getElementById('wlPatientName') || {}).value || '').trim();
+          if (!nameVal) {
+            if (errEl) { errEl.textContent = 'Patient name is required.'; errEl.classList.remove('d-none'); }
+            return;
+          }
+          var docSel = document.getElementById('wlDoctorSelect');
+          var docOpt = docSel && docSel.selectedIndex >= 0 ? docSel.options[docSel.selectedIndex] : null;
+          var docVal = docSel ? (docSel.value || '') : '';
+          var docName = docVal && docOpt ? (docOpt.getAttribute('data-doc-name') || '') : '';
+          var checkedDays = qsa('input[name="wlDay"]:checked', wlForm).map(function (cb) { return cb.value; });
+          var saveBtn = document.getElementById('wlSaveBtn');
+          if (saveBtn) saveBtn.disabled = true;
+          fetch('/waitlist/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              patientId: (document.getElementById('wlPatientId') || {}).value || '',
+              patientName: nameVal,
+              mobile: ((document.getElementById('wlMobile') || {}).value || '').trim(),
+              doctorId: docVal,
+              doctorName: docName,
+              preferredWindow: (document.getElementById('wlWindowSelect') || {}).value || '',
+              preferredDays: checkedDays,
+              reason: ((document.getElementById('wlReason') || {}).value || '').trim(),
+              notes: ((document.getElementById('wlNotes') || {}).value || '').trim()
+            })
+          })
+            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (w) {
+              if (!w.ok || (w.data && w.data.ok === false)) throw new Error((w.data && w.data.error) || 'Could not add patient to waitlist.');
+              if (errEl) errEl.classList.add('d-none');
+              if (window.uiCloseModal) window.uiCloseModal('#waitlistAddModal');
+              if (window.uiNotify) window.uiNotify('Added to waitlist.', 'success');
+              loadWaitlist();
+            })
+            .catch(function (err) {
+              if (errEl) { errEl.textContent = (err && err.message) || 'Could not add to waitlist.'; errEl.classList.remove('d-none'); }
+            })
+            .finally(function () { if (saveBtn) saveBtn.disabled = false; });
+        });
+      }
 
       var bookBtn = document.getElementById('alBookBtn');
       if (bookBtn) {
@@ -387,11 +829,16 @@
         });
       }
 
+      var exportBtn = document.getElementById('alExportCsvBtn');
+      if (exportBtn) {
+        exportBtn.addEventListener('click', exportFilteredCsv);
+      }
+
       var searchEl = document.getElementById('apptQuickSearch');
-      if (searchEl) searchEl.addEventListener('input', applyAppointmentFilters);
+      if (searchEl) searchEl.addEventListener('input', function () { currentPage = 1; applyAppointmentFilters(); });
 
       var docFilterEl = document.getElementById('apptDoctorFilter');
-      if (docFilterEl) docFilterEl.addEventListener('change', applyAppointmentFilters);
+      if (docFilterEl) docFilterEl.addEventListener('change', function () { currentPage = 1; applyAppointmentFilters(); });
 
       var dateCtrlWrap = document.getElementById('apptDateControls');
       var dateInputEl = document.getElementById('apptDateFilter');
@@ -400,7 +847,7 @@
         if (dateCtrlWrap) {
           qsa('.appt-date-pill', dateCtrlWrap).forEach(function (b) {
             var on = b.getAttribute('data-date-mode') === activeDateMode;
-            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('ui-chip-teal', on);
             b.classList.toggle('active', on);
             b.classList.toggle('btn-outline-secondary', !on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -414,6 +861,7 @@
           activeCustomDateIso = '';
           if (dateInputEl) dateInputEl.value = '';
           setDatePillState(dp.getAttribute('data-date-mode') || 'all');
+          currentPage = 1;
           applyAppointmentFilters();
         });
       }
@@ -421,6 +869,7 @@
         dateInputEl.addEventListener('change', function () {
           activeCustomDateIso = (dateInputEl.value || '').trim();
           setDatePillState(activeCustomDateIso ? 'custom' : 'all');
+          currentPage = 1;
           applyAppointmentFilters();
         });
       }
@@ -431,9 +880,10 @@
           var pill = e.target && e.target.closest ? e.target.closest('.appt-status-pill') : null;
           if (!pill) return;
           activeStatus = pill.getAttribute('data-status') || 'all';
+          currentPage = 1;
           qsa('.appt-status-pill', pillsWrap).forEach(function (b) {
             var on = b === pill;
-            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('ui-chip-teal', on);
             b.classList.toggle('active', on);
             b.classList.toggle('btn-outline-secondary', !on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -449,13 +899,148 @@
         else btn.removeAttribute('aria-busy');
       }
 
+      function submitCancelAppointment(apptId, cancelReason, triggerBtn) {
+        if (!apptId) return Promise.resolve();
+        setBtnBusy(triggerBtn, true);
+        return fetch('/calendar/deleteevent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          body: JSON.stringify({ EventID: apptId, cancelReason: cancelReason || '' })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('Could not cancel appointment.');
+          if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
+          var ct = (r.headers && r.headers.get('content-type')) || '';
+          return /application\/json/i.test(ct) ? r.json().catch(function () { return {}; }) : r.text().then(function () { return {}; });
+        }).then(function (data) {
+          if (data && Array.isArray(data.waitlistMatches) && data.waitlistMatches.length > 0) {
+            showWaitlistMatchBanner(data.waitlistMatches, data.slot || {}, data.dialCode);
+          } else if (window.uiNotify) {
+            window.uiNotify('Appointment cancelled.', 'success');
+          }
+          if (window.dentagramSync) window.dentagramSync.notify('appointments', { skipSelfKpiFetch: true });
+          reloadAppointments();
+          return data;
+        }).catch(function (err) {
+          if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not cancel appointment.', 'error');
+        }).finally(function () {
+          if (document.contains(triggerBtn)) setBtnBusy(triggerBtn, false);
+        });
+      }
+
+      var cancelForm = document.getElementById('alCancelForm');
+      if (cancelForm) {
+        cancelForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var apptId = (document.getElementById('alCancelApptId') || {}).value || '';
+          var reason = ((document.getElementById('alCancelReasonInput') || {}).value || '').trim();
+          var confirmBtn = document.getElementById('alCancelConfirmBtn');
+          submitCancelAppointment(apptId, reason, confirmBtn).then(function () {
+            if (window.uiCloseModal) window.uiCloseModal('#alCancelModal');
+          });
+        });
+      }
+
       document.addEventListener('click', function (e) {
+        var openWlBtn = e.target && e.target.closest ? e.target.closest('.js-wl-open-add') : null;
+        if (openWlBtn) { openWaitlistModal(openWlBtn); return; }
+
+        var wlStatusBtn = e.target && e.target.closest ? e.target.closest('.js-wl-status') : null;
+        if (wlStatusBtn) {
+          var wId = wlStatusBtn.getAttribute('data-wl-id') || '';
+          var wNext = wlStatusBtn.getAttribute('data-wl-next') || '';
+          if (!wId || !wNext) return;
+          setBtnBusy(wlStatusBtn, true);
+          fetch('/waitlist/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ id: wId, status: wNext })
+          }).then(function (r) {
+            if (!r.ok) throw new Error('Could not update waitlist status.');
+            if (window.uiNotify) window.uiNotify('Marked ' + wNext + '.', 'success');
+            loadWaitlist();
+          }).catch(function (err) {
+            if (window.uiNotify) window.uiNotify((err && err.message) || 'Error', 'error');
+          }).finally(function () { if (document.contains(wlStatusBtn)) setBtnBusy(wlStatusBtn, false); });
+          return;
+        }
+
+        var wlDelBtn = e.target && e.target.closest ? e.target.closest('.js-wl-delete') : null;
+        if (wlDelBtn) {
+          var delId = wlDelBtn.getAttribute('data-wl-id') || '';
+          var delName = wlDelBtn.getAttribute('data-patient') || 'this patient';
+          var runDel = function () {
+            setBtnBusy(wlDelBtn, true);
+            fetch('/waitlist/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ id: delId })
+            }).then(function (r) {
+              if (!r.ok) throw new Error('Could not remove waitlist entry.');
+              if (window.uiNotify) window.uiNotify('Removed from waitlist.', 'success');
+              loadWaitlist();
+            }).catch(function (err) {
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Error', 'error');
+            }).finally(function () { if (document.contains(wlDelBtn)) setBtnBusy(wlDelBtn, false); });
+          };
+          if (typeof window.uiConfirm === 'function') {
+            window.uiConfirm({ title: 'Remove Waitlist Entry', message: 'Remove ' + delName + ' from the waitlist?', confirmLabel: 'Remove', danger: true })
+              .then(function (ok) { if (ok) runDel(); });
+          } else runDel();
+          return;
+        }
+
+        var wlBookBtn = e.target && e.target.closest ? e.target.closest('.js-wl-book, .js-match-book') : null;
+        if (wlBookBtn) {
+          if (window.uiOpenQuickBook) {
+            window.uiOpenQuickBook({
+              patientId: wlBookBtn.getAttribute('data-patientid') || '',
+              patientName: wlBookBtn.getAttribute('data-patientname') || '',
+              date: wlBookBtn.getAttribute('data-date') || '',
+              time: wlBookBtn.getAttribute('data-time') || ''
+            });
+          }
+          return;
+        }
+
+        var chipBtn = e.target && e.target.closest ? e.target.closest('.js-cancel-reason-chip') : null;
+        if (chipBtn) {
+          var rInput = document.getElementById('alCancelReasonInput');
+          if (rInput) {
+            rInput.value = chipBtn.getAttribute('data-reason') || '';
+            rInput.focus();
+          }
+          return;
+        }
+
+        var prevPageBtn = e.target && e.target.closest ? e.target.closest('#apptPrevPageBtn') : null;
+        if (prevPageBtn && currentPage > 1) {
+          currentPage -= 1;
+          applyAppointmentFilters();
+          var tblP = document.getElementById('AppointmentList');
+          if (tblP && tblP.scrollIntoView) tblP.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          return;
+        }
+
+        var nextPageBtn = e.target && e.target.closest ? e.target.closest('#apptNextPageBtn') : null;
+        if (nextPageBtn) {
+          currentPage += 1;
+          applyAppointmentFilters();
+          var tblN = document.getElementById('AppointmentList');
+          if (tblN && tblN.scrollIntoView) tblN.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          return;
+        }
+
         var resetBtn = e.target && e.target.closest ? e.target.closest('#resetApptFilters, #apptClearFiltersBtn') : null;
         if (resetBtn) {
           if (searchEl) searchEl.value = '';
           if (docFilterEl) docFilterEl.value = 'all';
           if (dateInputEl) dateInputEl.value = '';
           activeCustomDateIso = '';
+          currentPage = 1;
           setDatePillState('all');
           var allPill = qs('.appt-status-pill[data-status="all"]', pillsWrap);
           if (allPill) allPill.click();
@@ -557,38 +1142,24 @@
         if (cancelBtn) {
           var apptId = cancelBtn.getAttribute('data-appointmentid') || '';
           var pName = cancelBtn.getAttribute('data-patient') || 'this patient';
-          var doCancel = function () {
-            if (cancelBtn.disabled) return;
-            setBtnBusy(cancelBtn, true);
-            fetch('/calendar/deleteevent', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'same-origin',
-              cache: 'no-store',
-              body: JSON.stringify({ EventID: apptId })
-            }).then(function (r) {
-              if (!r.ok) throw new Error('Could not cancel appointment.');
-              if (window.uiApplyKpisFromResponse) window.uiApplyKpisFromResponse(r);
-              return r.text();
-            }).then(function () {
-              if (window.uiNotify) window.uiNotify('Appointment cancelled.', 'success');
-              if (window.dentagramSync) window.dentagramSync.notify('appointments', { skipSelfKpiFetch: true });
-              reloadAppointments();
-            }).catch(function (err) {
-              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not cancel appointment.', 'error');
-            }).finally(function () {
-              if (document.contains(cancelBtn)) setBtnBusy(cancelBtn, false);
-            });
-          };
-          if (typeof window.uiConfirm === 'function') {
+          var modalEl = document.getElementById('alCancelModal');
+          if (modalEl && typeof window.uiOpenModal === 'function') {
+            var idInput = document.getElementById('alCancelApptId');
+            var labelEl = document.getElementById('alCancelPatientLabel');
+            var reasonEl = document.getElementById('alCancelReasonInput');
+            if (idInput) idInput.value = apptId;
+            if (labelEl) labelEl.textContent = 'Cancel scheduled appointment for ' + pName + '?';
+            if (reasonEl) reasonEl.value = '';
+            window.uiOpenModal('#alCancelModal', cancelBtn);
+          } else if (typeof window.uiConfirm === 'function') {
             window.uiConfirm({
               title: 'Cancel Appointment',
               message: 'Cancel scheduled appointment for ' + pName + '?',
               confirmLabel: 'Cancel Appointment',
               danger: true
-            }).then(function (ok) { if (ok) doCancel(); });
+            }).then(function (ok) { if (ok) submitCancelAppointment(apptId, '', cancelBtn); });
           } else {
-            doCancel();
+            submitCancelAppointment(apptId, '', cancelBtn);
           }
         }
       });

@@ -46,11 +46,23 @@ const MUTATING_POST_ONLY_PATHS = new Set([
   '/patient/emailconsent',
   '/patient/addpayment',
   '/patient/editpayment',
+  '/patient/refundpayment',
   '/patient/editbill',
   '/patient/voidbill',
   '/patient/deletebill',
   '/patient/delete',
   '/patient/deletepatientfile',
+  '/patient/updateestimate',
+  '/patient/saveconsent',
+  '/patient/saveannotations',
+
+  // Waitlist & CSV Import & Billing Settings
+  '/waitlist/add',
+  '/waitlist/update',
+  '/waitlist/delete',
+  '/api/import/csv',
+  '/settings/billing/save',
+  '/inventory/meta',
 
   // Dental chairside mutations
   '/dental/deleteestimate',

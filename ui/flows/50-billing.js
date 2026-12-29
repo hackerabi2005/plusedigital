@@ -3,6 +3,174 @@
 import { coreState, escHtml, fetchPatientsList, formatFriendlyError, recordUiWarning, scorePatientWasm, showToast, uiBuildWaUrl, uiFetch, uiSwapHtml, uiTrack } from './00-core.js';
 import { applyDashboardKpisToDom, formatMoney, getCurrencyMeta, notifyDataChanged, refreshDashboardKpis } from './10-sync.js';
 
+  document.addEventListener('click', function (e) {
+    var splitToggle = e.target && e.target.closest ? e.target.closest('.js-bill-split-toggle') : null;
+    if (splitToggle) {
+      var sRow = splitToggle.closest('.js-bill-pay-row');
+      var splitPanel = sRow && sRow.querySelector('.js-bill-split-row');
+      if (!sRow || !splitPanel) return;
+      var nextOpen = sRow.getAttribute('data-split-open') !== '1';
+      sRow.setAttribute('data-split-open', nextOpen ? '1' : '0');
+      splitToggle.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      splitToggle.classList.toggle('btn-primary', nextOpen);
+      splitToggle.classList.toggle('btn-outline-secondary', !nextOpen);
+      splitToggle.textContent = nextOpen ? 'Remove Split' : '+ Split';
+      splitPanel.classList.toggle('ui-d-none', !nextOpen);
+      var amt1El = sRow.querySelector('.js-bill-pay-amt');
+      var amt2El = sRow.querySelector('.js-bill-pay-amt-2');
+      var mode1El = sRow.querySelector('.js-bill-pay-mode');
+      var mode2El = sRow.querySelector('.js-bill-pay-mode-2');
+      var balVal = Number(sRow.getAttribute('data-balance') || 0);
+      if (nextOpen && amt1El && amt2El) {
+        var firstVal = Number(String(amt1El.value || '').replace(/[^0-9.\-]/g, ''));
+        if (!Number.isFinite(firstVal) || firstVal <= 0 || firstVal >= balVal) {
+          firstVal = Math.round((balVal / 2) * 100) / 100;
+          amt1El.value = String(firstVal);
+        }
+        var remVal = Math.round(Math.max(0, balVal - firstVal) * 100) / 100;
+        amt2El.value = remVal > 0 ? String(remVal) : '';
+        if (mode1El && mode2El && mode1El.value === mode2El.value) {
+          mode2El.value = mode1El.value === 'Cash' ? 'UPI / GPay' : 'Cash';
+        }
+      }
+      if (!nextOpen && amt2El) amt2El.value = '';
+      return;
+    }
+
+    var voidBtnWarn = e.target && e.target.closest ? e.target.closest('.js-bill-void') : null;
+    if (voidBtnWarn && Number(voidBtnWarn.getAttribute('data-bill-paid') || 0) > 0) {
+      var paidNumWarn = Number(voidBtnWarn.getAttribute('data-bill-paid') || 0);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var billIdWarn = voidBtnWarn.getAttribute('data-bill-id') || '';
+      var isConsultVoid = Boolean(voidBtnWarn.closest('#section4'));
+      var confirmFn = typeof window.uiConfirm === 'function' ? window.uiConfirm : null;
+      (confirmFn ? confirmFn({
+        title: 'Refund Payments Before Voiding',
+        message: 'This invoice already has ' + formatMoney(paidNumWarn) + ' collected. Refund the payment(s) first so EOD cash and UPI totals stay balanced — voided invoices cannot be refunded afterward. Void anyway?',
+        confirmLabel: 'Void Anyway',
+        cancelLabel: 'Cancel (Refund First)',
+        danger: true
+      }) : Promise.resolve(false)).then(function (ok) {
+        if (!ok) return;
+        uiFetch('/patient/voidbill', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ billId: billIdWarn, reason: isConsultVoid ? 'Voided from consultation (paid)' : 'Voided by clinic (paid)' }),
+          silent: true,
+          parseJson: true
+        }).then(function (data) {
+          if (!data || data.ok === false) throw new Error((data && data.error) || 'Could not void invoice.');
+          coreState.patientsCache = null;
+          coreState.patientsCacheAt = 0;
+          if (data.pending !== undefined && data.pending !== null) {
+            var pendHdrV = document.getElementById('pdHeaderPending');
+            if (pendHdrV) pendHdrV.textContent = formatMoney(Number(data.pending) || 0);
+          }
+          if (data.kpis) applyDashboardKpisToDom(data.kpis);
+          else refreshDashboardKpis();
+          notifyDataChanged('billing', { kpisFresh: Boolean(data.kpis) });
+          showToast('Invoice voided. Remember to reconcile ' + formatMoney(paidNumWarn) + ' collected.', 'warning');
+          if (isConsultVoid && typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab4');
+          else if (typeof window.pdSwitchPrimaryTab === 'function' && document.getElementById('pdInlineBillWrap')) window.pdSwitchPrimaryTab('billing');
+          else if (typeof window.GetBillingDetail === 'function') window.GetBillingDetail();
+        }).catch(function (err) {
+          showToast(formatFriendlyError(err, 'Could not void invoice.'), 'error');
+        });
+      });
+      return;
+    }
+
+    var splitPayBtn = e.target && e.target.closest ? e.target.closest('.js-bill-add-pay') : null;
+    if (splitPayBtn) {
+      var spRow = splitPayBtn.closest('.js-bill-pay-row');
+      if (!spRow || spRow.getAttribute('data-split-open') !== '1') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (splitPayBtn.disabled || splitPayBtn.getAttribute('data-submitting') === '1') return;
+      var sBillId = splitPayBtn.getAttribute('data-bill-id') || '';
+      var sBal = Number(spRow.getAttribute('data-balance') || 0);
+      var sAmt1 = Number(String((spRow.querySelector('.js-bill-pay-amt') || {}).value || '').replace(/[^0-9.\-]/g, ''));
+      var sAmt2 = Number(String((spRow.querySelector('.js-bill-pay-amt-2') || {}).value || '').replace(/[^0-9.\-]/g, ''));
+      var sMode1 = (spRow.querySelector('.js-bill-pay-mode') || {}).value || 'UPI / GPay';
+      var sMode2 = (spRow.querySelector('.js-bill-pay-mode-2') || {}).value || 'Cash';
+      if (!Number.isFinite(sAmt1) || sAmt1 <= 0 || !Number.isFinite(sAmt2) || sAmt2 <= 0) {
+        showToast('Enter positive amounts for both split payments.', 'error');
+        return;
+      }
+      var sSum = Math.round((sAmt1 + sAmt2) * 100) / 100;
+      if (sBal > 0 && sSum > sBal + 0.001) {
+        showToast('Split total (' + formatMoney(sSum) + ') exceeds remaining balance (' + formatMoney(sBal) + ').', 'error');
+        return;
+      }
+      var isConsultPay = Boolean(splitPayBtn.closest('#section4'));
+      splitPayBtn.disabled = true;
+      splitPayBtn.setAttribute('data-submitting', '1');
+      var prevLabel = splitPayBtn.textContent;
+      splitPayBtn.textContent = 'Saving split...';
+      var postOne = function (amt, mode, idx) {
+        return uiFetch('/patient/addpayment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ billId: sBillId, amount: amt, mode: mode, notes: 'Split payment ' + idx + '/2' }),
+          silent: true,
+          parseJson: true
+        }).then(function (d) {
+          if (!d || d.ok === false) throw new Error((d && d.error) || 'Could not record payment.');
+          return d;
+        });
+      };
+      var firstOk = false;
+      postOne(sAmt1, sMode1, 1).then(function (d1) {
+        firstOk = true;
+        return postOne(sAmt2, sMode2, 2).then(function (d2) { return d2 || d1; });
+      }).then(function (lastData) {
+        coreState.patientsCache = null;
+        coreState.patientsCacheAt = 0;
+        if (lastData && lastData.pending !== undefined && lastData.pending !== null) {
+          var pendHdrS = document.getElementById('pdHeaderPending');
+          if (pendHdrS) pendHdrS.textContent = formatMoney(Number(lastData.pending) || 0);
+        }
+        if (lastData && lastData.kpis) applyDashboardKpisToDom(lastData.kpis);
+        else refreshDashboardKpis();
+        notifyDataChanged('billing', { kpisFresh: Boolean(lastData && lastData.kpis) });
+        showToast('Split recorded: ' + formatMoney(sAmt1) + ' ' + sMode1 + ' + ' + formatMoney(sAmt2) + ' ' + sMode2 + '.', 'success');
+        if (isConsultPay && typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab4');
+        else if (typeof window.pdSwitchPrimaryTab === 'function' && document.getElementById('pdInlineBillWrap')) window.pdSwitchPrimaryTab('billing');
+        else if (typeof window.GetBillingDetail === 'function') window.GetBillingDetail();
+      }).catch(function (err) {
+        splitPayBtn.disabled = false;
+        splitPayBtn.removeAttribute('data-submitting');
+        splitPayBtn.textContent = prevLabel;
+        var msg = formatFriendlyError(err, 'Could not record split payment.');
+        if (firstOk) {
+          notifyDataChanged('billing');
+          showToast('Saved ' + formatMoney(sAmt1) + ' ' + sMode1 + ', but second payment failed: ' + msg, 'error');
+          if (isConsultPay && typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab4');
+          else if (typeof window.pdSwitchPrimaryTab === 'function' && document.getElementById('pdInlineBillWrap')) window.pdSwitchPrimaryTab('billing');
+          else if (typeof window.GetBillingDetail === 'function') window.GetBillingDetail();
+        } else {
+          showToast(msg, 'error');
+        }
+      });
+    }
+  }, true);
+
+  document.addEventListener('input', function (e) {
+    var amt1 = e.target && e.target.closest ? e.target.closest('.js-bill-pay-amt') : null;
+    if (!amt1) return;
+    var spRow = amt1.closest('.js-bill-pay-row');
+    if (!spRow || spRow.getAttribute('data-split-open') !== '1') return;
+    var amt2 = spRow.querySelector('.js-bill-pay-amt-2');
+    if (!amt2) return;
+    var bal = Number(spRow.getAttribute('data-balance') || 0);
+    var v1 = Number(String(amt1.value || '').replace(/[^0-9.\-]/g, ''));
+    if (bal > 0 && Number.isFinite(v1) && v1 >= 0) {
+      var rem = Math.round(Math.max(0, bal - v1) * 100) / 100;
+      amt2.value = rem > 0 ? String(rem) : '0';
+    }
+  });
+
 export function openQuickCollectModal(opts) {
   var cfg = (opts && typeof opts === 'object') ? opts : {};
   var opener = cfg.opener || document.activeElement;
@@ -309,5 +477,105 @@ export function openQuickCollectModal(opts) {
   renderForm();
   if (typeof window.uiOpenModal === 'function') window.uiOpenModal(backdrop, opener);
   if (state.patientId) loadPendingBills();
+}
+
+export function openInlineRefundForm(btn, opts) {
+  if (!btn) return;
+  var cfg = (opts && typeof opts === 'object') ? opts : {};
+  var card = btn.closest ? btn.closest('[data-bill-card]') : null;
+  var host = card && card.querySelector('.js-bill-inline-editor');
+  if (!host) return;
+  var paymentId = btn.getAttribute('data-payment-id') || '';
+  var refundable = Number(btn.getAttribute('data-refundable') || btn.getAttribute('data-amount') || 0);
+  var mode = btn.getAttribute('data-mode') || 'Payment';
+  if (!paymentId || !Number.isFinite(refundable) || refundable <= 0) return;
+
+  var curSym = getCurrencyMeta().symbol;
+  var amtId = 'refAmt_' + paymentId;
+  var reasonId = 'refReason_' + paymentId;
+  host.classList.remove('ui-d-none');
+  uiSwapHtml(host,
+    '<div class="p-2 rounded border ui-bg-saffron" data-refund-form="1">' +
+      '<div class="small font-weight-bold mb-1">Issue Refund (' + escHtml(mode) + ')</div>' +
+      '<div class="small text-muted mb-2 tabular-nums">Max refundable: <strong>' + escHtml(formatMoney(refundable)) + '</strong>. Payment history is preserved.</div>' +
+      '<div class="form-row">' +
+        '<div class="col-12 col-sm-4 mb-2">' +
+          '<label for="' + escHtml(amtId) + '" class="small mb-1">Refund Amount (' + escHtml(curSym) + ')</label>' +
+          '<input id="' + escHtml(amtId) + '" type="number" inputmode="decimal" min="0.01" step="0.01" max="' + escHtml(refundable) + '" class="form-control form-control-sm tabular-nums js-ref-amt" value="' + escHtml(refundable) + '">' +
+        '</div>' +
+        '<div class="col-12 col-sm-8 mb-2">' +
+          '<label for="' + escHtml(reasonId) + '" class="small mb-1">Reason (optional)</label>' +
+          '<input id="' + escHtml(reasonId) + '" type="text" maxlength="240" class="form-control form-control-sm js-ref-reason" placeholder="e.g. Cancelled crown, deposit returned">' +
+        '</div>' +
+      '</div>' +
+      '<div class="small text-danger mb-2 ui-d-none js-ref-err" role="alert"></div>' +
+      '<div class="d-flex justify-content-end ui-gap-1-5">' +
+        '<button type="button" class="btn btn-xs btn-outline-secondary js-ref-cancel">Cancel</button>' +
+        '<button type="button" class="btn btn-xs btn-danger js-ref-submit">Confirm Refund</button>' +
+      '</div>' +
+    '</div>');
+
+  var amtEl = host.querySelector('.js-ref-amt');
+  var reasonEl = host.querySelector('.js-ref-reason');
+  var errEl = host.querySelector('.js-ref-err');
+  var submitBtn = host.querySelector('.js-ref-submit');
+  var cancelBtn = host.querySelector('.js-ref-cancel');
+
+  function closeInline() {
+    host.classList.add('ui-d-none');
+    uiSwapHtml(host, '');
+  }
+  if (cancelBtn) cancelBtn.addEventListener('click', closeInline);
+  if (amtEl) try { amtEl.focus(); } catch (_e) { /* ignore */ }
+
+  if (submitBtn) {
+    submitBtn.addEventListener('click', function () {
+      var val = Number(amtEl && amtEl.value);
+      if (errEl) { errEl.classList.add('ui-d-none'); errEl.textContent = ''; }
+      if (!Number.isFinite(val) || val <= 0 || val > refundable + 0.0001) {
+        if (errEl) {
+          errEl.textContent = 'Enter a refund amount between ' + formatMoney(0.01) + ' and ' + formatMoney(refundable) + '.';
+          errEl.classList.remove('ui-d-none');
+        }
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Refunding...';
+      uiFetch('/patient/refundpayment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          paymentId: paymentId,
+          amount: Math.round(val * 100) / 100,
+          reason: String((reasonEl && reasonEl.value) || '').trim()
+        }),
+        silent: true,
+        parseJson: true
+      }).then(function (data) {
+        if (!data || data.ok === false) throw new Error((data && data.error) || 'Could not record refund.');
+        coreState.patientsCache = null;
+        coreState.patientsCacheAt = 0;
+        if (data.pending !== undefined && data.pending !== null) {
+          var pendHdr = document.getElementById('pdHeaderPending');
+          if (pendHdr) pendHdr.textContent = formatMoney(Number(data.pending) || 0);
+        }
+        if (data.kpis) applyDashboardKpisToDom(data.kpis);
+        else refreshDashboardKpis();
+        notifyDataChanged('billing', { kpisFresh: Boolean(data.kpis) });
+        if (typeof cfg.onSuccess === 'function') {
+          cfg.onSuccess(data.message || 'Refund recorded.', data);
+        } else {
+          showToast(data.message || 'Refund recorded.', 'success');
+          closeInline();
+        }
+      }).catch(function (err) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Confirm Refund';
+        var msg = formatFriendlyError(err, 'Could not record refund.');
+        if (errEl) { errEl.textContent = msg; errEl.classList.remove('ui-d-none'); }
+        showToast(msg, 'error');
+      });
+    });
+  }
 }
 

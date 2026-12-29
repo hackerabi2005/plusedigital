@@ -2,6 +2,7 @@ const store = require('../../lib/store');
 const { buildDayScrollHtml } = require('../../lib/views');
 const sec = require('../security');
 const db = require('../db');
+const waitlistDb = require('../data/waitlist');
 const {
   TOKENS_CSS,
   COUNTRY_CITY_STATE_JSON,
@@ -39,6 +40,33 @@ const {
   loadDayStripStats
 } = require('./schedule');
 const { isLabOrderOverdue } = require('./lab');
+
+function computeTenantInventoryCounts(rows, todayDt) {
+  let lowStockCount = 0;
+  let expiringSoonCount = 0;
+  let expiredCount = 0;
+  const baseMs = todayDt && !Number.isNaN(todayDt.getTime())
+    ? new Date(todayDt.getFullYear(), todayDt.getMonth(), todayDt.getDate()).getTime()
+    : Date.now();
+  for (const r of rows || []) {
+    const qty = Math.max(0, Number(r.stock || 0));
+    const reorder = Number(r.reorder_level ?? 5);
+    if (qty <= reorder) lowStockCount += 1;
+    const rawExp = String(r.expiry_date || '').trim();
+    if (rawExp) {
+      const isoM = rawExp.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const expDt = isoM
+        ? new Date(Number(isoM[1]), Number(isoM[2]) - 1, Number(isoM[3]))
+        : store.parseDDMMYYYY(rawExp);
+      if (expDt && !Number.isNaN(expDt.getTime())) {
+        const diffDays = Math.floor((new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate()).getTime() - baseMs) / 86400000);
+        if (diffDays < 0) expiredCount += 1;
+        else if (diffDays <= 60) expiringSoonCount += 1;
+      }
+    }
+  }
+  return { expiredCount, expiringSoonCount, lowStockCount };
+}
 
 function replaceSkeletonInside(html, containerId, replacement) {
   const re = new RegExp(
@@ -159,12 +187,13 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
     const apptStmt = locFilter
       ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, anchorDate, locFilter)
       : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.date = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, anchorDate);
-    const [kpis, timingsList, allBlocked, todayApptRes, labRes, recallData, onboardRes, dueCntRes] = await Promise.all([
+    const [kpis, timingsList, allBlocked, todayApptRes, labRes, invRes, recallData, onboardRes, dueCntRes] = await Promise.all([
       db.loadDashboardKpisOnly(d1, tenantId, anchorDate, locFilter),
       loadTenantTimings(d1, tenantId),
       db.loadBlockedSlotsWithMeta(d1, tenantId),
       apptStmt.all(),
       d1.prepare(`SELECT id, status, due_date FROM lab_orders WHERE tenant_id = ?`).bind(tenantId).all(),
+      d1.prepare(`SELECT stock, reorder_level, expiry_date FROM inventory WHERE tenant_id = ?`).bind(tenantId).all(),
       loadTenantRecalls(d1, tenantId, env, { days: 30, limit: 5, locFilter }),
       d1.batch([
         d1.prepare(`SELECT COUNT(*) AS cnt FROM settings_items WHERE tenant_id = ? AND catalog = 'appointmentTimingsList'`).bind(tenantId),
@@ -186,6 +215,7 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       nextAvailableSlot = rollover.nextOpenSlot;
     }
     const overdueLabCount = (labRes.results || []).filter((r) => isLabOrderOverdue({ status: r.status, dueDate: r.due_date }, todayDt)).length;
+    const invSummary = computeTenantInventoryCounts(invRes.results || [], todayDt);
     const cntAt = (idx) => Number((onboardRes[idx] && onboardRes[idx].results && onboardRes[idx].results[0] && onboardRes[idx].results[0].cnt) || 0);
     const onboarding = {
       timingsConfigured: cntAt(0) > 0,
@@ -221,6 +251,9 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       },
       dueCount: Number((dueCntRes && dueCntRes.cnt) || 0),
       overdueLabCount,
+      expiredCount: invSummary.expiredCount,
+      expiringSoonCount: invSummary.expiringSoonCount,
+      lowStockCount: invSummary.lowStockCount,
       recallCount: recallData.total,
       recalls: recallData.recalls,
       onboarding,
@@ -287,9 +320,18 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
     if (hideBranchFilter) {
       html = html.replace('<div class="ui-branch-group">', '<div class="ui-branch-group d-none" hidden>');
     }
+    const todayBreakdown = views.buildTodayBreakdown(anchorDate);
+    const avgWaitBadgeCls = todayBreakdown.avgWaitMins >= 30
+      ? 'ui-badge-error'
+      : (todayBreakdown.avgWaitMins >= 15 ? 'ui-badge-warning' : 'ui-badge-neutral');
+    const avgWaitHtml = todayBreakdown.avgWaitMins !== null
+      ? `<span id="todayQueueAvgWait" class="ui-badge ${avgWaitBadgeCls} ui-text-xs tabular-nums"><i class="${todayBreakdown.avgWaitMins >= 30 ? 'fas fa-exclamation-triangle' : 'far fa-clock'}" aria-hidden="true"></i> Avg wait ${todayBreakdown.avgWaitMins}m</span>`
+      : `<span id="todayQueueAvgWait" class="ui-badge ui-badge-neutral ui-text-xs tabular-nums d-none">Avg wait 0m</span>`;
     html = html
       .replace(/<select id="dashboardBranchFilter"[^>]*>[\s\S]*?<\/select>/i, `<select id="dashboardBranchFilter" class="form-control form-control-sm ui-branch-select" data-clinic-locations="all" data-loc-hydrated="1" aria-label="Filter dashboard by clinic branch">${branchFilterOptions}</select>`)
       .replace('<div id="divalertApptNotification"></div>', `<div id="divalertApptNotification"></div>\n      ${buildDashboardKpiStripHtml(kpis, doctorMeta)}`)
+      .replace(/<span id="todayQueueSummary"[^>]*>[\s\S]*?<\/span>/i, `<span id="todayQueueSummary" class="ui-badge ui-badge-neutral ui-text-xs tabular-nums">${todayBreakdown.done} done &middot; ${todayBreakdown.waiting} waiting &middot; ${todayBreakdown.upcoming} upcoming</span>`)
+      .replace(/<span id="todayQueueAvgWait"[^>]*>[\s\S]*?<\/span>/i, avgWaitHtml)
       .replace(/<span class="badge badge-pill todaysSchedule tabular-nums">[^<]*<\/span>/i, `<span class="badge badge-pill todaysSchedule tabular-nums">${kpis.todayAppointments}</span>`)
       .replace(/<span class="badge badge-pill todayCheckInCount tabular-nums">[^<]*<\/span>/i, `<span class="badge badge-pill todayCheckInCount tabular-nums">${kpis.checkinsCount}</span>`)
       .replace(/<select class="form-control" id="Lname2" name="Location">[\s\S]*?<\/select>/i, `<select class="form-control" id="Lname2" name="Location">${locOptions}</select>`)
@@ -647,6 +689,8 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
     const status = allowed.find((s) => s.toLowerCase() === rawStatus.toLowerCase());
     if (!id || !status) return finish(sendJson({ ok: false, error: 'Valid appointment ID and status required.' }, 400));
     let appt = null;
+    let waitlistMatches = [];
+    let cancelledSlot = null;
     if (status === 'Checked In') {
       const apptRow = await d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
       if (!apptRow) return finish(sendJson({ ok: false, error: 'Appointment not found.' }, 404));
@@ -667,7 +711,27 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       }, null, store.getClinicTodayDDMMYYYY(env));
       appt = db.rowToAppointment({ ...apptRow, status: 'Checked In' });
     } else {
+      const cancelReason = status === 'Cancelled'
+        ? sec.clampString(body.cancelReason || body.cancel_reason || body.reason || '', 240)
+        : '';
       appt = await db.updateAppointmentStatus(d1, tenantId, id, status);
+      if (appt && status === 'Cancelled') {
+        if (cancelReason) {
+          await d1.prepare(`UPDATE appointments SET cancel_reason = ? WHERE tenant_id = ? AND id = ?`).bind(cancelReason, tenantId, id).run();
+          appt.cancelReason = cancelReason;
+        }
+        cancelledSlot = {
+          date: String(appt.date || ''),
+          time: String(appt.time || ''),
+          doctorId: String(appt.doctorId || ''),
+          doctorName: String(appt.doctorName || ''),
+          locationId: String(appt.locationId || ''),
+          treatment: String(appt.treatment || 'Consultation')
+        };
+        if (cancelledSlot.date) {
+          waitlistMatches = await waitlistDb.findMatchingWaitlistForSlot(d1, tenantId, cancelledSlot, 3);
+        }
+      }
       if (appt && (status === 'Completed' || status === 'Cancelled' || status === 'No-Show')) {
         await db.deleteCheckin(d1, tenantId, { appointmentId: id, todayIST: store.getClinicTodayDDMMYYYY(env) }, false);
       }
@@ -681,7 +745,13 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       return finish(attachKpiHeader(sendPartialHtml(oob), kpis));
     }
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
-    return finish(attachKpiHeader(sendJson({ ok: true, appointment: appt, kpis }), kpis));
+    return finish(attachKpiHeader(sendJson({
+      ok: true,
+      appointment: appt,
+      dialCode: doctorMeta.dialCode,
+      ...(cancelledSlot ? { slot: cancelledSlot, waitlistMatches } : {}),
+      kpis
+    }), kpis));
   }
 
   return null;

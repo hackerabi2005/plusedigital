@@ -141,18 +141,112 @@
 
         <div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-3">
           <div class="d-flex flex-wrap align-items-center ui-gap-2-5">
-            <a href="/api/local-store" download="dentagram-clinic-backup.json" class="btn btn-sm btn-primary">
-              <i class="fas fa-download mr-1" aria-hidden="true"></i>Export Clinic Backup (JSON)
+            <a href="/api/local-store?download=1" download="dentagram-clinic-backup.json" class="btn btn-sm btn-primary">
+              <i class="fas fa-download mr-1" aria-hidden="true"></i>Export Clinic Backup
             </a>
             <button type="button" id="importBackupBtn" class="btn btn-sm btn-outline-secondary">
-              <i class="fas fa-upload mr-1" aria-hidden="true"></i>Import Clinic Backup (JSON)
+              <i class="fas fa-upload mr-1" aria-hidden="true"></i>Import Clinic Backup
             </button>
-            <input class="ui-d-none" id="importBackupInput" type="file" accept=".json,application/json" aria-label="Import clinic backup JSON file" aria-hidden="true" tabindex="-1">
+            <input class="ui-d-none" id="importBackupInput" type="file" accept=".json,application/json" aria-label="Import clinic backup file" aria-hidden="true" tabindex="-1">
           </div>
           <div class="pt-2 pt-sm-0">
             <button type="button" id="clearLocalPatientsBtn" class="btn btn-sm btn-outline-danger">
               <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Clear All Patient Data
             </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3-Step Append-Only CSV Import Card -->
+      <section class="card p-4 mt-3" id="csvImportSection" aria-labelledby="csvImportHeading">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom ui-gap-2">
+          <div>
+            <h2 id="csvImportHeading" class="h5 m-0 ui-fw-700 ui-text-ink">Import Data (CSV)</h2>
+            <p id="csvImportSubtitle" class="small text-muted m-0">Adds new patient records from a CSV spreadsheet. Existing patients and duplicate mobile numbers are never overwritten.</p>
+          </div>
+          <div class="d-flex flex-wrap align-items-center ui-gap-2">
+            <label for="csvImportTarget" class="sr-only">Import type</label>
+            <select id="csvImportTarget" class="form-control form-control-sm ui-filter-select-210">
+              <option value="patients">Patients</option>
+              <option value="procedures">Procedures Catalog</option>
+              <option value="inventory">Inventory Stock</option>
+            </select>
+            <button type="button" id="csvSampleTemplateBtn" class="btn btn-sm btn-outline-secondary">
+              <i class="fas fa-file-alt mr-1" aria-hidden="true"></i>Sample Template
+            </button>
+          </div>
+        </div>
+
+        <ol class="d-flex flex-wrap list-unstyled mb-3 ui-gap-2" id="csvStepIndicator" aria-label="CSV import steps">
+          <li><span id="csvStepBadge1" class="badge badge-primary px-2 py-1">1. Upload CSV</span></li>
+          <li><span id="csvStepBadge2" class="badge badge-light border px-2 py-1">2. Map Columns</span></li>
+          <li><span id="csvStepBadge3" class="badge badge-light border px-2 py-1">3. Preview &amp; Import</span></li>
+        </ol>
+
+        <div id="csvImportFeedback" class="mb-3 ui-d-none" role="status"></div>
+
+        <!-- Step 1: Upload CSV -->
+        <div id="csvStep1">
+          <div class="d-flex flex-wrap align-items-center ui-gap-2">
+            <button type="button" id="csvChooseFileBtn" class="btn btn-sm btn-primary">
+              <i class="fas fa-upload mr-1" aria-hidden="true"></i>Choose CSV File
+            </button>
+            <input id="csvImportFileInput" class="ui-d-none" type="file" accept=".csv,text/csv" aria-label="Choose CSV file to import" tabindex="-1">
+            <span id="csvSelectedFileMeta" class="small text-muted">Max 2 MB &middot; Up to 2,000 rows &middot; Append-only</span>
+          </div>
+        </div>
+
+        <!-- Step 2: Map Columns -->
+        <div id="csvStep2" class="ui-d-none">
+          <p class="small text-muted mb-2" id="csvStep2Meta">Match each spreadsheet column to the patient field below.</p>
+          <div id="csvMappingGrid" class="form-row"></div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 ui-gap-2">
+            <button type="button" id="csvBackToStep1Btn" class="btn btn-sm btn-outline-secondary">Back</button>
+            <button type="button" id="csvRunPreviewBtn" class="btn btn-sm btn-primary">Preview Import</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Dry-Run Preview & Import -->
+        <div id="csvStep3" class="ui-d-none">
+          <div class="row mb-3 tabular-nums">
+            <div class="col-6 col-md-3 mb-2">
+              <div class="p-2 rounded border ui-bg-subtle">
+                <div class="small text-muted">Total Rows</div>
+                <div id="csvMetricTotal" class="h5 m-0 ui-fw-700 ui-text-ink">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3 mb-2">
+              <div class="p-2 rounded border ui-bg-subtle">
+                <div class="small text-muted">Ready to Import</div>
+                <div id="csvMetricValid" class="h5 m-0 ui-fw-700 text-success">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3 mb-2">
+              <div class="p-2 rounded border ui-bg-subtle">
+                <div id="csvMetricDupesLabel" class="small text-muted">Duplicate Mobile</div>
+                <div id="csvMetricDupes" class="h5 m-0 ui-fw-700 ui-text-warn">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3 mb-2">
+              <div class="p-2 rounded border ui-bg-subtle">
+                <div class="small text-muted">Skipped / Invalid</div>
+                <div id="csvMetricSkipped" class="h5 m-0 ui-fw-700 text-danger">0</div>
+              </div>
+            </div>
+          </div>
+          <div class="table-responsive mb-3" tabindex="0" aria-label="CSV import preview">
+            <table class="table table-sm table-bordered mb-0 ui-responsive-cards">
+              <thead><tr id="csvPreviewHeadRow"><th>Row</th><th>Name</th><th>Mobile</th><th>Gender</th><th>Age</th><th>Status</th><th>Note</th></tr></thead>
+              <tbody id="csvPreviewBody"></tbody>
+            </table>
+          </div>
+          <p class="small text-muted mb-2" id="csvPreviewFootnote">Showing up to the first 25 rows.</p>
+          <div class="d-flex flex-wrap justify-content-between align-items-center ui-gap-2">
+            <div class="d-inline-flex ui-gap-2">
+              <button type="button" id="csvBackToStep2Btn" class="btn btn-sm btn-outline-secondary">Back to Mapping</button>
+              <button type="button" id="csvResetBtn" class="btn btn-sm btn-outline-secondary">Start Over</button>
+            </div>
+            <button type="button" id="csvConfirmImportBtn" class="btn btn-sm btn-primary">Import Patients</button>
           </div>
         </div>
       </section>

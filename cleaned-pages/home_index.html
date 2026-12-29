@@ -23,11 +23,6 @@
             </select>
           </div>
         </div>
-        <div class="ui-mob-quick-actions d-lg-none" aria-label="Quick clinic actions">
-          <button type="button" id="homeNewPatientBtn" class="btn btn-sm btn-primary" data-ui-new-patient="1" data-ui-magnetic="1" data-ui-event="new_patient"><i class="fas fa-user-plus mr-1" aria-hidden="true"></i>New Patient</button>
-          <button type="button" class="btn btn-sm btn-outline-primary" data-ui-action="quick-book" data-ui-event="book_slot"><i class="fas fa-calendar-plus mr-1" aria-hidden="true"></i>Book Slot</button>
-          <a href="/home/search" class="btn btn-sm btn-outline-secondary" data-ui-event="nav_patients"><i class="fas fa-users mr-1" aria-hidden="true"></i>Patients</a>
-        </div>
       </div>
 
       <section id="homeGettingStartedCard" class="card ui-getting-started p-3 mb-3 d-none" aria-labelledby="gsHeading">
@@ -93,13 +88,19 @@
 
         <div class="col-lg-4 col-12 mb-3 order-first order-lg-last" id="dashboardAppointmentList">
           <div id="todayPatients" class="card mb-3">
-            <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between ui-dash-gap-sm">
-              <div class="cardHeadingText mb-0">Today&rsquo;s Queue</div>
-              <button type="button" id="doctorsToggleBtn" class="ui-doc-chip-btn" aria-expanded="false" aria-controls="DoctorNameDiv" title="Show or manage clinic doctors">
-                <span class="ui-dash-docdot" aria-hidden="true"></span>
-                <span class="TsDoctorName">Doctor</span>
-                <i class="fas fa-chevron-down" aria-hidden="true"></i>
-              </button>
+            <div class="card-header py-2 px-3">
+              <div class="d-flex align-items-center justify-content-between ui-dash-gap-sm">
+                <div class="cardHeadingText mb-0">Today&rsquo;s Queue</div>
+                <button type="button" id="doctorsToggleBtn" class="ui-doc-chip-btn" aria-expanded="false" aria-controls="DoctorNameDiv" title="Show or manage clinic doctors">
+                  <span class="ui-dash-docdot" aria-hidden="true"></span>
+                  <span class="TsDoctorName">Doctor</span>
+                  <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div id="todayQueueBreakdown" class="d-flex flex-wrap align-items-center ui-gap-1 mt-1" aria-live="polite">
+                <span id="todayQueueSummary" class="ui-badge ui-badge-neutral ui-text-xs tabular-nums">0 done &middot; 0 waiting &middot; 0 upcoming</span>
+                <span id="todayQueueAvgWait" class="ui-badge ui-badge-neutral ui-text-xs tabular-nums d-none">Avg wait 0m</span>
+              </div>
             </div>
 
             <div id="DoctorNameDiv" class="d-none border-bottom px-3 py-2 ui-doc-drawer">
@@ -108,7 +109,7 @@
                   <span class="ui-dash-docdot" aria-hidden="true"></span>
                   <span class="TsDoctorName small font-weight-semibold">Doctor</span>
                 </div>
-                <a href="/home/users" id="dashAddDoctorLink" class="btn btn-xs btn-outline-primary" title="Add or manage clinic doctors">+ Add Doctor</a>
+                <a href="/home/settings?tab=users" id="dashAddDoctorLink" class="btn btn-xs btn-outline-primary" title="Add or manage clinic doctors">+ Add Doctor</a>
               </div>
             </div>
 

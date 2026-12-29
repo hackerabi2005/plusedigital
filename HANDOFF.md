@@ -1,10 +1,11 @@
-# Dentagram — Complete Engineering, Architecture & QA Handoff (`v53`)
+# Dentagram — Complete Engineering, Architecture & QA Handoff (`v55`)
 
 > **Repository:** `c:\Users\Abish\Desktop\REA`  
-> **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System (PMS/EMR) on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (with Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` isolation, PBKDF2-SHA256 (`100,000` iterations) auth with atomic DB rate-limiting, strict **`script-src 'self' 'wasm-unsafe-eval'`** and **`style-src 'self'`** CSP, fail-closed CSRF + centralized `src/router.js`, modular domain architecture (`src/routes/`, `src/data/`, `lib/views/`, `ui/flows/`, `ui/css/`), `esbuild` bundling/minification, automatic `UI_ASSET_HASH` rewriting, static-only PWA (`ui/manifest.webmanifest` + `ui/sw.js`), GitHub Actions CI (`.github/workflows/ci.yml`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
-> **Last Updated:** `2026-12-27 IST`  
+> **Platform:** **Dentagram** — Multi-tenant Dental Clinic Management System (PMS/EMR) on **Cloudflare Workers + Normalized Cloudflare D1 SQLite** (live X-ray/file uploads via D1 `patient_file_blobs` fallback; Cloudflare R2 `CLINIC_FILES` ready to enable), featuring per-doctor `tenant_id` isolation, PBKDF2-SHA256 (`100,000` iterations) auth with atomic DB rate-limiting, strict **`script-src 'self' 'wasm-unsafe-eval'`** and **`style-src 'self'`** CSP, fail-closed CSRF + centralized `src/router.js`, modular domain architecture (`src/routes/`, `src/data/`, `lib/views/`, `ui/flows/`, `ui/css/`), `esbuild` bundling/minification, automatic `UI_ASSET_HASH` rewriting, static-only PWA (`ui/manifest.webmanifest` + `ui/sw.js`), GitHub Actions CI (`.github/workflows/ci.yml`), workspace UI/UX skill (`.agents/skills/clinical-ui-ux/SKILL.md`), HTMX, and Rust WASM (`wasm/pulse-compute`).  
+> **Last Updated:** `2026-12-29 IST`  
 > **Companion Files:**
 > - Git-ignored local credentials & account identifiers (**never commit**): `HANDOFF_CREDENTIALS.local.md`
+> - Workspace UI/UX skill: `.agents/skills/clinical-ui-ux/SKILL.md` (plus installed plugins **Mobbin** & **Stitch Design**)
 > - OpenSpec permanent specs (`8` capabilities, `84` requirements, `0` active changes): `openspec/specs/`
 > - Archived OpenSpec changes (`9`): `openspec/changes/archive/*`
 > - Marketing video (untracked binary — **keep out of git**): `Dentagram-Doctor-Launch-Demo.mp4`
@@ -12,24 +13,49 @@
 
 ---
 
-## 1. Live Production vs Local `main` (`v53`) State
+## 1. Live Production & Git State (`v55`)
 
 | Resource | Current Verified State |
 | :--- | :--- |
-| **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (**ready for `v53` deploy**, `UI_ASSET_HASH=d8411837`, `2026-12-27 IST`) |
-| **Doctor Sign-In / Admin Portal** | `/account/login` (`HTTP 200`, `d8411837`) · `/admin/login` (`HTTP 200`) |
+| **Live Production URL** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (**`v55` live**, `UI_ASSET_HASH=207d11b5`, `2026-12-29 IST`) |
+| **Doctor Sign-In / Admin Portal** | `/account/login` (`HTTP 200`, `207d11b5`) · `/admin/login` (`HTTP 200`) · `/sw.js` (`207d11b5`) |
+| **GitHub Remotes** | `origin/main` (`hackerabi2005/plusedigital`): **`5171144`** · `bhu/maini` (`hackerabi2005/bhu`): **`1ede837`** (matching tree) |
 | **Active Remote Worker** | Deployed via `npm run deploy` (`wrangler deploy`); inspect live versions/rollbacks via `npx wrangler deployments list` (internal Worker UUIDs omitted from tracked repo docs) |
-| **Remote Cloudflare D1** | `pulse-clinic-db` — migrations **`0001`–`0011`** (`0011_clinic_logos_and_audit.sql` applied locally; apply remotely via `npm run db:migrate:remote`) |
-| **Remote Cloudflare R2 (`CLINIC_FILES`)** | **Deferred** until R2 is enabled in Cloudflare Dashboard (`code: 10042`). `r2_buckets` stays commented out in `wrangler.jsonc:26–32`; app exposes `hasFileStorage` / `<meta name="r2-enabled">`, displays plain clinic wording (no `"R2"`/`"CLINIC_FILES"` in UI), and fails closed (`HTTP 503`) on binary upload endpoints |
+| **Remote Cloudflare D1** | `pulse-clinic-db` — migrations **`0001`–`0013`** applied both locally and remotely (`0012_doctor_rx_kits.sql`, `0013_patient_file_blobs.sql`) |
+| **File & X-Ray Storage** | **LIVE via D1 fallback** (`hasFileStorage = true`, `fileStorageBackend = 'd1'` using `patient_file_blobs`, PNG/JPEG/WebP/PDF magic-byte check, 1 MB raw / 200 KB thumb cap, client-side Canvas resize for >950 KB). **Cloudflare R2 (`CLINIC_FILES`)** remains deferred (`code: 10042` — enable R2 in Cloudflare Dashboard to raise per-file cap; `r2_buckets` commented in `wrangler.jsonc:26–32`) |
 | **Worker Secrets & Vars** | `AUTH_SECRET`, `ADMIN_PASSWORD`, `CLINIC_PASSWORD` |
-| **Built Asset Lockstep (`v53`)** | `UI_ASSET_HASH=d8411837` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings) |
-| **Verification (`v53`)** | `npm run verify` **37/37** · `npm run test:security` **20/20** · `node qa/glass-redesign.js` **41/41** · `openspec validate --specs` **8/8** · `0` CSP violations |
+| **Built Asset Lockstep (`v55`)** | `UI_ASSET_HASH=207d11b5` computed recursively across `ui/` by `scripts/build-assets.js` (`esbuild 0.28.2`, `0` warnings, `104` assets, `19` pages, `9` partials) |
+| **Verification (`v55`)** | `npm run verify` **37/37** · `npm run test:security` **20/20** (incl. Suite 7 Chromium E2E & Suite 7b D1 X-ray uploads/IDOR) · `node qa/glass-redesign.js` **41/41** · `0` CSP/hex/banned-copy violations |
 
 ---
 
-## 2. Complete Release History (`Cycle 1` → `v53`)
+## 2. Complete Release History (`Cycle 1` → `v55`)
 
-### `v53` (`UI_ASSET_HASH=d8411837`) — Human Inspection UX Rewrite, Clinic Logo API, Full-Width Consultation & Billing
+### `v55` (`5171144` / `bhu@1ede837`, `UI_ASSET_HASH=207d11b5` — live in prod) — UX Overhaul, Centered Booking, Doctor Rx Kits, Clinic Invoice, Live D1 X-Ray Uploads & `clinical-ui-ux` Skill
+- **Shell, Profile Menu, Centered Quick-Book, Patient Delete & Queue (`lib/shell.js`, `src/routes/{dashboard,schedule,patients}.js`, `lib/views/{home,settings}.js`, `ui/flows/{30-patients,40-quick-book,80-shell}.js`, `ui/pages/{home_index,search,calendar,appointment_list,patient_detail}.js`, `cleaned-pages/settings.html`, `ui/css/{10-layout,20-components,60-pages,65-glass-motion}.css`):**
+  - Uniform `36px` top-right controls (`+ New Patient`, pill `Book`, Bell, Avatar), fixed `dashboard.js` SSR branch select (keeps `ui-branch-select`, dedupes, hides `.ui-branch-group` when `<=1` branch, no double border), and made profile dropdown solid opaque `var(--ui-surface)` (zero bleed-through) with grouped `Clinic & Team` (`My Profile`, `Doctors & Staff` → `/home/settings?tab=users`, `Settings`), `Account` (`Backup & Data`, `Help & FAQ`), and isolated `Sign Out`. Renamed Settings `Users` tab to `Doctors & Staff`.
+  - Wrapped `#uiQuickBookPopover` in centered `.ui-modal-backdrop` (routed Calendar empty-slot clicks to it), unified Walk-in/New Patient fields (`First Name *`, `Last Name`, `Mobile *`, `Gender` pills, `Allergies`) with server persistence, fixed `pid` extraction bug in `30-patients.js` for `/home/quickaddpatient` JSON string IDs, and added `"Also schedule an appointment now"` inline toggle inside `#quickAddPatientModal`.
+  - Added confirmation-gated `Delete` (`uiConfirm` → `POST /patient/delete`) on Dashboard `Recently Added Patients`, `/home/search`, and `Edit Patient Information` modal footer (attached KPI headers on delete).
+  - Removed `In Chair`, `Consult`, and redundant 4-pill stepper clutter from Waiting (`Checked In`) cards in Today's Queue & Appointments List; added `.ui-cancel-btn-compact`.
+- **Consultation Flow, Editable Procedures/Conditions, `Prescriptions`, Persistence Fix & Doctor-Specific Quick Apply Kits (`migrations/0012_doctor_rx_kits.sql`, `src/router.js`, `src/data/{clinical,core,state,admin}.js`, `src/{db,mutations}.js`, `src/routes/{dental,settings,shared}.js`, `lib/{seed,views/dental,views/patients}.js`, `cleaned-pages/{dental_consultation,patient_detail}.html`, `cleaned-partials/dc_section1.html`, `ui/pages/{dental_consultation,dc_section1,patient_detail}.js`, `ui/flows/60-clinical.js`, `ui/css/30-consultation.css`):**
+  - Fixed `.js-proc-edit` (`data-*`/`data-proc-*` mismatch, `.ui-d-none` toggle, `data-can-edit-price="0"`, `#dcProcCatalog` datalist, `.js-proc-delete` `hx-post` guard), added Edit/Delete to Patient Detail procedures, added `POST /dental/updatecondition` + inline `Edit` right beside `Tooth #XX` in Recorded Tooth Conditions, and highlighted matching rows on tooth click.
+  - Rendered `#section2/#section3/#section4` directly inside `#dcSplitLayout` as `.ui-dc-split-full` (keeping `?uxv2=0` fallback), deduped `/dental/billing` fetches, renamed `Rx` → `Prescriptions` across UI/tabs/buttons/Settings (keeping 6 `Quick Rx` chips intact), removed `Procedure Done`, and added step-aware bottom nav (`Continue to Procedures →` → `Continue to Prescriptions →` → `Continue to Billing →` → `Collect & Complete`, hiding `#dcStickySummaryBar`/`#dcPeekSheet` on History & X-Rays).
+  - Fixed all 4 missing-prescriptions causes (`/dental/consultationhistory` now loads prescriptions/conditions/exams/notes newest-first, Patient Detail Timeline filters per inner `.ui-visit-entry` newest-first, `dcFlushPendingPrescriptionIfDirty()` auto-saves filled `#rxMedConsult` drafts honoring allergy checks, cleared stale `data-dc-ssr-fresh`).
+  - Added `(tenant_id, doctor_id)`-scoped `doctor_rx_kits` table (backfilling legacy `packageRemediesList` to `doctor_id = tenant_id`), `GET /dental/rxkits`, `POST /dental/rxkits/save`, `POST /dental/rxkits/delete` (returning both `kits` and `items`), cleared shared seeded kits in `lib/seed.js`, added inline single-row **Create / Manage My Kits** builder in Prescriptions + per-doctor selector in Settings → `Prescription Kits`, and wired `doctor_rx_kits` into backup/restore & `ALL_TENANT_TABLES`.
+- **Billing Fix, Centered Professional Clinic Invoice, Live D1 X-Ray Uploads & Clean Copy (`migrations/0013_patient_file_blobs.sql`, `src/worker.js`, `src/routes/{billing,ops,reports,auth,shared}.js`, `src/data/{core,patients,admin}.js`, `lib/views/{billing,reports,lab}.js`, `ui/flows/{20-cmd-palette,60-clinical,70-darkroom}.js`, `cleaned-pages/{faq,profileview,support,reports}.html`, `cleaned-partials/alertdetails.html`, `ui/pages/{profileview,support}.js`, `ui/css/91-flows-inline.css`, `captured-public-assets/Content/ui/print.css`):**
+  - `POST /patient/savebill` returns `HX-Retarget: #consultBillResult` + `HX-Reswap: innerHTML` on HTTP 400/409 and `htmx:beforeSwap` guards `#section4`; invoice money fields switched to `type="text" inputmode="decimal"` with currency/comma stripping (`parseMoneyInputUi` + `80-shell.js` + `.ui-clinical-feedback` class fix in `validateConsultBillingForm`); manual custom charge edits clear `sourceProcIds`; `/report/reports?module=billing` SSR-renders `Billing & Ledger` directly.
+  - Built unified centered `.ui-invoice-sheet` (`max-width: 720px; margin: 0 auto`, crisp horizontal rules, right-aligned `tabular-nums`, bold totals, clinic logo/name/address, doctor name/qualification/reg, attending doctor, contact, patient name/mobile, authorized signature) wired to `View Invoice`, `Print Receipt`, `.js-print-procedures-bill`, `Preview & Print`, and Reports Billing Ledger.
+  - Added `patient_file_blobs` table (`d1:` / `d1-thumb:` keys, magic-byte validation, 1 MB raw / 200 KB thumb caps, strict `tenant_id` isolation, security headers) + client-side Canvas resize for >950 KB images, set `hasFileStorage = true`, removed `"Reference Log Only"` and `"Allot to Lab"`, simplified active X-ray uploader, and moved `X-Rays & Files` to the **last tab** on both Consultation and Patient Detail.
+  - Removed all `Cloud Sync`, `isolated clinic workspace`, `AS Lab`, `JSON`, and `Cloudflare D1` jargon from UI/FAQ/Support/Alerts/Profile/Privacy (`0` hits) and updated FAQ lab workflow to `Ordered → Try-In → Ready → Fitted`.
+- **Workspace UI/UX Skill & Web-Researched Polish (`.agents/skills/clinical-ui-ux/SKILL.md`, `ui/css/{10-layout,20-components,60-pages,65-glass-motion,91-flows-inline}.css`, `captured-public-assets/Content/ui/print.css`):**
+  - Created `.agents/skills/clinical-ui-ux/SKILL.md` (Ceramic Enamel & Clinical Teal token system, Dental PMS/EHR rules, NN/G progressive disclosure/form/modal hierarchy, Linear/Stripe/Notion menu grouping, invoice typography/alignment, WCAG 2.2 AA, CSP/copy invariants).
+  - Applied dual-coded `6×6px` `::before` dots on status pills, `--ui-teal-dark` contrast, `tabular-nums lining-nums`, `:focus-visible` & danger focus rings, baseline-aligned DOB/Age/Guardian inputs in `#pdFullEditForm`, modal padding rhythm, rotating `<details>` chevrons, `prefers-reduced-motion` animation/GPU resets, `44×44px` mobile/coarse touch targets, and undefined token cleanup.
+- **Test Fixes (`test_multi_tenant_security.js`, `qa/glass-redesign.js`):** Updated line 541 (`'Encrypted clinic file storage'`), lines 848–871 (streamlined Waiting flow + `__PD_CURRENT_PATIENT__` wait), line 1113 (`offHoursDate` skipping Sunday & past times), and `qa/glass-redesign.js:1154` (return to `/home/index` after `#btnSave` redirects to `/patient/detail`).
+
+### `v54` (`54e6dd4`) — iOS 16px Zoom, Focus Rings, Control Borders, Seed Scrub & Local Storage Tests
+- Fixed iOS 16px login/admin input zoom, `:focus-visible` rings, control border visibility across `ui/css/{00-base,20-components,30-consultation,60-pages,90-pages-inline}.css`, scrubbed `lib/seed.js`, updated `test_local_storage.js`, and refreshed `qa/glass-screenshots/*.png`.
+
+### `v53` (`cb8a15f`, `UI_ASSET_HASH=d8411837`) — Human Inspection UX Rewrite, Clinic Logo API, Full-Width Consultation & Billing
 - **OpenSpec Change Archived:** `openspec/changes/archive/2026-12-27-human-inspection-ux-rewrite/` (`16/16` tasks complete; `+4 added, ~14 modified, -1 removed` synced across `6` permanent specs; `openspec validate --specs` `8/8 passed`, `84` requirements).
 - **Database Migration (`migrations/0011_clinic_logos_and_audit.sql`):** Added dedicated tenant-scoped `clinic_logos (tenant_id PRIMARY KEY, mime_type, data, etag, updated_at)` table (wired into `ALL_TENANT_TABLES` cleanup) and `idx_ui_events_tenant_name_date` index on `ui_events (tenant_id, event_name, event_date)` for after-hours booking override auditing.
 - **Tenant-Scoped Clinic Logo API & Unified Print Letterhead (`src/routes/settings.js`, `src/data/{admin,core,mappers}.js`, `lib/shell.js`, `cleaned-pages/profileview.html`, `ui/pages/profileview.js`, `ui/flows/60-clinical.js`, `lib/views/billing.js`, `print.css`, `80-mobile.css`):**
@@ -145,7 +171,7 @@
 | Layer | Entry / Barrel | Domain Modules | Notes |
 | :--- | :--- | :--- | :--- |
 | **Worker & Routing** | `src/worker.js`, `src/router.js`, `src/security.js`, `src/auth.js`, `src/messaging.js` | `src/routes/` (`13` files): `admin`, `auth`, `billing`, `connect`, `dashboard`, `dental`, `lab`, `ops`, `patients`, `reports`, `schedule`, `settings`, `shared` | `78` POST-only paths + `/settings/[a-z]+/(?:update|delete)`; strict `script-src` + `style-src 'self'` |
-| **Data & D1 SQL** | `src/db.js`, `src/mutations.js`, `migrations/0001..0010` | `src/data/` (`10` files): `admin`, `billing`, `clinical`, `core`, `inventory`, `mappers`, `patients`, `queries`, `settings`, `state` | Exact CJS/ESM barrel parity (`84/84` & `60/60`); `requireTenantId` enforced on every query |
+| **Data & D1 SQL** | `src/db.js`, `src/mutations.js`, `migrations/0001..0013` | `src/data/` (`10` files): `admin`, `billing`, `clinical`, `core`, `inventory`, `mappers`, `patients`, `queries`, `settings`, `state` | Exact CJS/ESM barrel parity; `requireTenantId` enforced on every query; `0012` (`doctor_rx_kits`) & `0013` (`patient_file_blobs`) live |
 | **SSR Shell & Views** | `lib/shell.js`, `lib/views.js`, `lib/store.js`, `lib/seed.js` | `lib/views/` (`9` files): `billing`, `dental`, `helpers`, `home`, `lab`, `misc`, `patients`, `reports`, `settings` | `lib/seed.js` is actively imported by `lib/store.js:1` (do **not** delete) |
 | **HTML Templates** | Compiled to `src/generated/templates.js` | `cleaned-pages/` (`19` files), `cleaned-partials/` (`9` files) | `0` inline `<script>`, `0` `<style>`, `0` `style=`, `0` `on*=`, `0` duplicate `id=` |
 | **Global Client JS** | `ui/flows/index.js` → `public/ui/ui-flows.js` | `ui/flows/` (`10` files): `00-core`, `10-sync`, `20-cmd-palette`, `30-patients`, `40-quick-book`, `50-billing`, `60-clinical`, `70-darkroom`, `80-shell`, `index` | Plus `ui/ui-a11y.js`, `ui/ui-motion.js`, `ui/pulse-wasm.js`, `ui/prepaint.js`, `ui/doctor-init.js`, `ui/htmx.min.js`, `ui/sw.js` |
@@ -155,17 +181,18 @@
 
 ---
 
-## 4. Verification Baseline (`v52`)
+## 4. Verification Baseline (`v55`)
 
 | Check / Suite | Result | Details |
 | :--- | :---: | :--- |
-| `npm run build:assets` | **PASS** | `UI_ASSET_HASH=d4d5352a`, `0` `esbuild` warnings (`104` assets, `19` pages, `9` partials) |
-| `openspec validate --specs` | **PASS (`8/8`)** | All `8` permanent OpenSpec capabilities (`81` requirements) valid after archiving `2026-12-26-ui-ux-accessibility-and-layout-fixes` & `2026-12-26-human-psychology-ux-upgrade` |
+| `npm run build:assets` | **PASS** | `UI_ASSET_HASH=207d11b5`, `0` `esbuild` warnings (`104` assets, `19` pages, `9` partials) |
+| `npm run db:migrate:local` & `remote` | **PASS** | `0012_doctor_rx_kits.sql` & `0013_patient_file_blobs.sql` applied locally & remotely |
+| `npm run verify` | **PASS (`37/37`)** | Isolated local Wrangler + D1 (`0001`–`0013`), `62/62` `ASSETS.json`, Rust WASM runtime + `cargo test --offline` |
+| `npm run test:security` | **PASS (`20/20`)** | Multi-tenant IDOR, XSS/CSV neutralization, CSRF `403`, mutating GET `405`, strict CSP, reauth isolation, Suite 7 Chromium E2E, **Suite 7b D1 X-ray blob upload/magic-byte/headers/IDOR & Rx kit isolation (executed natively, not skipped)**, Suite 8 rate limiting |
 | `node qa/glass-redesign.js` | **PASS (`41/41`)** | Login glass/motion, Dashboard glass/tabs/handoff/hold-to-confirm/origin-modal/pin-isolation, CSP & 6 inherited pages |
-| `npm run verify` | **PASS (`37/37`)** | Isolated local Wrangler + D1 (`0001`–`0010`), `62/62` `ASSETS.json`, Rust WASM runtime + `cargo test --offline` |
-| `npm run test:security` | **PASS (`19/19`)** | Multi-tenant IDOR, XSS/CSV neutralization, CSRF `403`, mutating GET `405`, strict CSP, reauth isolation, graceful R2 `503` skip, Chromium Playwright E2E |
-| Live Browser UX Audit (`v52`) | **PASS** | `20` routes × `4` viewports (`1440×900`, `900×800`, `768×1024`, `390×844`): `0` console/page/HTTP errors, `0` offscreen Tab hits, `0` `<44×44px` touch targets at `<=768px`, `0` horizontal overflow, all 8 Round 2 UX upgrades verified |
-| Live Production `/browser` Check (`v52`) | **PASS** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (`/account/login` & `/admin/login` at `1440×900`, `768×1024`, `390×844`): `d4d5352a` live, `#togglePasswordBtn` `44×44px`, `#toggleAdminPw` `54.9×44px` / `50.9×44px`, single-row mobile footer, `0` overflow, `0` console errors |
+| Static Hygiene & Copy Audit (`v55`) | **PASS** | `0` inline `style=`/`on*=`/`<style>`/`cssText`, `0` hardcoded hex in `ui/css/*.css`, `0` new undefined `--ui-*` tokens, `0` banned UI copy hits (`Cloud Sync`, `isolated clinic workspace`, `AS Lab`, `Reference Log Only`, `Procedure Done`, `Cloudflare D1`) |
+| Live Browser E2E (`1440×900`, `v55`) | **PASS** | All 13 screenshots verified (`0` page errors, `0` CSP violations): Dashboard, opaque Profile Dropdown, centered Quick-Book/Walk-in, New Patient w/ inline schedule, Odontogram inline Edit, Procedure Edit + Print Bill, inline doctor Rx Kit builder + Apply Kit, full-width Billing w/ formatted currency, centered Clinic Invoice, History w/ saved Rx, active X-Ray uploader + D1 thumb, Patient Detail w/ aligned DOB/Age/Guardian & Delete Patient, clean FAQ |
+| Live Production Smoke Check (`v55`) | **PASS** | `https://pulse-digital-clinic.pulse-clinic-in.workers.dev` (`/account/login` `HTTP 200`, `/sw.js` & assets serving `207d11b5`) |
 
 ---
 
@@ -178,10 +205,12 @@
 5. **Auth fail-closed & rate limits (`v50`):** Keep `getAdminTokenVersion` fail-closed (`null` on DB error), keep `consumeRateLimit` atomic before password check, and keep HMAC-SHA256 `adminPasswordFingerprint` keyed by `AUTH_SECRET`. Note: deploying `v50` invalidates pre-`v50` admin cookies.
 6. **Use `window.uiSwapHtml(el, html)`** whenever injecting HTML strings that may contain `hx-*` attributes so HTMX hydrates new elements immediately.
 7. **Add every new strictly-mutating route to `src/router.js`** (`MUTATING_POST_ONLY_PATHS` / `MUTATING_POST_ONLY_PATTERNS`). Never merge `{ ...query, ...body }` on writes.
-8. **Never edit deployed D1 migrations (`0001`–`0010`).** Add `migrations/0011_*.sql` for future schema changes. Avoid `>10`-branch `UNION ALL` in D1 — use `db.batch([...])`.
+8. **Never edit deployed D1 migrations (`0001`–`0013`).** Add `migrations/0014_*.sql` for future schema changes. Avoid `>10`-branch `UNION ALL` in D1 — use `db.batch([...])`.
 9. **Keep `<!--new design start-->` / `<!--new Design End-->`** markers in `cleaned-pages/settings.html` and keep `lib/seed.js` intact.
 10. **Keep `HANDOFF_CREDENTIALS.local.md`, `local_clinic_store.json`, and `Dentagram-Doctor-Launch-Demo.mp4` out of git.**
 11. **Windows Defender note:** Avoid inline `node -e` one-liners that import `child_process` (`spawn`/`execSync`) — put scripts in `.js` files on disk instead.
+12. **D1 file uploads (`v55`):** `hasFileStorage = true` uses `patient_file_blobs` (`d1:` / `d1-thumb:` keys, 1 MB raw cap) whenever `env.CLINIC_FILES` (R2) is unbound; keep magic-byte checks and `tenant_id` scoping on both paths, and remember unauthenticated `/account/login` renders `<meta name="r2-enabled" content="false">` solely because R2 itself isn't bound.
+13. **Follow `.agents/skills/clinical-ui-ux/SKILL.md`** on UI/UX changes (Ceramic Enamel & Clinical Teal tokens, zero hardcoded hex, `tabular-nums`, dual-coded status pills, plain clinic copy, `>=44×44px` mobile/coarse targets).
 
 ---
 
@@ -212,11 +241,11 @@ npx wrangler secret put ADMIN_PASSWORD
 
 ## 7. Remaining External Actions & Future Backlog
 
-### Release State (`v52`)
-- **Live & Synced:** `v52` (`UI_ASSET_HASH=d4d5352a`) is deployed on Cloudflare Workers and pushed to both GitHub remotes (`origin/main` and `bhu/maini`). Pre-`v50` admin cookies require a fresh sign-in at `/admin/login`.
+### Release State (`v55`)
+- **Live & Synced:** `v55` (`UI_ASSET_HASH=207d11b5`) is deployed live on Cloudflare Workers (`pulse-digital-clinic.pulse-clinic-in.workers.dev`), remote D1 migrations `0001`–`0013` are applied, and code is pushed to both GitHub remotes (`origin/main` `5171144`, `bhu/maini` `1ede837`). Note: `HANDOFF.md` update itself may be uncommitted if edited post-push. Installed Antigravity design plugins: **Mobbin** & **Stitch Design** (plus `.agents/skills/clinical-ui-ux/SKILL.md`). Hard-refresh (`Ctrl+Shift+R`) once if a browser holds an older service worker cache.
 
 ### Requires External Owner Action
-1. **Enable Cloudflare R2 (`CLINIC_FILES`):** Enable R2 in Cloudflare Dashboard → `npx wrangler r2 bucket create pulse-clinic-files` → uncomment `r2_buckets` in `wrangler.jsonc:26–32` → `npm run deploy` → re-run `npm run test:security` to exercise Section 7b live R2 checks.
+1. **Enable Cloudflare R2 (`CLINIC_FILES`) — optional upgrade from D1 1 MB X-ray fallback:** Enable R2 in Cloudflare Dashboard (currently blocked by `code: 10042`) → `npx wrangler r2 bucket create pulse-clinic-files` → uncomment `r2_buckets` in `wrangler.jsonc:26–32` → `npm run deploy` → re-run `npm run test:security`.
 2. **Live SMS / WhatsApp Business API Credentials:** Configure `SMS_API_KEY` / `WHATSAPP_API_KEY` and wire a provider adapter in `src/messaging.js` before flipping `live: true`.
 3. **Git History Scrub (`C1`):** Tracked files at `v50` are clean; run `git filter-repo` only if historical commits must be purged before making repositories public.
 4. **Custom SVG Tooth Artwork (`C3`) & PWA Square Icons (`P7`):** Replace `captured-public-assets/Content/images/dental/` PNGs/SVGs and add `192×192` + `512×512` PNGs to `ui/manifest.webmanifest`.

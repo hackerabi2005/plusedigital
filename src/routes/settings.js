@@ -15,6 +15,7 @@ const {
   methodNotAllowed
 } = require('./shared');
 const mut = require('../mutations');
+const { logAuditEvent } = require('../data/audit');
 
 const MAX_CLINIC_LOGO_BYTES = 250 * 1024;
 const MAX_CLINIC_LOGO_REQ_BYTES = 450 * 1024;
@@ -80,7 +81,7 @@ function matchesIfNoneMatch(headerVal, rawEtag) {
 
 const SETTINGS_TAB_CAT = {
   users: 'clinic', locations: 'clinic', timings: 'clinic',
-  fees: 'tariffs', procedures: 'tariffs', groups: 'tariffs',
+  fees: 'tariffs', procedures: 'tariffs', groups: 'tariffs', billing: 'tariffs',
   medical: 'formulary', remedies: 'formulary', packageremedies: 'formulary', consents: 'formulary',
   suppliers: 'labs', referral: 'labs'
 };
@@ -170,6 +171,15 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       (pathname === '/api/clinic-logo/delete' && method === 'POST')
     ) {
       await d1.prepare(`DELETE FROM clinic_logos WHERE tenant_id = ?`).bind(tenantId).run();
+      await logAuditEvent(d1, tenantId, {
+        actorId: doctorMeta.userId || tenantId,
+        actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+        action: 'CLINIC_LOGO_DELETE',
+        entityType: 'clinic_logo',
+        entityId: tenantId,
+        entityLabel: doctorMeta.clinicName || 'Clinic Logo',
+        diff: { hasClinicLogo: false }
+      });
       return finish(sendJson({ ok: true, hasClinicLogo: false, clinicLogoUrl: '' }));
     }
 
@@ -237,6 +247,20 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
            etag = excluded.etag,
            updated_at = excluded.updated_at`
       ).bind(tenantId, check.mime, encoded, etag, now).run();
+      await logAuditEvent(d1, tenantId, {
+        actorId: doctorMeta.userId || tenantId,
+        actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+        action: 'CLINIC_LOGO_UPDATE',
+        entityType: 'clinic_logo',
+        entityId: tenantId,
+        entityLabel: doctorMeta.clinicName || 'Clinic Logo',
+        diff: {
+          hasClinicLogo: true,
+          etag,
+          mimeType: check.mime,
+          sizeBytes: bytes.byteLength
+        }
+      });
       return finish(sendJson({
         ok: true,
         hasClinicLogo: true,
@@ -277,14 +301,26 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
     return finish(sendJson({ ok: true, counts, byTab, byStoreKey, total, updatedAt: savedAt }));
   }
 
+  async function loadBillingSettings() {
+    try {
+      const row = await d1.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'billing_settings' LIMIT 1`).bind(tenantId).first();
+      return row ? db.safeJsonParse(row.value_json, {}) : {};
+    } catch {
+      return {};
+    }
+  }
+
   if ((pathname === '/home/settings' || pathname === '/settings') && method === 'GET') {
     const reqTab = String(query.tab || '').trim().toLowerCase();
-    const initKey = SETTINGS_SCHEMAS[reqTab] ? reqTab : 'users';
-    const schema = SETTINGS_SCHEMAS[initKey];
+    const initKey = reqTab === 'billing' ? 'billing' : (SETTINGS_SCHEMAS[reqTab] ? reqTab : 'users');
     let state;
-    if (initKey === 'packageremedies') {
+    if (initKey === 'billing') {
+      state = db.createBlankStateSkeleton(doctorMeta);
+      state.billingSettings = await loadBillingSettings();
+    } else if (initKey === 'packageremedies') {
       ({ state } = await buildPackageRemediesState(query.doctorId));
     } else {
+      const schema = SETTINGS_SCHEMAS[initKey];
       const rows = await d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = ? ORDER BY sort_order ASC, rowid ASC`).bind(tenantId, schema.stateKey).all();
       state = db.createBlankStateSkeleton(doctorMeta);
       state[schema.stateKey] = (rows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
@@ -347,6 +383,12 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
   const settingsTableMatch = pathname.match(/^\/settings\/([a-z]+)\/table$/);
   if (settingsTableMatch && method === 'GET') {
     const key = settingsTableMatch[1];
+    if (key === 'billing') {
+      const state = db.createBlankStateSkeleton(doctorMeta);
+      state.billingSettings = await loadBillingSettings();
+      const views = createViews(state, TOKENS_CSS, env);
+      return finish(sendPartialHtml(views.buildSettingsTabPanelHtml('billing')));
+    }
     const schema = SETTINGS_SCHEMAS[key];
     if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
     let state;
@@ -467,9 +509,31 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
           indications: sec.clampString(body.indications ?? '', 240)
         });
         if (!saved) return sendKitErr('Could not save Quick Apply Kit for this doctor.');
+        if (action === 'update') {
+          await logAuditEvent(d1, tenantId, {
+            actorId: doctorMeta.userId || tenantId,
+            actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+            action: 'SETTINGS_UPDATE',
+            entityType: 'settings_packageremedies',
+            entityId: saved.id || sec.clampString(body.id ?? '', 80),
+            entityLabel: saved.name || name,
+            diff: { catalog: key, doctorId: ctx.doctorId, itemCount: parsedMeds.length }
+          });
+        }
       } else if (action === 'delete') {
         const targetId = sec.clampString(body.id ?? '', 80);
-        await mut.deleteDoctorRxKit(d1, tenantId, targetId, ctx.doctorId);
+        const deleted = await mut.deleteDoctorRxKit(d1, tenantId, targetId, ctx.doctorId);
+        if (deleted) {
+          await logAuditEvent(d1, tenantId, {
+            actorId: doctorMeta.userId || tenantId,
+            actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+            action: 'SETTINGS_DELETE',
+            entityType: 'settings_packageremedies',
+            entityId: targetId,
+            entityLabel: `packageremedies:${targetId}`,
+            diff: { catalog: key, doctorId: ctx.doctorId, deletedId: targetId }
+          });
+        }
       }
       const { state, kits } = await buildPackageRemediesState(ctx.doctorId);
       if (wantsJson) return finish(sendJson({ ok: true, doctorId: ctx.doctorId, count: kits.length, items: kits }));
@@ -540,6 +604,22 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       }
       const res = await mut.updateSettingsEntry(d1, tenantId, catalog, targetId, schema.cols, body, true);
       list = res.list;
+      if (res.updated) {
+        const updatedItem = list.find((it) => String(it.id) === targetId);
+        const updatedFields = {};
+        for (const [, field] of schema.cols) {
+          if (body[field] !== undefined) updatedFields[field] = body[field];
+        }
+        await logAuditEvent(d1, tenantId, {
+          actorId: doctorMeta.userId || tenantId,
+          actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+          action: 'SETTINGS_UPDATE',
+          entityType: `settings_${key}`,
+          entityId: targetId,
+          entityLabel: (updatedItem && (updatedItem.name || updatedItem.title || updatedItem.day)) || `${key}:${targetId}`,
+          diff: { catalog: key, ...updatedFields }
+        });
+      }
     } else if (action === 'delete') {
       const targetId = sec.clampString(body.id ?? '', 80);
       const res = await mut.deleteSettingsEntry(d1, tenantId, catalog, targetId, { protectLastAdmin: key === 'users', returnList: true });
@@ -551,6 +631,17 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         return finish(sendPartialHtml(`<div class="ui-alert ui-alert-error mb-2" role="alert">Cannot delete the last clinic administrator.</div>${views.buildSettingsTableFragment(key)}`));
       }
       list = res.list;
+      if (res.deleted) {
+        await logAuditEvent(d1, tenantId, {
+          actorId: doctorMeta.userId || tenantId,
+          actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+          action: 'SETTINGS_DELETE',
+          entityType: `settings_${key}`,
+          entityId: targetId,
+          entityLabel: `${key}:${targetId}`,
+          diff: { catalog: key, deletedId: targetId }
+        });
+      }
     }
 
     if (catalog === 'locationsList') {

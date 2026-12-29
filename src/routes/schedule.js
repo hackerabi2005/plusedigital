@@ -2,6 +2,7 @@ const store = require('../../lib/store');
 const { formatTime12h, buildClinicSlotsForDate } = require('../../lib/views');
 const sec = require('../security');
 const db = require('../db');
+const waitlistDb = require('../data/waitlist');
 const {
   TOKENS_CSS,
   esc,
@@ -79,6 +80,30 @@ async function loadTenantTimings(d1, tenantId) {
   } catch {
     return [];
   }
+}
+
+async function loadTenantDoctors(d1, tenantId, doctorMeta) {
+  const defaultId = String((doctorMeta && doctorMeta.userId) || tenantId);
+  const defaultName = String((doctorMeta && doctorMeta.name) || 'Doctor').trim() || 'Doctor';
+  const res = await d1.prepare(
+    `SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'users' ORDER BY sort_order ASC, rowid ASC`
+  ).bind(tenantId).all();
+  const list = [];
+  const seen = new Set();
+  for (const r of (res.results || [])) {
+    const u = db.safeJsonParse(r.data_json, { id: r.id });
+    const id = String((u && u.id) || r.id || '').trim();
+    const name = String((u && u.name) || '').trim();
+    const status = String((u && u.status) || 'Active').trim().toLowerCase();
+    if (!id || !name || seen.has(id)) continue;
+    if (status && status !== 'active') continue;
+    seen.add(id);
+    list.push({ id, name, role: String((u && u.role) || '').trim() });
+  }
+  if (!seen.has(defaultId)) {
+    list.unshift({ id: defaultId, name: defaultName, role: 'Doctor / Clinic Admin' });
+  }
+  return list;
 }
 
 function hydrateClinicTimingsScript(timingsList) {
@@ -271,7 +296,11 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       db.loadBlockedSlotsWithMeta(d1, tenantId)
     ]);
     const state = db.createBlankStateSkeleton(doctorMeta);
-    state.appointments = (apptRows.results || []).map(db.rowToAppointment).sort(store.compareAppointmentsChronological);
+    state.appointments = (apptRows.results || []).map((r) => {
+      const a = db.rowToAppointment(r);
+      a.cancelReason = String(r.cancel_reason || '');
+      return a;
+    }).sort(store.compareAppointmentsChronological);
     await db.loadSchedulePatientsAndConditions(d1, tenantId, state);
     return finish(sendJson({
       ok: true,
@@ -300,7 +329,11 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       d1.prepare(`SELECT c.* FROM checkins c LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id WHERE c.tenant_id = ? AND c.checkin_date = ? AND (p.id IS NULL OR p.active != 0) ORDER BY c.rowid ASC`).bind(tenantId, todayStr)
     ]);
     const state = db.createBlankStateSkeleton(doctorMeta);
-    state.appointments = (apptRes.results || []).map(db.rowToAppointment).sort(store.compareAppointmentsChronological);
+    state.appointments = (apptRes.results || []).map((r) => {
+      const a = db.rowToAppointment(r);
+      a.cancelReason = String(r.cancel_reason || '');
+      return a;
+    }).sort(store.compareAppointmentsChronological);
     state.checkins = (checkinRes.results || []).map(db.rowToCheckin);
     await db.loadSchedulePatientsAndConditions(d1, tenantId, state);
     const views = createViews(state, TOKENS_CSS, env);
@@ -408,8 +441,19 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     const locId = store.resolveLocationId(locRaw, doctorMeta.locations);
     const locName = store.resolveLocationName(locId, doctorMeta.locations);
     const normMobile = store.normalizePhone(body.Mobile || body.MobileNumber || '', doctorMeta.dialCode);
-    const doctorId = doctorMeta.userId;
-    const doctorName = doctorMeta.name;
+    const requestedDoctorId = sec.clampString(body.DoctorID || body.doctorId || '', 80);
+    let doctorId = doctorMeta.userId;
+    let doctorName = doctorMeta.name;
+    let doctorExplicitlyMatched = requestedDoctorId === String(doctorMeta.userId);
+    if (requestedDoctorId && !doctorExplicitlyMatched) {
+      const doctorsList = await loadTenantDoctors(d1, tenantId, doctorMeta);
+      const matchedDoc = doctorsList.find((d) => String(d.id) === requestedDoctorId);
+      if (matchedDoc) {
+        doctorId = matchedDoc.id;
+        doctorName = matchedDoc.name;
+        doctorExplicitlyMatched = true;
+      }
+    }
 
     const forceDoubleBook = body.ForceDoubleBook === true || String(body.ForceDoubleBook || '') === '1' || String(body.ForceDoubleBook || '').toLowerCase() === 'true';
     const allowAfterHours = forceDoubleBook || body.AllowAfterHours === true || String(body.AllowAfterHours || '') === '1' || String(body.AllowAfterHours || '').toLowerCase() === 'true';
@@ -486,12 +530,15 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       const exRow = await d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND id = ?`).bind(tenantId, eventId).first();
       if (exRow) {
         const ex = db.rowToAppointment(exRow);
+        const editDocId = doctorExplicitlyMatched ? doctorId : (ex.doctorId || doctorId);
+        const editDocName = doctorExplicitlyMatched ? doctorName : (ex.doctorName || doctorName);
         Object.assign(ex, {
-          date: normDate, time: eventTime, duration, doctorId, locationId: locId, locationName: locName,
+          date: normDate, time: eventTime, duration, doctorId: editDocId, doctorName: editDocName, locationId: locId, locationName: locName,
           treatment: sec.clampString(body.Treatment || ex.treatment, 120)
         });
         if (normMobile.length === 10) ex.mobile = normMobile;
         await db.updateAppointment(d1, tenantId, ex);
+        await d1.prepare(`UPDATE appointments SET doctor_name = ? WHERE tenant_id = ? AND id = ?`).bind(editDocName, tenantId, ex.id).run();
         await logAfterHoursOverride();
         const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
         const updResp = attachKpiHeader(sendPartialHtml('True'), kpis);
@@ -600,27 +647,146 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     return finish(insResp);
   }
 
+  if (pathname === '/api/waitlist' && method === 'GET') {
+    const data = await waitlistDb.listWaitlist(d1, tenantId, {
+      status: query.status || '',
+      limit: query.limit || 200
+    });
+    return finish(sendJson({
+      ok: true,
+      dialCode: doctorMeta.dialCode,
+      count: data.entries.length,
+      summary: data.summary,
+      entries: data.entries
+    }));
+  }
+
+  if (pathname === '/waitlist/add' && method === 'POST') {
+    const body = await parseBody(request);
+    let patientId = db.cleanRawPid(body.patientId || body.patientID || '');
+    let patientName = sec.clampString(body.patientName || body.name || '', 120);
+    let mobile = store.normalizePhone(body.mobile || '', doctorMeta.dialCode);
+    if (patientId) {
+      const pRow = await db.getPatientRowByRawId(d1, tenantId, patientId);
+      if (pRow) {
+        patientId = String(pRow.id);
+        if (!patientName) patientName = String(pRow.fullName || '').trim();
+        if (!mobile) mobile = String(pRow.mobile || '').trim();
+      } else {
+        patientId = '';
+      }
+    }
+    if (!patientName) {
+      return finish(sendJson({ ok: false, error: 'Patient name is required.' }, 400));
+    }
+    const rawDocId = body.doctorId || body.doctorID || '';
+    const rawDocName = body.doctorName || '';
+    const doctorId = waitlistDb.normalizeDoctorId(rawDocId);
+    let doctorName = waitlistDb.normalizeDoctorName(rawDocName);
+    if (doctorId && !doctorName && String(doctorId) === String(doctorMeta.userId)) {
+      doctorName = doctorMeta.name || '';
+    }
+    const entry = await waitlistDb.addWaitlistEntry(d1, tenantId, {
+      patientId,
+      patientName,
+      mobile,
+      doctorId,
+      doctorName,
+      preferredDays: body.preferredDays || body.preferred_days || '',
+      preferredWindow: body.preferredWindow || body.preferred_window || '',
+      reason: sec.clampString(body.reason || body.treatment || '', 160),
+      notes: sec.clampString(body.notes || '', 400),
+      status: 'Waiting'
+    });
+    return finish(sendJson({ ok: true, entry }, 201));
+  }
+
+  if (pathname === '/waitlist/update' && method === 'POST') {
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || body.waitlistId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Waitlist ID is required.' }, 400));
+    const patch = {};
+    if (body.status !== undefined) patch.status = body.status;
+    if (body.doctorId !== undefined || body.doctorID !== undefined) patch.doctorId = body.doctorId ?? body.doctorID;
+    if (body.doctorName !== undefined) patch.doctorName = body.doctorName;
+    if (body.preferredDays !== undefined || body.preferred_days !== undefined) patch.preferredDays = body.preferredDays ?? body.preferred_days;
+    if (body.preferredWindow !== undefined || body.preferred_window !== undefined) patch.preferredWindow = body.preferredWindow ?? body.preferred_window;
+    if (body.reason !== undefined) patch.reason = sec.clampString(body.reason, 160);
+    if (body.notes !== undefined) patch.notes = sec.clampString(body.notes, 400);
+    if (body.mobile !== undefined) patch.mobile = store.normalizePhone(body.mobile, doctorMeta.dialCode);
+    const entry = await waitlistDb.updateWaitlistEntry(d1, tenantId, id, patch);
+    if (!entry) return finish(sendJson({ ok: false, error: 'Waitlist entry not found.' }, 404));
+    return finish(sendJson({ ok: true, entry }));
+  }
+
+  if (pathname === '/waitlist/delete' && method === 'POST') {
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || body.waitlistId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Waitlist ID is required.' }, 400));
+    const deleted = await waitlistDb.deleteWaitlistEntry(d1, tenantId, id);
+    if (!deleted) return finish(sendJson({ ok: false, error: 'Waitlist entry not found.' }, 404));
+    return finish(sendJson({ ok: true, deletedId: id }));
+  }
+
   if (pathname === '/calendar/deleteevent') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
-    const id = body.EventID || body.eventID || body.id;
+    const id = sec.clampString(body.EventID || body.eventID || body.id || '', 80);
+    const cancelReason = sec.clampString(body.cancelReason || body.cancel_reason || body.reason || '', 240);
     const headerLoc = db.normalizeBranchFilter(body.DashboardLocationId || query.locationId || '');
-    if (id) await db.deleteAppointment(d1, tenantId, id);
+    let cancelledSlot = null;
+    let waitlistMatches = [];
+    if (id) {
+      const existingRow = await d1.prepare(
+        `SELECT id, date, time, doctor_id, doctor_name, location_id, treatment FROM appointments WHERE tenant_id = ? AND id = ? LIMIT 1`
+      ).bind(tenantId, id).first();
+      if (existingRow) {
+        cancelledSlot = {
+          date: String(existingRow.date || ''),
+          time: String(existingRow.time || ''),
+          doctorId: String(existingRow.doctor_id || ''),
+          doctorName: String(existingRow.doctor_name || ''),
+          locationId: String(existingRow.location_id || ''),
+          treatment: String(existingRow.treatment || 'Consultation')
+        };
+      }
+      await db.deleteAppointment(d1, tenantId, id);
+      if (cancelReason) {
+        await d1.prepare(`UPDATE appointments SET cancel_reason = ? WHERE tenant_id = ? AND id = ?`).bind(cancelReason, tenantId, id).run();
+      }
+      if (cancelledSlot && cancelledSlot.date) {
+        waitlistMatches = await waitlistDb.findMatchingWaitlistForSlot(d1, tenantId, cancelledSlot, 3);
+      }
+    }
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
-    return finish(attachKpiHeader(sendPartialHtml('True'), kpis));
+    const wantsJson = /application\/json/i.test(String(request.headers.get('Accept') || '')) || String(query.format || '') === 'json';
+    const resp = wantsJson
+      ? sendJson({ ok: true, deletedId: id, cancelReason, dialCode: doctorMeta.dialCode, slot: cancelledSlot, waitlistMatches, kpis })
+      : sendPartialHtml('True');
+    if (waitlistMatches.length) {
+      try { resp.headers.set('X-Waitlist-Match-Count', String(waitlistMatches.length)); } catch { /* immutable */ }
+    }
+    return finish(attachKpiHeader(resp, kpis));
   }
 
   if (pathname === '/calendar/getdiaryevents' || pathname === '/calendar/getdiarysummary') {
     const locFilter = String(query.locationId || query.LocationID || '').trim();
     const filterByLoc = Boolean(locFilter && locFilter !== '0' && locFilter.toLowerCase() !== 'all');
+    const includeCancelled = String(query.includeCancelled || '') === '1';
+    const cancelClause = includeCancelled ? '' : " AND lower(a.status) != 'cancelled'";
     const [apptRes, blkRes, blkMetaRes] = await d1.batch([
       filterByLoc
-        ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter)
-        : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND lower(a.status) != 'cancelled' AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId),
+        ? d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ? AND a.location_id = ?${cancelClause} AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId, locFilter)
+        : d1.prepare(`SELECT a.* FROM appointments a LEFT JOIN patients p ON p.tenant_id = a.tenant_id AND p.id = a.patient_id WHERE a.tenant_id = ?${cancelClause} AND (p.id IS NULL OR p.active != 0) ORDER BY a.rowid ASC`).bind(tenantId),
       d1.prepare(`SELECT * FROM blocked_slots WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId),
       d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'blockedSlotMeta'`).bind(tenantId)
     ]);
-    const appointments = (apptRes.results || []).map(db.rowToAppointment);
+    const rawApptRows = apptRes.results || [];
+    const appointments = rawApptRows.map((r) => {
+      const a = db.rowToAppointment(r);
+      a.cancelReason = String(r.cancel_reason || '');
+      return a;
+    });
     const blkLocMap = new Map();
     for (const mRow of blkMetaRes.results || []) {
       const meta = db.safeJsonParse(mRow.data_json, {});
@@ -638,11 +804,17 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       const min = m ? parseInt(m[2], 10) : 30;
       if (m && m[3].toUpperCase() === 'PM' && h < 12) h += 12;
       if (m && m[3].toUpperCase() === 'AM' && h === 12) h = 0;
+      const duration = Math.max(5, Number(a.duration) || 15);
       const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, min, 0);
-      const end = new Date(start.getTime() + (Number(a.duration) || 15) * 60000);
+      const end = new Date(start.getTime() + duration * 60000);
       return {
         id: a.id,
         title: `${a.title} (${a.treatment || 'Consultation'})`,
+        patientName: a.title,
+        treatment: a.treatment || 'Consultation',
+        doctorId: a.doctorId || '',
+        doctorName: a.doctorName || '',
+        duration,
         start: store.formatLocalISO(start),
         end: store.formatLocalISO(end),
         allDay: false,
@@ -650,7 +822,8 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         patientId: a.patientId,
         mobile: a.mobile,
         locationId: a.locationId,
-        status: a.status
+        status: a.status || 'Confirmed',
+        cancelReason: a.cancelReason || ''
       };
     });
 
@@ -662,14 +835,17 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       const eMin = store.parseTimeMinutes(blk.endTime || '10:00 AM');
       const start = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate(), Math.floor(sMin / 60), sMin % 60, 0);
       const end = new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), Math.floor(eMin / 60), eMin % 60, 0);
+      const blkDuration = Math.max(15, Math.round((end.getTime() - start.getTime()) / 60000) || 60);
       events.push({
         id: blk.id,
         title: `Blocked: ${blk.title}`,
+        duration: blkDuration,
         start: store.formatLocalISO(start),
         end: store.formatLocalISO(end),
         allDay: false,
         color: '#B42318',
         blocked: true,
+        status: 'Blocked',
         locationId: blk.locationId || '',
         userId: blk.userId || '',
         startTime: blk.startTime || '09:00 AM',
@@ -718,10 +894,17 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     const locOpts = (doctorMeta.locations || [{ id: 'loc-1', name: 'Main Clinic' }])
       .map((l) => `<option value="${esc(l.id)}" ${String(loc) === String(l.id) ? 'selected' : ''}>${esc(l.name)}</option>`)
       .join('');
-    const [allBlocked, timingsList] = await Promise.all([
+    const [allBlocked, timingsList, doctorsList] = await Promise.all([
       db.loadBlockedSlotsWithMeta(d1, tenantId),
-      loadTenantTimings(d1, tenantId)
+      loadTenantTimings(d1, tenantId),
+      loadTenantDoctors(d1, tenantId, doctorMeta)
     ]);
+    const selectedDocId = (ex && ex.doctorId && doctorsList.some((d) => String(d.id) === String(ex.doctorId)))
+      ? String(ex.doctorId)
+      : String((doctorsList.find((d) => String(d.id) === String(doctorMeta.userId)) || doctorsList[0]).id);
+    const doctorOpts = doctorsList
+      .map((d) => `<option value="${esc(d.id)}"${String(d.id) === selectedDocId ? ' selected' : ''}>${esc(d.name)}</option>`)
+      .join('');
     let dateInfo = getBookedTimesForDate(dayAppts, preDate, env, getBlockedSlotsForDate(allBlocked, preDate, loc), timingsList);
     const shouldRolloverNext = !ex && !query.time && !dateInfo.nextOpenSlot &&
       (String(query.autoNext || '') === '1' || !query.date || preDate === store.getClinicTodayDDMMYYYY(env));
@@ -837,7 +1020,7 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       <div class="ui-qb-grid-2">
         <div class="ui-qb-field">
           <label class="ui-qb-label" for="Dname">Doctor</label>
-          <select class="form-control" id="Dname"><option value="${esc(doctorMeta.userId)}" selected>${esc(doctorMeta.name)}</option></select>
+          <select class="form-control" id="Dname">${doctorOpts}</select>
         </div>
         <div class="ui-qb-field">
           <label class="ui-qb-label" for="Lname">Location</label>

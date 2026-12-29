@@ -101,7 +101,7 @@
         });
       }
       return r.json().catch(function () {
-        var e = new Error(fallbackErr || 'Server returned an invalid JSON response. Please try again.');
+        var e = new Error(fallbackErr || 'Server returned an unexpected response. Please try again.');
         e.status = r ? r.status : 0;
         throw e;
       });
@@ -148,8 +148,6 @@
       var active = qs('.selectedDayScrollItem');
       return (active && active.getAttribute('data-appointmentdate')) || '';
     }
-
-    function fixZingChartRuler() {}
 
     var lastChartData = null;
     function escSvg(s) {
@@ -231,6 +229,129 @@
         });
     }
 
+    function getIstNowInfo() {
+      var now = new Date();
+      try {
+        var parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        }).formatToParts(now);
+        var map = {};
+        parts.forEach(function (p) { if (p.type !== 'literal') map[p.type] = p.value; });
+        var hh = Number(map.hour || 0);
+        if (hh === 24) hh = 0;
+        var mm = Number(map.minute || 0);
+        return {
+          dateDDMMYYYY: String(map.day || '01').padStart(2, '0') + '/' + String(map.month || '01').padStart(2, '0') + '/' + String(map.year || now.getFullYear()),
+          nowMins: hh * 60 + mm
+        };
+      } catch (_e) {
+        return {
+          dateDDMMYYYY: toDDMMYYYY(now),
+          nowMins: now.getHours() * 60 + now.getMinutes()
+        };
+      }
+    }
+
+    function parseTimeToMins(raw) {
+      var s = String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      var m12 = s.match(/^(\d{1,2}):(\d{1,2})\s*(AM|PM)$/);
+      if (m12) {
+        var h = parseInt(m12[1], 10);
+        var min = Math.min(59, Math.max(0, parseInt(m12[2], 10)));
+        if (m12[3] === 'PM' && h < 12) h += 12;
+        if (m12[3] === 'AM' && h === 12) h = 0;
+        return h * 60 + min;
+      }
+      var m24 = s.match(/^(\d{1,2}):(\d{1,2})$/);
+      if (m24) return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
+      return null;
+    }
+
+    function getWaitMeta(mins) {
+      if (mins === null || !Number.isFinite(mins)) return null;
+      if (mins >= 30) return { cls: 'ui-badge-error', icon: 'fas fa-exclamation-triangle', label: mins + 'm wait' };
+      if (mins >= 15) return { cls: 'ui-badge-warning', icon: 'far fa-clock', label: mins + 'm wait' };
+      return { cls: 'ui-badge-neutral', icon: 'far fa-clock', label: mins === 0 ? 'Just in' : (mins + 'm') };
+    }
+
+    function syncLiveWaitBadges() {
+      var info = getIstNowInfo();
+      var cards = qsa('#todayCheckin .ui-checkin-card');
+      var waits = [];
+      cards.forEach(function (card) {
+        var rawTime = card.getAttribute('data-checkin-time') || '';
+        var rawDate = card.getAttribute('data-checkin-date') || '';
+        if (rawDate && rawDate !== info.dateDDMMYYYY) return;
+        var chkMins = parseTimeToMins(rawTime);
+        if (chkMins === null) return;
+        var diff = info.nowMins - chkMins;
+        if (diff < 0 || diff > 720) return;
+        waits.push(diff);
+        var meta = getWaitMeta(diff);
+        var pill = card.querySelector('.ui-wait-pill');
+        if (!pill && meta) {
+          var timeEl = card.querySelector('.ui-checkin-time');
+          if (timeEl && timeEl.parentNode) {
+            pill = document.createElement('span');
+            pill.className = 'ui-badge ' + meta.cls + ' ui-text-xs ui-wait-pill tabular-nums';
+            pill.setAttribute('title', 'Elapsed wait time');
+            timeEl.parentNode.insertBefore(pill, timeEl);
+          }
+        }
+        if (pill && meta) {
+          pill.className = 'ui-badge ' + meta.cls + ' ui-text-xs ui-wait-pill tabular-nums';
+          pill.setAttribute('data-wait-mins', String(diff));
+          pill.innerHTML = '<i class="' + meta.icon + '" aria-hidden="true"></i> ' + escSvg(meta.label);
+        }
+      });
+
+      var avg = waits.length ? Math.round(waits.reduce(function (a, b) { return a + b; }, 0) / waits.length) : null;
+      var avgMeta = avg !== null ? getWaitMeta(avg) : null;
+      var headerAvg = document.getElementById('todayQueueAvgWait');
+      var listAvg = document.getElementById('uiAvgWaitPill');
+      var listBar = document.getElementById('uiCheckinWaitBar');
+      var listHost = qs('#todayCheckin .ui-checkin-list');
+      if (listHost) listHost.setAttribute('data-avg-wait-mins', avg !== null ? String(avg) : '');
+      if (avgMeta) {
+        if (headerAvg) {
+          headerAvg.className = 'ui-badge ' + avgMeta.cls + ' ui-text-xs tabular-nums';
+          headerAvg.innerHTML = '<i class="' + avgMeta.icon + '" aria-hidden="true"></i> Avg wait ' + escSvg(String(avg)) + 'm';
+        }
+        if (listAvg) {
+          listAvg.className = 'ui-badge ' + avgMeta.cls + ' ui-text-xs tabular-nums';
+          listAvg.setAttribute('data-avg-wait-mins', String(avg));
+          listAvg.innerHTML = '<i class="' + avgMeta.icon + '" aria-hidden="true"></i> Avg wait ' + escSvg(String(avg)) + 'm';
+        }
+        if (listBar) listBar.classList.remove('d-none');
+      } else {
+        if (headerAvg) headerAvg.classList.add('d-none');
+        if (listBar) listBar.classList.add('d-none');
+      }
+    }
+
+    function syncTodayQueueBreakdown() {
+      var summaryEl = document.getElementById('todayQueueSummary');
+      if (!summaryEl) return;
+      var schNode = qs('#todayAppointment [data-queue-done]');
+      if (!schNode) return;
+      var done = Number(schNode.getAttribute('data-queue-done') || 0) || 0;
+      var waiting = Number(schNode.getAttribute('data-queue-waiting') || 0) || 0;
+      var upcoming = Number(schNode.getAttribute('data-queue-upcoming') || 0) || 0;
+      summaryEl.textContent = done + ' done \u00B7 ' + waiting + ' waiting \u00B7 ' + upcoming + ' upcoming';
+    }
+
+    var waitTickInterval = null;
+    function ensureWaitTickTimer() {
+      if (waitTickInterval) return;
+      waitTickInterval = setInterval(syncLiveWaitBadges, 60000);
+    }
+
     function refreshDashboardSchedule() {
       var seq = branchReqSeq;
       var qsLoc = branchQuerySuffix(false);
@@ -249,6 +370,7 @@
               var sCnt = schNode.getAttribute('data-schedule-count');
               if (sCnt !== null) qsa('.todaysSchedule').forEach(function (el) { el.textContent = String(sCnt); });
             }
+            syncTodayQueueBreakdown();
           }
         }).catch(function () {
           if (seq !== branchReqSeq) return;
@@ -270,6 +392,7 @@
               var cCnt = chkNode.getAttribute('data-checkin-count');
               if (cCnt !== null) qsa('.todayCheckInCount').forEach(function (el) { el.textContent = String(cCnt); });
             }
+            syncLiveWaitBadges();
           }
         }).catch(function () {
           if (seq !== branchReqSeq) return;
@@ -365,7 +488,6 @@
       return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
     }
 
-    var weeklyTplPromise = null;
     function hydrateWeeklyChart() {
       var seq = branchReqSeq;
       var emptyBox = document.getElementById('chartDiv3Empty');
@@ -373,18 +495,12 @@
       if (!chartEl) return;
 
       var selLoc = getSelectedBranchId();
-      if (!weeklyTplPromise) {
-        weeklyTplPromise = fetch('/report/homeweekly2', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : {}; })
-          .catch(function () { return {}; });
-      }
-      Promise.all([
-        weeklyTplPromise,
-        fetch('/api/dashboard/activity?locationId=' + encodeURIComponent(selLoc), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
-      ]).then(function (pair) {
+      fetch('/api/dashboard/activity?locationId=' + encodeURIComponent(selLoc), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .catch(function () { return {}; })
+        .then(function (activity) {
         if (seq !== branchReqSeq) return;
-        var tpl = pair[0] || {};
-        var activity = pair[1] || {};
+        activity = activity || {};
         var today = new Date();
         try {
           var istStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -500,6 +616,8 @@
                 var target = qs(targetSel);
                 if (target && html) {
                   swapHtml(target, html);
+                  syncTodayQueueBreakdown();
+                  syncLiveWaitBadges();
                 }
                 if (window.uiClearError) window.uiClearError();
                 if (window.uiSyncDashboardScheduleBadges) window.uiSyncDashboardScheduleBadges();
@@ -570,6 +688,9 @@
         if (tgt && tgt.id === 'AppointmentTimingsdiv') {
           applyPreferredSlotPeriod(tgt);
           syncBookNextSlotPreview(tgt);
+        } else if (tgt && (tgt.id === 'todayAppointment' || tgt.id === 'todayCheckin')) {
+          syncTodayQueueBreakdown();
+          syncLiveWaitBadges();
         }
       });
       var emptyBook = document.getElementById('emptyChartBookBtn');
@@ -794,10 +915,6 @@
           }
         }).observe(chartCard);
       }
-
-      if (window.MutationObserver && document.body) {
-        new MutationObserver(fixZingChartRuler).observe(document.body, { childList: true });
-      }
     }
 
     window.refreshDashboardCounts = refreshDashboardCounts;
@@ -817,7 +934,8 @@
         .then(function (sum) {
           if (!sum) return;
           renderGettingStartedCard(sum.onboarding);
-          renderRecallCard(sum.recalls || [], sum.dialCode || getDialCode());
+          renderTriageStrip(sum);
+          renderRecallCard(sum.recalls || [], sum.dialCode || getDialCode(), sum.recallCount);
         })
         .catch(function (err) {
           console.warn('Dashboard summary load failed:', err);
@@ -871,28 +989,80 @@
         '</ul>';
     }
 
-    function renderRecallCard(recalls, dialCode) {
+    function renderTriageStrip(sum) {
+      var overdueLab = Math.max(0, Number((sum && sum.overdueLabCount) || 0));
+      var expired = Math.max(0, Number((sum && sum.expiredCount) || 0));
+      var expiringSoon = Math.max(0, Number((sum && sum.expiringSoonCount) || 0));
+      var lowStock = Math.max(0, Number((sum && sum.lowStockCount) || 0));
+      var dueRecalls = Math.max(0, Number(sum && sum.recallCount != null ? sum.recallCount : 0));
+      var chips = [];
+      if (overdueLab > 0) {
+        chips.push('<a href="/lab/laboratory" class="ui-badge ui-badge-error tabular-nums text-decoration-none"><i class="fas fa-flask mr-1" aria-hidden="true"></i>Overdue Lab (' + escSvg(overdueLab) + ')</a>');
+      }
+      if (expired > 0) {
+        chips.push('<a href="/inventory/index" class="ui-badge ui-badge-error tabular-nums text-decoration-none"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>Expired Stock (' + escSvg(expired) + ')</a>');
+      }
+      if (expiringSoon > 0) {
+        chips.push('<a href="/inventory/index" class="ui-badge ui-badge-warning tabular-nums text-decoration-none"><i class="far fa-clock mr-1" aria-hidden="true"></i>Expiring Soon (' + escSvg(expiringSoon) + ')</a>');
+      }
+      if (lowStock > 0) {
+        chips.push('<a href="/inventory/index" class="ui-badge ui-badge-warning tabular-nums text-decoration-none"><i class="fas fa-boxes mr-1" aria-hidden="true"></i>Low Stock (' + escSvg(lowStock) + ')</a>');
+      }
+      if (dueRecalls > 0) {
+        chips.push('<a href="/report/reports?module=followups" class="ui-badge ui-badge-info tabular-nums text-decoration-none"><i class="fas fa-calendar-check mr-1" aria-hidden="true"></i>Due Recalls (' + escSvg(dueRecalls) + ')</a>');
+      }
+      var strip = document.getElementById('homeTriageStrip');
+      if (!chips.length) {
+        if (strip) {
+          strip.classList.add('d-none');
+          strip.innerHTML = '';
+        }
+        return;
+      }
+      if (!strip) {
+        var anchor = document.getElementById('dentagramDashboardKpis') || document.getElementById('divalertApptNotification');
+        if (!anchor || !anchor.parentNode) return;
+        strip = document.createElement('section');
+        strip.id = 'homeTriageStrip';
+        strip.className = 'card mb-3 px-3 py-2';
+        strip.setAttribute('aria-label', 'Clinic triage alerts');
+        anchor.parentNode.insertBefore(strip, anchor.nextSibling);
+      }
+      strip.classList.remove('d-none');
+      strip.innerHTML =
+        '<div class="d-flex flex-wrap align-items-center ui-gap-2">' +
+          '<span class="small text-muted font-weight-semibold mr-1">Needs attention</span>' +
+          chips.join('') +
+        '</div>';
+    }
+
+    function renderRecallCard(recalls, dialCode, totalCount) {
       var list = Array.isArray(recalls) ? recalls : [];
+      var recallTotal = (typeof totalCount === 'number' && isFinite(totalCount) && totalCount >= 0) ? totalCount : list.length;
       var card = document.querySelector('.ui-recall-card');
       if (!card) {
-        if (!list.length) return;
+        if (!list.length && !recallTotal) return;
         var recentPanel = document.getElementById('recentActivityPanel');
         if (!recentPanel || !recentPanel.parentNode) return;
         card = document.createElement('div');
         card.className = 'card mt-3 ui-recall-card';
         recentPanel.parentNode.appendChild(card);
       }
+      var countEl = document.getElementById('homeRecallCount');
+      var listHost = document.getElementById('homeRecallList');
+      if (countEl) countEl.textContent = String(recallTotal);
       if (!list.length) {
+        if (listHost) {
+          listHost.innerHTML = '<div class="small text-muted">No overdue or upcoming recalls right now.</div>';
+          return;
+        }
         card.innerHTML =
-          '<div class="card-header py-2 px-3 d-flex align-items-center justify-content-between"><div class="cardHeadingText mb-0">Patients due for recall</div><span class="badge badge-light border tabular-nums">0</span></div>' +
-          '<div class="p-3 small text-muted">No overdue or upcoming recalls right now.</div>';
+          '<div class="card-header py-2 px-3 d-flex align-items-center justify-content-between"><div class="cardHeadingText mb-0">Patients due for recall</div><span id="homeRecallCount" class="badge badge-light border tabular-nums">' + escSvg(recallTotal) + '</span></div>' +
+          '<div id="homeRecallList" class="p-3 small text-muted">No overdue or upcoming recalls right now.</div>';
         return;
       }
       var dc = String(dialCode || '').replace(/\D/g, '') || getDialCode();
       var clinic = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'our clinic';
-      var countEl = document.getElementById('homeRecallCount');
-      var listHost = document.getElementById('homeRecallList');
-      if (countEl) countEl.textContent = String(list.length);
       var rowsHtml = list.slice(0, 5).map(function (r) {
         var mob = String(r.mobile || '').replace(/\D/g, '');
         var waPhone = mob.length === 10 ? (dc + mob) : mob;
@@ -1030,11 +1200,14 @@
         console.warn('sessionStorage read failed:', e);
       }
       if (!restoredBranch) {
-        refreshDashboardCounts();
+        if (!document.getElementById('dentagramDashboardKpis')) refreshDashboardCounts();
         hydrateWeeklyChart();
       }
       hydrateSummaryCards();
       applyPreferredSlotPeriod();
+      syncTodayQueueBreakdown();
+      syncLiveWaitBadges();
+      ensureWaitTickTimer();
       if (window.location.hash === '#quickAdd') {
         setTimeout(function () { openQuickAddModal(); }, 80);
       }

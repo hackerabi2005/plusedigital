@@ -191,42 +191,69 @@
 .ui-tooth-badge[data-cond="supraerupted"] { background: var(--ui-dental-supraerupted-soft); border-color: var(--ui-dental-supraerupted); color: var(--ui-dental-supraerupted); border-style: solid; }
 .ui-tooth-badge--abscess,
 .ui-tooth-badge[data-cond="abscess"] { background: var(--ui-dental-abscess-soft); border-color: var(--ui-dental-abscess); color: var(--ui-dental-abscess); border-style: double; border-width: 2px; }
+.ui-tooth-badge--filled,
+.ui-tooth-badge[data-cond="filled"] { background: var(--ui-dental-dentin); border-color: var(--ui-saffron-ink); color: var(--ui-saffron-ink); border-style: dashed; }
+.ui-tooth-badge--rct,
+.ui-tooth-badge[data-cond="rct"] { background: var(--ui-saffron-soft); border-color: var(--ui-dental-rct); color: var(--ui-dental-rct); border-style: double; border-width: 2px; }
+.ui-tooth-badge--crown,
+.ui-tooth-badge[data-cond="crown"] { background: var(--ui-dental-supraerupted-soft); border-color: var(--ui-dental-supraerupted); color: var(--ui-dental-supraerupted); border-style: solid; }
+.ui-tooth-badge--implant,
+.ui-tooth-badge[data-cond="implant"] { background: var(--ui-mint); border-color: var(--ui-dental-implant); color: var(--ui-teal-dark); border-style: double; border-width: 2px; }
 
-/* Odontogram clinical legend bar beside/under the chart */
-.ui-odonto-legend {
-  display: flex;
-  flex-wrap: wrap;
+.ui-dc-status-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 6px 10px;
-  padding: 8px 10px;
-  margin-top: var(--ui-s2);
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-r-control);
-  background: var(--ui-surface-subtle);
+  min-height: 32px;
+  padding: 4px 10px;
   font-size: var(--ui-text-xs);
-  color: var(--ui-ink-secondary);
+  font-weight: var(--ui-weight-semibold);
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink);
+  background: var(--ui-surface);
+}
+.ui-dc-status-chip:hover,
+.ui-dc-status-chip:focus-visible {
+  border-color: var(--ui-teal);
+  background: var(--ui-mint-soft);
+  color: var(--ui-teal-dark);
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-dc-status-chip {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    padding: 6px 12px;
+  }
 }
 
-.ui-odonto-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  font-weight: var(--ui-weight-medium);
-}
-
-.ui-odonto-legend-swatch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 18px;
-  padding: 0 3px;
-  border-radius: 4px;
+/* Optional M/O/D/B/L/I surface selector buttons */
+.ui-dc-surf-btn {
+  min-width: 30px;
+  min-height: 28px;
+  padding: 2px 6px;
   font-family: var(--ui-font-num);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-bold);
-  line-height: 1;
+  border-color: var(--ui-border-control);
+  color: var(--ui-ink-secondary);
+  background: var(--ui-surface);
+}
+.ui-dc-surf-btn:hover,
+.ui-dc-surf-btn:focus-visible {
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+  background: var(--ui-mint-soft);
+}
+.ui-dc-surf-btn.active,
+.ui-dc-surf-btn[aria-pressed="true"] {
+  background: var(--ui-teal);
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent);
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-dc-surf-btn {
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+  }
 }
 
 .tooth img {
@@ -515,20 +542,50 @@
   }
 }
 
-/* v45: Consultation compact scrolled sticky header */
+/* v45: Consultation compact scrolled sticky header (~46px single row) */
 .ui-dc-header-card {
   position: sticky;
   top: 56px;
   z-index: 18;
   transition: box-shadow 160ms ease;
 }
-.ui-dc-header-card.is-scrolled {
-  padding: 8px 14px !important;
-  box-shadow: 0 6px 18px rgba(18, 33, 31, 0.12);
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) {
+  padding: 6px 14px !important;
+  box-shadow: var(--ui-shadow-2);
 }
-.ui-dc-header-card.is-scrolled .ui-dc-header-top { padding-bottom: 6px !important; }
-.ui-dc-header-card.is-scrolled .ui-dc-header-actions { padding-top: 6px !important; }
-.ui-dc-header-card.is-scrolled .ui-dc-avatar { width: 32px; height: 32px; font-size: 13px; }
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top {
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+  flex-wrap: nowrap;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top > div:first-child {
+  flex-wrap: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top > div:first-child > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top > div:first-child > div > div {
+  margin-top: 0 !important;
+  flex-wrap: nowrap;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-top > div:first-child > div > div > span:first-child,
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) #dcHeaderAddedWrap,
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) #DesktopCompleteConsultationDiv,
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-header-actions {
+  display: none !important;
+}
+.ui-dc-header-card.is-scrolled:not(.is-mobile-expanded) .ui-dc-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: var(--ui-text-xs);
+  flex-shrink: 0;
+}
 
 /* v45: Stacked Live Visit Cart (#dcVisitRail) */
 .ui-rail-head,
@@ -896,6 +953,21 @@
 }
 
 /* Mobile compact sticky patient bar (<=768px) */
+@media (max-width: 768px), (pointer: coarse) {
+  /* Preserve word spacing when 80-mobile.css sets a#dcPatientNameLink to inline-flex */
+  a#dcPatientNameLink {
+    flex-wrap: wrap;
+    column-gap: 0.25em;
+    row-gap: 0;
+  }
+  a#dcPatientNameLink > span:empty {
+    display: none;
+  }
+  a#dcPatientNameLink #PatientFileNumber {
+    margin-left: 0 !important;
+  }
+}
+
 @media (max-width: 768px) {
   #dcHeaderCard:not(.is-mobile-expanded) {
     padding: 8px 12px !important;
@@ -941,7 +1013,7 @@ body.ui-ux-v2 #dcSplitLayout.ui-dc-split > .ui-dc-split-chart {
 }
 
 body.ui-ux-v2 #dcWorkspace {
-  padding-bottom: 72px;
+  padding-bottom: 96px;
 }
 
 .ui-dc-sticky-bar {
@@ -1056,27 +1128,35 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
 }
 
 @media (max-width: 991px) {
-  .ui-dc-sticky-bar {
+  .ui-dc-sticky-bar,
+  html.ui-sidebar-expanded .ui-dc-sticky-bar,
+  body.ui-sidebar-expanded .ui-dc-sticky-bar {
     left: 0;
   }
-  .ui-dc-peek-sheet {
+  .ui-dc-peek-sheet,
+  html.ui-sidebar-expanded .ui-dc-peek-sheet,
+  body.ui-sidebar-expanded .ui-dc-peek-sheet {
     left: 16px;
   }
 }
 
 @media (max-width: 768px) {
   body.ui-ux-v2 #dcWorkspace {
-    padding-bottom: 136px;
+    padding-bottom: 164px;
+  }
+  body.ui-ux-v2 .ui-flow-toast {
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 124px);
+    right: 12px;
   }
   .ui-dc-sticky-bar {
-    bottom: calc(var(--ui-mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px));
     padding: 8px 12px;
   }
   .ui-dc-peek-sheet {
     left: 12px;
     right: 12px;
     width: auto;
-    bottom: calc(var(--ui-mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px) + 58px);
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 64px);
   }
 }
 
@@ -1152,4 +1232,72 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
 /* Ensure bottom sticky bar stays hidden on History & X-Rays tabs */
 #dcStickySummaryBar.d-none {
   display: none !important;
+}
+
+/* Optional Web Speech dictation buttons inside #dcExamCard */
+.ui-dc-voice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: var(--ui-text-xs);
+  border-color: var(--ui-border-control);
+  flex-shrink: 0;
+}
+.ui-dc-voice-btn.is-listening {
+  border-color: var(--ui-danger);
+  box-shadow: var(--ui-focus-danger);
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-dc-voice-btn {
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+  }
+}
+
+/* Post-Op Care selector & printable sheet */
+.ui-dc-postop-select {
+  width: auto;
+  min-width: 136px;
+  max-width: 180px;
+  height: var(--ui-ctrl-xs);
+  padding: 2px 8px;
+  font-size: var(--ui-text-xs);
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-dc-postop-select {
+    min-height: var(--ui-tap);
+    height: auto;
+    font-size: var(--ui-fs-base);
+  }
+}
+.ui-postop-title {
+  margin: var(--ui-s3) 0 var(--ui-s3);
+  font-size: var(--ui-fs-lg);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-print-ink);
+}
+.ui-postop-section {
+  margin-bottom: var(--ui-s3);
+  break-inside: avoid;
+}
+.ui-postop-heading {
+  margin: 0 0 var(--ui-s1);
+  padding-bottom: var(--ui-s1);
+  border-bottom: 1px solid var(--ui-line-strong);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-print-ink);
+}
+.ui-postop-list {
+  margin: 0;
+  padding-left: var(--ui-s5);
+  font-size: var(--ui-text-sm);
+  line-height: var(--ui-leading);
+  color: var(--ui-print-ink);
+}
+.ui-postop-list li {
+  margin-bottom: var(--ui-s1);
 }

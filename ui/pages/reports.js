@@ -25,12 +25,6 @@
         });
       }
 
-      function getDialCode() {
-        var m = document.querySelector('meta[name="clinic-dial-code"]');
-        var v = m && m.getAttribute('content') ? String(m.getAttribute('content')).replace(/\D/g, '') : '';
-        return v || '91';
-      }
-
       function swapHtml(el, html) {
         if (!el) return;
         if (typeof window.uiSwapHtml === 'function') window.uiSwapHtml(el, html);
@@ -197,13 +191,182 @@
         consultation: { mod: 'consultation', file: 'consultation-report.csv' },
         expense: { mod: 'expense', file: 'expense-report.csv' },
         inventory: { mod: 'inventory', file: 'inventory-report.csv' },
-        followups: { mod: 'followups', file: 'followups-report.csv' }
+        followups: { mod: 'followups', file: 'followups-report.csv' },
+        audit: { mod: 'audit', file: 'clinic-audit-log.csv' }
       };
       var exportCsvLink = document.getElementById('reportExportCsvLink');
+      var auditState = { action: 'all', entityType: 'all', q: '', offset: 0, limit: 50, total: 0, actions: [], entityTypes: [] };
+
+      function formatAuditLabel(s) {
+        return String(s || '').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      }
+
+      function auditActionTone(a) {
+        var up = String(a || '').toUpperCase();
+        if (/DELETE|CLEAR|RESET/.test(up)) return 'ui-status-cancelled';
+        if (/IMPORT|EXPORT|PASSWORD/.test(up)) return 'ui-status-waiting';
+        return 'ui-status-confirmed';
+      }
+
+      function formatAuditTimestamp(iso) {
+        if (!iso) return '—';
+        try {
+          return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Kolkata',
+            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+          }).format(new Date(iso)).replace(/\b(am|pm)\b/gi, function (m) { return m.toUpperCase(); }) + ' IST';
+        } catch (e) {
+          return String(iso).replace('T', ' ').slice(0, 19);
+        }
+      }
+
+      function renderAuditDiffHtml(diff) {
+        if (!diff || typeof diff !== 'object') return '<span class="small text-muted">No extra details</span>';
+        var entries = Object.entries(diff);
+        if (!entries.length) return '<span class="small text-muted">No extra details</span>';
+        var lis = entries.map(function (pair) {
+          var lbl = String(pair[0]).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
+          var rawVal = pair[1];
+          var valStr = (rawVal && typeof rawVal === 'object')
+            ? (('from' in rawVal || 'to' in rawVal)
+                ? (String(rawVal.from == null ? '—' : rawVal.from) + ' → ' + String(rawVal.to == null ? '—' : rawVal.to))
+                : Object.entries(rawVal).map(function (kv) { return kv[0] + ': ' + (kv[1] == null ? '—' : String(kv[1])); }).join(', '))
+            : String(rawVal == null ? '—' : rawVal);
+          return '<li><strong>' + esc(lbl) + ':</strong> <span class="ui-tabular-nums">' + esc(valStr) + '</span></li>';
+        }).join('');
+        return '<details class="ui-disclosure mt-1"><summary class="ui-disclosure-summary small ui-text-teal">View details (' + entries.length + ')</summary><ul class="small text-muted mb-0 pl-3 mt-1">' + lis + '</ul></details>';
+      }
+
+      function buildAuditQueryString(includePaging) {
+        var qp = [];
+        if (auditState.action && auditState.action !== 'all') qp.push('action=' + encodeURIComponent(auditState.action));
+        if (auditState.entityType && auditState.entityType !== 'all') qp.push('entityType=' + encodeURIComponent(auditState.entityType));
+        if (auditState.q) qp.push('q=' + encodeURIComponent(auditState.q));
+        if (modFromEl && modFromEl.value.trim()) qp.push('fromDate=' + encodeURIComponent(modFromEl.value.trim()));
+        if (modToEl && modToEl.value.trim()) qp.push('toDate=' + encodeURIComponent(modToEl.value.trim()));
+        if (includePaging) {
+          qp.push('limit=' + encodeURIComponent(String(auditState.limit)));
+          qp.push('offset=' + encodeURIComponent(String(auditState.offset)));
+        }
+        return qp.join('&');
+      }
+
+      function renderAuditShell(payload) {
+        var items = Array.isArray(payload.items) ? payload.items : [];
+        var actions = (Array.isArray(payload.actions) && payload.actions.length) ? payload.actions : (auditState.offset > 0 ? auditState.actions : []);
+        var entities = (Array.isArray(payload.entityTypes) && payload.entityTypes.length) ? payload.entityTypes : (auditState.offset > 0 ? auditState.entityTypes : []);
+        if (actions.length || auditState.offset === 0) auditState.actions = actions;
+        if (entities.length || auditState.offset === 0) auditState.entityTypes = entities;
+        auditState.total = Number(payload.total || 0);
+        var rowsHtml = items.length
+          ? items.map(function (it) {
+              return '<tr>' +
+                '<td class="ui-tabular-nums ui-nowrap" data-label="Time">' + esc(formatAuditTimestamp(it.createdAt)) + '</td>' +
+                '<td data-label="Actor">' + esc(it.actorName || 'System') + '</td>' +
+                '<td data-label="Action"><span class="ui-status ' + auditActionTone(it.action) + '">' + esc(formatAuditLabel(it.action)) + '</span></td>' +
+                '<td data-label="Record"><strong>' + esc(formatAuditLabel(it.entityType)) + '</strong>' + (it.entityLabel ? ('<div class="small text-muted">' + esc(it.entityLabel) + '</div>') : '') + '</td>' +
+                '<td data-label="Changes">' + renderAuditDiffHtml(it.diff) + '</td>' +
+              '</tr>';
+            }).join('')
+          : '<tr><td colspan="5" data-label="Audit Log" class="text-center text-muted py-3">No matching audit events found. Sensitive clinic actions such as backups, imports, and deletions appear here automatically.</td></tr>';
+        var actionOpts = '<option value="all">All Actions</option>' + actions.map(function (a) {
+          return '<option value="' + esc(a) + '"' + (auditState.action === a ? ' selected' : '') + '>' + esc(formatAuditLabel(a)) + '</option>';
+        }).join('');
+        var entityOpts = '<option value="all">All Records</option>' + entities.map(function (et) {
+          return '<option value="' + esc(et) + '"' + (auditState.entityType === et ? ' selected' : '') + '>' + esc(formatAuditLabel(et)) + '</option>';
+        }).join('');
+        var startNum = auditState.total ? (auditState.offset + 1) : 0;
+        var endNum = Math.min(auditState.total, auditState.offset + items.length);
+        var showPager = auditState.total > auditState.limit;
+        var html = '<div class="card p-3" id="auditLogCard">' +
+          '<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-2">' +
+            '<div>' +
+              '<h2 class="h5 m-0">Clinic Audit Log <span id="auditTotalBadge" class="badge ui-badge ui-badge-teal ml-1 ui-tabular-nums">' + auditState.total + '</span></h2>' +
+              '<p class="small text-muted m-0">Append-only record of sensitive actions. Passwords, tokens, and secrets are always masked.</p>' +
+            '</div>' +
+            '<div class="d-inline-flex ui-gap-1-5">' +
+              '<button type="button" class="btn btn-sm btn-outline-secondary ui-print-hide" data-ui-action="print-page">Print</button>' +
+            '</div>' +
+          '</div>' +
+          '<form id="auditFilterForm" class="form-row align-items-end mb-3 ui-print-hide">' +
+            '<div class="col-6 col-md-3 mb-2"><label for="auditActionFilter" class="small text-muted mb-1">Action</label><select id="auditActionFilter" class="form-control form-control-sm">' + actionOpts + '</select></div>' +
+            '<div class="col-6 col-md-3 mb-2"><label for="auditEntityFilter" class="small text-muted mb-1">Record Type</label><select id="auditEntityFilter" class="form-control form-control-sm">' + entityOpts + '</select></div>' +
+            '<div class="col-12 col-md-6 mb-2"><label for="auditSearchInput" class="small text-muted mb-1">Search</label><div class="d-flex ui-gap-1-5"><input id="auditSearchInput" type="search" class="form-control form-control-sm" value="' + esc(auditState.q) + '" placeholder="Actor, record name, or action"><button type="submit" id="auditApplyBtn" class="btn btn-sm btn-primary text-nowrap">Filter</button><button type="button" id="auditResetBtn" class="btn btn-sm btn-outline-secondary text-nowrap">Reset</button></div></div>' +
+          '</form>' +
+          '<div class="table-responsive" tabindex="0" aria-label="Clinic audit log table"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Time (IST)</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody id="auditLogBody">' + rowsHtml + '</tbody></table></div>' +
+          '<div id="auditPagerWrap" class="d-flex flex-wrap justify-content-between align-items-center mt-3 ui-gap-2' + (showPager ? '' : ' ui-d-none') + '">' +
+            '<span id="auditPagerInfo" class="small text-muted ui-tabular-nums">Showing ' + startNum + '–' + endNum + ' of ' + auditState.total + '</span>' +
+            '<div class="d-inline-flex ui-gap-1-5">' +
+              '<button type="button" id="auditPrevBtn" class="btn btn-sm btn-outline-secondary"' + (auditState.offset <= 0 ? ' disabled' : '') + '>Previous</button>' +
+              '<button type="button" id="auditNextBtn" class="btn btn-sm btn-outline-secondary"' + (endNum >= auditState.total ? ' disabled' : '') + '>Next</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+        swapHtml(otherSection, html);
+        if (exportCsvLink) {
+          var auditExportQs = buildAuditQueryString(false);
+          exportCsvLink.href = '/api/audit-logs/export.csv' + (auditExportQs ? ('?' + auditExportQs) : '');
+          exportCsvLink.setAttribute('download', 'clinic-audit-log.csv');
+        }
+        var af = document.getElementById('auditFilterForm');
+        var actSel = document.getElementById('auditActionFilter');
+        var entSel = document.getElementById('auditEntityFilter');
+        var srchEl = document.getElementById('auditSearchInput');
+        var rstBtn = document.getElementById('auditResetBtn');
+        var prevBtn = document.getElementById('auditPrevBtn');
+        var nextBtn = document.getElementById('auditNextBtn');
+        if (actSel) actSel.addEventListener('change', function () { auditState.action = this.value; auditState.offset = 0; loadAuditLogs(); });
+        if (entSel) entSel.addEventListener('change', function () { auditState.entityType = this.value; auditState.offset = 0; loadAuditLogs(); });
+        if (af) af.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          auditState.q = srchEl ? srchEl.value.trim() : '';
+          auditState.offset = 0;
+          loadAuditLogs();
+        });
+        if (rstBtn) rstBtn.addEventListener('click', function () {
+          auditState.action = 'all';
+          auditState.entityType = 'all';
+          auditState.q = '';
+          auditState.offset = 0;
+          if (modFromEl) modFromEl.value = '';
+          if (modToEl) modToEl.value = '';
+          loadAuditLogs();
+        });
+        if (prevBtn) prevBtn.addEventListener('click', function () {
+          auditState.offset = Math.max(0, auditState.offset - auditState.limit);
+          loadAuditLogs();
+        });
+        if (nextBtn) nextBtn.addEventListener('click', function () {
+          auditState.offset = auditState.offset + auditState.limit;
+          loadAuditLogs();
+        });
+      }
+
+      function loadAuditLogs() {
+        var qs = buildAuditQueryString(true);
+        otherSection.innerHTML = '<div class="card p-4 text-center text-muted" role="status">Loading clinic audit log&hellip;</div>';
+        fetch('/api/audit-logs' + (qs ? ('?' + qs) : ''), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not load audit log.');
+              return d;
+            });
+          })
+          .then(function (payload) { renderAuditShell(payload); })
+          .catch(function (err) {
+            otherSection.innerHTML = '<div class="ui-error-banner" role="alert">' + esc((err && err.message) || 'Could not load audit log.') + '</div>';
+          });
+      }
 
       function syncExportCsvLink() {
         if (!exportCsvLink) return;
         var mod = activeModule || 'patient';
+        if (mod === 'audit') {
+          var aQs = buildAuditQueryString(false);
+          exportCsvLink.href = '/api/audit-logs/export.csv' + (aQs ? ('?' + aQs) : '');
+          exportCsvLink.setAttribute('download', 'clinic-audit-log.csv');
+          return;
+        }
         var meta = csvModuleMeta[mod] || csvModuleMeta.patient;
         var qp = ['module=' + encodeURIComponent(meta.mod)];
         if (mod === 'patient') {
@@ -299,11 +462,11 @@
         if (nextMod) activeModule = nextMod;
         var mod = activeModule || 'patient';
         var pageHeading = document.getElementById('reportsPageHeading');
-        if (pageHeading) pageHeading.textContent = mod === 'billing' ? 'Billing & Ledger' : 'Clinic Reports';
-        document.title = (mod === 'billing' ? 'Billing & Ledger' : 'Reports') + ' — Dentagram';
+        if (pageHeading) pageHeading.textContent = mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Clinic Reports');
+        document.title = (mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Reports')) + ' — Dentagram';
         syncModuleTabs(mod);
         var supportsBranch = (mod === 'appointment' || mod === 'billing' || mod === 'followups');
-        var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups');
+        var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups' || mod === 'audit');
         var branchOptCount = branchSel
           ? Array.prototype.filter.call(branchSel.options, function (o) { return o.value && o.value !== 'all' && o.value !== 'N/A'; }).length
           : 0;
@@ -340,6 +503,11 @@
             }
             return;
           }
+        }
+        if (mod === 'audit') {
+          auditState.offset = 0;
+          loadAuditLogs();
+          return;
         }
         otherSection.innerHTML = '<div class="card p-4 text-center text-muted">Loading module report&hellip;</div>';
         var baseUrl = moduleRoutes[mod] || '/report/appointmentreport';
@@ -390,29 +558,6 @@
               el.setAttribute('tabindex', '0');
               if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Report results table');
             });
-            if (mod === 'followups') {
-              var dial = getDialCode();
-              otherSection.querySelectorAll('tbody tr').forEach(function (tr) {
-                if (tr.querySelector('.js-fu-wa')) return;
-                var cells = tr.querySelectorAll('td');
-                if (cells.length < 3) return;
-                var phoneCell = cells[4] || cells[cells.length - 2];
-                var digits = String((phoneCell && phoneCell.textContent) || '').replace(/\D/g, '');
-                if (digits.length < 7) return;
-                var waNum = digits.length === 10 ? (dial + digits) : digits;
-                var ptName = String((cells[2] && cells[2].textContent) || 'Patient').trim();
-                var link = document.createElement('a');
-                link.className = 'btn btn-xs btn-outline-success ml-1 js-fu-wa';
-                link.href = 'https://wa.me/' + encodeURIComponent(waNum) + '?text=' + encodeURIComponent('Hello ' + ptName + ', this is a reminder for your dental follow-up visit.');
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                link.title = 'Send WhatsApp recall to ' + ptName;
-                link.setAttribute('aria-label', 'Send WhatsApp recall to ' + ptName);
-                link.innerHTML = '<i class="fab fa-whatsapp" aria-hidden="true"></i>';
-                var actCell = cells[cells.length - 1];
-                if (actCell) actCell.appendChild(link);
-              });
-            }
           })
           .catch(function (err) {
             var msg = (err && err.message) || ('Failed to load ' + mod + ' report.');
@@ -695,7 +840,7 @@
             inlineTr.innerHTML = '<td colspan="' + colSpan + '" class="p-2">' +
               '<form class="d-flex flex-wrap align-items-center js-inline-pay-form ui-gap-2" data-bill-id="' + esc(bid) + '">' +
                 '<span class="small font-weight-bold">Collect from ' + esc(pName) + ':</span>' +
-                '<input type="number" step="0.01" min="0.01" name="amount" class="form-control form-control-sm tabular-nums ui-w-120" value="' + esc(bal) + '" required>' +
+                '<input type="text" inputmode="decimal" autocomplete="off" name="amount" class="form-control form-control-sm tabular-nums ui-w-120" value="' + esc(bal) + '" required>' +
                 '<select name="mode" class="form-control form-control-sm ui-w-auto"><option value="UPI / GPay">UPI / GPay</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option></select>' +
                 '<button type="submit" class="btn btn-xs btn-primary">Record Payment</button>' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-inline-pay-cancel">Cancel</button>' +
@@ -778,9 +923,10 @@
           if (errEl) errEl.style.display = 'none';
           var pid = (document.getElementById('billingInvPatientId') || {}).value || '';
           var desc = (document.getElementById('billingInvDesc') || {}).value.trim();
-          var tot = Number((document.getElementById('billingInvTotal') || {}).value || 0);
-          var paidRaw = (document.getElementById('billingInvPaid') || {}).value.trim();
-          var paid = paidRaw === '' ? 0 : Number(paidRaw);
+          var parseAmt = function (v) { return Number(String(v || '').replace(/[^0-9.\-]/g, '')); };
+          var tot = parseAmt((document.getElementById('billingInvTotal') || {}).value);
+          var paidRaw = ((document.getElementById('billingInvPaid') || {}).value || '').trim();
+          var paid = paidRaw === '' ? 0 : parseAmt(paidRaw);
           if (!pid) { errEl.textContent = 'Please select a patient.'; errEl.style.display = 'block'; return; }
           if (!desc) { errEl.textContent = 'Please enter an invoice description.'; errEl.style.display = 'block'; return; }
           if (!Number.isFinite(tot) || tot <= 0) { errEl.textContent = 'Total amount must be greater than zero.'; errEl.style.display = 'block'; return; }
@@ -817,7 +963,7 @@
           var errEl = document.getElementById('billingPayErr');
           if (errEl) errEl.style.display = 'none';
           var billId = (document.getElementById('billingPayBillId') || {}).value || '';
-          var amount = Number((document.getElementById('billingPayAmount') || {}).value || 0);
+          var amount = Number(String((document.getElementById('billingPayAmount') || {}).value || '').replace(/[^0-9.\-]/g, ''));
           var mode = (document.getElementById('billingPayMode') || {}).value || 'UPI / GPay';
           var notes = (document.getElementById('billingPayNotes') || {}).value.trim();
           if (!billId) { errEl.textContent = 'Select a pending invoice.'; errEl.style.display = 'block'; return; }
@@ -859,7 +1005,8 @@
         consultation: 'consultation', procedures: 'consultation',
         expense: 'expense', expenses: 'expense',
         inventory: 'inventory', stock: 'inventory',
-        followup: 'followups', followups: 'followups'
+        followup: 'followups', followups: 'followups',
+        audit: 'audit', auditlog: 'audit', 'audit-log': 'audit'
       };
       activeModule = urlModAlias[urlModRaw] || 'patient';
       switchModule(activeModule);

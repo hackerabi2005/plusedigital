@@ -54,6 +54,7 @@
               <option value="Try-In">Try-In</option>
               <option value="Ready">Ready</option>
               <option value="Fitted">Fitted</option>
+              <option value="Remake">Remake</option>
             </select>
             <button type="button" id="labOverdueOnlyBtn" class="btn btn-sm btn-outline-danger ui-nowrap" aria-pressed="false" data-overdue-only="0">Overdue (0)</button>
             <label for="labSearchInput" class="sr-only">Search lab orders</label>
@@ -160,6 +161,7 @@
             <option value="Removable Prosthodontics"></option>
           </datalist>
         </div>
+
         <div class="d-flex justify-content-end ui-gap-2">
           <button type="button" id="cancelAddLabBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>
           <button type="submit" id="saveLabPartnerBtn" class="btn btn-sm btn-primary">Save Lab Partner</button>
@@ -190,7 +192,7 @@
             <div id="orderPatientPill" class="small text-muted mt-1 tabular-nums" aria-live="polite"></div>
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row align-items-end">
           <div class="form-group col-sm-5 mb-2">
             <div class="d-flex justify-content-between align-items-center mb-1">
               <label for="orderLabSelect" class="small font-weight-bold mb-0">Dental Lab *</label>
@@ -201,17 +203,29 @@
           <div class="form-group col-sm-4 mb-2">
             <label for="orderStatusSelect" class="small font-weight-bold mb-1">Status</label>
             <select id="orderStatusSelect" name="OrderStatus" class="form-control form-control-sm">
-              <option value="New" selected>New</option>
-              <option value="Ordered">Ordered</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Pending">Pending</option>
-              <option value="Received">Received</option>
-              <option value="Delivered">Delivered</option>
+              <option value="Ordered" selected>Ordered</option>
+              <option value="Try-In">Try-In</option>
+              <option value="Ready">Ready</option>
+              <option value="Fitted">Fitted</option>
+              <option value="Remake">Remake</option>
             </select>
           </div>
           <div class="form-group col-sm-3 mb-2">
             <label for="orderCostInput" class="small font-weight-bold mb-1">Cost (<span id="orderCostCurrencyLabel">₹ INR</span>)</label>
             <input id="orderCostInput" name="cost" type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums" value="" placeholder="0">
+          </div>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-1 ui-gap-1">
+            <span class="small font-weight-bold ui-text-secondary">Quick Work Type</span>
+            <span id="orderTurnaroundHint" class="small text-muted tabular-nums" aria-live="polite"></span>
+          </div>
+          <div class="ui-lab-preset-row" role="group" aria-label="Quick work type presets">
+            <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-work-preset" data-work="Crown" data-days="7" aria-pressed="false">Crown</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-work-preset" data-work="Bridge" data-days="10" aria-pressed="false">Bridge</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-work-preset" data-work="Denture" data-days="10" aria-pressed="false">Denture</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-work-preset" data-work="Night Guard" data-days="5" aria-pressed="false">Night Guard</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-work-preset" data-work="Aligner" data-days="7" aria-pressed="false">Aligner</button>
           </div>
         </div>
         <div class="form-row">
@@ -229,15 +243,25 @@
               <input id="orderDueDateInput" name="dueDate" type="text" class="form-control form-control-sm tabular-nums" placeholder="DD/MM/YYYY" maxlength="20">
               <div class="input-group-append"><button type="button" class="btn btn-outline-secondary" data-ui-date-for="orderDueDateInput" aria-label="Pick expected delivery date"><i class="far fa-calendar-alt" aria-hidden="true"></i></button></div>
             </div>
-            <div class="d-flex mt-1 ui-gap-1">
-              <button type="button" class="btn btn-xs btn-outline-secondary js-lab-due-chip" data-days="3">+3d</button>
+            <div class="d-flex flex-wrap mt-1 ui-gap-1">
+              <button type="button" class="btn btn-xs btn-outline-secondary js-lab-due-chip" data-days="5">+5d</button>
               <button type="button" class="btn btn-xs btn-outline-secondary js-lab-due-chip" data-days="7">+7d</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary js-lab-due-chip" data-days="10">+10d</button>
             </div>
           </div>
         </div>
         <div class="form-group mb-2">
-          <label for="orderNotesInput" class="small font-weight-bold mb-1">Shade &amp; Lab Instructions</label>
-          <textarea id="orderNotesInput" name="Message" rows="2" class="form-control form-control-sm" placeholder="Shade A2, check occlusal clearance"></textarea>
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-1 ui-gap-1">
+            <label for="orderNotesInput" class="small font-weight-bold mb-0">Shade &amp; Lab Instructions</label>
+            <div class="ui-lab-preset-row" role="group" aria-label="Quick shade presets">
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="A1" aria-pressed="false">A1</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="A2" aria-pressed="false">A2</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="A3" aria-pressed="false">A3</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="B1" aria-pressed="false">B1</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary ui-lab-preset-chip js-lab-shade-chip" data-shade="BL2" aria-pressed="false">BL2</button>
+            </div>
+          </div>
+          <textarea id="orderNotesInput" name="Message" rows="2" class="form-control form-control-sm" placeholder="Shade: A2, check occlusal clearance"></textarea>
         </div>
 
         <!-- X-Ray / OPG Allotment & Inline Upload -->
@@ -276,6 +300,11 @@
             </div>
           </div>
         </div>
+
+        <details id="orderHistoryDetails" class="ui-lab-history-box mb-3 ui-d-none">
+          <summary class="ui-lab-history-summary">Status History (<span id="orderHistoryCount" class="tabular-nums">0</span>)</summary>
+          <ol id="orderHistoryList" class="ui-lab-history-list mb-0 mt-2"></ol>
+        </details>
 
         <div class="d-flex justify-content-end ui-gap-2">
           <button type="button" id="cancelAddOrderBtn" class="btn btn-sm btn-outline-secondary" data-ui-modal-close>Cancel</button>

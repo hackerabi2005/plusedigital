@@ -5,7 +5,130 @@ import { applyDashboardKpisToDom, emitRefreshEvent, formatMoney, getCurrencyMeta
 import { openQuickBookModal, openQuickBookPopover } from './40-quick-book.js';
 import { openQuickCollectModal } from './50-billing.js';
 
-/* 4. Live WASM-Ranked Global Command + Patient Finder Dropdown (Ctrl+K / /) */
+/* 4. Live WASM-Ranked Global Command + Multi-Entity Finder Dropdown (Ctrl+K / /) */
+var PALETTE_CACHE_TTL_MS = 60000;
+var paletteEntityCache = {
+  at: 0,
+  inFlight: null,
+  appointments: [],
+  invoices: [],
+  labOrders: []
+};
+
+function clearPaletteEntityCache() {
+  paletteEntityCache.at = 0;
+  paletteEntityCache.inFlight = null;
+  paletteEntityCache.appointments = [];
+  paletteEntityCache.invoices = [];
+  paletteEntityCache.labOrders = [];
+}
+
+function parsePaletteCsv(rawText) {
+  var text = String(rawText || '').replace(/^\uFEFF/, '');
+  if (!text.trim()) return [];
+  var rows = [];
+  var row = [];
+  var cell = '';
+  var inQuotes = false;
+  for (var i = 0; i < text.length; i++) {
+    var ch = text.charAt(i);
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text.charAt(i + 1) === '"') {
+          cell += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\r') {
+      continue;
+    } else if (ch === '\n') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  if (rows.length < 2) return [];
+  var headers = rows[0].map(function (h) { return String(h || '').trim().toLowerCase(); });
+  var out = [];
+  for (var r = 1; r < rows.length; r++) {
+    var cols = rows[r];
+    if (!cols || !cols.some(function (v) { return String(v || '').trim() !== ''; })) continue;
+    var obj = {};
+    for (var c = 0; c < headers.length; c++) {
+      obj[headers[c]] = String(cols[c] || '').trim();
+    }
+    out.push(obj);
+  }
+  return out;
+}
+
+function fetchPaletteEntities() {
+  if (isPublicAuthPage() || !window.fetch) {
+    return Promise.resolve(paletteEntityCache);
+  }
+  var now = Date.now();
+  if (paletteEntityCache.at && (now - paletteEntityCache.at) < PALETTE_CACHE_TTL_MS) {
+    return Promise.resolve(paletteEntityCache);
+  }
+  if (paletteEntityCache.inFlight) return paletteEntityCache.inFlight;
+  var opts = { credentials: 'same-origin', cache: 'no-store' };
+  var apptReq = window.fetch('/api/appointments', opts)
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { return (d && Array.isArray(d.appointments)) ? d.appointments : []; })
+    .catch(function (err) { recordUiWarning('palette.appts', err); return []; });
+  var labReq = window.fetch('/api/lab/orders', opts)
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { return (d && Array.isArray(d.orders)) ? d.orders : []; })
+    .catch(function (err) { recordUiWarning('palette.lab', err); return []; });
+  var invReq = window.fetch('/report/export.csv?module=billing', opts)
+    .then(function (r) { return r.ok ? r.text() : ''; })
+    .then(function (txt) { return parsePaletteCsv(txt); })
+    .catch(function (err) { recordUiWarning('palette.invoices', err); return []; });
+  paletteEntityCache.inFlight = Promise.all([apptReq, labReq, invReq]).then(function (res) {
+    paletteEntityCache.appointments = res[0] || [];
+    paletteEntityCache.labOrders = res[1] || [];
+    paletteEntityCache.invoices = res[2] || [];
+    paletteEntityCache.at = Date.now();
+    paletteEntityCache.inFlight = null;
+    return paletteEntityCache;
+  }).catch(function () {
+    paletteEntityCache.inFlight = null;
+    return paletteEntityCache;
+  });
+  return paletteEntityCache.inFlight;
+}
+
+function matchPaletteList(query, list, textFn, limit) {
+  var q = String(query || '').trim().toLowerCase();
+  if (q.length < 2 || !Array.isArray(list) || !list.length) return [];
+  var tokens = q.split(/\s+/).filter(Boolean);
+  var out = [];
+  for (var i = 0; i < list.length && out.length < limit; i++) {
+    var item = list[i];
+    if (!item) continue;
+    var hay = String(textFn(item) || '').toLowerCase();
+    var hit = tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+    if (hit) out.push(item);
+  }
+  return out;
+}
+
 var QUICK_COMMANDS = [
   { id: 'cmd-new-patient', label: '+ New Patient', subtitle: 'Register a new patient record (Alt+N)', icon: 'fas fa-user-plus', action: 'new-patient', keywords: 'add patient new patient register create patient', defaultShow: true },
   { id: 'cmd-book-appt', label: '+ Book Appointment', subtitle: 'Schedule an appointment slot (Alt+B)', icon: 'far fa-calendar-plus', action: 'book-appointment', keywords: 'book appointment schedule slot visit', defaultShow: true },
@@ -104,6 +227,7 @@ export function wireGlobalSearchDropdown() {
     }
 
     function closeDropdown() {
+      clearTimeout(debounceTimer);
       clearPillFocus();
       dropdown.style.display = 'none';
       input.setAttribute('aria-expanded', 'false');
@@ -180,7 +304,7 @@ export function wireGlobalSearchDropdown() {
       }).slice(0, 6);
     }
 
-    function renderResults(query, patients) {
+    function renderResults(query, patients, entities) {
       var matchedCmds = matchCommands(query);
       var maxPts = query ? 6 : 4;
       var ranked = (window.pulseWasm && typeof window.pulseWasm.rankPatients === 'function')
@@ -189,6 +313,17 @@ export function wireGlobalSearchDropdown() {
             return !query || scorePatientWasm(query, (p.fullName || '') + ' ' + (p.mobile || '') + ' ' + (p.fileNumber || '')) > 0;
           }).slice(0, maxPts).map(function (p) { return { item: p, score: 60 }; });
 
+      var ent = entities || paletteEntityCache;
+      var matchedAppts = matchPaletteList(query, ent.appointments, function (a) {
+        return [a.title, a.patientName, a.mobile, a.treatment, a.date, a.time, a.status, a.locationName].filter(Boolean).join(' ');
+      }, 3);
+      var matchedInvoices = matchPaletteList(query, ent.invoices, function (inv) {
+        return [inv.patient, inv.title, inv.date, inv.mode, inv.status, inv.amount, inv.balance].filter(Boolean).join(' ');
+      }, 3);
+      var matchedLabs = matchPaletteList(query, ent.labOrders, function (o) {
+        return [o.title, o.patientName, o.labName, o.tooth, o.status, o.date, o.dueDate].filter(Boolean).join(' ');
+      }, 3);
+
       currentMatches = ranked.map(function (r) { return r.item; });
       activeIndex = -1;
 
@@ -196,7 +331,7 @@ export function wireGlobalSearchDropdown() {
       var optSeq = 0;
 
       if (matchedCmds.length) {
-        parts.push('<div class="px-3 py-1 small font-weight-bold text-uppercase text-muted ui-text-xs ui-tracking-wide ui-bg-subtle ui-border-b">Quick Jump Actions</div>');
+        parts.push('<div class="ui-cmd-group-head px-3 py-1 small font-weight-bold text-uppercase text-muted ui-text-xs ui-tracking-wide ui-bg-subtle ui-border-b">Quick Jump Actions</div>');
         matchedCmds.forEach(function (cmd) {
           var optId = listboxId + '-opt-' + (optSeq++);
           var attrs = cmd.action
@@ -221,7 +356,7 @@ export function wireGlobalSearchDropdown() {
       }
 
       if (currentMatches.length) {
-        parts.push('<div class="px-3 py-1 small font-weight-bold text-uppercase text-muted ui-text-xs ui-tracking-wide ui-bg-subtle ui-border-b">Patients</div>');
+        parts.push('<div class="ui-cmd-group-head px-3 py-1 small font-weight-bold text-uppercase text-muted ui-text-xs ui-tracking-wide ui-bg-subtle ui-border-b">Patients</div>');
         currentMatches.forEach(function (p) {
           var optId = listboxId + '-opt-' + (optSeq++);
           var detailUrl = '/patient/detail?patientid=' + encodeURIComponent(p.id);
@@ -254,14 +389,98 @@ export function wireGlobalSearchDropdown() {
             '</div>'
           );
         });
-      } else if (!matchedCmds.length) {
+      }
+
+      if (matchedAppts.length) {
+        parts.push('<div class="ui-cmd-group-head px-3 py-1 small font-weight-bold text-uppercase text-muted ui-text-xs ui-tracking-wide ui-bg-subtle ui-border-b">Appointments</div>');
+        matchedAppts.forEach(function (a) {
+          var optId = listboxId + '-opt-' + (optSeq++);
+          var apptUrl = '/calendar/index';
+          var apptPatientUrl = a.patientId ? ('/patient/detail?patientid=' + encodeURIComponent(a.patientId)) : apptUrl;
+          var meta = [a.date, a.time, a.treatment].filter(Boolean).join(' · ');
+          parts.push(
+            '<div class="ui-search-item ui-search-entity" role="option" id="' + optId + '" aria-selected="false" data-detail-url="' + escHtml(apptUrl) + '" data-consult-url="' + escHtml(apptPatientUrl) + '">' +
+              '<div class="ui-d-flex ui-items-center ui-gap-2-5 ui-min-w-0 ui-flex-1">' +
+                '<span class="ui-cmd-icon-box ui-rounded-sm ui-bg-mint-soft ui-text-teal ui-d-inline-flex ui-items-center ui-justify-center ui-shrink-0"><i class="far fa-calendar-check" aria-hidden="true"></i></span>' +
+                '<div class="ui-min-w-0 ui-flex-1">' +
+                  '<div class="ui-fw-600 ui-truncate">' + escHtml(a.title || a.patientName || 'Appointment') + '</div>' +
+                  '<div class="ui-cmd-entity-meta ui-truncate tabular-nums">' + escHtml(meta || 'Scheduled visit') + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="ui-cmd-entity-badge ui-shrink-0">' + escHtml(a.status || 'Scheduled') + '</span>' +
+            '</div>'
+          );
+        });
+      }
+
+      if (matchedInvoices.length) {
+        parts.push('<div class="ui-cmd-group-head px-3 py-1 small font-weight-bold text-uppercase text-muted ui-text-xs ui-tracking-wide ui-bg-subtle ui-border-b">Invoices</div>');
+        matchedInvoices.forEach(function (inv) {
+          var optId = listboxId + '-opt-' + (optSeq++);
+          var invUrl = '/report/reports?module=billing';
+          var balNum = Number(inv.balance || 0);
+          var amtNum = Number(inv.amount || 0);
+          var sym = getCurrencyMeta().symbol;
+          var isVoided = String(inv.status || '').toLowerCase() === 'voided';
+          var amtText = isVoided
+            ? 'Voided'
+            : (balNum > 0
+                ? ('Due ' + sym + Math.round(balNum).toLocaleString())
+                : (sym + Math.round(amtNum).toLocaleString()));
+          var invMeta = [inv.date, inv.title || 'Invoice', inv.mode].filter(Boolean).join(' · ');
+          parts.push(
+            '<div class="ui-search-item ui-search-entity" role="option" id="' + optId + '" aria-selected="false" data-detail-url="' + escHtml(invUrl) + '">' +
+              '<div class="ui-d-flex ui-items-center ui-gap-2-5 ui-min-w-0 ui-flex-1">' +
+                '<span class="ui-cmd-icon-box ui-rounded-sm ui-bg-mint-soft ui-text-teal ui-d-inline-flex ui-items-center ui-justify-center ui-shrink-0"><i class="fas fa-file-alt" aria-hidden="true"></i></span>' +
+                '<div class="ui-min-w-0 ui-flex-1">' +
+                  '<div class="ui-fw-600 ui-truncate">' + escHtml(inv.patient || 'Invoice') + '</div>' +
+                  '<div class="ui-cmd-entity-meta ui-truncate tabular-nums">' + escHtml(invMeta) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="ui-cmd-entity-badge tabular-nums ui-shrink-0' + (balNum > 0 ? ' is-due' : '') + '">' + escHtml(amtText) + '</span>' +
+            '</div>'
+          );
+        });
+      }
+
+      if (matchedLabs.length) {
+        parts.push('<div class="ui-cmd-group-head px-3 py-1 small font-weight-bold text-uppercase text-muted ui-text-xs ui-tracking-wide ui-bg-subtle ui-border-b">Lab Orders</div>');
+        matchedLabs.forEach(function (o) {
+          var optId = listboxId + '-opt-' + (optSeq++);
+          var labUrl = '/lab/laboratory';
+          var labMeta = [o.patientName, o.labName, o.dueDate ? ('Due ' + o.dueDate) : o.date].filter(Boolean).join(' · ');
+          parts.push(
+            '<div class="ui-search-item ui-search-entity" role="option" id="' + optId + '" aria-selected="false" data-detail-url="' + escHtml(labUrl) + '">' +
+              '<div class="ui-d-flex ui-items-center ui-gap-2-5 ui-min-w-0 ui-flex-1">' +
+                '<span class="ui-cmd-icon-box ui-rounded-sm ui-bg-mint-soft ui-text-teal ui-d-inline-flex ui-items-center ui-justify-center ui-shrink-0"><i class="fas fa-flask" aria-hidden="true"></i></span>' +
+                '<div class="ui-min-w-0 ui-flex-1">' +
+                  '<div class="ui-fw-600 ui-truncate">' + escHtml(o.title || 'Lab Order') + '</div>' +
+                  '<div class="ui-cmd-entity-meta ui-truncate tabular-nums">' + escHtml(labMeta || 'Dental lab case') + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="ui-cmd-entity-badge ui-shrink-0">' + escHtml(o.status || 'Ordered') + '</span>' +
+            '</div>'
+          );
+        });
+      }
+
+      if (!optSeq) {
         parts.push(
           '<div class="ui-search-empty ui-p-3 ui-d-flex ui-items-center ui-justify-between ui-gap-2 ui-flex-wrap">' +
-            '<span class="ui-text-muted ui-fs-13">' + (query ? ('No patients or commands found for &ldquo;' + escHtml(query) + '&rdquo;') : 'No patients yet') + '</span>' +
+            '<span class="ui-text-muted ui-fs-13">' + (query ? ('No matching patients, visits, invoices, or lab orders for &ldquo;' + escHtml(query) + '&rdquo;') : 'No patients yet') + '</span>' +
             '<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" data-ui-quick-add="1">+ New Patient</button>' +
           '</div>'
         );
       }
+
+      parts.push(
+        '<div class="ui-cmd-footer" aria-hidden="true">' +
+          '<span class="ui-cmd-hint"><kbd class="ui-kbd-chip">&uarr;</kbd><kbd class="ui-kbd-chip">&darr;</kbd> Navigate</span>' +
+          '<span class="ui-cmd-hint"><kbd class="ui-kbd-chip">&crarr;</kbd> Open</span>' +
+          '<span class="ui-cmd-hint"><kbd class="ui-kbd-chip">Shift</kbd>+<kbd class="ui-kbd-chip">&crarr;</kbd> Profile</span>' +
+          '<span class="ui-cmd-hint"><kbd class="ui-kbd-chip">esc</kbd> Close</span>' +
+        '</div>'
+      );
 
       uiSwapHtml(dropdown, parts.join(''));
 
@@ -341,11 +560,21 @@ export function wireGlobalSearchDropdown() {
     function runSearch() {
       var seq = ++searchSeq;
       var q = (input.value || '').trim();
+      var cachedPts = null;
+      var entitiesPromise = q.length >= 2 ? fetchPaletteEntities() : null;
       fetchPatientsList().then(function (list) {
+        cachedPts = list;
         if (seq !== searchSeq) return;
         if (document.activeElement !== input && !dropdown.contains(document.activeElement)) return;
-        renderResults(q, list);
+        renderResults(q, list, paletteEntityCache);
       });
+      if (entitiesPromise) {
+        entitiesPromise.then(function (ent) {
+          if (seq !== searchSeq || !cachedPts) return;
+          if (document.activeElement !== input && !dropdown.contains(document.activeElement)) return;
+          renderResults(q, cachedPts, ent);
+        });
+      }
     }
 
     var advLink = parent && parent.querySelector('.btnAdvace-search');
@@ -371,7 +600,7 @@ export function wireGlobalSearchDropdown() {
 
     input.addEventListener('input', function () {
       clearTimeout(debounceTimer);
-      runSearch();
+      debounceTimer = setTimeout(runSearch, 120);
     });
     input.addEventListener('search', function () {
       clearTimeout(debounceTimer);
@@ -602,14 +831,25 @@ export function wireShortcutsAndSync() {
       } catch (err) { recordUiWarning('nonfatal', err); }
     });
 
+    var FOCUS_REFRESH_COOLDOWN_MS = 10000;
+    var lastFocusRefreshAt = 0;
+
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && document.visibilityState === 'visible') {
+        var now = Date.now();
+        if ((now - lastFocusRefreshAt) < FOCUS_REFRESH_COOLDOWN_MS) return;
+        lastFocusRefreshAt = now;
         emitRefreshEvent({ source: 'visibility' });
       }
     });
 
     window.addEventListener('focus', function () {
-      if (!document.hidden) emitRefreshEvent({ source: 'focus' });
+      if (!document.hidden) {
+        var now = Date.now();
+        if ((now - lastFocusRefreshAt) < FOCUS_REFRESH_COOLDOWN_MS) return;
+        lastFocusRefreshAt = now;
+        emitRefreshEvent({ source: 'focus' });
+      }
     });
 
     window.addEventListener('pageshow', function (ev) {
@@ -622,7 +862,7 @@ export function wireShortcutsAndSync() {
       if (!document.hidden && document.visibilityState === 'visible') {
         emitRefreshEvent({ source: 'poll' });
       }
-    }, 15000);
+    }, 60000);
   }
 
   function handleHtmxAfterRequest(e) {
@@ -839,6 +1079,7 @@ export function wireShortcutsAndSync() {
     coreState.patientsCacheAt = 0;
     coreState.localStoreLastPayload = null;
     coreState.localStoreLastAt = 0;
+    clearPaletteEntityCache();
   });
   document.addEventListener('htmx:afterRequest', function (ev) {
     var detail = ev && ev.detail;
@@ -848,6 +1089,7 @@ export function wireShortcutsAndSync() {
       coreState.patientsCacheAt = 0;
       coreState.localStoreLastPayload = null;
       coreState.localStoreLastAt = 0;
+      clearPaletteEntityCache();
     }
   });
 
@@ -868,34 +1110,80 @@ export function wireShortcutsAndSync() {
     return t === 'input' || t === 'textarea' || t === 'select' || el.isContentEditable || (el.getAttribute && el.getAttribute('contenteditable') === 'true');
   }
 
-  function openShortcutCheatSheet() {
-    var prev = document.getElementById('uiShortcutHelpModal');
-    if (prev) { prev.remove(); return; }
-    var bd = document.createElement('div');
-    bd.id = 'uiShortcutHelpModal';
-    bd.className = 'ui-modal-backdrop is-open';
-    bd.setAttribute('data-ui-modal', 'open');
+  function closeAccountMenusForModal(triggerEl) {
+    var fallbackOpener = triggerEl || document.activeElement;
+    var desktopCard = document.getElementById('UserdropdownMenuCard');
+    var desktopBtn = document.getElementById('UserdropdownMenuButton');
+    var mobileCard = document.getElementById('UserdropdownMenuCardMobile');
+    var mobileBtn = document.getElementById('UserdropdownMenuButtonMobile');
+    if (desktopCard && desktopCard.contains(triggerEl)) {
+      desktopCard.classList.remove('is-open');
+      desktopCard.classList.add('ui-d-none');
+      if (desktopBtn) { desktopBtn.setAttribute('aria-expanded', 'false'); fallbackOpener = desktopBtn; }
+    }
+    if (mobileCard && mobileCard.contains(triggerEl)) {
+      mobileCard.classList.remove('is-open');
+      mobileCard.classList.add('ui-d-none');
+      if (mobileBtn) { mobileBtn.setAttribute('aria-expanded', 'false'); fallbackOpener = mobileBtn; }
+    }
+    return fallbackOpener;
+  }
+
+  function openShortcutCheatSheet(openerEl) {
+    var existing = document.getElementById('uiShortcutHelpModal');
+    var isOpen = existing && (existing.classList.contains('is-open') || existing.getAttribute('data-ui-modal') === 'open');
+    if (isOpen) {
+      if (typeof window.uiCloseModal === 'function') window.uiCloseModal('#uiShortcutHelpModal');
+      else { existing.classList.remove('is-open'); existing.setAttribute('aria-hidden', 'true'); }
+      return;
+    }
+    var bd = existing;
+    if (!bd) {
+      bd = document.createElement('div');
+      bd.id = 'uiShortcutHelpModal';
+      bd.className = 'ui-modal-backdrop';
+      bd.setAttribute('role', 'presentation');
+      bd.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(bd);
+    }
+    var singleKeyOn = isSingleKeyShortcutsEnabled();
     uiSwapHtml(bd,
-      '<div class="ui-confirm-dialog ui-max-w-460" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">' +
+      '<div class="ui-confirm-dialog ui-max-w-460" role="dialog" aria-modal="true" aria-labelledby="uiShortcutHelpTitle">' +
         '<div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">' +
-          '<span>Keyboard Shortcuts</span>' +
-          '<button type="button" class="ui-modal-close" data-sh-close="1" aria-label="Close">&times;</button>' +
+          '<span id="uiShortcutHelpTitle">Keyboard Shortcuts</span>' +
+          '<button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close keyboard shortcuts dialog">&times;</button>' +
         '</div>' +
         '<div class="ui-confirm-dialog-body ui-d-grid ui-fs-13 ui-shortcuts-grid">' +
-          '<kbd>Ctrl+K</kbd><span>Search patients &amp; commands (arrows across row pills)</span>' +
-          '<kbd>Alt+N</kbd><span>New patient' + (isSingleKeyShortcutsEnabled() ? ' (or N)' : '') + '</span>' +
-          '<kbd>Alt+B</kbd><span>Book next open slot' + (isSingleKeyShortcutsEnabled() ? ' (or B)' : '') + '</span>' +
-          '<kbd>Alt+C</kbd><span>Check in active patient row</span>' +
-          '<kbd>G then D/P/C/L/R</kbd><span>Go to Dashboard / Patients / Calendar / Lab / Reports</span>' +
-          '<kbd>Alt+1..7</kbd><span>Switch consultation tabs</span>' +
-          '<kbd>Ctrl+Z</kbd><span>Undo latest action</span>' +
-          '<kbd>?</kbd><span>Show/hide this cheat sheet</span>' +
+          '<kbd class="ui-kbd-chip">Ctrl+K</kbd><span>Search patients, visits, invoices, lab orders &amp; commands</span>' +
+          '<kbd class="ui-kbd-chip">Alt+N</kbd><span>New patient' + (singleKeyOn ? ' (or N)' : '') + '</span>' +
+          '<kbd class="ui-kbd-chip">Alt+B</kbd><span>Book next open slot' + (singleKeyOn ? ' (or B)' : '') + '</span>' +
+          '<kbd class="ui-kbd-chip">Alt+C</kbd><span>Check in active patient row</span>' +
+          '<kbd class="ui-kbd-chip">G then D/P/C/L/R</kbd><span>Go to Dashboard / Patients / Calendar / Lab / Reports</span>' +
+          '<kbd class="ui-kbd-chip">Alt+1..7</kbd><span>Switch consultation tabs</span>' +
+          '<kbd class="ui-kbd-chip">Ctrl+Z</kbd><span>Undo latest action</span>' +
+          '<kbd class="ui-kbd-chip">?</kbd><span>Show/hide this cheat sheet</span>' +
+          '<kbd class="ui-kbd-chip">Esc</kbd><span>Close dialog or menu</span>' +
         '</div>' +
-        '<div class="px-3 pb-3 small text-muted">Single-key shortcuts (/, ?, g, n, b) are currently <strong>' + (isSingleKeyShortcutsEnabled() ? 'enabled' : 'disabled') + '</strong> in Settings.</div>' +
+        '<div class="ui-shortcuts-footer small text-muted">Single-key shortcuts (/, ?, g, n, b) are currently <strong>' + (singleKeyOn ? 'enabled' : 'disabled') + '</strong> in <a href="/home/settings">Settings</a>.</div>' +
       '</div>');
-    document.body.appendChild(bd);
-    bd.addEventListener('click', function (ev) { if (ev.target === bd || (ev.target && ev.target.closest && ev.target.closest('[data-sh-close]'))) bd.remove(); });
+    var targetOpener = openerEl || document.activeElement;
+    if (typeof window.uiOpenModal === 'function') {
+      window.uiOpenModal('#uiShortcutHelpModal', targetOpener);
+    } else {
+      bd.classList.add('is-open');
+      bd.setAttribute('data-ui-modal', 'open');
+      bd.setAttribute('aria-hidden', 'false');
+    }
   }
+  window.uiOpenShortcutCheatSheet = openShortcutCheatSheet;
+
+  document.addEventListener('click', function (e) {
+    var scBtn = e.target && e.target.closest ? e.target.closest('[data-ui-action="open-shortcuts"]') : null;
+    if (!scBtn) return;
+    e.preventDefault();
+    var opener = closeAccountMenusForModal(scBtn);
+    openShortcutCheatSheet(opener);
+  });
 
   // Track last opened patient chart for command palette
   try {

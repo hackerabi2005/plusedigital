@@ -15,18 +15,65 @@ const {
 
 async function saveClinicalExam(d1, tenantId, exam, returnList = false) {
   const tid = requireTenantId(tenantId);
-  const stmts = [
-    d1.prepare(
-      `INSERT INTO clinical_exams (tenant_id, id, patient_id, date, chief_complaint, oral_exam, diagnosis, treatment_plan, notes, bp, pulse, temp)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(
-      tid, String(exam.id), String(exam.patientId), String(exam.date), String(exam.chiefComplaint), String(exam.oralExam),
-      String(exam.diagnosis), String(exam.treatmentPlan), String(exam.notes), String(exam.bp), String(exam.pulse), String(exam.temp)
-    ),
-    touchSavedAtStmt(d1, tid)
-  ];
-  if (returnList) stmts.push(d1.prepare(`SELECT * FROM clinical_exams WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(exam.patientId)));
+  const pid = String(exam.patientId);
+  const targetId = String(exam.examId || '').trim();
+  let existing = null;
+  if (targetId) {
+    existing = await d1.prepare(
+      `SELECT id, date, notes, bp, pulse, temp FROM clinical_exams WHERE tenant_id = ? AND patient_id = ? AND id = ? LIMIT 1`
+    ).bind(tid, pid, targetId).first();
+  }
+  const resolvedId = existing ? String(existing.id) : String(exam.id || newId());
+  const resolvedDate = existing ? String(existing.date || exam.date || '') : String(exam.date || '');
+  const resolvedNotes = exam.notes !== undefined ? String(exam.notes || '') : String(existing ? existing.notes || '' : '');
+  const resolvedBp = exam.bp !== undefined ? String(exam.bp || '') : String(existing ? existing.bp || '' : '');
+  const resolvedPulse = exam.pulse !== undefined ? String(exam.pulse || '') : String(existing ? existing.pulse || '' : '');
+  const resolvedTemp = exam.temp !== undefined ? String(exam.temp || '') : String(existing ? existing.temp || '' : '');
+
+  const writeStmt = existing
+    ? d1.prepare(
+        `UPDATE clinical_exams
+         SET chief_complaint = ?, oral_exam = ?, diagnosis = ?, treatment_plan = ?, notes = ?, bp = ?, pulse = ?, temp = ?
+         WHERE tenant_id = ? AND patient_id = ? AND id = ?`
+      ).bind(
+        String(exam.chiefComplaint || ''), String(exam.oralExam || ''),
+        String(exam.diagnosis || ''), String(exam.treatmentPlan || ''),
+        resolvedNotes, resolvedBp, resolvedPulse, resolvedTemp,
+        tid, pid, resolvedId
+      )
+    : d1.prepare(
+        `INSERT INTO clinical_exams (tenant_id, id, patient_id, date, chief_complaint, oral_exam, diagnosis, treatment_plan, notes, bp, pulse, temp)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        tid, resolvedId, pid, resolvedDate, String(exam.chiefComplaint || ''), String(exam.oralExam || ''),
+        String(exam.diagnosis || ''), String(exam.treatmentPlan || ''),
+        resolvedNotes, resolvedBp, resolvedPulse, resolvedTemp
+      );
+
+  const stmts = [writeStmt, touchSavedAtStmt(d1, tid)];
+  const wantsDetail = returnList === 'detail';
+  const wantsList = returnList === true || wantsDetail;
+  if (wantsList) {
+    stmts.push(d1.prepare(`SELECT * FROM clinical_exams WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, pid));
+  }
   const res = await d1.batch(stmts);
+  if (wantsDetail) {
+    const items = (res[2].results || []).map(rowToExam);
+    const savedExam = items.find((item) => item.id === resolvedId) || {
+      id: resolvedId,
+      patientId: pid,
+      date: resolvedDate,
+      chiefComplaint: String(exam.chiefComplaint || ''),
+      oralExam: String(exam.oralExam || ''),
+      diagnosis: String(exam.diagnosis || ''),
+      treatmentPlan: String(exam.treatmentPlan || ''),
+      notes: resolvedNotes,
+      bp: resolvedBp,
+      pulse: resolvedPulse,
+      temp: resolvedTemp
+    };
+    return { id: resolvedId, updated: Boolean(existing), exam: savedExam, items };
+  }
   return returnList ? (res[2].results || []).map(rowToExam) : null;
 }
 
@@ -253,18 +300,36 @@ async function deleteArchNote(d1, tenantId, noteId, patientId = '') {
   return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
 }
 
+const VALID_SURFACES = ['M', 'O', 'D', 'B', 'L', 'I'];
+
+function normalizeSurfaces(raw) {
+  const tokens = Array.isArray(raw) ? raw.join('') : String(raw || '');
+  const upper = tokens.toUpperCase();
+  const out = [];
+  for (const ch of VALID_SURFACES) {
+    if (upper.indexOf(ch) !== -1) out.push(ch);
+  }
+  return out.join('');
+}
+
 async function saveDentalCondition(d1, tenantId, c) {
   const tid = requireTenantId(tenantId);
+  const condId = String(c.id || newId());
+  const surfaces = normalizeSurfaces(c.surfaces);
   await d1.batch([
-    d1.prepare(`INSERT INTO dental_conditions (tenant_id, id, patient_id, consultation_id, arch, teeth, condition_id, condition_name, note, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
-      tid, String(c.id), String(c.patientId), String(c.consultationId || ''), String(c.arch || ''), String(c.teeth || ''),
-      String(c.conditionId || ''), String(c.conditionName || ''), String(c.note || ''), String(c.date || '')
+    d1.prepare(`INSERT INTO dental_conditions (tenant_id, id, patient_id, consultation_id, arch, teeth, condition_id, condition_name, note, date, surfaces) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+      tid, condId, String(c.patientId), String(c.consultationId || ''), String(c.arch || ''), String(c.teeth || ''),
+      String(c.conditionId || ''), String(c.conditionName || ''), String(c.note || ''), String(c.date || ''), surfaces
     ),
     touchSavedAtStmt(d1, tid)
   ]);
+  return condId;
 }
 
-async function clearDentalConditions(d1, tenantId, pid) {
+async function clearDentalConditions(d1, tenantId, pid, opts = {}) {
+  if (!opts || opts.explicitClearAll !== true) {
+    throw new Error('Explicit confirmation required to clear all dental conditions.');
+  }
   const tid = requireTenantId(tenantId);
   await d1.batch([
     d1.prepare(`DELETE FROM dental_conditions WHERE tenant_id = ? AND patient_id = ?`).bind(tid, String(pid)),
@@ -283,15 +348,16 @@ async function updateDentalCondition(d1, tenantId, condId, fields = {}) {
   const conditionId = fields.conditionId !== undefined ? String(fields.conditionId) : String(ex.condition_id || '');
   const conditionName = String(fields.conditionName !== undefined ? fields.conditionName : ex.condition_name || '').trim() || String(ex.condition_name || 'Caries');
   const note = fields.note !== undefined ? String(fields.note) : String(ex.note || '');
+  const surfaces = fields.surfaces !== undefined ? normalizeSurfaces(fields.surfaces) : normalizeSurfaces(ex.surfaces || '');
   const res = await d1.batch([
-    d1.prepare(`UPDATE dental_conditions SET teeth = ?, condition_id = ?, condition_name = ?, note = ? WHERE tenant_id = ? AND id = ?`).bind(
-      teeth, conditionId, conditionName, note, tid, idStr
+    d1.prepare(`UPDATE dental_conditions SET teeth = ?, condition_id = ?, condition_name = ?, note = ?, surfaces = ? WHERE tenant_id = ? AND id = ?`).bind(
+      teeth, conditionId, conditionName, note, surfaces, tid, idStr
     ),
     touchSavedAtStmt(d1, tid),
     d1.prepare(`SELECT * FROM dental_conditions WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
   ]);
   const updated = res[2] && res[2].results && res[2].results[0];
-  return updated ? rowToDentalCondition(updated) : null;
+  return updated ? { ...rowToDentalCondition(updated), surfaces: normalizeSurfaces(updated.surfaces || '') } : null;
 }
 
 async function deleteDentalCondition(d1, tenantId, condId, patientId = '') {
@@ -589,6 +655,7 @@ module.exports = {
   updateDentalCondition,
   clearDentalConditions,
   deleteDentalCondition,
+  normalizeSurfaces,
   parseRxKitItems,
   rowToDoctorRxKit,
   listDoctorRxKits,
