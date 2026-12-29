@@ -323,6 +323,36 @@
     page-break-inside: avoid !important;
   }
 
+  .ui-invoice-words {
+    margin: 0 0 12px !important;
+    padding: 6px 0 !important;
+    border-top: 1px dashed var(--ui-line-strong) !important;
+    border-bottom: 1px solid var(--ui-print-ink) !important;
+    font-size: 9.5pt !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-invoice-payment-info {
+    margin: 0 0 8px !important;
+    padding: 6px 0 !important;
+    border-top: 1px dashed var(--ui-line-strong) !important;
+    font-size: 9.5pt !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-invoice-terms {
+    margin: 0 0 8px !important;
+    font-size: 9pt !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-overdue-badge {
+    border: 1px solid var(--ui-print-ink) !important;
+    padding: 0 4px !important;
+    font-size: 8.5pt !important;
+    font-weight: 700 !important;
+  }
+
   .ui-invoice-footer {
     display: flex !important;
     justify-content: space-between !important;
@@ -377,6 +407,43 @@
   .clinical-rx-table td {
     border: 1px solid var(--ui-line-strong) !important;
     padding: 6px !important;
+  }
+
+  .ui-rx-allergy-line {
+    margin: 0 0 10px !important;
+    padding: 5px 10px !important;
+    border-left: 3px solid var(--ui-print-ink) !important;
+    font-size: 10pt !important;
+    font-weight: 600 !important;
+    page-break-inside: avoid !important;
+  }
+
+  .ui-rx-allergy-clear {
+    margin: 0 0 8px !important;
+    font-size: 9pt !important;
+  }
+
+  .ui-rx-diagnosis-line {
+    margin: 0 0 10px !important;
+    padding-bottom: 6px !important;
+    border-bottom: 1px solid var(--ui-line-strong) !important;
+    font-size: 10pt !important;
+  }
+
+  .ui-rx-symbol {
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: 22pt !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    margin: 6px 0 8px !important;
+  }
+
+  .ui-rx-print-table th,
+  .ui-rx-print-table td {
+    border-left: none !important;
+    border-right: none !important;
+    border-top: none !important;
+    border-bottom: 1px solid var(--ui-line-strong) !important;
   }
 
   /* ==========================================================================
