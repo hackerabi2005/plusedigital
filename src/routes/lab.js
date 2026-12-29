@@ -36,12 +36,15 @@ function isLabOrderOverdue(order, todayDt) {
 
 async function hydrateLabDueDates(d1, tenantId, orders) {
   if (!Array.isArray(orders) || !orders.length) return orders;
+  if (orders.every((o) => !o || o.dueDate !== undefined)) return orders;
   try {
     const res = await d1.prepare(`SELECT id, due_date FROM lab_orders WHERE tenant_id = ?`).bind(tenantId).all();
     const map = new Map();
     for (const r of res.results || []) map.set(String(r.id), String(r.due_date || ''));
     for (const o of orders) {
-      if (o && o.id !== undefined) o.dueDate = map.get(String(o.id)) || '';
+      if (o && o.id !== undefined && o.dueDate === undefined) {
+        o.dueDate = map.get(String(o.id)) || '';
+      }
     }
   } catch {
     for (const o of orders) {
@@ -122,7 +125,6 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
       d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'suppliersList' ORDER BY sort_order ASC, rowid ASC`).bind(tenantId).all(),
       d1.prepare(`SELECT id, full_name, mobile, file_number, age, gender FROM patients WHERE tenant_id = ? AND active = 1 ORDER BY rowid DESC`).bind(tenantId).all()
     ]);
-    await hydrateLabDueDates(d1, tenantId, orders);
     const todayDt = store.parseDDMMYYYY(store.getClinicTodayDDMMYYYY(env));
     const overdueCount = orders.filter((o) => isLabOrderOverdue(o, todayDt)).length;
     const partners = (supRows.results || []).map((r) => db.safeJsonParse(r.data_json, { id: r.id }));
