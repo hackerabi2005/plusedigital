@@ -101,7 +101,7 @@
         });
       }
       return r.json().catch(function () {
-        var e = new Error(fallbackErr || 'Server returned an invalid JSON response. Please try again.');
+        var e = new Error(fallbackErr || 'Server returned an unexpected response. Please try again.');
         e.status = r ? r.status : 0;
         throw e;
       });

@@ -430,7 +430,7 @@ export function wireGlobalSearchDropdown() {
           parts.push(
             '<div class="ui-search-item ui-search-entity" role="option" id="' + optId + '" aria-selected="false" data-detail-url="' + escHtml(invUrl) + '">' +
               '<div class="ui-d-flex ui-items-center ui-gap-2-5 ui-min-w-0 ui-flex-1">' +
-                '<span class="ui-cmd-icon-box ui-rounded-sm ui-bg-mint-soft ui-text-teal ui-d-inline-flex ui-items-center ui-justify-center ui-shrink-0"><i class="fas fa-file-invoice" aria-hidden="true"></i></span>' +
+                '<span class="ui-cmd-icon-box ui-rounded-sm ui-bg-mint-soft ui-text-teal ui-d-inline-flex ui-items-center ui-justify-center ui-shrink-0"><i class="fas fa-file-alt" aria-hidden="true"></i></span>' +
                 '<div class="ui-min-w-0 ui-flex-1">' +
                   '<div class="ui-fw-600 ui-truncate">' + escHtml(inv.patient || 'Invoice') + '</div>' +
                   '<div class="ui-cmd-entity-meta ui-truncate tabular-nums">' + escHtml(invMeta) + '</div>' +

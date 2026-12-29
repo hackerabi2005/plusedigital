@@ -418,9 +418,13 @@
       return;
     }
 
+    var taxType = (modeEl && modeEl.value === 'igst') ? 'igst' : 'cgst_sgst';
     var payload = {
+      taxEnabled: gstEnabled,
+      taxType: taxType,
+      taxRate: gstEnabled ? rateVal : 0,
       gstEnabled: gstEnabled,
-      gstMode: (modeEl && modeEl.value === 'igst') ? 'igst' : 'cgst_sgst',
+      gstMode: taxType,
       gstRate: gstEnabled ? rateVal : 0,
       gstin: gstinEl ? String(gstinEl.value || '').trim().toUpperCase() : '',
       upiId: upiEl ? String(upiEl.value || '').trim() : '',

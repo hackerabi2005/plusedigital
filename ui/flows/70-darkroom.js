@@ -1585,7 +1585,7 @@ function ensureXrayLightbox() {
             '<button type="button" class="ui-xray-btn is-active" data-annot-tool="arrow" aria-pressed="true"><i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i> Arrow</button>' +
             '<button type="button" class="ui-xray-btn" data-annot-tool="circle" aria-pressed="false"><i class="far fa-circle" aria-hidden="true"></i> Circle</button>' +
             '<button type="button" class="ui-xray-btn" data-annot-tool="line" aria-pressed="false"><i class="fas fa-minus" aria-hidden="true"></i> Line</button>' +
-            '<button type="button" class="ui-xray-btn" data-annot-tool="freehand" aria-pressed="false"><i class="fas fa-pen" aria-hidden="true"></i> Freehand</button>' +
+            '<button type="button" class="ui-xray-btn" data-annot-tool="freehand" aria-pressed="false"><i class="fas fa-pencil-alt" aria-hidden="true"></i> Freehand</button>' +
           '</div>' +
           '<div class="ui-xray-ctrl-group" role="group" aria-label="Annotation color">' +
             '<button type="button" class="ui-annot-swatch ui-annot-swatch--red is-active" data-annot-color="red" aria-pressed="true" aria-label="Red marker"></button>' +

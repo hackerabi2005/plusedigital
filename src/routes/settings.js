@@ -303,7 +303,7 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
 
   async function loadBillingSettings() {
     try {
-      const row = await d1.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'billingSettings' LIMIT 1`).bind(tenantId).first();
+      const row = await d1.prepare(`SELECT value_json FROM clinic_meta WHERE tenant_id = ? AND key = 'billing_settings' LIMIT 1`).bind(tenantId).first();
       return row ? db.safeJsonParse(row.value_json, {}) : {};
     } catch {
       return {};
