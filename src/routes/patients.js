@@ -6,6 +6,7 @@ const sec = require('../security');
 const messaging = require('../messaging');
 const db = require('../db');
 const mut = require('../mutations');
+const { logAuditEvent } = require('../data/audit');
 const {
   TOKENS_CSS,
   MAX_MULTIPART_BYTES,
@@ -534,6 +535,18 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
     await db.deletePatient(d1, tenantId, patient.id, env && env.CLINIC_FILES);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'PATIENT_DELETE',
+      entityType: 'patient',
+      entityId: patient.id,
+      entityLabel: patient.fullName || patient.fileNumber || patient.id,
+      diff: {
+        fileNumber: patient.fileNumber || '',
+        mobile: patient.mobile || ''
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Patient deleted.', deletedId: patient.id, kpis }), kpis));
   }
@@ -627,6 +640,18 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     if (!patient) return finish(sendJson({ error: 'Patient not found' }, 404));
     const active = pathname === '/patient/activate';
     await db.setPatientActive(d1, tenantId, patient.id, active);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: active ? 'PATIENT_ACTIVATE' : 'PATIENT_DEACTIVATE',
+      entityType: 'patient',
+      entityId: patient.id,
+      entityLabel: patient.fullName || patient.fileNumber || patient.id,
+      diff: {
+        fileNumber: patient.fileNumber || '',
+        active
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, patientId: patient.id, active, kpis }), kpis));
   }
@@ -987,6 +1012,25 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
       ),
       db.touchSavedAtStmt(d1, tenantId)
     ]);
+
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'CONSENT_SIGNED',
+      entityType: 'patient_consent',
+      entityId: patient.id,
+      entityLabel: patient.fullName || patient.fileNumber || patient.id,
+      diff: {
+        signedName: next.signedName || '',
+        signedAt: next.signedAt || '',
+        hasSignature: Boolean(next.signatureData),
+        clearedSignature: Boolean(!hasNewSigInput && clearSig),
+        treatmentConsent: next.treatmentConsent,
+        photoConsent: next.photoConsent,
+        smsConsent: next.smsConsent,
+        emailConsent: next.emailConsent
+      }
+    });
 
     const msg = hasNewSigInput
       ? 'Consent and signature saved.'
