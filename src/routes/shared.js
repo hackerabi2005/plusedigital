@@ -586,7 +586,13 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/api/patientconnect/audience', '/patientconnect/templates', '/patientconnect/getbulkpatientcount',
   '/patientconnect/addcredit', '/patientconnect/sendbulkpatientmessage', '/patientconnect/smshistorydetail',
   '/social/showimages', '/home/submitsupport', '/home/getvideos', '/home/videonameautocomplete',
-  '/home/videos/save', '/home/videos/delete', '/report/patientreportresult', '/report/patientreportresult1', '/report/export.csv'
+  '/home/videos/save', '/home/videos/delete', '/report/patientreportresult', '/report/patientreportresult1', '/report/export.csv',
+  '/api/billing/settings', '/settings/billing/save',
+  '/patient/refundpayment', '/patient/updateestimate',
+  '/patient/getannotations', '/patient/saveannotations', '/patient/saveconsent',
+  '/api/waitlist', '/waitlist/add', '/waitlist/update', '/waitlist/delete',
+  '/api/inventory', '/inventory/meta', '/api/lab/orders',
+  '/api/audit-logs', '/api/audit-logs/export.csv', '/api/import/csv'
 ]);
 
 function isKnownProtectedRoute(pathname) {

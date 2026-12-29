@@ -61,8 +61,8 @@ const MUTATING_POST_ONLY_PATHS = new Set([
   '/waitlist/update',
   '/waitlist/delete',
   '/api/import/csv',
-  '/api/billing/settings',
   '/settings/billing/save',
+  '/inventory/meta',
 
   // Dental chairside mutations
   '/dental/deleteestimate',
