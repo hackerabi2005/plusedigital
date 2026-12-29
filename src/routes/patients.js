@@ -32,6 +32,69 @@ const { handleMultipartPatientFileUpload } = require('./ops');
 
 const MAX_SIGNATURE_BYTES = 150 * 1024;
 const PNG_MAGIC = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+const MAX_ANNOTATIONS = 100;
+const MAX_FREEHAND_POINTS = 800;
+const MAX_ANNOTATIONS_JSON_BYTES = 128 * 1024;
+const ANNOTATION_TYPES = new Set(['arrow', 'circle', 'line', 'freehand']);
+const ANNOTATION_COLORS = new Set(['red', 'amber', 'teal', 'sky', 'white']);
+
+function sanitizeAnnotations(rawList) {
+  if (!Array.isArray(rawList)) {
+    return { ok: false, error: 'Annotations must be an array.' };
+  }
+  if (rawList.length > MAX_ANNOTATIONS) {
+    return { ok: false, error: `Maximum ${MAX_ANNOTATIONS} annotations are allowed per image.` };
+  }
+  const clean = [];
+  for (let i = 0; i < rawList.length; i++) {
+    const item = rawList[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, error: `Annotation #${i + 1} is invalid.` };
+    }
+    const type = String(item.type || '').trim().toLowerCase();
+    if (!ANNOTATION_TYPES.has(type)) {
+      return { ok: false, error: `Annotation #${i + 1} uses an unsupported shape type.` };
+    }
+    const color = String(item.color || 'red').trim().toLowerCase();
+    if (!ANNOTATION_COLORS.has(color)) {
+      return { ok: false, error: `Annotation #${i + 1} uses an unsupported color.` };
+    }
+    const lwRaw = item.lineWidth === undefined ? 3 : Number(item.lineWidth);
+    if (!Number.isFinite(lwRaw) || lwRaw < 1 || lwRaw > 10) {
+      return { ok: false, error: `Annotation #${i + 1} line width must be between 1 and 10.` };
+    }
+    if (!Array.isArray(item.points)) {
+      return { ok: false, error: `Annotation #${i + 1} points must be an array.` };
+    }
+    if (item.points.length % 2 !== 0 || item.points.length < 4) {
+      return { ok: false, error: `Annotation #${i + 1} must contain valid coordinate pairs.` };
+    }
+    if (type === 'freehand' ? item.points.length > MAX_FREEHAND_POINTS : item.points.length !== 4) {
+      return { ok: false, error: `Annotation #${i + 1} has an invalid number of points.` };
+    }
+    const pts = [];
+    for (let j = 0; j < item.points.length; j++) {
+      const v = item.points[j];
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
+        return { ok: false, error: `Annotation #${i + 1} coordinates must be finite numbers between 0 and 1.` };
+      }
+      pts.push(Math.round(v * 10000) / 10000);
+    }
+    const rawId = String(item.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+    clean.push({
+      id: rawId || `ann_${i + 1}`,
+      type,
+      color,
+      lineWidth: Math.round(lwRaw * 10) / 10,
+      points: pts
+    });
+  }
+  const serialized = JSON.stringify(clean);
+  if (serialized.length > MAX_ANNOTATIONS_JSON_BYTES) {
+    return { ok: false, error: 'Annotations payload is too large. Remove a few strokes and try again.' };
+  }
+  return { ok: true, annotations: clean, json: serialized };
+}
 
 function validatePngSignatureDataUrl(raw) {
   const s = String(raw || '').trim();
@@ -718,6 +781,46 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     const items = patient ? (state.patientFiles[patient.id] || []).filter((f) => (kind === 'report' ? f.kind === 'report' : f.kind !== 'report')) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items, usedBytes: fileUsageBytes, quotaBytes: TENANT_FILE_QUOTA_BYTES }));
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildFileReportPanelHtml(patient ? patient.id : '', kind)));
+  }
+  if (pathname === '/patient/getannotations') {
+    const fileId = sec.clampString(query.fileId || query.id || '', 100);
+    if (!fileId) return finish(sendJson({ ok: false, error: 'File ID is required.' }, 400));
+    const row = await d1.prepare(
+      `SELECT id, annotations_json FROM patient_files WHERE tenant_id = ? AND id = ? LIMIT 1`
+    ).bind(tenantId, fileId).first();
+    if (!row) return finish(sendJson({ ok: false, error: 'File not found.' }, 404));
+    let parsed = [];
+    try {
+      const raw = JSON.parse(String(row.annotations_json || '[]'));
+      const check = sanitizeAnnotations(raw);
+      parsed = check.ok ? check.annotations : [];
+    } catch {
+      parsed = [];
+    }
+    return finish(sendJson({ ok: true, fileId: String(row.id), annotations: parsed }));
+  }
+  if (pathname === '/patient/saveannotations') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    const body = await parseBody(request);
+    const fileId = sec.clampString(body.fileId || body.id || '', 100);
+    if (!fileId) return finish(sendJson({ ok: false, error: 'File ID is required.' }, 400));
+    const row = await d1.prepare(
+      `SELECT id, patient_id FROM patient_files WHERE tenant_id = ? AND id = ? LIMIT 1`
+    ).bind(tenantId, fileId).first();
+    if (!row) return finish(sendJson({ ok: false, error: 'File not found.' }, 404));
+    const check = sanitizeAnnotations(body.annotations);
+    if (!check.ok) return finish(sendJson({ ok: false, error: check.error }, 400));
+    await d1.batch([
+      d1.prepare(`UPDATE patient_files SET annotations_json = ? WHERE tenant_id = ? AND id = ?`).bind(check.json, tenantId, String(row.id)),
+      db.touchSavedAtStmt(d1, tenantId)
+    ]);
+    return finish(sendJson({
+      ok: true,
+      message: 'Annotations saved.',
+      fileId: String(row.id),
+      patientId: String(row.patient_id || ''),
+      annotations: check.annotations
+    }));
   }
   if (pathname === '/patient/deletepatientfile' && method === 'POST') {
     const body = await parseBody(request);
