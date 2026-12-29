@@ -92,12 +92,12 @@ export function hydrateDoctorContext(root) {
 
 export function wireRxAllergyCheck() {
   var CLASSES = [
-    { kind: 'allergy', allergy: /penicillin|amoxicill|amoxycill|amox|ampicill|augmentin|amoxyclav|co-amoxiclav|beta[- ]?lactam|cephalosporin|cefixime|cephalexin/i, drugs: /penicillin|amoxicill|amoxycill|amox|augmentin|amoxyclav|co-amoxiclav|ampicill|cloxacill|piperacill|clavulan|tazobactam|cephalexin|cefixime|cefadroxil|cefuroxime|cefazolin|cefpodoxime|ceftriaxone|\bmox\b/i, label: 'Penicillin / Beta-lactam allergy' },
+    { kind: 'allergy', allergy: /penicillin|amoxicill|amoxycill|amox|ampicill|augmentin|amoxyclav|co-amoxiclav|beta[- ]?lactam|cephalosporin|cefixime|cephalexin/i, drugs: /penicillin|amoxicill|amoxycill|amox|augmentin|amoxyclav|co-amoxiclav|ampicill|cloxacill|piperacill|clavulan|tazobactam|cephalexin|cefixime|cefadroxil|cefuroxime|cefazolin|cefpodoxime|ceftriaxone|\bmox\b|moxikind|novamox|cipmox|moxclav|clavam|blumox|almox|mega[- ]?cv/i, label: 'Penicillin / Beta-lactam allergy' },
     { kind: 'allergy', allergy: /nsaid|aspirin|ibuprofen|ketorol|diclofenac|aceclofenac|naproxen|piroxicam|mefenamic/i, drugs: /ibuprofen|ketorol|diclofenac|aceclofenac|aspirin|naproxen|piroxicam|mefenamic|combiflam|zerodol|etoricoxib|celecoxib|indomethacin|lornoxicam|brufen|voveran|ecosprin|disprin/i, label: 'NSAID / Aspirin allergy' },
     { kind: 'allergy', allergy: /sulfa|sulfonamide|cotrimoxazole/i, drugs: /sulfa|cotrimoxazole|bactrim|septran|sulfamethoxazole/i, label: 'Sulfonamide allergy' },
     { kind: 'allergy', allergy: /lidocaine|lignocaine|local anaes|local anes|articaine|bupivacaine/i, drugs: /lidocaine|lignocaine|xylocaine|articaine|bupivacaine|mepivacaine/i, label: 'Local anaesthetic allergy' },
     { kind: 'interaction', allergy: /warfarin|clopidogrel|apixaban|rivaroxaban|dabigatran|heparin|acenocoumarol|acitrom|anticoagulant|antiplatelet|blood[- ]?thinner|bleeding disorder|hemophilia|haemophilia|thrombocytopenia/i, drugs: /ibuprofen|aspirin|diclofenac|ketorol|aceclofenac|naproxen|piroxicam|mefenamic|combiflam|zerodol|etoricoxib|celecoxib|indomethacin|lornoxicam|brufen|voveran|ecosprin|disprin|metronidazole|clopidogrel|warfarin|heparin|apixaban|rivaroxaban|nsaid/i, label: 'Bleeding / Anticoagulant interaction' },
-    { kind: 'pregnancy', allergy: /pregnan|lactat|breast\s*feed/i, drugs: /doxycycline|tetracycline|minocycline|ibuprofen|diclofenac|ketorolac|ketorol|naproxen|aspirin|ciprofloxacin|levofloxacin|ofloxacin|combiflam|brufen|voveran|ecosprin|disprin/i, label: 'Pregnancy / Lactation contraindication' },
+    { kind: 'pregnancy', allergy: /pregnan|lactat|breast\s*feed/i, drugs: /doxycycline|tetracycline|minocycline|ibuprofen|diclofenac|ketorolac|ketorol|naproxen|aspirin|ciprofloxacin|levofloxacin|ofloxacin|combiflam|brufen|voveran|ecosprin|disprin|aceclofenac|zerodol|etoricoxib|nucoxia|mefenamic|meftal|piroxicam|diclomol|hifenac|enzoflam|nimesulide|nise|serratiopeptidase/i, label: 'Pregnancy / Lactation contraindication' },
     { kind: 'pregnancy', allergy: /pregnan|lactat|breast\s*feed/i, drugs: /metronidazole|flagyl|metrogyl/i, label: 'Pregnancy / Lactation 1st-trimester caution (Metronidazole)' },
     { kind: 'interaction', allergy: /diabet/i, drugs: /prednisolone|dexamethasone|methylprednisolone|hydrocortisone|wysolone|decadron|medrol/i, label: 'Diabetes / Systemic corticosteroid interaction (hyperglycemia risk)' },
     { kind: 'interaction', allergy: /hypertens|\bbp\b|high\s*blood\s*pressure/i, drugs: /ibuprofen|diclofenac|ketorolac|ketorol|aceclofenac|etoricoxib|combiflam|brufen|voveran|zerodol|nucoxia/i, label: 'Hypertension / NSAID interaction (BP elevation risk)' },
@@ -194,7 +194,7 @@ export function wireRxAllergyCheck() {
     if (!inp || inp.nodeType !== 1) return false;
     var nm = String(inp.name || '').toLowerCase();
     var id = String(inp.id || '');
-    return nm === 'medicine' || nm === 'drugname' || id === 'rxMed' || id === 'rxMedConsult';
+    return nm === 'medicine' || nm === 'drugname' || id === 'rxMed' || id === 'rxMedConsult' || (inp.classList && inp.classList.contains('js-erx-med'));
   }
   function evaluateDetailed(inp) {
     if (!isMedicineInput(inp)) return { hits: [], kinds: [] };
@@ -301,6 +301,7 @@ export function wireRxAllergyCheck() {
     return true;
   }
   window.uiEvaluateRxAllergy = evaluate;
+  window.uiEvaluateRxAllergyDetailed = evaluateDetailed;
   window.uiCheckRxFormSubmit = handleRxSubmit;
   document.addEventListener('input', function (ev) { evaluate(ev.target); });
   document.addEventListener('change', function (ev) { evaluate(ev.target); });
@@ -1619,8 +1620,12 @@ export function wireUnifiedClinicalWorkspaces() {
 
       var dxRx = String(printRxBtn.getAttribute('data-diagnosis') || '').trim();
       if (!dxRx) {
-        var dxInput = document.getElementById('examDiagnosis');
+        var dxInput = document.getElementById('examDiagnosis') || document.getElementById('dcExamDiagnosis');
         if (dxInput && String(dxInput.value || '').trim()) dxRx = String(dxInput.value).trim();
+      }
+      if (!dxRx) {
+        var dcDxEl = document.getElementById('dcExamDiagnosis');
+        if (dcDxEl && String(dcDxEl.value || '').trim()) dxRx = String(dcDxEl.value).trim();
       }
       if (!dxRx) {
         var dxNode = document.querySelector('[data-latest-diagnosis]');
@@ -1632,6 +1637,20 @@ export function wireUnifiedClinicalWorkspaces() {
           var dxTxt = String(dxCell.textContent || '').trim();
           if (dxTxt && dxTxt !== '\u2014' && dxTxt !== '-') dxRx = dxTxt;
         }
+      }
+      var followUpRx = '';
+      var fuInputRx = document.getElementById('followDate');
+      if (fuInputRx && String(fuInputRx.value || '').trim()) followUpRx = String(fuInputRx.value).trim();
+      var toothRx = '';
+      var toothInputRx = document.getElementById('procTooth');
+      if (toothInputRx && String(toothInputRx.value || '').trim()) toothRx = String(toothInputRx.value).trim();
+      if (!toothRx) {
+        var selTeethRx = [];
+        document.querySelectorAll('.tooth.selected, [data-tooth].is-selected').forEach(function (tEl) {
+          var tv = String(tEl.getAttribute('data-tooth') || '').trim();
+          if (tv && selTeethRx.indexOf(tv) === -1) selTeethRx.push(tv);
+        });
+        if (selTeethRx.length) toothRx = selTeethRx.join(', ');
       }
 
       var rowsHtml = '';
@@ -1656,42 +1675,68 @@ export function wireUnifiedClinicalWorkspaces() {
       var allergyLineHtml = rxAlerts.length
         ? '<div class="ui-rx-allergy-line"><strong>Allergies / Medical Alerts:</strong> ' + escHtml(rxAlerts.join(', ')) + '</div>'
         : '<div class="ui-rx-allergy-clear"><strong>Allergies:</strong> None reported</div>';
-      var dxLineHtml = dxRx
-        ? '<div class="ui-rx-diagnosis-line"><span class="ui-invoice-meta-label">Diagnosis:</span> <strong>' + escHtml(dxRx) + '</strong></div>'
-        : '';
-      var rxSheetHtml = '<div class="ui-invoice-sheet ui-rx-sheet">' +
-        buildPrintLetterheadHtml() +
-        '<div class="ui-invoice-badge-bar">PRESCRIPTION</div>' +
-        '<div class="ui-invoice-meta-grid">' +
-          '<div class="ui-invoice-meta-col">' +
-            '<div><span class="ui-invoice-meta-label">Patient:</span> <strong>' + escHtml(pNameRx) + '</strong></div>' +
-            (ageGenderRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Age / Gender:</span> ' + escHtml(ageGenderRx) + '</div>' : '') +
-            (pMobRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Mobile:</span> ' + escHtml(pMobRx) + '</div>' : '') +
-            (pFileRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">File #:</span> ' + escHtml(pFileRx) + '</div>' : '') +
+      function buildAndOpenRxSheet(resolvedDx) {
+        var dxLineHtml = resolvedDx
+          ? '<div class="ui-rx-diagnosis-line"><span class="ui-invoice-meta-label">Diagnosis:</span> <strong>' + escHtml(resolvedDx) + '</strong></div>'
+          : '';
+        var rxSheetHtml = '<div class="ui-invoice-sheet ui-rx-sheet">' +
+          buildPrintLetterheadHtml() +
+          '<div class="ui-invoice-badge-bar">PRESCRIPTION</div>' +
+          '<div class="ui-invoice-meta-grid">' +
+            '<div class="ui-invoice-meta-col">' +
+              '<div><span class="ui-invoice-meta-label">Patient:</span> <strong>' + escHtml(pNameRx) + '</strong></div>' +
+              (ageGenderRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Age / Gender:</span> ' + escHtml(ageGenderRx) + '</div>' : '') +
+              (pMobRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Mobile:</span> ' + escHtml(pMobRx) + '</div>' : '') +
+              (pFileRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">File #:</span> ' + escHtml(pFileRx) + '</div>' : '') +
+            '</div>' +
+            '<div class="ui-invoice-meta-col ui-invoice-meta-col-right">' +
+              '<div class="tabular-nums"><span class="ui-invoice-meta-label">Date:</span> ' + escHtml(new Date().toLocaleDateString('en-IN')) + '</div>' +
+              '<div><span class="ui-invoice-meta-label">Doctor:</span> <strong>' + escHtml(docNameRx) + '</strong></div>' +
+              (followUpRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Follow-Up Date:</span> <strong>' + escHtml(followUpRx) + '</strong></div>' : '') +
+              (toothRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Tooth:</span> ' + escHtml(toothRx) + '</div>' : '') +
+            '</div>' +
           '</div>' +
-          '<div class="ui-invoice-meta-col ui-invoice-meta-col-right">' +
-            '<div class="tabular-nums"><span class="ui-invoice-meta-label">Date:</span> ' + escHtml(new Date().toLocaleDateString('en-IN')) + '</div>' +
-            '<div><span class="ui-invoice-meta-label">Doctor:</span> <strong>' + escHtml(docNameRx) + '</strong></div>' +
+          allergyLineHtml +
+          dxLineHtml +
+          '<div class="ui-rx-symbol" aria-label="Prescription">&#8478;</div>' +
+          '<div class="table-responsive"><table class="table table-sm ui-invoice-table ui-rx-print-table">' +
+            '<thead><tr><th class="ui-w-36">#</th><th>Medicine</th><th>Dosage</th><th>Duration</th><th>Instructions</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table></div>' +
+          '<div class="ui-invoice-footer">' +
+            '<div class="small text-muted">Take medicines strictly as directed. Contact clinic if symptoms persist.</div>' +
+            '<div class="ui-invoice-sig">' +
+              '<div class="ui-invoice-sig-line"></div>' +
+              '<div class="small font-weight-bold">' + escHtml(docNameRx) + '</div>' +
+              (docMetaRx ? '<div class="small text-muted">' + escHtml(docMetaRx) + '</div>' : '') +
+              '<div class="small text-muted">Authorized Signature</div>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
-        allergyLineHtml +
-        dxLineHtml +
-        '<div class="ui-rx-symbol" aria-label="Prescription">&#8478;</div>' +
-        '<div class="table-responsive"><table class="table table-sm ui-invoice-table ui-rx-print-table">' +
-          '<thead><tr><th class="ui-w-36">#</th><th>Medicine</th><th>Dosage</th><th>Duration</th><th>Instructions</th></tr></thead>' +
-          '<tbody>' + rowsHtml + '</tbody>' +
-        '</table></div>' +
-        '<div class="ui-invoice-footer">' +
-          '<div class="small text-muted">Take medicines strictly as directed. Contact clinic if symptoms persist.</div>' +
-          '<div class="ui-invoice-sig">' +
-            '<div class="ui-invoice-sig-line"></div>' +
-            '<div class="small font-weight-bold">' + escHtml(docNameRx) + '</div>' +
-            (docMetaRx ? '<div class="small text-muted">' + escHtml(docMetaRx) + '</div>' : '') +
-            '<div class="small text-muted">Authorized Signature</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-      openPrintWindow('Prescription \u2014 ' + pNameRx, rxSheetHtml, { rawSheet: true });
+        '</div>';
+        openPrintWindow('Prescription \u2014 ' + pNameRx, rxSheetHtml, { rawSheet: true });
+      }
+      var rxPid = String(printRxBtn.getAttribute('data-patient-id') || resolveChartPatientId() || '').trim();
+      if (!dxRx && rxPid && typeof window.fetch === 'function') {
+        window.fetch('/patient/getclinicalexamination?patientID=' + encodeURIComponent(rxPid) + '&format=json&_ts=' + Date.now(), {
+          headers: { 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store'
+        }).then(function (r) {
+          return r.ok ? r.json().catch(function () { return null; }) : null;
+        }).then(function (d) {
+          var latestDx = '';
+          var items = (d && Array.isArray(d.items)) ? d.items : [];
+          for (var i = 0; i < items.length; i += 1) {
+            var cand = String((items[i] && items[i].diagnosis) || '').trim();
+            if (cand) { latestDx = cand; break; }
+          }
+          buildAndOpenRxSheet(latestDx);
+        }).catch(function () {
+          buildAndOpenRxSheet('');
+        });
+      } else {
+        buildAndOpenRxSheet(dxRx);
+      }
       return;
     }
 
@@ -1813,31 +1858,57 @@ export function wireUnifiedClinicalWorkspaces() {
         edHost.querySelector('.js-erx-cancel').addEventListener('click', function () { edHost.classList.add('ui-d-none'); uiSwapHtml(edHost, ''); });
         edHost.querySelector('.js-erx-save').addEventListener('click', function (ev2) {
           var sb = ev2.currentTarget;
-          var med = edHost.querySelector('.js-erx-med').value.trim();
+          var medInp = edHost.querySelector('.js-erx-med');
+          var med = medInp ? medInp.value.trim() : '';
           if (!med) { showToast('Medicine name is required.', 'error'); return; }
-          sb.disabled = true;
-          window.fetch('/patient/editprescription', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            credentials: 'same-origin',
-            cache: 'no-store',
-            body: JSON.stringify({
-              id: rxId,
-              patientId: resolveChartPatientId(),
-              medicine: med,
-              dosage: edHost.querySelector('.js-erx-dose').value.trim(),
-              duration: edHost.querySelector('.js-erx-dur').value.trim(),
-              instruction: edHost.querySelector('.js-erx-inst').value.trim()
-            })
-          }).then(function (r) {
-            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
-          }).then(function (wrap) {
-            if (!wrap.ok || (wrap.data && wrap.data.ok === false)) throw new Error((wrap.data && wrap.data.error) || 'Could not update prescription.');
-            reloadRxWorkspace(cRxEdit, 'Prescription updated.');
-          }).catch(function (err) {
-            sb.disabled = false;
-            showToast(formatFriendlyError(err, 'Could not update prescription.'), 'error');
-          });
+          var runSaveRx = function () {
+            sb.disabled = true;
+            window.fetch('/patient/editprescription', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              body: JSON.stringify({
+                id: rxId,
+                patientId: resolveChartPatientId(),
+                medicine: med,
+                dosage: edHost.querySelector('.js-erx-dose').value.trim(),
+                duration: edHost.querySelector('.js-erx-dur').value.trim(),
+                instruction: edHost.querySelector('.js-erx-inst').value.trim()
+              })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            }).then(function (wrap) {
+              if (!wrap.ok || (wrap.data && wrap.data.ok === false)) throw new Error((wrap.data && wrap.data.error) || 'Could not update prescription.');
+              reloadRxWorkspace(cRxEdit, 'Prescription updated.');
+            }).catch(function (err) {
+              sb.disabled = false;
+              showToast(formatFriendlyError(err, 'Could not update prescription.'), 'error');
+            });
+          };
+          var safetyDetail = (typeof window.uiEvaluateRxAllergyDetailed === 'function' && medInp)
+            ? window.uiEvaluateRxAllergyDetailed(medInp)
+            : { hits: (typeof window.uiEvaluateRxAllergy === 'function' && medInp ? (window.uiEvaluateRxAllergy(medInp) || []) : []), kinds: [] };
+          var hits = (safetyDetail && Array.isArray(safetyDetail.hits)) ? safetyDetail.hits : [];
+          if (hits.length) {
+            var warnKinds = (safetyDetail && Array.isArray(safetyDetail.kinds)) ? safetyDetail.kinds : [];
+            var warnTitle = (warnKinds.length === 1 && warnKinds[0] === 'pregnancy')
+              ? 'Pregnancy Contraindication'
+              : ((warnKinds.length === 1 && warnKinds[0] === 'allergy')
+                ? 'Drug Allergy Warning'
+                : ((warnKinds.length === 1 && warnKinds[0] === 'interaction') ? 'Drug Interaction Warning' : 'Clinical Drug Safety Warning'));
+            openConfirmModal({
+              title: warnTitle,
+              message: 'Potential conflict for "' + med + '": ' + hits.join(' \u00B7 ') + '. Are you sure you want to save this prescription?',
+              confirmLabel: 'Prescribe Anyway',
+              cancelLabel: 'Cancel Prescription',
+              danger: true
+            }).then(function (ok) {
+              if (ok) runSaveRx();
+            });
+            return;
+          }
+          runSaveRx();
         });
         return;
       }
