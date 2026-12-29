@@ -2,6 +2,7 @@ const store = require('../../lib/store');
 const { buildDayScrollHtml } = require('../../lib/views');
 const sec = require('../security');
 const db = require('../db');
+const waitlistDb = require('../data/waitlist');
 const {
   TOKENS_CSS,
   COUNTRY_CITY_STATE_JSON,
@@ -656,6 +657,8 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
     const status = allowed.find((s) => s.toLowerCase() === rawStatus.toLowerCase());
     if (!id || !status) return finish(sendJson({ ok: false, error: 'Valid appointment ID and status required.' }, 400));
     let appt = null;
+    let waitlistMatches = [];
+    let cancelledSlot = null;
     if (status === 'Checked In') {
       const apptRow = await d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
       if (!apptRow) return finish(sendJson({ ok: false, error: 'Appointment not found.' }, 404));
@@ -680,9 +683,22 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
         ? sec.clampString(body.cancelReason || body.cancel_reason || body.reason || '', 240)
         : '';
       appt = await db.updateAppointmentStatus(d1, tenantId, id, status);
-      if (appt && status === 'Cancelled' && cancelReason) {
-        await d1.prepare(`UPDATE appointments SET cancel_reason = ? WHERE tenant_id = ? AND id = ?`).bind(cancelReason, tenantId, id).run();
-        appt.cancelReason = cancelReason;
+      if (appt && status === 'Cancelled') {
+        if (cancelReason) {
+          await d1.prepare(`UPDATE appointments SET cancel_reason = ? WHERE tenant_id = ? AND id = ?`).bind(cancelReason, tenantId, id).run();
+          appt.cancelReason = cancelReason;
+        }
+        cancelledSlot = {
+          date: String(appt.date || ''),
+          time: String(appt.time || ''),
+          doctorId: String(appt.doctorId || ''),
+          doctorName: String(appt.doctorName || ''),
+          locationId: String(appt.locationId || ''),
+          treatment: String(appt.treatment || 'Consultation')
+        };
+        if (cancelledSlot.date) {
+          waitlistMatches = await waitlistDb.findMatchingWaitlistForSlot(d1, tenantId, cancelledSlot, 3);
+        }
       }
       if (appt && (status === 'Completed' || status === 'Cancelled' || status === 'No-Show')) {
         await db.deleteCheckin(d1, tenantId, { appointmentId: id, todayIST: store.getClinicTodayDDMMYYYY(env) }, false);
@@ -697,7 +713,13 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       return finish(attachKpiHeader(sendPartialHtml(oob), kpis));
     }
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
-    return finish(attachKpiHeader(sendJson({ ok: true, appointment: appt, kpis }), kpis));
+    return finish(attachKpiHeader(sendJson({
+      ok: true,
+      appointment: appt,
+      dialCode: doctorMeta.dialCode,
+      ...(cancelledSlot ? { slot: cancelledSlot, waitlistMatches } : {}),
+      kpis
+    }), kpis));
   }
 
   return null;

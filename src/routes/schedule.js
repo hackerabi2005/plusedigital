@@ -2,6 +2,7 @@ const store = require('../../lib/store');
 const { formatTime12h, buildClinicSlotsForDate } = require('../../lib/views');
 const sec = require('../security');
 const db = require('../db');
+const waitlistDb = require('../data/waitlist');
 const {
   TOKENS_CSS,
   esc,
@@ -608,23 +609,125 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     return finish(insResp);
   }
 
+  if (pathname === '/api/waitlist' && method === 'GET') {
+    const data = await waitlistDb.listWaitlist(d1, tenantId, {
+      status: query.status || '',
+      limit: query.limit || 200
+    });
+    return finish(sendJson({
+      ok: true,
+      dialCode: doctorMeta.dialCode,
+      count: data.entries.length,
+      summary: data.summary,
+      entries: data.entries
+    }));
+  }
+
+  if (pathname === '/waitlist/add' && method === 'POST') {
+    const body = await parseBody(request);
+    let patientId = db.cleanRawPid(body.patientId || body.patientID || '');
+    let patientName = sec.clampString(body.patientName || body.name || '', 120);
+    let mobile = store.normalizePhone(body.mobile || '', doctorMeta.dialCode);
+    if (patientId) {
+      const pRow = await db.getPatientRowByRawId(d1, tenantId, patientId);
+      if (pRow) {
+        patientId = String(pRow.id);
+        if (!patientName) patientName = String(pRow.fullName || '').trim();
+        if (!mobile) mobile = String(pRow.mobile || '').trim();
+      } else {
+        patientId = '';
+      }
+    }
+    if (!patientName) {
+      return finish(sendJson({ ok: false, error: 'Patient name is required.' }, 400));
+    }
+    const rawDocId = body.doctorId || body.doctorID || '';
+    const rawDocName = body.doctorName || '';
+    const doctorId = waitlistDb.normalizeDoctorId(rawDocId);
+    let doctorName = waitlistDb.normalizeDoctorName(rawDocName);
+    if (doctorId && !doctorName && String(doctorId) === String(doctorMeta.userId)) {
+      doctorName = doctorMeta.name || '';
+    }
+    const entry = await waitlistDb.addWaitlistEntry(d1, tenantId, {
+      patientId,
+      patientName,
+      mobile,
+      doctorId,
+      doctorName,
+      preferredDays: body.preferredDays || body.preferred_days || '',
+      preferredWindow: body.preferredWindow || body.preferred_window || '',
+      reason: sec.clampString(body.reason || body.treatment || '', 160),
+      notes: sec.clampString(body.notes || '', 400),
+      status: 'Waiting'
+    });
+    return finish(sendJson({ ok: true, entry }, 201));
+  }
+
+  if (pathname === '/waitlist/update' && method === 'POST') {
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || body.waitlistId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Waitlist ID is required.' }, 400));
+    const patch = {};
+    if (body.status !== undefined) patch.status = body.status;
+    if (body.doctorId !== undefined || body.doctorID !== undefined) patch.doctorId = body.doctorId ?? body.doctorID;
+    if (body.doctorName !== undefined) patch.doctorName = body.doctorName;
+    if (body.preferredDays !== undefined || body.preferred_days !== undefined) patch.preferredDays = body.preferredDays ?? body.preferred_days;
+    if (body.preferredWindow !== undefined || body.preferred_window !== undefined) patch.preferredWindow = body.preferredWindow ?? body.preferred_window;
+    if (body.reason !== undefined) patch.reason = sec.clampString(body.reason, 160);
+    if (body.notes !== undefined) patch.notes = sec.clampString(body.notes, 400);
+    if (body.mobile !== undefined) patch.mobile = store.normalizePhone(body.mobile, doctorMeta.dialCode);
+    const entry = await waitlistDb.updateWaitlistEntry(d1, tenantId, id, patch);
+    if (!entry) return finish(sendJson({ ok: false, error: 'Waitlist entry not found.' }, 404));
+    return finish(sendJson({ ok: true, entry }));
+  }
+
+  if (pathname === '/waitlist/delete' && method === 'POST') {
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || body.waitlistId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Waitlist ID is required.' }, 400));
+    const deleted = await waitlistDb.deleteWaitlistEntry(d1, tenantId, id);
+    if (!deleted) return finish(sendJson({ ok: false, error: 'Waitlist entry not found.' }, 404));
+    return finish(sendJson({ ok: true, deletedId: id }));
+  }
+
   if (pathname === '/calendar/deleteevent') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const body = await parseBody(request);
     const id = sec.clampString(body.EventID || body.eventID || body.id || '', 80);
     const cancelReason = sec.clampString(body.cancelReason || body.cancel_reason || body.reason || '', 240);
     const headerLoc = db.normalizeBranchFilter(body.DashboardLocationId || query.locationId || '');
+    let cancelledSlot = null;
+    let waitlistMatches = [];
     if (id) {
+      const existingRow = await d1.prepare(
+        `SELECT id, date, time, doctor_id, doctor_name, location_id, treatment FROM appointments WHERE tenant_id = ? AND id = ? LIMIT 1`
+      ).bind(tenantId, id).first();
+      if (existingRow) {
+        cancelledSlot = {
+          date: String(existingRow.date || ''),
+          time: String(existingRow.time || ''),
+          doctorId: String(existingRow.doctor_id || ''),
+          doctorName: String(existingRow.doctor_name || ''),
+          locationId: String(existingRow.location_id || ''),
+          treatment: String(existingRow.treatment || 'Consultation')
+        };
+      }
       await db.deleteAppointment(d1, tenantId, id);
       if (cancelReason) {
         await d1.prepare(`UPDATE appointments SET cancel_reason = ? WHERE tenant_id = ? AND id = ?`).bind(cancelReason, tenantId, id).run();
+      }
+      if (cancelledSlot && cancelledSlot.date) {
+        waitlistMatches = await waitlistDb.findMatchingWaitlistForSlot(d1, tenantId, cancelledSlot, 3);
       }
     }
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
     const wantsJson = /application\/json/i.test(String(request.headers.get('Accept') || '')) || String(query.format || '') === 'json';
     const resp = wantsJson
-      ? sendJson({ ok: true, deletedId: id, cancelReason, kpis })
+      ? sendJson({ ok: true, deletedId: id, cancelReason, dialCode: doctorMeta.dialCode, slot: cancelledSlot, waitlistMatches, kpis })
       : sendPartialHtml('True');
+    if (waitlistMatches.length) {
+      try { resp.headers.set('X-Waitlist-Match-Count', String(waitlistMatches.length)); } catch { /* immutable */ }
+    }
     return finish(attachKpiHeader(resp, kpis));
   }
 

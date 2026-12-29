@@ -25,8 +25,22 @@
       </div>
       <nav class="ui-subnav-pills mb-3" aria-label="Schedule views">
         <a href="/calendar/index" class="ui-subnav-pill"><i class="fas fa-calendar-alt mr-1" aria-hidden="true"></i>Calendar Diary</a>
-        <a href="/home/appointmentlist" class="ui-subnav-pill is-active" aria-current="page"><i class="fas fa-list-alt mr-1" aria-hidden="true"></i>Appointments List</a>
+        <a href="/home/appointmentlist" id="alListTabLink" class="ui-subnav-pill is-active" aria-current="page"><i class="fas fa-list-alt mr-1" aria-hidden="true"></i>Appointments List</a>
+        <a href="/home/appointmentlist?tab=waitlist" id="alWaitlistTabLink" class="ui-subnav-pill"><i class="far fa-clock mr-1" aria-hidden="true"></i>Waitlist <span class="badge badge-light ml-1 tabular-nums d-none" id="alWaitlistTabBadge">0</span></a>
       </nav>
+
+      <div id="alWaitlistMatchBanner" class="card p-3 mb-3 d-none" role="status" aria-live="polite">
+        <div class="d-flex align-items-center justify-content-between ui-gap-2 mb-2">
+          <div>
+            <strong id="alWaitlistMatchTitle">Waitlist matches for freed slot</strong>
+            <div id="alWaitlistMatchSub" class="small text-muted tabular-nums"></div>
+          </div>
+          <button type="button" id="alDismissMatchBannerBtn" class="btn btn-sm btn-outline-secondary" aria-label="Dismiss waitlist suggestions">&times;</button>
+        </div>
+        <div id="alWaitlistMatchList" class="d-flex flex-column ui-gap-2"></div>
+      </div>
+
+      <section id="alAppointmentsSection" aria-label="Appointments list">
 
       <div class="card p-3 mb-3">
         <div class="ui-al-filters justify-content-between mb-2">
@@ -61,8 +75,99 @@
 
       <div id="AppointmentList"></div>
       <div id="apptPagination" class="d-flex flex-wrap align-items-center justify-content-between ui-gap-2 mt-3 d-none" aria-label="Appointments pagination"></div>
+      </section>
+
+      <section id="alWaitlistSection" class="d-none" aria-label="Waitlist management">
+        <div class="card p-3 mb-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-2 mb-3">
+            <div>
+              <h2 class="h5 m-0">Waitlist</h2>
+              <p class="small text-muted mb-0">Patients waiting for an earlier slot when appointments cancel.</p>
+            </div>
+            <button type="button" id="wlOpenAddBtn" class="btn btn-sm btn-primary">+ Add to Waitlist</button>
+          </div>
+          <div class="ui-al-pills" id="wlStatusFilters" role="group" aria-label="Filter waitlist by status">
+            <button type="button" class="btn btn-sm btn-primary wl-status-pill active" data-wl-status="Waiting" aria-pressed="true">Waiting <span class="badge badge-light ml-1 tabular-nums" data-wl-count="waiting">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary wl-status-pill" data-wl-status="Notified" aria-pressed="false">Notified <span class="badge badge-secondary ml-1 tabular-nums" data-wl-count="notified">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary wl-status-pill" data-wl-status="Booked" aria-pressed="false">Booked <span class="badge badge-secondary ml-1 tabular-nums" data-wl-count="booked">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary wl-status-pill" data-wl-status="all" aria-pressed="false">All <span class="badge badge-secondary ml-1 tabular-nums" data-wl-count="total">0</span></button>
+          </div>
+        </div>
+        <div id="wlErrorBanner" class="alert alert-danger d-none align-items-center justify-content-between ui-gap-2" role="alert">
+          <span id="wlErrorMsg">Could not load waitlist.</span>
+          <button type="button" id="wlRetryBtn" class="btn btn-sm btn-outline-danger">Retry</button>
+        </div>
+        <div class="card p-3" id="wlTableHost">
+          <div class="small text-muted py-3 text-center">Loading waitlist...</div>
+        </div>
+      </section>
     </div>
   </main>
+
+  <div id="waitlistAddModal" class="ui-modal-backdrop" role="presentation" aria-hidden="true">
+    <div class="ui-confirm-dialog ui-cal-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="wlModalTitle">
+      <div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">
+        <span id="wlModalTitle">Add Patient to Waitlist</span>
+        <button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close waitlist dialog">&times;</button>
+      </div>
+      <form id="wlAddForm" class="p-3">
+        <div id="wlFormErr" class="alert alert-danger d-none mb-2 small" role="alert"></div>
+        <input type="hidden" id="wlPatientId" value="">
+        <div class="mb-2">
+          <label for="wlPatientName" class="small font-weight-semibold mb-1">Patient name *</label>
+          <input id="wlPatientName" type="text" class="form-control form-control-sm" list="wlPatientSuggestions" placeholder="Type name to search or enter walk-in" maxlength="120" required autocomplete="off">
+          <datalist id="wlPatientSuggestions"></datalist>
+        </div>
+        <div class="form-row">
+          <div class="col-md-6 mb-2">
+            <label for="wlMobile" class="small font-weight-semibold mb-1">Mobile number</label>
+            <input id="wlMobile" type="tel" class="form-control form-control-sm tabular-nums" placeholder="10-digit mobile for WhatsApp" maxlength="20" autocomplete="off">
+          </div>
+          <div class="col-md-6 mb-2">
+            <label for="wlReason" class="small font-weight-semibold mb-1">Treatment / reason</label>
+            <input id="wlReason" type="text" class="form-control form-control-sm" placeholder="e.g. Cleaning, Consultation" maxlength="160">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="col-md-6 mb-2">
+            <label for="wlDoctorSelect" class="small font-weight-semibold mb-1">Preferred doctor</label>
+            <select id="wlDoctorSelect" class="form-control form-control-sm">
+              <option value="">Any doctor</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-2">
+            <label for="wlWindowSelect" class="small font-weight-semibold mb-1">Preferred time window</label>
+            <select id="wlWindowSelect" class="form-control form-control-sm">
+              <option value="">Any time</option>
+              <option value="Morning">Morning (before 12 PM)</option>
+              <option value="Afternoon">Afternoon (12–5 PM)</option>
+              <option value="Evening">Evening (after 5 PM)</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <span class="small font-weight-semibold d-block mb-1">Preferred days <span class="text-muted font-weight-normal">(leave unchecked for any day)</span></span>
+          <div class="d-flex flex-wrap ui-gap-2" id="wlDaysGroup" role="group" aria-label="Preferred days">
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="mon">Mon</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="tue">Tue</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="wed">Wed</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="thu">Thu</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="fri">Fri</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="sat">Sat</label>
+            <label class="small mb-0 d-inline-flex align-items-center ui-gap-1"><input type="checkbox" name="wlDay" value="sun">Sun</label>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label for="wlNotes" class="small font-weight-semibold mb-1">Notes</label>
+          <textarea id="wlNotes" class="form-control form-control-sm" rows="2" maxlength="400" placeholder="Optional preferences or urgency notes"></textarea>
+        </div>
+        <div class="d-flex justify-content-between align-items-center ui-gap-2 mt-3">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-modal-close="1">Cancel</button>
+          <button type="submit" id="wlSaveBtn" class="btn btn-sm btn-primary">Add to Waitlist</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <div id="alCancelModal" class="ui-modal-backdrop" role="presentation" aria-hidden="true">
     <div class="ui-confirm-dialog ui-cal-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="alCancelModalTitle">
