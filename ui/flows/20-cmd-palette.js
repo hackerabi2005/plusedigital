@@ -227,6 +227,7 @@ export function wireGlobalSearchDropdown() {
     }
 
     function closeDropdown() {
+      clearTimeout(debounceTimer);
       clearPillFocus();
       dropdown.style.display = 'none';
       input.setAttribute('aria-expanded', 'false');
@@ -560,19 +561,20 @@ export function wireGlobalSearchDropdown() {
       var seq = ++searchSeq;
       var q = (input.value || '').trim();
       var cachedPts = null;
-      var entitiesPromise = fetchPaletteEntities();
+      var entitiesPromise = q.length >= 2 ? fetchPaletteEntities() : null;
       fetchPatientsList().then(function (list) {
         cachedPts = list;
         if (seq !== searchSeq) return;
         if (document.activeElement !== input && !dropdown.contains(document.activeElement)) return;
         renderResults(q, list, paletteEntityCache);
       });
-      entitiesPromise.then(function (ent) {
-        if (seq !== searchSeq || !cachedPts) return;
-        if (q.length < 2) return;
-        if (document.activeElement !== input && !dropdown.contains(document.activeElement)) return;
-        renderResults(q, cachedPts, ent);
-      });
+      if (entitiesPromise) {
+        entitiesPromise.then(function (ent) {
+          if (seq !== searchSeq || !cachedPts) return;
+          if (document.activeElement !== input && !dropdown.contains(document.activeElement)) return;
+          renderResults(q, cachedPts, ent);
+        });
+      }
     }
 
     var advLink = parent && parent.querySelector('.btnAdvace-search');
@@ -598,7 +600,7 @@ export function wireGlobalSearchDropdown() {
 
     input.addEventListener('input', function () {
       clearTimeout(debounceTimer);
-      runSearch();
+      debounceTimer = setTimeout(runSearch, 120);
     });
     input.addEventListener('search', function () {
       clearTimeout(debounceTimer);
@@ -829,14 +831,25 @@ export function wireShortcutsAndSync() {
       } catch (err) { recordUiWarning('nonfatal', err); }
     });
 
+    var FOCUS_REFRESH_COOLDOWN_MS = 10000;
+    var lastFocusRefreshAt = 0;
+
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && document.visibilityState === 'visible') {
+        var now = Date.now();
+        if ((now - lastFocusRefreshAt) < FOCUS_REFRESH_COOLDOWN_MS) return;
+        lastFocusRefreshAt = now;
         emitRefreshEvent({ source: 'visibility' });
       }
     });
 
     window.addEventListener('focus', function () {
-      if (!document.hidden) emitRefreshEvent({ source: 'focus' });
+      if (!document.hidden) {
+        var now = Date.now();
+        if ((now - lastFocusRefreshAt) < FOCUS_REFRESH_COOLDOWN_MS) return;
+        lastFocusRefreshAt = now;
+        emitRefreshEvent({ source: 'focus' });
+      }
     });
 
     window.addEventListener('pageshow', function (ev) {
@@ -849,7 +862,7 @@ export function wireShortcutsAndSync() {
       if (!document.hidden && document.visibilityState === 'visible') {
         emitRefreshEvent({ source: 'poll' });
       }
-    }, 15000);
+    }, 60000);
   }
 
   function handleHtmxAfterRequest(e) {
