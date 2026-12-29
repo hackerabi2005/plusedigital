@@ -356,6 +356,57 @@ body.ui-print-popup-centered {
   }
 }
 
+/* Staged treatment plans & discrete CSP-safe progress bars */
+.ui-est-card {
+  background: var(--ui-surface);
+}
+
+.ui-est-status-select {
+  width: auto;
+  min-width: 118px;
+  height: var(--ui-ctrl-xs);
+  padding: 2px 24px 2px 8px;
+  font-size: var(--ui-text-xs);
+}
+
+.ui-est-phase-row {
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--ui-line);
+}
+
+.ui-est-phase-row:last-child {
+  border-bottom: none;
+}
+
+.ui-est-progress-fill {
+  height: 100%;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-teal);
+  transition: width var(--ui-med) var(--ui-ease);
+}
+
+.ui-est-progress-fill.is-complete {
+  background: var(--ui-ok);
+}
+
+.ui-w-pct-0 { width: 0%; }
+.ui-w-pct-10 { width: 10%; }
+.ui-w-pct-20 { width: 20%; }
+.ui-w-pct-30 { width: 30%; }
+.ui-w-pct-40 { width: 40%; }
+.ui-w-pct-50 { width: 50%; }
+.ui-w-pct-60 { width: 60%; }
+.ui-w-pct-70 { width: 70%; }
+.ui-w-pct-80 { width: 80%; }
+.ui-w-pct-90 { width: 90%; }
+.ui-w-pct-100 { width: 100%; }
+
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-est-status-select {
+    min-height: var(--ui-tap);
+  }
+}
+
 .ui-invoice-footer {
   display: flex;
   justify-content: space-between;

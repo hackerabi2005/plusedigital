@@ -1024,6 +1024,28 @@ export function wireUnifiedClinicalWorkspaces() {
     if (t && t.classList && (t.classList.contains('js-bill-apply-tax-cb') || t.classList.contains('js-bill-tax-type'))) {
       updateBillTaxPreview(t.closest('.js-unified-bill-form'));
     }
+    if (t && t.classList && t.classList.contains('js-est-status')) {
+      var stEstId = t.getAttribute('data-estimate-id') || '';
+      var stVal = t.value || 'Proposed';
+      if (!stEstId) return;
+      t.disabled = true;
+      window.fetch('/patient/updateestimate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ estimateId: stEstId, status: stVal })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+      }).then(function (wrap) {
+        if (!wrap.ok || (wrap.data && wrap.data.ok === false)) throw new Error((wrap.data && wrap.data.error) || 'Could not update plan status.');
+        notifyDataChanged('estimate');
+        reloadBillingWorkspace(t, 'Plan marked ' + stVal + '.');
+      }).catch(function (err) {
+        t.disabled = false;
+        showToast(formatFriendlyError(err, 'Could not update plan status.'), 'error');
+      });
+    }
   });
 
   document.addEventListener('submit', function (e) {
@@ -1081,9 +1103,20 @@ export function wireUnifiedClinicalWorkspaces() {
       var nameInp = form.querySelector('input[name="name"]');
       var totalInp = form.querySelector('input[name="total"]');
       var estName = nameInp ? nameInp.value.trim() : '';
-      var estTotal = totalInp ? Number(totalInp.value) : 0;
+      var estItems = [];
+      form.querySelectorAll('.js-est-phase-item-row').forEach(function (row, idx) {
+        var nm = String((row.querySelector('.js-ep-item-name') && row.querySelector('.js-ep-item-name').value) || '').trim();
+        if (!nm) return;
+        var ph = String((row.querySelector('.js-ep-item-phase') && row.querySelector('.js-ep-item-phase').value) || ('Phase ' + (idx + 1))).trim();
+        var th = String((row.querySelector('.js-ep-item-teeth') && row.querySelector('.js-ep-item-teeth').value) || '').trim();
+        var cs = Number((row.querySelector('.js-ep-item-cost') && row.querySelector('.js-ep-item-cost').value) || 0);
+        estItems.push({ id: 'ph-' + Date.now() + '-' + idx, phase: ph, name: nm, teeth: th, cost: Number.isFinite(cs) && cs >= 0 ? cs : 0, status: 'Planned' });
+      });
+      var phaseSum = estItems.reduce(function (s, it) { return s + (Number.isFinite(it.cost) ? it.cost : 0); }, 0);
+      var estTotalRaw = totalInp ? Number(totalInp.value) : 0;
+      var estTotal = (Number.isFinite(estTotalRaw) && estTotalRaw > 0) ? estTotalRaw : phaseSum;
       if (!estName || !Number.isFinite(estTotal) || estTotal <= 0) {
-        showToast('Enter an estimate description and positive cost.', 'error');
+        showToast('Enter a plan description and positive cost.', 'error');
         return;
       }
       if (sb) sb.disabled = true;
@@ -1092,7 +1125,7 @@ export function wireUnifiedClinicalWorkspaces() {
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         credentials: 'same-origin',
         cache: 'no-store',
-        body: JSON.stringify({ patientId: pidEst, name: estName, total: estTotal })
+        body: JSON.stringify({ patientId: pidEst, name: estName, total: estTotal, items: estItems })
       }).then(function (r) {
         applyKpisFromResponse(r);
         return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
@@ -1310,6 +1343,87 @@ export function wireUnifiedClinicalWorkspaces() {
             showToast('Could not load procedures for invoice.', 'error');
           });
       }
+      return;
+    }
+
+    var addPhaseBtn = e.target && e.target.closest ? e.target.closest('.js-est-add-phase-row') : null;
+    if (addPhaseBtn) {
+      e.preventDefault();
+      var builder = addPhaseBtn.closest('.js-est-phase-builder');
+      var listHost = builder && builder.querySelector('.js-est-phase-rows');
+      if (!listHost) return;
+      var nextNum = listHost.querySelectorAll('.js-est-phase-item-row').length + 1;
+      var rowDiv = document.createElement('div');
+      rowDiv.className = 'form-row align-items-center js-est-phase-item-row';
+      uiSwapHtml(rowDiv,
+        '<div class="col-4 col-md-2 mb-1 mb-md-0"><input type="text" class="form-control form-control-sm js-ep-item-phase" value="Phase ' + nextNum + '" aria-label="Phase name" placeholder="Phase"></div>' +
+        '<div class="col-8 col-md-4 mb-1 mb-md-0"><input type="text" class="form-control form-control-sm js-ep-item-name" aria-label="Phase treatment" placeholder="e.g. Root Canal"></div>' +
+        '<div class="col-4 col-md-2"><input type="text" class="form-control form-control-sm tabular-nums js-ep-item-teeth" aria-label="Tooth number" placeholder="Tooth #"></div>' +
+        '<div class="col-6 col-md-3"><input type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums js-ep-item-cost" aria-label="Phase cost" placeholder="Cost"></div>' +
+        '<div class="col-2 col-md-1 text-right"><button type="button" class="btn btn-xs btn-outline-danger js-est-remove-phase-row" aria-label="Remove phase">&times;</button></div>');
+      listHost.appendChild(rowDiv);
+      return;
+    }
+
+    var rmPhaseBtn = e.target && e.target.closest ? e.target.closest('.js-est-remove-phase-row') : null;
+    if (rmPhaseBtn) {
+      e.preventDefault();
+      var prRow = rmPhaseBtn.closest('.js-est-phase-item-row');
+      if (prRow) prRow.remove();
+      return;
+    }
+
+    var estAcceptBtn = e.target && e.target.closest ? e.target.closest('.js-est-accept') : null;
+    if (estAcceptBtn && !estAcceptBtn.disabled) {
+      e.preventDefault();
+      var accEstId = estAcceptBtn.getAttribute('data-estimate-id') || '';
+      if (!accEstId) return;
+      estAcceptBtn.disabled = true;
+      window.fetch('/patient/updateestimate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ estimateId: accEstId, status: 'Accepted' })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+      }).then(function (wrap) {
+        if (!wrap.ok || (wrap.data && wrap.data.ok === false)) throw new Error((wrap.data && wrap.data.error) || 'Could not accept plan.');
+        notifyDataChanged('estimate');
+        reloadBillingWorkspace(estAcceptBtn, 'Treatment plan accepted.');
+      }).catch(function (err) {
+        estAcceptBtn.disabled = false;
+        showToast(formatFriendlyError(err, 'Could not accept plan.'), 'error');
+      });
+      return;
+    }
+
+    var estPhaseToggle = e.target && e.target.closest ? e.target.closest('.js-est-phase-toggle') : null;
+    if (estPhaseToggle && !estPhaseToggle.disabled) {
+      e.preventDefault();
+      var ptEstId = estPhaseToggle.getAttribute('data-estimate-id') || '';
+      var ptIdx = Number(estPhaseToggle.getAttribute('data-phase-idx'));
+      var ptNext = estPhaseToggle.getAttribute('data-next-status') || 'In Progress';
+      var ptItems = safeParseJsonArray(estPhaseToggle.getAttribute('data-estimate-items') || '');
+      if (!ptEstId || !Number.isFinite(ptIdx) || !ptItems[ptIdx]) return;
+      ptItems[ptIdx].status = ptNext;
+      estPhaseToggle.disabled = true;
+      window.fetch('/patient/updateestimate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ estimateId: ptEstId, items: ptItems })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+      }).then(function (wrap) {
+        if (!wrap.ok || (wrap.data && wrap.data.ok === false)) throw new Error((wrap.data && wrap.data.error) || 'Could not update phase.');
+        notifyDataChanged('estimate');
+        reloadBillingWorkspace(estPhaseToggle, 'Phase marked ' + ptNext + '.');
+      }).catch(function (err) {
+        estPhaseToggle.disabled = false;
+        showToast(formatFriendlyError(err, 'Could not update phase.'), 'error');
+      });
       return;
     }
 

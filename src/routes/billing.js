@@ -226,6 +226,7 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
           tables: ['dental_procedures', 'patient_bills', 'bill_payments', 'patient_estimates']
         });
         state.patientBills = { [pid]: await mut.getBillsWithPaymentsForPatient(d1, tenantId, pid) };
+        state.patientEstimates = { [pid]: await mut.getEstimatesForPatient(d1, tenantId, pid) };
         state.billingSettings = billingSettings;
         return finish(attachKpiHeader(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildBillingHtml(pid, { createdBillId: bill.id })), kpis));
       }
@@ -345,30 +346,51 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
 
   if (pathname === '/patient/getestimate') {
     const { state, patient } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['patient_estimates'] });
-    const items = patient ? (state.patientEstimates[patient.id] || []) : [];
+    const items = patient ? await mut.getEstimatesForPatient(d1, tenantId, patient.id) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', items }));
     return finish(sendPartialHtml(renderClinicalTableHtml(
       ['Date', 'Estimate', 'Total', 'Status'],
-      items.map((e) => [esc(e.createdAt || '—'), `<strong>${esc(e.name)}</strong>`, esc(store.formatMoney(e.total, doctorMeta.currencyCode)), apptStatusChip(e.active === false ? 'Cancelled' : 'Confirmed')]),
+      items.map((e) => [esc(e.createdAt || '—'), `<strong>${esc(e.name)}</strong>`, esc(store.formatMoney(e.total, doctorMeta.currencyCode)), apptStatusChip(e.active === false ? 'Converted' : (e.status || 'Proposed'))]),
       'No estimates recorded',
-      'Create a treatment cost estimate from Dental Consultation or Patient Chart.'
+      'Create a treatment plan or estimate from Dental Consultation or Patient Chart.'
     )));
   }
   if (pathname === '/patient/saveestimate') {
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
+    const normItems = mut.normalizeEstimateItems(body.items);
+    const itemsSum = store.roundCurrency(normItems.reduce((s, it) => s + Math.max(0, Number(it.cost || 0)), 0));
+    const rawTotal = sec.safeNumber(body.total || body.amount, { min: 0, max: 100000000, fallback: 0 });
+    const total = store.roundCurrency(rawTotal > 0 ? rawTotal : itemsSum);
     const est = {
       id: db.newId(),
       patientId: patient.id,
-      name: sec.clampString(body.name || body.Name || 'Treatment Estimate', 160),
-      total: store.roundCurrency(sec.safeNumber(body.total || body.amount, { min: 0, max: 100000000, fallback: 0 })),
+      name: sec.clampString(body.name || body.Name || 'Treatment Plan', 160),
+      total,
       active: true,
-      items: Array.isArray(body.items) ? body.items.slice(0, 50) : [],
+      items: normItems,
+      status: 'Proposed',
+      acceptedAt: '',
       createdAt: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))
     };
     const items = await mut.saveEstimate(d1, tenantId, est, true);
-    return finish(sendJson({ ok: true, message: 'Estimate saved.', estimate: est, items }));
+    return finish(sendJson({ ok: true, message: 'Treatment plan saved.', estimate: est, items }));
+  }
+  if (pathname === '/patient/updateestimate' && method === 'POST') {
+    const body = await parseBody(request);
+    const eid = sec.clampString(body.estimateId || body.estimateID || body.id || '', 80);
+    if (!eid) return finish(sendJson({ ok: false, error: 'Estimate ID is required.' }, 400));
+    const patch = {};
+    if (body.name !== undefined) patch.name = sec.clampString(body.name, 160);
+    if (body.total !== undefined && String(body.total).trim() !== '') patch.total = body.total;
+    if (body.status !== undefined) patch.status = sec.clampString(body.status, 30);
+    if (body.items !== undefined) patch.items = Array.isArray(body.items) ? body.items : [];
+    if (body.active !== undefined) patch.active = store.parseBool(body.active, true);
+    const res = await mut.updateEstimate(d1, tenantId, eid, patch);
+    if (!res) return finish(sendJson({ ok: false, error: 'Treatment plan not found.' }, 404));
+    if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    return finish(sendJson({ ok: true, message: 'Treatment plan updated.', ...res }));
   }
   if (pathname === '/patient/activateestimate') {
     const body = await parseBody(request);
@@ -490,6 +512,7 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     state.billingSettings = billingSettings;
     if (patient) {
       state.patientBills = { [patient.id]: await mut.getBillsWithPaymentsForPatient(d1, tenantId, patient.id) };
+      state.patientEstimates = { [patient.id]: await mut.getEstimatesForPatient(d1, tenantId, patient.id) };
     }
     const bills = patient ? (state.patientBills[patient.id] || []) : [];
     if (isJsonRequest(request, query)) return finish(sendJson({ ok: true, patientId: patient ? patient.id : '', pending: patient ? store.getPatientPendingAmount(state, patient.id) : 0, bills, billingSettings }));

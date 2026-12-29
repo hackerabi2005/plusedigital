@@ -663,17 +663,137 @@ async function payPatientBills(d1, tenantId, rawPid, amt, mode = 'UPI / GPay', e
   }
 }
 
+const ESTIMATE_STATUSES = ['Proposed', 'Accepted', 'In Progress', 'Completed'];
+const ESTIMATE_ITEM_STATUSES = ['Planned', 'In Progress', 'Completed'];
+
+function normalizeEstimateStatus(raw, fallback = 'Proposed') {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'accepted') return 'Accepted';
+  if (s === 'in progress' || s === 'in_progress' || s === 'inprogress') return 'In Progress';
+  if (s === 'completed' || s === 'done') return 'Completed';
+  if (s === 'proposed') return 'Proposed';
+  return fallback;
+}
+
+function normalizeEstimateItemStatus(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'in progress' || s === 'in_progress' || s === 'inprogress') return 'In Progress';
+  if (s === 'completed' || s === 'done') return 'Completed';
+  return 'Planned';
+}
+
+function normalizeEstimateItems(rawItems) {
+  const arr = Array.isArray(rawItems) ? rawItems : [];
+  return arr.slice(0, 50).map((it, idx) => {
+    if (typeof it === 'string') {
+      const nm = it.trim().slice(0, 160);
+      return nm ? { id: `ph-${idx + 1}`, phase: `Phase ${idx + 1}`, name: nm, teeth: '', cost: 0, status: 'Planned' } : null;
+    }
+    if (!it || typeof it !== 'object') return null;
+    const name = String(it.name || it.treatment || it.title || '').trim().slice(0, 160);
+    if (!name) return null;
+    const costNum = Number(it.cost ?? it.estimatedCost ?? it.amount ?? 0);
+    return {
+      id: String(it.id || `ph-${idx + 1}`).trim().slice(0, 60) || `ph-${idx + 1}`,
+      phase: String(it.phase || `Phase ${idx + 1}`).trim().slice(0, 40) || `Phase ${idx + 1}`,
+      name,
+      teeth: String(it.teeth || it.tooth || '').trim().slice(0, 40),
+      cost: Number.isFinite(costNum) && costNum >= 0 ? store.roundCurrency(Math.min(100000000, costNum)) : 0,
+      status: normalizeEstimateItemStatus(it.status)
+    };
+  }).filter(Boolean);
+}
+
+function enrichEstimateRow(r) {
+  const base = rowToEstimate(r);
+  return {
+    ...base,
+    items: normalizeEstimateItems(base.items),
+    status: normalizeEstimateStatus(r && r.status, 'Proposed'),
+    acceptedAt: String((r && r.accepted_at) || '')
+  };
+}
+
+async function getEstimatesForPatient(d1, tenantId, patientId) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(patientId || '').trim();
+  if (!pid) return [];
+  const res = await d1.prepare(`SELECT * FROM patient_estimates WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, pid).all();
+  return (res.results || []).map(enrichEstimateRow);
+}
+
 async function saveEstimate(d1, tenantId, est, returnList = false) {
   const tid = requireTenantId(tenantId);
+  const items = normalizeEstimateItems(est.items);
+  const status = normalizeEstimateStatus(est.status, 'Proposed');
+  const acceptedAt = String(est.acceptedAt || '');
   const stmts = [
-    d1.prepare(`INSERT INTO patient_estimates (tenant_id, id, patient_id, name, total, active, items_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(
-      tid, String(est.id), String(est.patientId), String(est.name), Number(est.total || 0), est.active === false ? 0 : 1, JSON.stringify(est.items || []), String(est.createdAt || '')
+    d1.prepare(`INSERT INTO patient_estimates (tenant_id, id, patient_id, name, total, active, items_json, created_at, status, accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+      tid, String(est.id), String(est.patientId), String(est.name), Number(est.total || 0), est.active === false ? 0 : 1, JSON.stringify(items), String(est.createdAt || ''), status, acceptedAt
     ),
     touchSavedAtStmt(d1, tid)
   ];
   if (returnList) stmts.push(d1.prepare(`SELECT * FROM patient_estimates WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(est.patientId)));
   const res = await d1.batch(stmts);
-  return returnList ? (res[2].results || []).map(rowToEstimate) : null;
+  return returnList ? (res[2].results || []).map(enrichEstimateRow) : null;
+}
+
+async function updateEstimate(d1, tenantId, estimateId, { name, total, status, items, active } = {}) {
+  const tid = requireTenantId(tenantId);
+  const eid = String(estimateId || '').trim();
+  if (!eid) return null;
+  const row = await d1.prepare(`SELECT * FROM patient_estimates WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, eid).first();
+  if (!row) return null;
+  const current = enrichEstimateRow(row);
+  const nextName = name !== undefined ? (String(name || '').trim().slice(0, 160) || current.name) : current.name;
+  const nextItems = items !== undefined ? normalizeEstimateItems(items) : current.items;
+  let nextTotal = current.total;
+  if (total !== undefined && total !== null && String(total).trim() !== '') {
+    const rawT = Number(total);
+    if (!Number.isFinite(rawT) || rawT < 0 || rawT > 100000000) {
+      return { error: 'Estimated cost must be a valid non-negative number.' };
+    }
+    nextTotal = store.roundCurrency(rawT);
+  } else if (items !== undefined && nextItems.length > 0) {
+    const sumItems = store.roundCurrency(nextItems.reduce((s, it) => s + Math.max(0, Number(it.cost || 0)), 0));
+    if (sumItems > 0) nextTotal = sumItems;
+  }
+  let nextStatus = current.status;
+  if (status !== undefined && String(status).trim() !== '') {
+    nextStatus = normalizeEstimateStatus(status, current.status);
+  } else if (items !== undefined && nextItems.length > 0) {
+    const doneCnt = nextItems.filter((it) => it.status === 'Completed').length;
+    const activeCnt = nextItems.filter((it) => it.status === 'In Progress' || it.status === 'Completed').length;
+    if (doneCnt === nextItems.length) nextStatus = 'Completed';
+    else if (activeCnt > 0 && current.status === 'Proposed') nextStatus = 'In Progress';
+    else if (activeCnt > 0) nextStatus = 'In Progress';
+  }
+  let nextAcceptedAt = current.acceptedAt;
+  if (nextStatus !== 'Proposed' && !nextAcceptedAt) {
+    nextAcceptedAt = new Date().toISOString();
+  } else if (nextStatus === 'Proposed' && status !== undefined) {
+    nextAcceptedAt = '';
+  }
+  const nextActive = active !== undefined ? (active ? 1 : 0) : (current.active === false ? 0 : 1);
+  await d1.batch([
+    d1.prepare(
+      `UPDATE patient_estimates
+       SET name = ?, total = ?, active = ?, items_json = ?, status = ?, accepted_at = ?
+       WHERE tenant_id = ? AND id = ?`
+    ).bind(nextName, nextTotal, nextActive, JSON.stringify(nextItems), nextStatus, nextAcceptedAt, tid, eid),
+    touchSavedAtStmt(d1, tid)
+  ]);
+  const all = await getEstimatesForPatient(d1, tid, row.patient_id);
+  const updated = all.find((e) => String(e.id) === eid) || enrichEstimateRow({
+    ...row,
+    name: nextName,
+    total: nextTotal,
+    active: nextActive,
+    items_json: JSON.stringify(nextItems),
+    status: nextStatus,
+    accepted_at: nextAcceptedAt
+  });
+  return { patientId: String(row.patient_id), estimate: updated, items: all };
 }
 
 async function activateEstimate(d1, tenantId, eid, active, fallbackPatient, env) {
@@ -683,7 +803,7 @@ async function activateEstimate(d1, tenantId, eid, active, fallbackPatient, env)
     touchSavedAtStmt(d1, tid)
   ]);
   const updatedRow = updRes[0].results && updRes[0].results[0];
-  if (updatedRow) return rowToEstimate(updatedRow);
+  if (updatedRow) return enrichEstimateRow(updatedRow);
   if (eid && fallbackPatient) {
     const est = {
       id: String(eid),
@@ -692,6 +812,8 @@ async function activateEstimate(d1, tenantId, eid, active, fallbackPatient, env)
       total: 0,
       active,
       items: [],
+      status: 'Proposed',
+      acceptedAt: '',
       createdAt: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))
     };
     await saveEstimate(d1, tid, est);
@@ -735,7 +857,7 @@ async function convertEstimateToBill(d1, tenantId, estimateId, env = null) {
   if (!eid) return null;
   const row = await d1.prepare(`SELECT * FROM patient_estimates WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, eid).first();
   if (!row) return null;
-  const est = rowToEstimate(row);
+  const est = enrichEstimateRow(row);
   if (est.active === false) {
     return { error: 'Estimate is already inactive or converted.' };
   }
@@ -801,6 +923,13 @@ module.exports = {
   updateBillRecord,
   payPatientBills,
   saveEstimate,
+  updateEstimate,
+  getEstimatesForPatient,
+  enrichEstimateRow,
+  normalizeEstimateItems,
+  normalizeEstimateStatus,
+  ESTIMATE_STATUSES,
+  ESTIMATE_ITEM_STATUSES,
   activateEstimate,
   deleteEstimate,
   getBilledProcIdsForPatient,
