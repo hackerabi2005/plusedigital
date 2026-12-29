@@ -216,7 +216,7 @@
     function applyTimelineFilter() {
       var host = document.getElementById('divid');
       if (!host) return;
-      if (loadedTimelineSource === 'files' || activeFilter === 'files') return;
+      if (loadedTimelineSource === 'files') return;
       var oldEmpty = document.getElementById('pdFilterEmptyState');
       if (oldEmpty) oldEmpty.remove();
       if (viewMode === 'table') {
@@ -234,7 +234,13 @@
         if (!visTable) {
           var emptyLblT = activeFilter === 'consultation'
             ? 'consultations or dental notes'
-            : (activeFilter === 'appointment' ? 'appointments' : (activeFilter === 'billing' ? 'billing invoices' : 'records'));
+            : (activeFilter === 'appointment'
+                ? 'appointments'
+                : (activeFilter === 'billing'
+                    ? 'billing invoices'
+                    : (activeFilter === 'lab'
+                        ? 'lab orders'
+                        : (activeFilter === 'files' ? 'X-rays or files' : 'records'))));
           var boxT = document.createElement('div');
           boxT.id = 'pdFilterEmptyState';
           boxT.className = 'card p-4';
@@ -278,7 +284,9 @@
         var match = true;
         if (activeFilter === 'appointment') match = cls.indexOf('appointment') !== -1;
         else if (activeFilter === 'billing') match = cls.indexOf('billing') !== -1;
-        else if (activeFilter === 'consultation') match = cls.indexOf('appointment') === -1 && cls.indexOf('billing') === -1 && cls.indexOf('sms') === -1;
+        else if (activeFilter === 'lab') match = cls.indexOf('laborder') !== -1;
+        else if (activeFilter === 'files') match = cls.indexOf('filelist') !== -1;
+        else if (activeFilter === 'consultation') match = cls.indexOf('appointment') === -1 && cls.indexOf('billing') === -1 && cls.indexOf('laborder') === -1 && cls.indexOf('filelist') === -1 && cls.indexOf('sms') === -1;
         li.classList.toggle('d-none', !match);
         li.style.display = match ? '' : 'none';
         if (match) visibleCount += 1;
@@ -288,7 +296,13 @@
       if (!visibleCount) {
         var emptyLabel = activeFilter === 'consultation'
           ? 'consultations or dental notes'
-          : (activeFilter === 'appointment' ? 'appointments' : (activeFilter === 'billing' ? 'billing invoices' : 'records'));
+          : (activeFilter === 'appointment'
+              ? 'appointments'
+              : (activeFilter === 'billing'
+                  ? 'billing invoices'
+                  : (activeFilter === 'lab'
+                      ? 'lab orders'
+                      : (activeFilter === 'files' ? 'X-rays or files' : 'records'))));
         var box = document.createElement('div');
         box.id = 'pdFilterEmptyState';
         box.className = 'card p-4';
@@ -1656,9 +1670,7 @@
             if (on) b.classList.add('active');
             b.setAttribute('aria-selected', on ? 'true' : 'false');
           });
-          if (activeFilter === 'files') {
-            loadTimelineView('files');
-          } else if (viewMode === 'table') {
+          if (viewMode === 'table') {
             loadTimelineView(activeFilter);
           } else if (activeFilter === 'sms' || loadedTimelineSource !== 'all') {
             loadTimelineView(activeFilter);

@@ -302,7 +302,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
         meta: true,
         doctorMeta,
         catalogs: ['medicalConditionsMaster', 'consentsList'],
-        tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_conditions', 'communications', 'patient_files']
+        tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_conditions', 'communications', 'lab_orders', 'patient_files']
       }),
       db.getTenantFileUsageBytes(d1, tenantId)
     ]);
@@ -322,7 +322,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       meta: true,
       doctorMeta,
-      tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'notes', 'patient_bills', 'bill_payments', 'communications', 'patient_files']
+      tables: ['appointments', 'checkins', 'dental_conditions', 'dental_procedures', 'prescriptions', 'notes', 'patient_bills', 'bill_payments', 'communications', 'lab_orders', 'patient_files']
     });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientTimelineHtml(pid, 'all')));
   }
@@ -333,7 +333,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
   if (pathname === '/patient/gettableview') {
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
       doctorMeta,
-      tables: ['appointments', 'checkins', 'dental_procedures', 'prescriptions', 'patient_bills', 'notes', 'patient_files']
+      tables: ['appointments', 'checkins', 'dental_procedures', 'prescriptions', 'patient_bills', 'notes', 'lab_orders', 'patient_files']
     });
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPatientTableViewHtml(pid)));
   }
