@@ -58,6 +58,39 @@
     { id: '14', name: 'Implant' }
   ];
 
+  var SURFACE_ORDER = ['M', 'O', 'D', 'B', 'L', 'I'];
+  var SURFACE_NAMES = { M: 'Mesial', O: 'Occlusal', D: 'Distal', B: 'Buccal', L: 'Lingual', I: 'Incisal' };
+
+  function normalizeSurfaces(raw) {
+    var s = Array.isArray(raw) ? raw.join('') : String(raw || '');
+    var up = s.toUpperCase();
+    return SURFACE_ORDER.filter(function (ch) { return up.indexOf(ch) !== -1; }).join('');
+  }
+
+  function buildSurfaceButtonsHtml(selectedStr, btnCls) {
+    var active = normalizeSurfaces(selectedStr);
+    return SURFACE_ORDER.map(function (ch) {
+      var isOn = active.indexOf(ch) !== -1;
+      return '<button type="button" class="btn btn-xs btn-outline-secondary ui-dc-surf-btn ' + btnCls + (isOn ? ' active' : '') + '" data-surface="' + ch + '" aria-pressed="' + (isOn ? 'true' : 'false') + '" title="' + SURFACE_NAMES[ch] + '">' + ch + '</button>';
+    }).join('');
+  }
+
+  function getSelectedSurfaces() {
+    var host = document.getElementById('dcSurfaceSelector');
+    if (!host) return '';
+    var picked = qsa('.js-dc-surf-btn.active', host).map(function (b) { return b.getAttribute('data-surface') || ''; });
+    return normalizeSurfaces(picked);
+  }
+
+  function clearSelectedSurfaces() {
+    var host = document.getElementById('dcSurfaceSelector');
+    if (!host) return;
+    qsa('.js-dc-surf-btn', host).forEach(function (b) {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
+  }
+
   function escHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -325,6 +358,7 @@
         if (wrap) {
           qsa('tbody tr', wrap).forEach(function (tr) {
             var dataTooth = tr.getAttribute('data-tooth') || '';
+            var dataSurfaces = normalizeSurfaces(tr.getAttribute('data-surfaces') || '');
             var dataCondCls = tr.getAttribute('data-cond-cls') || '';
             var cells = tr.querySelectorAll('td');
             var toothText = dataTooth || (cells[0] ? cells[0].textContent : '');
@@ -332,9 +366,10 @@
             var resolvedCls = resolveConditionCssClass(dataCondCls, condText);
             var condCode = resolveConditionBadgeCode(resolvedCls, condText);
             var condKey = resolveConditionKey(resolvedCls, condText);
+            var fullCondLabel = (dataSurfaces ? (dataSurfaces + ' ') : '') + condText;
             var matches = String(toothText || '').match(/\d{2}/g) || [];
             matches.forEach(function (t) {
-              chartedEntries.push({ tooth: t, condCls: resolvedCls, condCode: condCode, condKey: condKey, condLabel: condText });
+              chartedEntries.push({ tooth: t, surfaces: dataSurfaces, condCls: resolvedCls, condCode: condCode, condKey: condKey, condLabel: fullCondLabel });
             });
           });
         }
@@ -513,6 +548,7 @@
           var condIdE = editBtn.getAttribute('data-cond-id') || (editBtn.closest('tr') && editBtn.closest('tr').getAttribute('data-cond-id')) || '';
           var pidE = editBtn.getAttribute('data-patient-id') || (document.getElementById('patientID') || {}).value || '';
           var curTooth = editBtn.getAttribute('data-tooth') || '';
+          var curSurfaces = normalizeSurfaces(editBtn.getAttribute('data-surfaces') || '');
           var curCondId = editBtn.getAttribute('data-condition-id') || '';
           var curCondName = editBtn.getAttribute('data-condition-name') || '';
           var edHost = condWrap.querySelector('.js-cond-inline-editor');
@@ -542,12 +578,22 @@
                   '<button type="button" class="btn btn-xs btn-primary js-ce-save">Save</button>' +
                 '</div>' +
               '</div>' +
+              '<div class="d-flex flex-wrap align-items-center ui-gap-1 mt-2" role="group" aria-label="Edit tooth surfaces">' +
+                '<span class="small text-muted mr-1">Surface:</span>' +
+                buildSurfaceButtonsHtml(curSurfaces, 'js-ce-surf') +
+              '</div>' +
             '</div>'
           );
           var tInp = edHost.querySelector('.js-ce-tooth');
           var cSel = edHost.querySelector('.js-ce-cond');
           var cancelBtn = edHost.querySelector('.js-ce-cancel');
           var saveBtn = edHost.querySelector('.js-ce-save');
+          qsa('.js-ce-surf', edHost).forEach(function (sb) {
+            sb.addEventListener('click', function () {
+              var next = sb.classList.toggle('active');
+              sb.setAttribute('aria-pressed', next ? 'true' : 'false');
+            });
+          });
           if (tInp && typeof tInp.focus === 'function') tInp.focus();
           if (cancelBtn) {
             cancelBtn.addEventListener('click', function () {
@@ -566,6 +612,7 @@
               var nextCondId = String((cSel && cSel.value) || '1');
               var chosenOpt = DENTAL_CONDITION_OPTIONS.find(function (o) { return o.id === nextCondId; });
               var nextCondName = chosenOpt ? chosenOpt.name : 'Dental Caries';
+              var nextSurfaces = normalizeSurfaces(qsa('.js-ce-surf.active', edHost).map(function (b) { return b.getAttribute('data-surface') || ''; }));
               saveBtn.disabled = true;
               fetch('/dental/updatecondition', {
                 method: 'POST',
@@ -576,6 +623,7 @@
                   id: condIdE,
                   patientId: pidE,
                   teeth: nextTooth,
+                  surfaces: nextSurfaces,
                   conditionId: nextCondId,
                   conditionName: nextCondName
                 })
@@ -709,7 +757,7 @@
       return ws.getAttribute('data-can-edit-price') !== '0';
     }
 
-    function postDentalCondition(pid, cid, selected) {
+    function postDentalCondition(pid, cid, selected, surfaces) {
       return fetch('/dental/patientdentaldetailconditions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -719,7 +767,8 @@
           consultationID: (document.getElementById('consultationID') || {}).value || '',
           patientID: pid,
           dentalConditionID: cid,
-          teethNumbers: selected.join(',')
+          teethNumbers: selected.join(','),
+          surfaces: normalizeSurfaces(surfaces)
         })
       }).then(function (r) {
         if (!r.ok) throw new Error('Could not save dental condition (HTTP ' + r.status + ').');
@@ -745,9 +794,11 @@
         return;
       }
       var teeth = opts.selected || [];
+      var surfaces = normalizeSurfaces(opts.surfaces || '');
       var toothCount = Math.max(1, teeth.length);
       var condCode = opts.condCode || '';
       var condLabel = opts.condLabel || 'Condition';
+      var condSummary = (surfaces ? (surfaces + ' ') : '') + condLabel;
       var defaultProcs = COND_DEFAULT_PROCS[condCode] || [];
       var defaultProc = defaultProcs[0] || '';
       var initialUnit = lookupCatalogUnitPrice(defaultProc);
@@ -755,11 +806,11 @@
       var catalogEl = document.getElementById('dcProcCatalog');
       var catalogOptionsHtml = catalogEl ? catalogEl.innerHTML : '';
 
-      if (titleEl) titleEl.textContent = 'Link Procedure or Plan \u2014 ' + condLabel;
+      if (titleEl) titleEl.textContent = 'Link Procedure or Plan \u2014 ' + condSummary;
       var html =
         '<div class="ui-cond-proc-modal">' +
           '<div class="d-flex flex-wrap align-items-center justify-content-between p-2 mb-3 rounded border ui-bg-subtle ui-gap-2">' +
-            '<div class="small"><strong>Condition:</strong> ' + escHtml(condLabel) + '</div>' +
+            '<div class="small"><strong>Condition:</strong> ' + escHtml(condSummary) + '</div>' +
             '<div class="small tabular-nums"><strong>Teeth (' + toothCount + '):</strong> #' + escHtml(teeth.join(', #')) + '</div>' +
           '</div>' +
           '<div class="form-row">' +
@@ -849,7 +900,7 @@
           if (total === null || total <= 0) { showErr('Enter a valid unit fee greater than 0 to save a treatment plan estimate.'); return; }
           if (errEl) errEl.classList.add('d-none');
           setBusy(true);
-          postDentalCondition(opts.pid, opts.cid, teeth)
+          postDentalCondition(opts.pid, opts.cid, teeth, surfaces)
             .then(function () {
               return fetch('/patient/saveestimate', {
                 method: 'POST',
@@ -857,7 +908,7 @@
                 credentials: 'same-origin',
                 body: JSON.stringify({
                   patientId: opts.pid,
-                  name: procName + ' (#' + teeth.join(',') + ')',
+                  name: procName + ' (#' + teeth.join(',') + (surfaces ? (' ' + surfaces) : '') + ')',
                   total: total
                 })
               }).then(function (r) {
@@ -869,10 +920,11 @@
                 throw new Error((wrap.data && wrap.data.error) || 'Could not save treatment plan estimate.');
               }
               clearSelectedTeethUi();
+              clearSelectedSurfaces();
               refreshDentalConditionsTable();
               if (typeof window.dcRefreshBillingPane === 'function') window.dcRefreshBillingPane();
               if (window.dentagramSync) window.dentagramSync.notify('clinical');
-              if (window.uiNotify) window.uiNotify(condLabel + ' recorded & added to treatment plan.', 'success');
+              if (window.uiNotify) window.uiNotify(condSummary + ' recorded & added to treatment plan.', 'success');
               closeModal();
             })
             .catch(function (err) {
@@ -890,7 +942,7 @@
           if (total === null) { showErr('Enter a valid unit fee from the clinic fee catalog.'); return; }
           if (errEl) errEl.classList.add('d-none');
           setBusy(true);
-          postDentalCondition(opts.pid, opts.cid, teeth)
+          postDentalCondition(opts.pid, opts.cid, teeth, surfaces)
             .then(function () {
               return fetch('/dental/addprocedure', {
                 method: 'POST',
@@ -902,7 +954,7 @@
                   toothCount: toothCount,
                   name: procName,
                   cost: total,
-                  notes: condLabel + ' (' + toothCount + (toothCount === 1 ? ' tooth)' : ' teeth)')
+                  notes: condSummary + ' (' + toothCount + (toothCount === 1 ? ' tooth)' : ' teeth)')
                 })
               }).then(function (r) {
                 return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
@@ -913,6 +965,7 @@
                 throw new Error((wrap.data && wrap.data.error) || 'Could not add procedure.');
               }
               clearSelectedTeethUi();
+              clearSelectedSurfaces();
               refreshDentalConditionsTable();
               if (typeof window.dcRefreshAfterProcedure === 'function') window.dcRefreshAfterProcedure();
               else if (typeof window.dcRefreshBillingPane === 'function') window.dcRefreshBillingPane();
@@ -929,23 +982,32 @@
     }
 
     function handleConditionActionClick(e) {
+      var surfBtn = e.target && e.target.closest ? e.target.closest('.js-dc-surf-btn') : null;
+      if (surfBtn) {
+        var onSurf = surfBtn.classList.toggle('active');
+        surfBtn.setAttribute('aria-pressed', onSurf ? 'true' : 'false');
+        return;
+      }
       var btn = e.target && e.target.closest ? e.target.closest('.action') : null;
       if (!btn) return;
       var cid = btn.getAttribute('data-condition-id') || '1';
       var condCode = btn.getAttribute('data-cond-code') || '';
       var pid = (document.getElementById('patientID') || {}).value || '';
       var selected = getSelectedTeeth();
+      var surfaces = cid === '0' ? '' : getSelectedSurfaces();
       var titleEl = btn.querySelector ? btn.querySelector('.title') : null;
       var condLabel = titleEl
         ? (titleEl.textContent || '').trim()
         : ((btn.textContent || '').replace(new RegExp('^' + String(condCode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '').trim() || 'Condition');
+      var appliedText = '#' + selected.join(', #') + (surfaces ? (' ' + surfaces) : '') + ' ' + condLabel;
 
       function submitCondition() {
-        return postDentalCondition(pid, cid, selected).then(function () {
+        return postDentalCondition(pid, cid, selected, surfaces).then(function () {
           clearSelectedTeethUi();
+          clearSelectedSurfaces();
           refreshDentalConditionsTable();
           if (cid !== '0' && typeof window.showToast === 'function') {
-            window.showToast(condLabel + ' applied to tooth ' + selected.join(', ') + (cid === '5' ? ' (Nil cost).' : '.'), {
+            window.showToast(appliedText + ' recorded' + (cid === '5' ? ' (Nil cost).' : '.'), {
               variant: 'success',
               actionLabel: 'Undo',
               durationMs: 6000,
@@ -958,7 +1020,7 @@
               }
             });
           } else if (window.uiNotify) {
-            window.uiNotify(cid === '0' ? 'Dental conditions cleared.' : (condLabel + ' recorded on tooth ' + selected.join(', ') + '.'), 'success');
+            window.uiNotify(cid === '0' ? 'Dental conditions cleared.' : (appliedText + ' recorded.'), 'success');
           }
         }).catch(function (err) {
           if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not save dental condition.', 'error');
@@ -1003,6 +1065,7 @@
           condCode: condCode,
           condLabel: condLabel,
           selected: selected,
+          surfaces: surfaces,
           opener: btn,
           onRecordOnly: submitCondition
         });

@@ -225,6 +225,37 @@
   }
 }
 
+/* Optional M/O/D/B/L/I surface selector buttons */
+.ui-dc-surf-btn {
+  min-width: 30px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-family: var(--ui-font-num);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+  border-color: var(--ui-border-control);
+  color: var(--ui-ink-secondary);
+  background: var(--ui-surface);
+}
+.ui-dc-surf-btn:hover,
+.ui-dc-surf-btn:focus-visible {
+  border-color: var(--ui-teal);
+  color: var(--ui-teal-dark);
+  background: var(--ui-mint-soft);
+}
+.ui-dc-surf-btn.active,
+.ui-dc-surf-btn[aria-pressed="true"] {
+  background: var(--ui-teal);
+  border-color: var(--ui-teal);
+  color: var(--ui-on-accent);
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-dc-surf-btn {
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+  }
+}
+
 /* Odontogram clinical legend bar beside/under the chart */
 .ui-odonto-legend {
   display: flex;

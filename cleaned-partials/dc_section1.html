@@ -58,6 +58,15 @@
             <button type="button" id="removeConditions" class="btn btn-xs btn-outline-danger action" data-condition-id="0">Remove All</button>
           </div>
         </div>
+        <div id="dcSurfaceSelector" class="ui-dc-surface-row d-flex flex-wrap align-items-center ui-gap-1 mb-2" role="group" aria-label="Optional tooth surfaces">
+          <span class="small text-muted mr-1">Surface (optional):</span>
+          <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-surf-btn js-dc-surf-btn" data-surface="M" aria-pressed="false" title="Mesial">M</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-surf-btn js-dc-surf-btn" data-surface="O" aria-pressed="false" title="Occlusal">O</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-surf-btn js-dc-surf-btn" data-surface="D" aria-pressed="false" title="Distal">D</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-surf-btn js-dc-surf-btn" data-surface="B" aria-pressed="false" title="Buccal">B</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-surf-btn js-dc-surf-btn" data-surface="L" aria-pressed="false" title="Lingual">L</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary ui-dc-surf-btn js-dc-surf-btn" data-surface="I" aria-pressed="false" title="Incisal">I</button>
+        </div>
         <div class="ConditionList ui-dc-cond-grid d-flex flex-wrap ui-gap-1-5" role="group" aria-label="Tooth conditions">
           <button type="button" id="caries" class="btn btn-xs btn-outline-secondary action" data-condition-id="1" data-cond-code="C" data-cond-cls="ui-tooth-caries"><span class="ui-tooth-badge ui-tooth-badge--caries mr-1" data-cond="caries" aria-hidden="true">C</span><span class="title">Caries</span></button>
           <button type="button" id="fracture" class="btn btn-xs btn-outline-secondary action" data-condition-id="2" data-cond-code="F" data-cond-cls="ui-tooth-fracture"><span class="ui-tooth-badge ui-tooth-badge--fracture mr-1" data-cond="fracture" aria-hidden="true">F</span><span class="title">Fracture</span></button>

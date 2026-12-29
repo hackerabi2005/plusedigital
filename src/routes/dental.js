@@ -33,6 +33,22 @@ const DENTAL_CONDITION_MAP = {
   '11': 'Filled', '12': 'RCT', '13': 'Crown', '14': 'Implant'
 };
 
+const { normalizeSurfaces } = require('../data/clinical');
+
+async function attachConditionSurfaces(d1, tenantId, patientId, conditions) {
+  if (!patientId || !Array.isArray(conditions) || !conditions.length) return;
+  const rows = (await d1.prepare(
+    `SELECT id, surfaces FROM dental_conditions WHERE tenant_id = ? AND patient_id = ?`
+  ).bind(tenantId, String(patientId)).all()).results || [];
+  const byId = new Map();
+  for (const r of rows) {
+    byId.set(String(r.id), normalizeSurfaces(r.surfaces || ''));
+  }
+  for (const c of conditions) {
+    if (c && c.id !== undefined) c.surfaces = byId.get(String(c.id)) || '';
+  }
+}
+
 async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
   const activeDoctorId = String((doctorAccount && doctorAccount.id) || tenantId);
   const activeDoctorName = String((doctorMeta && doctorMeta.name) || (doctorAccount && doctorAccount.doctorName) || '');
@@ -51,6 +67,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     if (requestedPid && (!pid || !(state.patients || []).some((pt) => pt.id === pid))) {
       return finish(sendHtml(shell.renderNotFoundHtml(parsedUrl.pathname, doctorMeta), 404, activeKey, doctorMeta));
     }
+    await attachConditionSurfaces(d1, tenantId, pid, state.dentalConditions);
     state.packageRemediesList = doctorRxKits;
     state.fileUsageBytes = fileUsageBytes;
     state.fileQuotaBytes = TENANT_FILE_QUOTA_BYTES;
@@ -80,6 +97,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       doctorMeta,
       tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes']
     });
+    await attachConditionSurfaces(d1, tenantId, pid, state.dentalConditions);
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildConsultationHistoryHtml(pid)));
   }
 
@@ -458,6 +476,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
 
   if (pathname === '/dental/getdentalconditions') {
     const { state, pid } = await db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), { doctorMeta, tables: ['dental_conditions'] });
+    await attachConditionSurfaces(d1, tenantId, pid, state.dentalConditions);
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalConditionsHtml(pid)));
   }
 
@@ -467,6 +486,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     if (!patient) return finish(sendJson(false, 404));
     const cid = sec.clampString(body.dentalConditionID || '1', 20);
     const teeth = sec.clampString(String(body.teethNumbers || '').replace(/,+$/, ''), 120);
+    const surfaces = normalizeSurfaces(body.surfaces);
     if (cid === '0') {
       await mut.clearDentalConditions(d1, tenantId, patient.id);
     } else if (teeth) {
@@ -475,6 +495,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
         patientId: patient.id,
         consultationId: sec.clampString(body.consultationID || body.consultationId || '', 80),
         teeth,
+        surfaces,
         conditionId: cid,
         conditionName: DENTAL_CONDITION_MAP[cid] || 'Caries',
         date: store.normalizeDateDDMMYYYY(body.CreateDateTime || store.getClinicTodayDDMMYYYY(env), env)
@@ -498,11 +519,13 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       teeth,
       conditionId: cid || undefined,
       conditionName: conditionName || undefined,
+      surfaces: body.surfaces !== undefined ? normalizeSurfaces(body.surfaces) : undefined,
       note: body.note !== undefined ? sec.clampString(body.note, 500) : undefined
     });
     if (!updated) return finish(sendJson({ ok: false, error: 'Condition not found.' }, 404));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, updated.patientId, { doctorMeta, tables: ['dental_conditions'] });
+      await attachConditionSurfaces(d1, tenantId, pid, state.dentalConditions);
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalConditionsHtml(pid)));
     }
     return finish(sendJson({ ok: true, message: 'Dental condition updated.', condition: updated }));
@@ -518,6 +541,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     if (!deleted) return finish(sendJson({ ok: false, error: 'Condition not found.' }, 404));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query) && patient) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, tables: ['dental_conditions'] });
+      await attachConditionSurfaces(d1, tenantId, pid, state.dentalConditions);
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalConditionsHtml(pid)));
     }
     return finish(sendJson({ ok: true, deletedId: id, message: 'Condition removed.' }));
@@ -739,6 +763,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       doctorMeta,
       tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'patient_conditions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments']
     });
+    await attachConditionSurfaces(d1, tenantId, pid, state.dentalConditions);
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPreviewAndPrintHtml(pid)));
   }
 
