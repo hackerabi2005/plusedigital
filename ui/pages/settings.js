@@ -18,6 +18,13 @@
     }
   }
 
+  function syncBreadcrumbCurrentTab(tab) {
+    var cur = document.querySelector('.ui-breadcrumb [aria-current="page"]');
+    if (!cur || !tab) return;
+    var label = String(tab.textContent || '').trim();
+    if (label) cur.textContent = 'Settings \u00B7 ' + label;
+  }
+
   function setActiveTab(tab) {
     if (!nav || !tab) return;
     nav.querySelectorAll('.ui-settings-tab').forEach(function (t) {
@@ -25,6 +32,7 @@
       t.classList.toggle('is-active', active);
       t.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    syncBreadcrumbCurrentTab(tab);
   }
 
   function syncTabFromUrl(triggerFetch) {
@@ -197,8 +205,287 @@
     });
   }
 
+  var WEEK_DAYS_MON_SAT = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var WEEK_DAYS_ALL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  function normalizeDayKey(raw) {
+    var s = String(raw || '').trim().toLowerCase().replace(/[^a-z]/g, '');
+    var map = {
+      mon: 'monday', monday: 'monday',
+      tue: 'tuesday', tues: 'tuesday', tuesday: 'tuesday',
+      wed: 'wednesday', wednesday: 'wednesday',
+      thu: 'thursday', thur: 'thursday', thurs: 'thursday', thursday: 'thursday',
+      fri: 'friday', friday: 'friday',
+      sat: 'saturday', saturday: 'saturday',
+      sun: 'sunday', sunday: 'sunday'
+    };
+    return map[s] || '';
+  }
+
+  function isCombinedWeekdayRange(raw) {
+    return /^(?:mon(?:day)?)\s*(?:-|–|—|to)\s*(?:sat(?:urday)?|sun(?:day)?)$/i.test(String(raw || '').trim());
+  }
+
+  function postTimingsJson(url, payload) {
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok || (d && d.ok === false)) {
+          throw new Error((d && d.error) || ('Could not save timings (HTTP ' + r.status + ').'));
+        }
+        return d;
+      });
+    });
+  }
+
+  function readQuickAddTimingValues(container) {
+    var qa = container && container.querySelector('tr[data-settings-quick-add="timings"]');
+    if (!qa) return null;
+    var slot1El = qa.querySelector('[name="slot1"]');
+    var slot1 = slot1El ? String(slot1El.value || '').trim() : '';
+    if (!slot1) return null;
+    var slot2El = qa.querySelector('[name="slot2"]');
+    var durEl = qa.querySelector('[name="slotDuration"]');
+    var stEl = qa.querySelector('[name="status"]');
+    return {
+      slot1: slot1,
+      slot2: slot2El ? String(slot2El.value || '').trim() : '',
+      slotDuration: durEl ? String(durEl.value || '').trim() : '',
+      status: stEl ? String(stEl.value || 'Open').trim() : 'Open'
+    };
+  }
+
+  function collectExistingTimingRows(container) {
+    var rows = [];
+    if (!container) return rows;
+    container.querySelectorAll('tbody tr:not(.ui-settings-quick-add) .js-settings-inline-edit[data-row]').forEach(function (btn) {
+      try {
+        var parsed = JSON.parse(btn.getAttribute('data-row') || '{}');
+        if (parsed && parsed.id !== undefined) rows.push(parsed);
+      } catch (_e) {}
+    });
+    return rows;
+  }
+
+  function refreshTimingsPanel() {
+    if (!panel) return Promise.resolve();
+    if (window.htmx && typeof window.htmx.ajax === 'function') {
+      window.htmx.ajax('GET', '/settings/timings/table', { target: panel, swap: 'innerHTML' });
+      return Promise.resolve();
+    }
+    return fetch('/settings/timings/table', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('Could not reload timings.'); return r.text(); })
+      .then(function (html) {
+        if (typeof window.uiSwapHtml === 'function') window.uiSwapHtml(panel, html);
+        else panel.innerHTML = html;
+      });
+  }
+
+  function handleCopyTimingsClick(btn) {
+    if (!wsPanel) return;
+    var scope = btn.getAttribute('data-copy-scope') === 'all' ? 'all' : 'mon-sat';
+    var existingRows = collectExistingTimingRows(wsPanel);
+    var source = null;
+    if (btn.hasAttribute('data-row')) {
+      try { source = JSON.parse(btn.getAttribute('data-row') || '{}'); } catch (_e) { source = null; }
+    } else {
+      source = readQuickAddTimingValues(wsPanel) || existingRows[0] || null;
+    }
+    if (!source || !String(source.slot1 || '').trim()) {
+      if (window.uiNotify) window.uiNotify('Enter Morning hours first (or save a timing row) before copying.', 'error');
+      var slot1Input = wsPanel.querySelector('tr[data-settings-quick-add="timings"] [name="slot1"]');
+      if (slot1Input) slot1Input.focus();
+      return;
+    }
+    var targetDays = scope === 'all' ? WEEK_DAYS_ALL : WEEK_DAYS_MON_SAT;
+    var hours = {
+      slot1: String(source.slot1 || '').trim(),
+      slot2: String(source.slot2 || '').trim(),
+      slotDuration: String(source.slotDuration || '').trim(),
+      status: String(source.status || 'Open').trim() || 'Open'
+    };
+    var existingByDay = {};
+    var combinedIdsToRemove = [];
+    existingRows.forEach(function (row) {
+      var dk = normalizeDayKey(row.day);
+      if (dk && !existingByDay[dk]) existingByDay[dk] = row;
+      else if (isCombinedWeekdayRange(row.day)) combinedIdsToRemove.push(String(row.id));
+    });
+
+    var allBtns = wsPanel.querySelectorAll('.js-timings-copy-btn');
+    allBtns.forEach(function (b) { b.disabled = true; });
+    var origText = btn.textContent;
+    btn.textContent = 'Copying...';
+
+    var chain = Promise.resolve();
+    targetDays.forEach(function (dayName) {
+      var match = existingByDay[normalizeDayKey(dayName)];
+      chain = chain.then(function () {
+        if (match) {
+          return postTimingsJson('/settings/timings/update', {
+            id: String(match.id),
+            day: match.day || dayName,
+            slot1: hours.slot1,
+            slot2: hours.slot2,
+            slotDuration: hours.slotDuration,
+            status: hours.status
+          });
+        }
+        return postTimingsJson('/settings/timings/add', {
+          day: dayName,
+          slot1: hours.slot1,
+          slot2: hours.slot2,
+          slotDuration: hours.slotDuration,
+          status: hours.status
+        });
+      });
+    });
+    combinedIdsToRemove.forEach(function (cid) {
+      chain = chain.then(function () {
+        return postTimingsJson('/settings/timings/delete', { id: cid });
+      });
+    });
+
+    chain.then(function () {
+      refreshSettingsCounts();
+      if (window.dentagramSync && typeof window.dentagramSync.notify === 'function') {
+        window.dentagramSync.notify('settings');
+      }
+      if (window.uiNotify) {
+        window.uiNotify(scope === 'all' ? 'Hours copied to all 7 days.' : 'Hours copied to Monday–Saturday.', 'success');
+      }
+      return refreshTimingsPanel();
+    }).catch(function (err) {
+      allBtns.forEach(function (b) { b.disabled = false; });
+      btn.textContent = origText;
+      if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not copy clinic hours.', 'error');
+    });
+  }
+
+  function syncBillingPreview(form) {
+    if (!form) return;
+    var enabledEl = form.querySelector('#bsGstEnabled');
+    var fieldsBox = form.querySelector('#bsGstFields');
+    var modeEl = form.querySelector('#bsGstMode');
+    var rateEl = form.querySelector('#bsGstRate');
+    var previewEl = form.querySelector('#bsGstPreview');
+    var on = Boolean(enabledEl && enabledEl.checked);
+    if (fieldsBox) fieldsBox.hidden = !on;
+    if (!previewEl) return;
+    if (!on) {
+      previewEl.textContent = 'Tax is off — invoices show 0% GST (standard for exempt healthcare services).';
+      return;
+    }
+    var rate = parseFloat(rateEl && rateEl.value);
+    if (!isFinite(rate) || rate < 0) rate = 0;
+    if (modeEl && modeEl.value === 'igst') {
+      previewEl.textContent = rate + '% GST applied as IGST ' + rate + '%.';
+    } else {
+      var half = Math.round((rate / 2) * 100) / 100;
+      previewEl.textContent = rate + '% GST applied as CGST ' + half + '% + SGST ' + half + '%.';
+    }
+  }
+
+  function showBillingFeedback(form, msg, isError) {
+    var box = form && form.querySelector('#bsFeedback');
+    if (!box) return;
+    box.className = 'ui-alert mb-3 ' + (isError ? 'ui-alert-error' : 'ui-alert-success');
+    box.setAttribute('role', isError ? 'alert' : 'status');
+    box.textContent = msg;
+    box.classList.remove('d-none');
+  }
+
+  function handleBillingFormSubmit(form) {
+    var enabledEl = form.querySelector('#bsGstEnabled');
+    var modeEl = form.querySelector('#bsGstMode');
+    var rateEl = form.querySelector('#bsGstRate');
+    var gstinEl = form.querySelector('#bsGstin');
+    var upiEl = form.querySelector('#bsUpiId');
+    var bankEl = form.querySelector('#bsBankDetails');
+    var termsEl = form.querySelector('#bsInvoiceTerms');
+    var saveBtn = form.querySelector('#bsSaveBtn');
+
+    var gstEnabled = Boolean(enabledEl && enabledEl.checked);
+    var rateVal = rateEl ? Number(rateEl.value || 0) : 0;
+    if (rateEl) rateEl.removeAttribute('aria-invalid');
+    if (gstEnabled && (!isFinite(rateVal) || rateVal < 0 || rateVal > 28)) {
+      if (rateEl) { rateEl.setAttribute('aria-invalid', 'true'); rateEl.focus(); }
+      showBillingFeedback(form, 'GST rate must be between 0% and 28%.', true);
+      return;
+    }
+
+    var payload = {
+      gstEnabled: gstEnabled,
+      gstMode: (modeEl && modeEl.value === 'igst') ? 'igst' : 'cgst_sgst',
+      gstRate: gstEnabled ? rateVal : 0,
+      gstin: gstinEl ? String(gstinEl.value || '').trim().toUpperCase() : '',
+      upiId: upiEl ? String(upiEl.value || '').trim() : '',
+      bankDetails: bankEl ? String(bankEl.value || '').trim() : '',
+      invoiceTerms: termsEl ? String(termsEl.value || '').trim() : ''
+    };
+    if (gstinEl) gstinEl.value = payload.gstin;
+
+    var prevLabel = saveBtn ? saveBtn.textContent : '';
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+
+    fetch('/settings/billing/save', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok || (d && d.ok === false)) {
+          if (r.status === 404 || r.status === 405 || r.status === 501) {
+            throw new Error('Billing & tax settings could not be saved yet on this server. Your entries remain on screen.');
+          }
+          throw new Error((d && d.error) || ('Could not save billing & tax settings (HTTP ' + r.status + ').'));
+        }
+        return d;
+      });
+    }).then(function () {
+      showBillingFeedback(form, 'Billing & tax settings saved.', false);
+      if (window.uiNotify) window.uiNotify('Billing & tax settings saved.', 'success');
+      if (window.dentagramSync && typeof window.dentagramSync.notify === 'function') {
+        window.dentagramSync.notify('settings');
+      }
+    }).catch(function (err) {
+      var msg = (err && err.message) || 'Could not save billing & tax settings. Your entries remain on screen.';
+      showBillingFeedback(form, msg, true);
+      if (window.uiNotify) window.uiNotify(msg, 'error');
+    }).finally(function () {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = prevLabel || 'Save Billing & Tax Settings'; }
+    });
+  }
+
   var wsPanel = document.getElementById('settingsWorkspacePanel');
   if (wsPanel) {
+    wsPanel.addEventListener('change', function (e) {
+      var form = e.target && e.target.closest ? e.target.closest('#billingSettingsForm') : null;
+      if (form) syncBillingPreview(form);
+    });
+    wsPanel.addEventListener('input', function (e) {
+      var form = e.target && e.target.closest ? e.target.closest('#billingSettingsForm') : null;
+      if (form) syncBillingPreview(form);
+    });
+    wsPanel.addEventListener('submit', function (e) {
+      var form = e.target && e.target.closest ? e.target.closest('#billingSettingsForm') : null;
+      if (form) {
+        e.preventDefault();
+        handleBillingFormSubmit(form);
+      }
+    });
+    wsPanel.addEventListener('click', function (e) {
+      var copyBtn = e.target && e.target.closest ? e.target.closest('.js-timings-copy-btn') : null;
+      if (copyBtn) {
+        e.preventDefault();
+        handleCopyTimingsClick(copyBtn);
+      }
+    });
     wsPanel.addEventListener('htmx:beforeSwap', function (e) {
       var xhr = e.detail && e.detail.xhr;
       if (xhr && (xhr.status === 400 || xhr.status === 422)) {
