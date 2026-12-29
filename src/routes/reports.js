@@ -2,6 +2,7 @@ const store = require('../../lib/store');
 const sec = require('../security');
 const db = require('../db');
 const { listAuditLogs } = require('../data/audit');
+const { getBillingSettings } = require('../data/billing');
 const {
   TOKENS_CSS,
   REPORT_MODULE_ROUTES,
@@ -48,22 +49,40 @@ function hydrateRawBillPayment(r) {
   };
 }
 
+function parseProcedureNoteDate(rawNotes) {
+  const s = String(rawNotes || '').trim();
+  if (!s) return '';
+  const monMatch = s.match(/\b(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4})\b/i);
+  if (monMatch) return monMatch[1];
+  const numMatch = s.match(/\b(\d{1,2}[\/-]\d{1,2}[\/-]\d{4}|\d{4}-\d{2}-\d{2})\b/);
+  if (numMatch) return numMatch[1];
+  return '';
+}
+
 async function loadBillingReportState(d1, tenantId, doctorMeta, locFilter, range) {
-  const [billsRes, pRes, payRes, procRes] = await d1.batch([
-    locFilter
-      ? d1.prepare(`SELECT b.* FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY b.rowid DESC`).bind(tenantId, locFilter)
-      : d1.prepare(`SELECT b.* FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY b.rowid DESC`).bind(tenantId),
-    locFilter
-      ? d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
-      : d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId),
-    locFilter
-      ? d1.prepare(`SELECT bp.* FROM bill_payments bp JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id WHERE bp.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY bp.rowid DESC`).bind(tenantId, locFilter)
-      : d1.prepare(`SELECT bp.* FROM bill_payments bp LEFT JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id WHERE bp.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY bp.rowid DESC`).bind(tenantId),
-    locFilter
-      ? d1.prepare(`SELECT dp.* FROM dental_procedures dp JOIN patients p ON p.tenant_id = dp.tenant_id AND p.id = dp.patient_id WHERE dp.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY dp.rowid DESC`).bind(tenantId, locFilter)
-      : d1.prepare(`SELECT dp.* FROM dental_procedures dp LEFT JOIN patients p ON p.tenant_id = dp.tenant_id AND p.id = dp.patient_id WHERE dp.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY dp.rowid DESC`).bind(tenantId)
-  ]);
+  const [billsRes, pRes, payRes, procRes, expRes, labRes, billingSettings] = await Promise.all([
+    d1.batch([
+      locFilter
+        ? d1.prepare(`SELECT b.* FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY b.rowid DESC`).bind(tenantId, locFilter)
+        : d1.prepare(`SELECT b.* FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY b.rowid DESC`).bind(tenantId),
+      locFilter
+        ? d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1 AND location_id = ?`).bind(tenantId, locFilter)
+        : d1.prepare(`SELECT id, full_name, mobile, file_number, location_name, active FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId),
+      locFilter
+        ? d1.prepare(`SELECT bp.* FROM bill_payments bp JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided' JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id WHERE bp.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY bp.rowid DESC`).bind(tenantId, locFilter)
+        : d1.prepare(`SELECT bp.* FROM bill_payments bp JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided' LEFT JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id WHERE bp.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY bp.rowid DESC`).bind(tenantId),
+      locFilter
+        ? d1.prepare(`SELECT dp.* FROM dental_procedures dp JOIN patients p ON p.tenant_id = dp.tenant_id AND p.id = dp.patient_id WHERE dp.tenant_id = ? AND p.active = 1 AND p.location_id = ? ORDER BY dp.rowid DESC`).bind(tenantId, locFilter)
+        : d1.prepare(`SELECT dp.* FROM dental_procedures dp LEFT JOIN patients p ON p.tenant_id = dp.tenant_id AND p.id = dp.patient_id WHERE dp.tenant_id = ? AND (p.id IS NULL OR p.active = 1) ORDER BY dp.rowid DESC`).bind(tenantId),
+      d1.prepare(`SELECT date, amount FROM expenses WHERE tenant_id = ?`).bind(tenantId),
+      locFilter
+        ? d1.prepare(`SELECT lo.cost, lo.status, lo.date FROM lab_orders lo JOIN patients p ON p.tenant_id = lo.tenant_id AND p.id = lo.patient_id WHERE lo.tenant_id = ? AND p.active = 1 AND p.location_id = ? AND lower(COALESCE(lo.status, '')) NOT IN ('cancelled', 'canceled', 'fitted', 'delivered', 'completed')`).bind(tenantId, locFilter)
+        : d1.prepare(`SELECT lo.cost, lo.status, lo.date FROM lab_orders lo LEFT JOIN patients p ON p.tenant_id = lo.tenant_id AND p.id = lo.patient_id WHERE lo.tenant_id = ? AND (p.id IS NULL OR p.active = 1) AND lower(COALESCE(lo.status, '')) NOT IN ('cancelled', 'canceled', 'fitted', 'delivered', 'completed')`).bind(tenantId)
+    ]),
+    getBillingSettings(d1, tenantId)
+  ]).then(([batchRes, bs]) => [...batchRes, bs]);
   const state = db.createBlankStateSkeleton(doctorMeta);
+  state.billingSettings = billingSettings;
   state.patients = (pRes.results || []).map((r) => ({
     id: String(r.id),
     fullName: String(r.full_name || ''),
@@ -73,18 +92,49 @@ async function loadBillingReportState(d1, tenantId, doctorMeta, locFilter, range
     active: r.active !== 0
   }));
   const allPayments = (payRes.results || []).map(hydrateRawBillPayment);
+  const agingBills = [];
+  const procIdsInRange = new Set();
+  const hasRange = Boolean(range && (range.fromDt || range.toDt));
   for (const r of billsRes.results || []) {
     const bill = hydrateRawBill(r);
-    if (!inDateRange(bill.date, range)) continue;
     const pid = String(r.patient_id || '');
     if (!pid) continue;
+    const isVoided = String(bill.status || '').toLowerCase() === 'voided';
+    if (!isVoided && Number(bill.balance || 0) > 0) {
+      agingBills.push({ ...bill, patientId: pid });
+    }
+    if (!inDateRange(bill.date, range)) continue;
+    if (!isVoided) {
+      const m = String(bill.notes || '').match(/\[procs:([^\]]+)\]/);
+      if (m && m[1]) {
+        for (const id of m[1].split(',')) {
+          const clean = id.trim();
+          if (clean) procIdsInRange.add(clean);
+        }
+      }
+    }
     (state.patientBills[pid] = state.patientBills[pid] || []).push(bill);
   }
   for (const pid of Object.keys(state.patientBills)) {
     state.patientBills[pid] = db.attachPaymentsToBills(state.patientBills[pid], allPayments);
   }
-  state.dentalProcedures = (procRes.results || []).map(db.rowToDentalProcedure);
+  const allProcs = (procRes.results || []).map(db.rowToDentalProcedure);
+  state.dentalProcedures = allProcs;
+  state.reportDentalProcedures = hasRange
+    ? allProcs.filter((pr) => {
+        if (procIdsInRange.has(String(pr.id))) return true;
+        const noteDate = parseProcedureNoteDate(pr.notes);
+        return Boolean(noteDate && inDateRange(noteDate, range));
+      })
+    : allProcs;
+  state.agingBills = agingBills;
   state.billPayments = allPayments.filter((py) => inDateRange(py.date, range));
+  const rangeExpenses = (expRes.results || []).filter((e) => inDateRange(e.date, range));
+  state.reportExpensesTotal = store.roundCurrency(rangeExpenses.reduce((s, e) => s + Math.max(0, Number(e.amount || 0)), 0));
+  state.reportExpensesCount = rangeExpenses.length;
+  const activeLabOrders = labRes.results || [];
+  state.reportLabOwedTotal = store.roundCurrency(activeLabOrders.reduce((s, o) => s + Math.max(0, Number(o.cost || 0)), 0));
+  state.reportLabOwedCount = activeLabOrders.filter((o) => Number(o.cost || 0) > 0).length;
   return state;
 }
 
@@ -289,22 +339,39 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
     if (!mod) return finish(sendPlain(`Unsupported report module: ${rawMod}.`, 400));
     const range = parseReportDateFilter(query);
     if (range.invalid) return finish(sendPlain('Start date cannot be after end date.', 400));
+    const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
+    const pendingOnly = query.pendingOnly === '1' || String(query.pendingOnly || '').toLowerCase() === 'true';
     let lines = [];
     if (mod === 'appointments') {
-      const rows = await d1.prepare(`SELECT id, date, time, title, mobile, location_name, treatment, status FROM appointments WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId).all();
+      const rows = locFilter
+        ? await d1.prepare(`SELECT id, date, time, title, mobile, location_name, treatment, status FROM appointments WHERE tenant_id = ? AND location_id = ? ORDER BY rowid ASC`).bind(tenantId, locFilter).all()
+        : await d1.prepare(`SELECT id, date, time, title, mobile, location_name, treatment, status FROM appointments WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId).all();
       const list = (rows.results || []).filter((a) => inDateRange(a.date, range)).sort(store.compareAppointmentsChronological);
       lines = [
         ['ID', 'Date', 'Time', 'Patient', 'Mobile', 'Branch', 'Treatment', 'Status'].join(','),
         ...list.map((a) => [a.id, store.formatDisplayDate(a.date), a.time, a.title, a.mobile, a.location_name, a.treatment, a.status].map(sec.safeCsvCell).join(','))
       ];
     } else if (mod === 'billing') {
-      const rows = await d1.prepare(
-        `SELECT b.date, COALESCE(p.full_name, b.patient_id) AS patient_name, b.title, b.amount, b.paid, b.balance, b.mode, b.status
-         FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
-         WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1)
-         ORDER BY b.rowid DESC`
-      ).bind(tenantId).all();
-      const list = (rows.results || []).filter((b) => inDateRange(b.date, range));
+      const rows = locFilter
+        ? await d1.prepare(
+          `SELECT b.date, COALESCE(p.full_name, b.patient_id) AS patient_name, b.title, b.amount, b.paid, b.balance, b.mode, b.status
+           FROM patient_bills b JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
+           WHERE b.tenant_id = ? AND p.active = 1 AND p.location_id = ?
+           ORDER BY b.rowid DESC`
+        ).bind(tenantId, locFilter).all()
+        : await d1.prepare(
+          `SELECT b.date, COALESCE(p.full_name, b.patient_id) AS patient_name, b.title, b.amount, b.paid, b.balance, b.mode, b.status
+           FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
+           WHERE b.tenant_id = ? AND (p.id IS NULL OR p.active = 1)
+           ORDER BY b.rowid DESC`
+        ).bind(tenantId).all();
+      const list = (rows.results || []).filter((b) => {
+        if (!inDateRange(b.date, range)) return false;
+        if (pendingOnly) {
+          return Number(b.balance || 0) > 0 && String(b.status || '').toLowerCase() !== 'voided';
+        }
+        return true;
+      });
       lines = [
         ['Date', 'Patient', 'Title', 'Amount', 'Paid', 'Balance', 'Mode', 'Status'].join(','),
         ...list.map((b) => {
@@ -324,13 +391,21 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
         ...list.map((o) => [o.id, store.formatDisplayDate(o.date), o.patientName, o.labName, o.title, o.tooth || '', (o.allottedFiles || []).length, o.cost || 0, o.status, o.message].map(sec.safeCsvCell).join(','))
       ];
     } else if (mod === 'followups') {
-      const rows = await d1.prepare(
-        `SELECT c.*, COALESCE(p.mobile, '') AS patient_mobile, COALESCE(p.location_name, '') AS location_name
-         FROM consultations c
-         LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
-         WHERE c.tenant_id = ? AND trim(c.followup_date) != '' AND (p.id IS NULL OR p.active != 0)
-         ORDER BY c.rowid DESC`
-      ).bind(tenantId).all();
+      const rows = locFilter
+        ? await d1.prepare(
+          `SELECT c.*, COALESCE(p.mobile, '') AS patient_mobile, COALESCE(p.location_name, '') AS location_name
+           FROM consultations c
+           JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
+           WHERE c.tenant_id = ? AND trim(c.followup_date) != '' AND p.active = 1 AND p.location_id = ?
+           ORDER BY c.rowid DESC`
+        ).bind(tenantId, locFilter).all()
+        : await d1.prepare(
+          `SELECT c.*, COALESCE(p.mobile, '') AS patient_mobile, COALESCE(p.location_name, '') AS location_name
+           FROM consultations c
+           LEFT JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
+           WHERE c.tenant_id = ? AND trim(c.followup_date) != '' AND (p.id IS NULL OR p.active != 0)
+           ORDER BY c.rowid DESC`
+        ).bind(tenantId).all();
       const list = (rows.results || [])
         .map((c) => ({ ...db.rowToConsultation(c), followupDate: store.normalizeDateDDMMYYYY(c.followup_date, env), mobile: c.patient_mobile || '', locationName: c.location_name || '' }))
         .filter((c) => inDateRange(c.followupDate, range))

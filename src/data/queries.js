@@ -127,7 +127,7 @@ function buildFinancialSummaryStmt(db, tid, todayStr, todayDisplay, locFilter) {
        ),
        pay_today AS (
          SELECT COALESCE(SUM(bill_today), 0) AS val FROM (
-           SELECT MIN(MAX(0, b.paid), COALESCE(SUM(bp.amount), 0)) AS bill_today
+           SELECT MIN(MAX(0, b.paid), COALESCE(SUM(MAX(0, bp.amount - COALESCE(bp.refund_amount, 0))), 0)) AS bill_today
            FROM bill_payments bp
            JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided'
            JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id
@@ -151,7 +151,7 @@ function buildFinancialSummaryStmt(db, tid, todayStr, todayDisplay, locFilter) {
      ),
      pay_today AS (
        SELECT COALESCE(SUM(bill_today), 0) AS val FROM (
-         SELECT MIN(MAX(0, b.paid), COALESCE(SUM(bp.amount), 0)) AS bill_today
+         SELECT MIN(MAX(0, b.paid), COALESCE(SUM(MAX(0, bp.amount - COALESCE(bp.refund_amount, 0))), 0)) AS bill_today
          FROM bill_payments bp
          JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided'
          LEFT JOIN patients p ON p.tenant_id = bp.tenant_id AND p.id = bp.patient_id
