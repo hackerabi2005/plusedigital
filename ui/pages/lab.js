@@ -57,10 +57,32 @@
         if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
         return null;
       }
+      var LAB_STAGE_DEFS = [
+        { key: 'ordered', label: 'Ordered', value: 'Ordered' },
+        { key: 'try-in', label: 'Try-In', value: 'Try-In' },
+        { key: 'ready', label: 'Ready', value: 'Ready' },
+        { key: 'fitted', label: 'Fitted', value: 'Fitted' }
+      ];
+
+      function normalizeLabStage(raw) {
+        var s = String(raw || '').trim().toLowerCase();
+        if (s === 'new' || s === 'pending' || s === 'ordered') return 'ordered';
+        if (s === 'in progress' || s === 'try-in' || s === 'try in') return 'try-in';
+        if (s === 'received' || s === 'ready') return 'ready';
+        if (s === 'delivered' || s === 'fitted') return 'fitted';
+        return s || 'ordered';
+      }
+
+      function canonicalLabStage(raw) {
+        var key = normalizeLabStage(raw);
+        var match = LAB_STAGE_DEFS.find(function (d) { return d.key === key; });
+        return match ? match.value : 'Ordered';
+      }
+
       function isOrderOverdue(o) {
         if (!o || !o.dueDate) return false;
-        var st = String(o.status || '').toLowerCase();
-        if (st === 'received' || st === 'delivered') return false;
+        var st = normalizeLabStage(o.status);
+        if (st === 'ready' || st === 'fitted' || st === 'completed' || st === 'cancelled') return false;
         var dueDt = parseDDMMYYYYLocal(o.dueDate);
         if (!dueDt) return false;
         var now = new Date();
@@ -280,15 +302,6 @@
         }
       }
 
-      function normalizeLabStage(raw) {
-        var s = String(raw || '').trim().toLowerCase();
-        if (s === 'new' || s === 'pending' || s === 'ordered') return 'ordered';
-        if (s === 'in progress' || s === 'try-in' || s === 'try in') return 'try-in';
-        if (s === 'received' || s === 'ready') return 'ready';
-        if (s === 'delivered' || s === 'fitted') return 'fitted';
-        return s;
-      }
-
       function renderOrders() {
         var labQ = partnerFilter.value;
         var stQ = statusFilter.value;
@@ -349,11 +362,7 @@
         emptyEl.style.display = 'none';
         wrapEl.style.display = 'block';
 
-        var statuses = ['New', 'Ordered', 'In Progress', 'Pending', 'Received', 'Delivered'];
         tbody.innerHTML = filtered.map(function (o) {
-          var opts = statuses.map(function (st) {
-            return '<option value="' + st + '"' + (String(o.status).toLowerCase() === st.toLowerCase() ? ' selected' : '') + '>' + st + '</option>';
-          }).join('');
           var costTxt = Number(o.cost || 0) > 0 ? ('Cost: ' + (window.dentagramCurrency ? window.dentagramCurrency.formatMoney(o.cost) : (window.uiFormatINR ? window.uiFormatINR(o.cost) : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '₹') + o.cost)))) : '';
           var notesDisplay = [costTxt, o.message || ''].filter(Boolean).join(' · ') || '\u2014';
           var dispDate = window.uiFormatDisplayDate ? window.uiFormatDisplayDate(o.date) : o.date;
@@ -377,19 +386,13 @@
               }).join('') + '</div>'
             : '<span class="text-muted small">\u2014</span>';
 
-          var stepDefs = [
-            { label: 'Ordered', status: 'Ordered' },
-            { label: 'Try-In', status: 'In Progress' },
-            { label: 'Ready', status: 'Received' },
-            { label: 'Fitted', status: 'Delivered' }
-          ];
-          var curStLow = String(o.status || '').toLowerCase();
+          var curStage = normalizeLabStage(o.status);
           var stepperHtml = '<div class="ui-status-stepper" role="group" aria-label="Lab order stage">' +
-            stepDefs.map(function (stDef) {
-              var on = curStLow === stDef.status.toLowerCase() || (stDef.status === 'Ordered' && (curStLow === 'new' || curStLow === 'pending'));
-              return '<button type="button" class="btn btn-xs ' + (on ? 'btn-primary' : 'btn-outline-secondary') + ' js-order-step" data-order-id="' + esc(o.id) + '" data-step-status="' + esc(stDef.status) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + stDef.label + '</button>';
+            LAB_STAGE_DEFS.map(function (stDef) {
+              var on = curStage === stDef.key;
+              return '<button type="button" class="btn btn-xs ' + (on ? 'btn-primary' : 'btn-outline-secondary') + ' js-order-step" data-order-id="' + esc(o.id) + '" data-step-status="' + esc(stDef.value) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(stDef.label) + '</button>';
             }).join('') + '</div>';
-          var waReadyBtn = (curStLow === 'received')
+          var waReadyBtn = (curStage === 'ready')
             ? (function () {
                 var lp = (patients || []).find(function (pp) { return String(pp.id) === String(o.patientId); });
                 var pdigits = String((lp && (lp.phone || lp.mobile)) || '').replace(/\D/g, '');
@@ -462,14 +465,13 @@
           });
       }
 
-      document.getElementById('labOrdersBody').addEventListener('change', function (e) {
-        var sel = e.target.closest('.js-order-status');
-        if (!sel || sel.disabled) return;
-        var id = sel.getAttribute('data-order-id');
+      function updateOrderStatus(id, status, controlGroup) {
         var found = labOrders.find(function (x) { return String(x.id) === String(id); });
-        var prevStatus = sel.getAttribute('data-prev-status') || (found && found.status) || 'New';
-        var status = sel.value;
-        sel.disabled = true;
+        if (!found) return;
+        var prevStatus = found.status || 'Ordered';
+        if (normalizeLabStage(prevStatus) === normalizeLabStage(status) && prevStatus === status) return;
+        var btns = controlGroup ? Array.from(controlGroup.querySelectorAll('button')) : [];
+        btns.forEach(function (b) { b.disabled = true; });
         fetch('/lab/updatelaborderstatus', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -485,23 +487,25 @@
               sErr.status = wrap.status || 400;
               throw sErr;
             }
-            if (found) found.status = status;
-            sel.setAttribute('data-prev-status', status);
+            if (wrap.data && wrap.data.order) {
+              found.status = wrap.data.order.status || status;
+              if (Array.isArray(wrap.data.order.history)) found.history = wrap.data.order.history;
+            } else {
+              found.status = status;
+            }
             renderOrders();
-            if (window.uiNotify) window.uiNotify('Lab order status updated to ' + status);
+            if (window.uiNotify) window.uiNotify('Lab order status updated to ' + found.status);
             if (window.dentagramSync) window.dentagramSync.notify('lab');
           })
           .catch(function (err) {
-            sel.value = prevStatus;
+            found.status = prevStatus;
+            btns.forEach(function (b) { b.disabled = false; });
             var msg = window.uiFormatFriendlyError
               ? window.uiFormatFriendlyError(err, 'Could not update lab order status.')
               : ((err && err.message) || 'Could not update lab order status.');
             if (window.uiNotify) window.uiNotify(msg, 'error');
-          })
-          .finally(function () {
-            sel.disabled = false;
           });
-      });
+      }
 
       function openModal(el, focusId, openerEl) {
         if (!el) return;
@@ -650,9 +654,7 @@
             }
           }
           if (stSel && orderToEdit.status) {
-            var normSt = normalizeLabStage(orderToEdit.status);
-            var stMap = { 'new': 'Ordered', 'pending': 'Ordered', 'ordered': 'Ordered', 'try-in': 'In Progress', 'ready': 'Received', 'fitted': 'Delivered' };
-            stSel.value = stMap[normSt] || 'Ordered';
+            stSel.value = canonicalLabStage(orderToEdit.status);
           }
           if (costEl) costEl.value = String(Number(orderToEdit.cost || 0));
           if (titleEl) titleEl.value = orderToEdit.title || '';
@@ -665,7 +667,7 @@
           titleHdr.textContent = 'Add Lab Order';
           submitBtn.textContent = 'Create Lab Order';
           if (costEl) costEl.value = '';
-          if (stSel) stSel.value = 'New';
+          if (stSel) stSel.value = 'Ordered';
           targetPid = opts.patientId ? String(opts.patientId) : '';
           preselectIds = Array.isArray(opts.preselectFileIds) ? opts.preselectFileIds : [];
           renderPatientPicker(targetPid || undefined);
@@ -913,25 +915,18 @@
           return;
         }
         var stepBtn = e.target.closest('.js-order-step');
-        if (stepBtn) {
+        if (stepBtn && !stepBtn.disabled) {
           var stepId = stepBtn.getAttribute('data-order-id');
           var stepStatus = stepBtn.getAttribute('data-step-status');
-          var stepSel = document.querySelector('.js-order-status[data-order-id="' + String(stepId || '').replace(/"/g, '') + '"]');
-          if (stepSel && stepStatus) {
-            stepSel.value = stepStatus;
-            stepSel.dispatchEvent(new Event('change', { bubbles: true }));
+          if (stepId && stepStatus) {
+            updateOrderStatus(stepId, stepStatus, stepBtn.closest('.ui-status-stepper'));
           }
           return;
         }
         var recvBtn = e.target.closest('.js-order-mark-received');
-        if (recvBtn) {
+        if (recvBtn && !recvBtn.disabled) {
           var recvId = recvBtn.getAttribute('data-order-id');
-          var rowSel = document.querySelector('.js-order-status[data-order-id="' + String(recvId || '').replace(/"/g, '') + '"]');
-          if (rowSel) {
-            rowSel.value = 'Received';
-            rowSel.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-          recvBtn.remove();
+          if (recvId) updateOrderStatus(recvId, 'Ready', recvBtn.closest('tr'));
           return;
         }
         var allotBtn = e.target.closest('.js-order-allot');
