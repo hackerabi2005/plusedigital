@@ -249,6 +249,40 @@ body.ui-print-popup-centered {
   color: var(--ui-ink-secondary);
 }
 
+/* Complete Printed Prescription Layout */
+.ui-rx-allergy-line {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--ui-danger);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger-dark);
+  font-size: var(--ui-fs-sm);
+  line-height: 1.4;
+}
+
+.ui-rx-allergy-clear {
+  margin: 0 0 10px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+
+.ui-rx-diagnosis-line {
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ui-line);
+  font-size: var(--ui-fs-sm);
+  color: var(--ui-ink);
+}
+
+.ui-rx-symbol {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: var(--ui-fs-2xl);
+  font-weight: var(--ui-weight-bold);
+  line-height: 1;
+  color: var(--ui-ink);
+  margin: 6px 0 10px;
+}
+
 .ui-invoice-footer {
   display: flex;
   justify-content: space-between;

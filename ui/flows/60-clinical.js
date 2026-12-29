@@ -1268,21 +1268,154 @@ export function wireUnifiedClinicalWorkspaces() {
     if (printRxBtn) {
       e.preventDefault();
       var rxWs = printRxBtn.closest('.ui-rx-workspace') || document;
-      var pNameRx = printRxBtn.getAttribute('data-patient-name') || (window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.fullName) || (window.__DC_CURRENT_PATIENT__ && window.__DC_CURRENT_PATIENT__.fullName) || 'Patient';
-      var pFileRx = printRxBtn.getAttribute('data-patient-file') || (window.__PD_CURRENT_PATIENT__ && window.__PD_CURRENT_PATIENT__.fileNumber) || (window.__DC_CURRENT_PATIENT__ && window.__DC_CURRENT_PATIENT__.fileNumber) || '';
+      var curPtRx = window.__PD_CURRENT_PATIENT__ || window.__DC_CURRENT_PATIENT__ || {};
+      var docRx = window.__DENTAGRAM_DOCTOR__ || {};
+      var pNameRx = printRxBtn.getAttribute('data-patient-name') || curPtRx.fullName || 'Patient';
+      var pFileRx = printRxBtn.getAttribute('data-patient-file') || curPtRx.fileNumber || '';
+      var pMobRx = printRxBtn.getAttribute('data-patient-mobile') || curPtRx.mobile || '';
+      var ageValRx = (function () {
+        var rawDob = String(curPtRx.dob || '').trim();
+        if (rawDob) {
+          var yr = 0, mo = 0, dy = 0;
+          var isoM = rawDob.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          var dmyM = rawDob.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+          if (isoM) { yr = Number(isoM[1]); mo = Number(isoM[2]); dy = Number(isoM[3]); }
+          else if (dmyM) { dy = Number(dmyM[1]); mo = Number(dmyM[2]); yr = Number(dmyM[3]); }
+          if (yr >= 1900 && mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+            var bd = new Date(yr, mo - 1, dy);
+            var now = new Date();
+            if (!Number.isNaN(bd.getTime()) && bd <= now) {
+              var yrs = now.getFullYear() - bd.getFullYear();
+              var md = now.getMonth() - bd.getMonth();
+              if (md < 0 || (md === 0 && now.getDate() < bd.getDate())) yrs -= 1;
+              return Math.max(0, yrs);
+            }
+          }
+        }
+        var attrAge = printRxBtn.getAttribute('data-patient-age');
+        var rawAge = attrAge !== null && attrAge !== '' ? attrAge : curPtRx.age;
+        if (rawAge !== undefined && rawAge !== null && String(rawAge).trim() !== '' && Number.isFinite(Number(rawAge))) {
+          return Math.max(0, Math.floor(Number(rawAge)));
+        }
+        return null;
+      })();
+      var rawGenRx = String(printRxBtn.getAttribute('data-patient-gender') || curPtRx.gender || '').trim().toLowerCase();
+      var genLabelRx = (rawGenRx === '2' || rawGenRx === 'female' || rawGenRx === 'f') ? 'Female'
+        : ((rawGenRx === '3' || rawGenRx === 'other' || rawGenRx === 'o') ? 'Other'
+          : ((rawGenRx === '1' || rawGenRx === 'male' || rawGenRx === 'm') ? 'Male' : ''));
+      var ageGenderRx = [ageValRx !== null ? (ageValRx + ' yrs') : '', genLabelRx].filter(Boolean).join(' / ');
+
+      var rxAlerts = [];
+      var rxAlertSeen = Object.create(null);
+      function pushRxAlert(item) {
+        var clean = String(item || '').replace(/^(?:Medical\s*Alerts?|Allergies(?:\s*&\s*Alerts?)?|Patient\s*Medical\s*\/\s*Allergy\s*Alert)\s*:\s*/i, '').trim();
+        if (!clean || /^(none|nil|n\/a|na|no known allergies|none reported)$/i.test(clean)) return;
+        var k = clean.toLowerCase();
+        if (rxAlertSeen[k]) return;
+        rxAlertSeen[k] = true;
+        rxAlerts.push(clean);
+      }
+      function parseRxAttr(el) {
+        if (!el) return;
+        var raw = el.getAttribute('data-rx-allergies');
+        if (!raw) return;
+        try {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr)) { arr.forEach(pushRxAlert); return; }
+        } catch (_e) { recordUiWarning('rxPrint.allergies', _e); }
+        String(raw).split(/[,;\n\u00B7|]+/).forEach(pushRxAlert);
+      }
+      parseRxAttr(printRxBtn);
+      rxWs.querySelectorAll('[data-rx-allergies]').forEach(parseRxAttr);
+      var hdrAllergyEl = document.querySelector('#pdHeaderAllergyBanner, #dcHeaderAllergyBanner');
+      if (hdrAllergyEl) {
+        parseRxAttr(hdrAllergyEl);
+        var hdrAllergyTxt = String(hdrAllergyEl.textContent || '').trim();
+        if (hdrAllergyTxt && !/no known allergies/i.test(hdrAllergyTxt)) {
+          hdrAllergyTxt.split(/[,;\n\u00B7|]+/).forEach(pushRxAlert);
+        }
+      }
+      [curPtRx.allergies, curPtRx.medicalAlerts].forEach(function (fld) {
+        if (!fld) return;
+        if (Array.isArray(fld)) fld.forEach(pushRxAlert);
+        else String(fld).split(/[,;\n\u00B7|]+/).forEach(pushRxAlert);
+      });
+
+      var dxRx = String(printRxBtn.getAttribute('data-diagnosis') || '').trim();
+      if (!dxRx) {
+        var dxInput = document.getElementById('examDiagnosis');
+        if (dxInput && String(dxInput.value || '').trim()) dxRx = String(dxInput.value).trim();
+      }
+      if (!dxRx) {
+        var dxNode = document.querySelector('[data-latest-diagnosis]');
+        if (dxNode) dxRx = String(dxNode.getAttribute('data-latest-diagnosis') || dxNode.textContent || '').trim();
+      }
+      if (!dxRx) {
+        var dxCell = document.querySelector('td[data-label="Diagnosis"]');
+        if (dxCell) {
+          var dxTxt = String(dxCell.textContent || '').trim();
+          if (dxTxt && dxTxt !== '\u2014' && dxTxt !== '-') dxRx = dxTxt;
+        }
+      }
+
       var rowsHtml = '';
+      var rowIdx = 0;
       rxWs.querySelectorAll('table tbody tr').forEach(function (tr) {
         var tds = tr.querySelectorAll('td');
         if (tds.length >= 4) {
-          rowsHtml += '<tr><td>' + escHtml(tds[0].textContent.trim()) + '</td><td>' + escHtml(tds[1].textContent.trim()) + '</td><td>' + escHtml(tds[2].textContent.trim()) + '</td><td>' + escHtml(tds[3].textContent.trim()) + '</td></tr>';
+          rowIdx += 1;
+          rowsHtml += '<tr>' +
+            '<td class="tabular-nums">' + rowIdx + '</td>' +
+            '<td><strong>' + escHtml(tds[0].textContent.trim()) + '</strong></td>' +
+            '<td class="tabular-nums">' + escHtml(tds[1].textContent.trim()) + '</td>' +
+            '<td class="tabular-nums">' + escHtml(tds[2].textContent.trim()) + '</td>' +
+            '<td>' + escHtml(tds[3].textContent.trim()) + '</td>' +
+          '</tr>';
         }
       });
       if (!rowsHtml) { showToast('Add at least one prescription before printing.', 'error'); return; }
-      openPrintWindow('Prescription — ' + pNameRx,
+
+      var docNameRx = docRx.name ? formatDoctorDisplayName(docRx.name) : 'Attending Dentist';
+      var docMetaRx = [docRx.qualification || '', docRx.registrationNo ? ('Reg. No: ' + docRx.registrationNo) : ''].filter(Boolean).join(' \u00B7 ');
+      var allergyLineHtml = rxAlerts.length
+        ? '<div class="ui-rx-allergy-line"><strong>Allergies / Medical Alerts:</strong> ' + escHtml(rxAlerts.join(', ')) + '</div>'
+        : '<div class="ui-rx-allergy-clear"><strong>Allergies:</strong> None reported</div>';
+      var dxLineHtml = dxRx
+        ? '<div class="ui-rx-diagnosis-line"><span class="ui-invoice-meta-label">Diagnosis:</span> <strong>' + escHtml(dxRx) + '</strong></div>'
+        : '';
+      var rxSheetHtml = '<div class="ui-invoice-sheet ui-rx-sheet">' +
+        buildPrintLetterheadHtml() +
         '<div class="ui-invoice-badge-bar">PRESCRIPTION</div>' +
-        '<div class="meta"><strong>Date:</strong> ' + escHtml(new Date().toLocaleDateString('en-IN')) + '<br>Patient: <strong>' + escHtml(pNameRx) + '</strong>' + (pFileRx ? (' &middot; File #' + escHtml(pFileRx)) : '') + '</div>' +
-        '<table class="table table-sm table-bordered ui-invoice-table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Duration</th><th>Instruction</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>'
-      );
+        '<div class="ui-invoice-meta-grid">' +
+          '<div class="ui-invoice-meta-col">' +
+            '<div><span class="ui-invoice-meta-label">Patient:</span> <strong>' + escHtml(pNameRx) + '</strong></div>' +
+            (ageGenderRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Age / Gender:</span> ' + escHtml(ageGenderRx) + '</div>' : '') +
+            (pMobRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">Mobile:</span> ' + escHtml(pMobRx) + '</div>' : '') +
+            (pFileRx ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">File #:</span> ' + escHtml(pFileRx) + '</div>' : '') +
+          '</div>' +
+          '<div class="ui-invoice-meta-col ui-invoice-meta-col-right">' +
+            '<div class="tabular-nums"><span class="ui-invoice-meta-label">Date:</span> ' + escHtml(new Date().toLocaleDateString('en-IN')) + '</div>' +
+            '<div><span class="ui-invoice-meta-label">Doctor:</span> <strong>' + escHtml(docNameRx) + '</strong></div>' +
+          '</div>' +
+        '</div>' +
+        allergyLineHtml +
+        dxLineHtml +
+        '<div class="ui-rx-symbol" aria-label="Rx">&#8478;</div>' +
+        '<div class="table-responsive"><table class="table table-sm ui-invoice-table ui-rx-print-table">' +
+          '<thead><tr><th class="ui-w-36">#</th><th>Medicine</th><th>Dosage</th><th>Duration</th><th>Instructions</th></tr></thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table></div>' +
+        '<div class="ui-invoice-footer">' +
+          '<div class="small text-muted">Take medicines strictly as directed. Contact clinic if symptoms persist.</div>' +
+          '<div class="ui-invoice-sig">' +
+            '<div class="ui-invoice-sig-line"></div>' +
+            '<div class="small font-weight-bold">' + escHtml(docNameRx) + '</div>' +
+            (docMetaRx ? '<div class="small text-muted">' + escHtml(docMetaRx) + '</div>' : '') +
+            '<div class="small text-muted">Authorized Signature</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+      openPrintWindow('Prescription \u2014 ' + pNameRx, rxSheetHtml, { rawSheet: true });
       return;
     }
 
