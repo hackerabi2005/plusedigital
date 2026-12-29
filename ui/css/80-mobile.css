@@ -650,6 +650,13 @@
     min-height: var(--ui-tap);
     height: auto;
   }
+  .TabStyleButtonSplitDropdownListItem,
+  .ui-acct-menu-btn {
+    min-height: var(--ui-tap);
+  }
+  .ui-cmd-footer {
+    display: none;
+  }
 }
 
 /* v45: Reduced motion & reduced transparency fallbacks */
