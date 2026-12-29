@@ -50,6 +50,61 @@
       if (resetBtn) resetBtn.classList.toggle('d-none', !hasActiveFilters());
     }
 
+    function safeCsvCell(val) {
+      var s = val === null || val === undefined ? '' : String(val);
+      if (/^[\s]*[=+\-@\t\r]/.test(s)) {
+        s = "'" + s;
+      }
+      return /[",\r\n]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+    }
+
+    function formatGenderCsv(g) {
+      var v = String(g || '').trim().toLowerCase();
+      if (v === '2' || v === 'female' || v === 'f') return 'Female';
+      if (v === '3' || v === 'other' || v === 'o') return 'Other';
+      if (v === '1' || v === 'male' || v === 'm') return 'Male';
+      return '';
+    }
+
+    function exportFilteredPatientsCsv() {
+      if (!filteredPatients.length) {
+        if (window.uiNotify) window.uiNotify('No matching patients to export.', 'info');
+        return;
+      }
+      var headers = ['File #', 'First Name', 'Last Name', 'Full Name', 'Mobile', 'Email', 'Branch', 'Gender', 'Age', 'Status'];
+      var lines = [headers.map(safeCsvCell).join(',')];
+      for (var i = 0; i < filteredPatients.length; i++) {
+        var p = filteredPatients[i] || {};
+        var isDeact = p.active === false || viewMode === 'deactivated';
+        lines.push([
+          p.fileNumber || '',
+          p.firstName || '',
+          p.lastName || '',
+          p.fullName || '',
+          p.mobile || '',
+          p.email || '',
+          p.locationName || '',
+          formatGenderCsv(p.gender),
+          (p.age !== undefined && p.age !== null && String(p.age).trim() !== '') ? p.age : '',
+          isDeact ? 'Deactivated' : 'Active'
+        ].map(safeCsvCell).join(','));
+      }
+      var now = new Date();
+      var stamp = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'patients-' + stamp + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      if (window.uiNotify) {
+        window.uiNotify('Exported ' + filteredPatients.length + ' patient' + (filteredPatients.length === 1 ? '' : 's') + ' to CSV.', 'success');
+      }
+    }
+
     function openAddModal(opener) {
       if (typeof window.openUnifiedAddPatientModal === 'function') {
         var qEl = document.getElementById('firstName');
@@ -68,12 +123,14 @@
     function renderPage() {
       var total = filteredPatients.length;
       var badgeEl = document.getElementById('searchPatientBadge');
+      var exportBtn = document.getElementById('btnExportPatientsCsv');
       var tbody = document.getElementById('searchTableBody');
       var info = document.getElementById('searchTable_info');
       var pag = document.getElementById('searchPagination');
       var sizeRow = document.getElementById('searchPageSizeRow');
       var footerBar = document.getElementById('searchFooterBar');
       if (badgeEl) badgeEl.textContent = String(total);
+      if (exportBtn) exportBtn.disabled = isLoading || total === 0;
       if (!tbody) return;
 
       if (isLoading) {
@@ -283,6 +340,9 @@
         var next = parseInt(link.getAttribute('data-page'), 10);
         if (!isNaN(next) && next >= 1) { currentPage = next; renderPage(); }
       });
+
+      var exportBtn = document.getElementById('btnExportPatientsCsv');
+      if (exportBtn) exportBtn.addEventListener('click', exportFilteredPatientsCsv);
 
       var addBtn = document.getElementById('btnOpenAddPatientModal');
       if (addBtn) addBtn.addEventListener('click', function (e) { openAddModal(e.currentTarget); });
