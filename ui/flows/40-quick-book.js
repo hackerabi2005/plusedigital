@@ -2,7 +2,7 @@
 
 import { clearFieldError, coreState, escHtml, fetchPatientsList, formatDisplayDateShort, formatFriendlyError, getClinicDialCode, normalizePhoneDigits, parseDatePartsUi, parseFlexibleDate, parseJsonResponse, recordUiWarning, scorePatientWasm, setFieldError, showErrorBanner, showToast, uiBuildWaUrl, uiFetch, uiSwapHtml, uiTrack } from './00-core.js';
 import { applyKpisFromResponse, getDashboardBranchId, notifyDataChanged, refreshDashboardKpis } from './10-sync.js';
-import { openConfirmModal } from './80-shell.js';
+import { openConfirmModal, showWaitlistMatchBanner } from './80-shell.js';
 
 /* 3. True In-Page Quick-Book Appointment Modal */
 function hydrateQuickBookSafety(dialog, patientId) {
@@ -701,20 +701,32 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
               message: 'Are you sure you want to cancel this appointment?',
               cancelLabel: 'Keep Appointment',
               confirmLabel: 'Confirm Cancellation',
-              danger: true
-            }).then(function (ok) {
-              if (!ok) return;
+              danger: true,
+              inputLabel: 'Reason (optional)',
+              inputPlaceholder: 'e.g. Patient rescheduled'
+            }).then(function (res) {
+              if (!res) return;
+              var cancelReason = (res && typeof res === 'object' && res.value) ? String(res.value).trim() : '';
               window.fetch('/calendar/deleteevent', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 credentials: 'same-origin',
-                body: JSON.stringify({ EventID: cfg.eventId, DashboardLocationId: getDashboardBranchId() })
+                body: JSON.stringify({ EventID: cfg.eventId, cancelReason: cancelReason, DashboardLocationId: getDashboardBranchId() })
               }).then(function (r) {
+                if (!r.ok) throw new Error('Could not cancel appointment.');
                 applyKpisFromResponse(r);
+                return r.json().catch(function () { return {}; });
+              }).then(function (data) {
                 closeModal();
                 refreshActiveScheduleViews(cfg.date || '');
                 notifyDataChanged('appointments');
-                showToast('Appointment cancelled.', 'info');
+                if (data && Array.isArray(data.waitlistMatches) && data.waitlistMatches.length > 0) {
+                  showWaitlistMatchBanner(data.waitlistMatches, data.slot || { date: cfg.date || '', time: cfg.time || '', locationId: cfg.locationId || '' }, data.dialCode);
+                } else {
+                  showToast('Appointment cancelled.', 'info');
+                }
+              }).catch(function (err) {
+                showToast(formatFriendlyError(err, 'Could not cancel appointment.'), 'error');
               });
             });
           });

@@ -947,7 +947,8 @@
         .then(function (sum) {
           if (!sum) return;
           renderGettingStartedCard(sum.onboarding);
-          renderRecallCard(sum.recalls || [], sum.dialCode || getDialCode());
+          renderTriageStrip(sum);
+          renderRecallCard(sum.recalls || [], sum.dialCode || getDialCode(), sum.recallCount);
         })
         .catch(function (err) {
           console.warn('Dashboard summary load failed:', err);
@@ -1001,28 +1002,80 @@
         '</ul>';
     }
 
-    function renderRecallCard(recalls, dialCode) {
+    function renderTriageStrip(sum) {
+      var overdueLab = Math.max(0, Number((sum && sum.overdueLabCount) || 0));
+      var expired = Math.max(0, Number((sum && sum.expiredCount) || 0));
+      var expiringSoon = Math.max(0, Number((sum && sum.expiringSoonCount) || 0));
+      var lowStock = Math.max(0, Number((sum && sum.lowStockCount) || 0));
+      var dueRecalls = Math.max(0, Number(sum && sum.recallCount != null ? sum.recallCount : 0));
+      var chips = [];
+      if (overdueLab > 0) {
+        chips.push('<a href="/lab/laboratory" class="ui-badge ui-badge-error tabular-nums text-decoration-none"><i class="fas fa-flask mr-1" aria-hidden="true"></i>Overdue Lab (' + escSvg(overdueLab) + ')</a>');
+      }
+      if (expired > 0) {
+        chips.push('<a href="/inventory/index" class="ui-badge ui-badge-error tabular-nums text-decoration-none"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>Expired Stock (' + escSvg(expired) + ')</a>');
+      }
+      if (expiringSoon > 0) {
+        chips.push('<a href="/inventory/index" class="ui-badge ui-badge-warning tabular-nums text-decoration-none"><i class="far fa-clock mr-1" aria-hidden="true"></i>Expiring Soon (' + escSvg(expiringSoon) + ')</a>');
+      }
+      if (lowStock > 0) {
+        chips.push('<a href="/inventory/index" class="ui-badge ui-badge-warning tabular-nums text-decoration-none"><i class="fas fa-boxes mr-1" aria-hidden="true"></i>Low Stock (' + escSvg(lowStock) + ')</a>');
+      }
+      if (dueRecalls > 0) {
+        chips.push('<a href="/report/reports?module=followups" class="ui-badge ui-badge-info tabular-nums text-decoration-none"><i class="fas fa-calendar-check mr-1" aria-hidden="true"></i>Due Recalls (' + escSvg(dueRecalls) + ')</a>');
+      }
+      var strip = document.getElementById('homeTriageStrip');
+      if (!chips.length) {
+        if (strip) {
+          strip.classList.add('d-none');
+          strip.innerHTML = '';
+        }
+        return;
+      }
+      if (!strip) {
+        var anchor = document.getElementById('dentagramDashboardKpis') || document.getElementById('divalertApptNotification');
+        if (!anchor || !anchor.parentNode) return;
+        strip = document.createElement('section');
+        strip.id = 'homeTriageStrip';
+        strip.className = 'card mb-3 px-3 py-2';
+        strip.setAttribute('aria-label', 'Clinic triage alerts');
+        anchor.parentNode.insertBefore(strip, anchor.nextSibling);
+      }
+      strip.classList.remove('d-none');
+      strip.innerHTML =
+        '<div class="d-flex flex-wrap align-items-center ui-gap-2">' +
+          '<span class="small text-muted font-weight-semibold mr-1">Needs attention</span>' +
+          chips.join('') +
+        '</div>';
+    }
+
+    function renderRecallCard(recalls, dialCode, totalCount) {
       var list = Array.isArray(recalls) ? recalls : [];
+      var recallTotal = (typeof totalCount === 'number' && isFinite(totalCount) && totalCount >= 0) ? totalCount : list.length;
       var card = document.querySelector('.ui-recall-card');
       if (!card) {
-        if (!list.length) return;
+        if (!list.length && !recallTotal) return;
         var recentPanel = document.getElementById('recentActivityPanel');
         if (!recentPanel || !recentPanel.parentNode) return;
         card = document.createElement('div');
         card.className = 'card mt-3 ui-recall-card';
         recentPanel.parentNode.appendChild(card);
       }
+      var countEl = document.getElementById('homeRecallCount');
+      var listHost = document.getElementById('homeRecallList');
+      if (countEl) countEl.textContent = String(recallTotal);
       if (!list.length) {
+        if (listHost) {
+          listHost.innerHTML = '<div class="small text-muted">No overdue or upcoming recalls right now.</div>';
+          return;
+        }
         card.innerHTML =
-          '<div class="card-header py-2 px-3 d-flex align-items-center justify-content-between"><div class="cardHeadingText mb-0">Patients due for recall</div><span class="badge badge-light border tabular-nums">0</span></div>' +
-          '<div class="p-3 small text-muted">No overdue or upcoming recalls right now.</div>';
+          '<div class="card-header py-2 px-3 d-flex align-items-center justify-content-between"><div class="cardHeadingText mb-0">Patients due for recall</div><span id="homeRecallCount" class="badge badge-light border tabular-nums">' + escSvg(recallTotal) + '</span></div>' +
+          '<div id="homeRecallList" class="p-3 small text-muted">No overdue or upcoming recalls right now.</div>';
         return;
       }
       var dc = String(dialCode || '').replace(/\D/g, '') || getDialCode();
       var clinic = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'our clinic';
-      var countEl = document.getElementById('homeRecallCount');
-      var listHost = document.getElementById('homeRecallList');
-      if (countEl) countEl.textContent = String(list.length);
       var rowsHtml = list.slice(0, 5).map(function (r) {
         var mob = String(r.mobile || '').replace(/\D/g, '');
         var waPhone = mob.length === 10 ? (dc + mob) : mob;
