@@ -157,16 +157,24 @@
         </div>
       </section>
 
-      <!-- 3-Step Append-Only CSV Patient Import Card -->
+      <!-- 3-Step Append-Only CSV Import Card -->
       <section class="card p-4 mt-3" id="csvImportSection" aria-labelledby="csvImportHeading">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom ui-gap-2">
           <div>
-            <h2 id="csvImportHeading" class="h5 m-0 ui-fw-700 ui-text-ink">Import Patients (CSV)</h2>
-            <p class="small text-muted m-0">Adds new patient records from a CSV spreadsheet. Existing patients and duplicate mobile numbers are never overwritten.</p>
+            <h2 id="csvImportHeading" class="h5 m-0 ui-fw-700 ui-text-ink">Import Data (CSV)</h2>
+            <p id="csvImportSubtitle" class="small text-muted m-0">Adds new patient records from a CSV spreadsheet. Existing patients and duplicate mobile numbers are never overwritten.</p>
           </div>
-          <button type="button" id="csvSampleTemplateBtn" class="btn btn-sm btn-outline-secondary">
-            <i class="fas fa-file-csv mr-1" aria-hidden="true"></i>Sample Template
-          </button>
+          <div class="d-flex flex-wrap align-items-center ui-gap-2">
+            <label for="csvImportTarget" class="sr-only">Import type</label>
+            <select id="csvImportTarget" class="form-control form-control-sm ui-filter-select-210">
+              <option value="patients">Patients</option>
+              <option value="procedures">Procedures Catalog</option>
+              <option value="inventory">Inventory Stock</option>
+            </select>
+            <button type="button" id="csvSampleTemplateBtn" class="btn btn-sm btn-outline-secondary">
+              <i class="fas fa-file-csv mr-1" aria-hidden="true"></i>Sample Template
+            </button>
+          </div>
         </div>
 
         <ol class="d-flex flex-wrap list-unstyled mb-3 ui-gap-2" id="csvStepIndicator" aria-label="CSV import steps">
@@ -215,7 +223,7 @@
             </div>
             <div class="col-6 col-md-3 mb-2">
               <div class="p-2 rounded border ui-bg-subtle">
-                <div class="small text-muted">Duplicate Mobile</div>
+                <div id="csvMetricDupesLabel" class="small text-muted">Duplicate Mobile</div>
                 <div id="csvMetricDupes" class="h5 m-0 ui-fw-700 ui-text-warn">0</div>
               </div>
             </div>
@@ -228,7 +236,7 @@
           </div>
           <div class="table-responsive mb-3" tabindex="0" aria-label="CSV import preview">
             <table class="table table-sm table-bordered mb-0 ui-responsive-cards">
-              <thead><tr><th>Row</th><th>Name</th><th>Mobile</th><th>Gender</th><th>Age</th><th>Status</th><th>Note</th></tr></thead>
+              <thead><tr id="csvPreviewHeadRow"><th>Row</th><th>Name</th><th>Mobile</th><th>Gender</th><th>Age</th><th>Status</th><th>Note</th></tr></thead>
               <tbody id="csvPreviewBody"></tbody>
             </table>
           </div>
