@@ -631,6 +631,25 @@
     min-width: var(--ui-tap);
     min-height: var(--ui-tap);
   }
+  .ui-sched-btn,
+  .ui-sched-btn-icon,
+  a#dcPatientNameLink,
+  summary.card-header {
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+  }
+  .ui-sched-btn-icon {
+    width: var(--ui-tap);
+  }
+  summary.card-header {
+    display: flex;
+  }
+  select#dashboardBranchFilter {
+    min-height: var(--ui-tap);
+    height: auto;
+  }
 }
 
 /* v45: Reduced motion & reduced transparency fallbacks */

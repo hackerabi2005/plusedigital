@@ -385,9 +385,9 @@ body.ui-page-admin-login {
 #AppointmentList .card > .d-flex button[onclick*="uiOpenQuickBook"] { display: none; }
 
 /* --- cleaned-pages/calendar.html --- */
-.ui-cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ui-cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .ui-cal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
-.ui-cal-branch { min-width: 145px; max-width: 165px; flex: 0 1 155px; }
+.ui-cal-branch { min-width: 150px; max-width: 185px; flex: 0 1 168px; }
 .ui-cal-controls .btn { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
 #gotoDateInlineForm { display: inline-flex; align-items: center; gap: 4px; margin: 0; max-width: 100%; }
 #txtGotodate { width: 126px; min-width: 118px; max-width: 100%; border-radius: 999px; padding-left: 10px; padding-right: 10px; }
@@ -674,6 +674,9 @@ body.ui-page-home #main-content .card > .card-header { background: rgba(255, 255
   .ui-lab-filters .ui-select-wrap {
     flex: 1 1 140px;
     width: auto !important;
+  }
+  .ui-status-stepper {
+    flex-wrap: wrap;
   }
 }
 .ui-lab-file-pick-thumb {

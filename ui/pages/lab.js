@@ -384,7 +384,7 @@
             { label: 'Fitted', status: 'Delivered' }
           ];
           var curStLow = String(o.status || '').toLowerCase();
-          var stepperHtml = '<div class="ui-status-stepper d-flex flex-wrap ui-gap-0-5" role="group" aria-label="Lab order stage">' +
+          var stepperHtml = '<div class="ui-status-stepper" role="group" aria-label="Lab order stage">' +
             stepDefs.map(function (stDef) {
               var on = curStLow === stDef.status.toLowerCase() || (stDef.status === 'Ordered' && (curStLow === 'new' || curStLow === 'pending'));
               return '<button type="button" class="btn btn-xs ' + (on ? 'btn-primary' : 'btn-outline-secondary') + ' js-order-step" data-order-id="' + esc(o.id) + '" data-step-status="' + esc(stDef.status) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + stDef.label + '</button>';
@@ -401,8 +401,8 @@
               })()
             : '';
           return '<tr>' +
-            '<td data-label="Date" class="tabular-nums">' + esc(dispDate) + '</td>' +
-            '<td data-label="Due Date">' + dueCell + '</td>' +
+            '<td data-label="Date" class="tabular-nums ui-nowrap">' + esc(dispDate) + '</td>' +
+            '<td data-label="Due Date" class="ui-nowrap">' + dueCell + '</td>' +
             '<td data-label="Patient">' + patientCell + '</td>' +
             '<td data-label="Lab Partner">' + esc(o.labName) + '</td>' +
             '<td data-label="Work / Prosthesis">' + workCell + '</td>' +
@@ -649,7 +649,11 @@
               lSel.value = fbOpt.value;
             }
           }
-          if (stSel && orderToEdit.status) stSel.value = orderToEdit.status;
+          if (stSel && orderToEdit.status) {
+            var normSt = normalizeLabStage(orderToEdit.status);
+            var stMap = { 'new': 'Ordered', 'pending': 'Ordered', 'ordered': 'Ordered', 'try-in': 'In Progress', 'ready': 'Received', 'fitted': 'Delivered' };
+            stSel.value = stMap[normSt] || 'Ordered';
+          }
           if (costEl) costEl.value = String(Number(orderToEdit.cost || 0));
           if (titleEl) titleEl.value = orderToEdit.title || '';
           if (toothEl) toothEl.value = orderToEdit.tooth || '';

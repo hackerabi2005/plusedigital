@@ -3238,11 +3238,16 @@ html:not(.ui-sidebar-expanded) #uiSidebarDensityBtn {
 }
 .ui-getting-started-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
   gap: var(--ui-s2);
   list-style: none;
   margin: 0;
   padding: 0;
+}
+@media (min-width: 1200px) {
+  .ui-getting-started-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 .ui-getting-started-item {
   display: flex;

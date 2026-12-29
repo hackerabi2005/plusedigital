@@ -165,11 +165,11 @@ body.ui-print-popup-centered {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px 20px;
-  padding: 10px 14px;
+  padding: 6px 0 14px;
   margin-bottom: 16px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-r-control);
-  background: var(--ui-surface-subtle);
+  border: none;
+  border-bottom: 1px solid var(--ui-line-strong);
+  background: transparent;
   font-size: var(--ui-fs-sm);
   line-height: 1.55;
 }
@@ -217,10 +217,9 @@ body.ui-print-popup-centered {
   margin-left: auto;
   max-width: 280px;
   margin-bottom: 16px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-r-control);
-  padding: 8px 12px;
-  background: var(--ui-surface-subtle);
+  border: none;
+  padding: 8px 0;
+  background: transparent;
 }
 
 .ui-invoice-totals-row {

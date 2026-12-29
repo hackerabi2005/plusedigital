@@ -695,7 +695,7 @@
             inlineTr.innerHTML = '<td colspan="' + colSpan + '" class="p-2">' +
               '<form class="d-flex flex-wrap align-items-center js-inline-pay-form ui-gap-2" data-bill-id="' + esc(bid) + '">' +
                 '<span class="small font-weight-bold">Collect from ' + esc(pName) + ':</span>' +
-                '<input type="number" step="0.01" min="0.01" name="amount" class="form-control form-control-sm tabular-nums ui-w-120" value="' + esc(bal) + '" required>' +
+                '<input type="text" inputmode="decimal" autocomplete="off" name="amount" class="form-control form-control-sm tabular-nums ui-w-120" value="' + esc(bal) + '" required>' +
                 '<select name="mode" class="form-control form-control-sm ui-w-auto"><option value="UPI / GPay">UPI / GPay</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option></select>' +
                 '<button type="submit" class="btn btn-xs btn-primary">Record Payment</button>' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-inline-pay-cancel">Cancel</button>' +
@@ -778,9 +778,10 @@
           if (errEl) errEl.style.display = 'none';
           var pid = (document.getElementById('billingInvPatientId') || {}).value || '';
           var desc = (document.getElementById('billingInvDesc') || {}).value.trim();
-          var tot = Number((document.getElementById('billingInvTotal') || {}).value || 0);
-          var paidRaw = (document.getElementById('billingInvPaid') || {}).value.trim();
-          var paid = paidRaw === '' ? 0 : Number(paidRaw);
+          var parseAmt = function (v) { return Number(String(v || '').replace(/[^0-9.\-]/g, '')); };
+          var tot = parseAmt((document.getElementById('billingInvTotal') || {}).value);
+          var paidRaw = ((document.getElementById('billingInvPaid') || {}).value || '').trim();
+          var paid = paidRaw === '' ? 0 : parseAmt(paidRaw);
           if (!pid) { errEl.textContent = 'Please select a patient.'; errEl.style.display = 'block'; return; }
           if (!desc) { errEl.textContent = 'Please enter an invoice description.'; errEl.style.display = 'block'; return; }
           if (!Number.isFinite(tot) || tot <= 0) { errEl.textContent = 'Total amount must be greater than zero.'; errEl.style.display = 'block'; return; }
@@ -817,7 +818,7 @@
           var errEl = document.getElementById('billingPayErr');
           if (errEl) errEl.style.display = 'none';
           var billId = (document.getElementById('billingPayBillId') || {}).value || '';
-          var amount = Number((document.getElementById('billingPayAmount') || {}).value || 0);
+          var amount = Number(String((document.getElementById('billingPayAmount') || {}).value || '').replace(/[^0-9.\-]/g, ''));
           var mode = (document.getElementById('billingPayMode') || {}).value || 'UPI / GPay';
           var notes = (document.getElementById('billingPayNotes') || {}).value.trim();
           if (!billId) { errEl.textContent = 'Select a pending invoice.'; errEl.style.display = 'block'; return; }

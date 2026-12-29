@@ -189,7 +189,7 @@
           try {
             parsed = JSON.parse(raw);
           } catch (err) {
-            showFeedback('Selected file is not valid JSON. Existing clinic data was not modified.', true);
+            showFeedback('Selected file is not a valid clinic backup. Existing clinic data was not modified.', true);
             return;
           }
           var target = (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.state && typeof parsed.state === 'object' && !Array.isArray(parsed.state))

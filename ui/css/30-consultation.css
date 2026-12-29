@@ -941,7 +941,7 @@ body.ui-ux-v2 #dcSplitLayout.ui-dc-split > .ui-dc-split-chart {
 }
 
 body.ui-ux-v2 #dcWorkspace {
-  padding-bottom: 72px;
+  padding-bottom: 96px;
 }
 
 .ui-dc-sticky-bar {
@@ -1066,17 +1066,17 @@ body.ui-sidebar-expanded .ui-dc-peek-sheet {
 
 @media (max-width: 768px) {
   body.ui-ux-v2 #dcWorkspace {
-    padding-bottom: 136px;
+    padding-bottom: 164px;
   }
   .ui-dc-sticky-bar {
-    bottom: calc(var(--ui-mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px));
     padding: 8px 12px;
   }
   .ui-dc-peek-sheet {
     left: 12px;
     right: 12px;
     width: auto;
-    bottom: calc(var(--ui-mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px) + 58px);
+    bottom: calc(var(--ui-mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 64px);
   }
 }
 

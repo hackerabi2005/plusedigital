@@ -1011,13 +1011,6 @@
 
     document.getElementById('teethNotesUpper').addEventListener('click', function (e) { openArchNotes('Upper', e.currentTarget); });
     document.getElementById('teethNotesLower').addEventListener('click', function (e) { openArchNotes('Lower', e.currentTarget); });
-    document.getElementById('dcSaveAndContinue').addEventListener('click', function () {
-      Promise.resolve(typeof window.dcFlushExamIfDirty === 'function' ? window.dcFlushExamIfDirty() : null).then(function () {
-        var tab2 = document.getElementById('tab2');
-        if (tab2) { tab2.click(); tab2.focus(); }
-        if (window.uiNotify) window.uiNotify('Proceeding to Procedures.', 'success');
-      });
-    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireOdontogram);
