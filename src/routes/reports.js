@@ -83,7 +83,7 @@ async function loadBillingReportState(d1, tenantId, doctorMeta, locFilter, range
     state.patientBills[pid] = db.attachPaymentsToBills(state.patientBills[pid], allPayments);
   }
   state.dentalProcedures = (procRes.results || []).map(db.rowToDentalProcedure);
-  state.billPayments = allPayments;
+  state.billPayments = allPayments.filter((py) => inDateRange(py.date, range));
   return state;
 }
 
