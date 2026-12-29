@@ -149,8 +149,6 @@
       return (active && active.getAttribute('data-appointmentdate')) || '';
     }
 
-    function fixZingChartRuler() {}
-
     var lastChartData = null;
     function escSvg(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -490,7 +488,6 @@
       return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
     }
 
-    var weeklyTplPromise = null;
     function hydrateWeeklyChart() {
       var seq = branchReqSeq;
       var emptyBox = document.getElementById('chartDiv3Empty');
@@ -498,18 +495,12 @@
       if (!chartEl) return;
 
       var selLoc = getSelectedBranchId();
-      if (!weeklyTplPromise) {
-        weeklyTplPromise = fetch('/report/homeweekly2', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : {}; })
-          .catch(function () { return {}; });
-      }
-      Promise.all([
-        weeklyTplPromise,
-        fetch('/api/dashboard/activity?locationId=' + encodeURIComponent(selLoc), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
-      ]).then(function (pair) {
+      fetch('/api/dashboard/activity?locationId=' + encodeURIComponent(selLoc), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .catch(function () { return {}; })
+        .then(function (activity) {
         if (seq !== branchReqSeq) return;
-        var tpl = pair[0] || {};
-        var activity = pair[1] || {};
+        activity = activity || {};
         var today = new Date();
         try {
           var istStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -924,10 +915,6 @@
           }
         }).observe(chartCard);
       }
-
-      if (window.MutationObserver && document.body) {
-        new MutationObserver(fixZingChartRuler).observe(document.body, { childList: true });
-      }
     }
 
     window.refreshDashboardCounts = refreshDashboardCounts;
@@ -1213,7 +1200,7 @@
         console.warn('sessionStorage read failed:', e);
       }
       if (!restoredBranch) {
-        refreshDashboardCounts();
+        if (!document.getElementById('dentagramDashboardKpis')) refreshDashboardCounts();
         hydrateWeeklyChart();
       }
       hydrateSummaryCards();

@@ -578,7 +578,7 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/home/getappointmentdetail', '/home/quickconsultationpatientdetails', '/patient/getheaingcentreclinicalexamination',
   '/patient/gethomeopathyclinicalexamination', '/dental/completeconsultation', '/dental/reopenconsultation', '/dental/patientdentalnotesupper',
   '/dental/patientdentalnoteslower', '/dental/deletearchnote', '/dental/conditions', '/dental/getdentalconditions',
-  '/dental/patientdentaldetailconditions', '/dental/updatecondition', '/dental/deletecondition', '/dental/getteethimage', '/dental/addprocedure', '/dental/updateprocedure', '/dental/deleteprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription', '/dental/applypackage', '/dental/rxkits', '/dental/rxkits/save', '/dental/rxkits/delete',
+  '/dental/patientdentaldetailconditions', '/dental/updatecondition', '/dental/deletecondition', '/dental/clinicalexam', '/dental/getteethimage', '/dental/addprocedure', '/dental/updateprocedure', '/dental/deleteprocedure', '/dental/addprescription', '/dental/editprescription', '/dental/deleteprescription', '/dental/applypackage', '/dental/rxkits', '/dental/rxkits/save', '/dental/rxkits/delete',
   '/dental/procedures', '/dental/prescriptionremedies', '/dental/billing', '/dental/previewandprint',
   '/lab/getlabs', '/lab/checkduplicatelab', '/lab/laborders', '/lab/labnameautocomplete', '/lab/addlab', '/lab/updatepartner', '/lab/deletepartner',
   '/lab/quickaddpatient', '/lab/addlaborder', '/lab/updatelaborder', '/lab/updatelaborderstatus', '/lab/deletelaborder',

@@ -796,7 +796,14 @@ export function wireSelectCarets() {
       for (var i = 0; i < mutations.length; i++) {
         var added = mutations[i].addedNodes;
         for (var j = 0; j < added.length; j++) {
-          if (added[j] && added[j].nodeType === 1) enhanceSelectCarets(added[j]);
+          var node = added[j];
+          if (!node || node.nodeType !== 1) continue;
+          var tag = node.tagName;
+          if (tag === 'SVG' || tag === 'svg' || tag === 'PATH' || tag === 'path' || tag === 'SPAN' && !node.childElementCount) continue;
+          if (node.classList && node.classList.contains('ui-flow-toast')) continue;
+          if (tag === 'SELECT' || (node.querySelector && node.querySelector('select'))) {
+            enhanceSelectCarets(node);
+          }
         }
       }
     }).observe(document.body, { childList: true, subtree: true });
