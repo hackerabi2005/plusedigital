@@ -176,17 +176,8 @@
       var med = String(medEl.value || '').trim();
       if (!med) return Promise.resolve('clean');
       if (typeof window.uiEvaluateRxAllergy === 'function') {
-        var rawAlerts = form.getAttribute('data-rx-allergies') || '';
-        var alerts = [];
-        try { alerts = JSON.parse(rawAlerts || '[]'); } catch (_e) { alerts = []; }
-        if (!alerts.length) {
-          var hdrBanner = document.getElementById('dcHeaderAllergyBanner');
-          if (hdrBanner && hdrBanner.getAttribute('data-rx-allergies')) {
-            try { alerts = JSON.parse(hdrBanner.getAttribute('data-rx-allergies') || '[]'); } catch (_e2) {}
-          }
-        }
-        var evalRes = window.uiEvaluateRxAllergy(med, alerts);
-        if (evalRes && evalRes.conflict) {
+        var hits = window.uiEvaluateRxAllergy(medEl);
+        if (Array.isArray(hits) && hits.length > 0) {
           if (typeof window.uiCheckRxFormSubmit === 'function') {
             window.uiCheckRxFormSubmit(form, null);
           } else if (window.uiNotify) {
@@ -458,10 +449,13 @@
       if (cId && !cId.value) cId.value = String(Date.now()).slice(-7);
 
       var chartHref = '/patient/detail?patientid=' + encodeURIComponent(pid);
+      var labHref = '/lab?patientId=' + encodeURIComponent(pid);
       var backLink = document.getElementById('dcBackToChart');
       var nameLink = document.getElementById('dcPatientNameLink');
+      var labLink = document.getElementById('dcLabOrderLink');
       if (backLink) backLink.href = chartHref;
       if (nameLink) nameLink.href = chartHref;
+      if (labLink) labLink.href = labHref;
 
       Promise.all([
         fetch('/api/patients?q=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { patients: [] }; }).catch(function () { return { patients: [] }; }),
@@ -1726,8 +1720,8 @@
         }
 
         if (postOpBtn) {
-          postOpBtn.addEventListener('click', function () {
-            var key = (postOpSel && postOpSel.value) || 'extraction';
+          var openPostOpSheet = function () {
+            var key = (postOpSel && postOpSel.value) || detectDefaultPostOpKey();
             var guide = POST_OP_GUIDES[key] || POST_OP_GUIDES.extraction;
             var sheetHtml = buildPostOpSheetHtml(key);
             var w = window.open('', '_blank', 'width=820,height=760');
@@ -1762,7 +1756,15 @@
             }
             try { w.addEventListener('load', triggerPrint); } catch (_e) {}
             setTimeout(triggerPrint, 350);
-          });
+          };
+          postOpBtn.addEventListener('click', openPostOpSheet);
+          var headerPostOpBtn = document.getElementById('dcHeaderPostOpBtn');
+          if (headerPostOpBtn) {
+            headerPostOpBtn.addEventListener('click', function () {
+              if (postOpSel) postOpSel.value = detectDefaultPostOpKey();
+              openPostOpSheet();
+            });
+          }
         }
         var peakNextLink = document.getElementById('dcPeakNextPatient');
         var railPostActions = document.getElementById('dcRailPostActions');
@@ -1773,20 +1775,29 @@
         var railPayModeSel = document.getElementById('dcRailPayMode');
         if (peakPrintBtn) {
           peakPrintBtn.addEventListener('click', function () {
-            var t5 = document.getElementById('tab5');
-            if (!t5) {
-              window.print();
+            var triggerRxPrint = function () {
+              var sec3 = document.getElementById('section3');
+              var rxPrintBtn = sec3 && sec3.querySelector('.js-rx-print');
+              if (rxPrintBtn) {
+                rxPrintBtn.click();
+              } else if (window.uiNotify) {
+                window.uiNotify('Add at least one prescription before printing.', 'error');
+              }
+            };
+            var sec3El = document.getElementById('section3');
+            var existingBtn = sec3El && sec3El.querySelector('.js-rx-print');
+            if (existingBtn) {
+              triggerRxPrint();
               return;
             }
-            Promise.resolve(activateTab(t5)).then(function (ok) {
+            var t3 = document.getElementById('tab3');
+            if (!t3) {
+              triggerRxPrint();
+              return;
+            }
+            Promise.resolve(activateTab(t3)).then(function (ok) {
               if (ok === false) return;
-              requestAnimationFrame(function () {
-                try {
-                  window.print();
-                } catch (err) {
-                  reportErr(err, 'Could not open print preview.');
-                }
-              });
+              requestAnimationFrame(triggerRxPrint);
             });
           });
         }
