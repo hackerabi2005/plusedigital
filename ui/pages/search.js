@@ -259,16 +259,9 @@
       isLoading = true;
       syncModeChrome();
       renderPage();
-      var req = viewMode === 'all'
-        ? Promise.all([
-            fetch('/api/patients?active=true', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { patients: [] }; }),
-            fetch('/api/patients?active=false', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { patients: [] }; })
-          ]).then(function (pair) {
-            return { patients: ((pair[0] && pair[0].patients) || []).concat((pair[1] && pair[1].patients) || []) };
-          })
-        : fetch('/api/patients?active=' + (viewMode === 'deactivated' ? 'false' : 'true'), { credentials: 'same-origin', cache: 'no-store' })
-            .then(function (r) { return r.ok ? r.json() : { patients: [] }; });
-      req
+      var activeParam = viewMode === 'all' ? 'all' : (viewMode === 'deactivated' ? 'false' : 'true');
+      fetch('/api/patients?active=' + activeParam, { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : { patients: [] }; })
         .then(function (resp) {
           isLoading = false;
           allPatients = (resp && Array.isArray(resp.patients)) ? resp.patients : [];

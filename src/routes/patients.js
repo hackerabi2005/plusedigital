@@ -206,40 +206,81 @@ function applyPatientFieldEdit(patient, fieldName, rawVal, state, doctorMeta = n
 async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, hasFileStorage, parsedUrl, pathname, query, method, activeKey, finish }) {
   if (pathname === '/api/patients') {
     const q = String(query.q || query.term || '').trim().toLowerCase();
-    const activeParam = query.active;
+    const activeParam = String(query.active || '').trim().toLowerCase();
+    const parsedLimit = parseInt(query.limit, 10);
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(5000, parsedLimit) : 2000;
+    const parsedOffset = parseInt(query.offset, 10);
+    const offset = Number.isFinite(parsedOffset) && parsedOffset > 0 ? parsedOffset : 0;
     const where = ['tenant_id = ?'];
     const binds = [tenantId];
-    if (activeParam === 'true') where.push('active = 1');
-    else if (activeParam === 'false') where.push('active = 0');
+    if (activeParam === 'true' || activeParam === '1') where.push('active = 1');
+    else if (activeParam === 'false' || activeParam === '0') where.push('active = 0');
+    // activeParam === 'all' or '' returns both active and deactivated patients
     if (q) {
       const like = `%${q}%`;
       const cleanedQ = db.cleanRawPid(query.q || query.term || '') || q;
       where.push('(lower(full_name) LIKE ? OR mobile LIKE ? OR lower(file_number) LIKE ? OR id LIKE ? OR id = (SELECT patient_id FROM legacy_patient_id_map WHERE tenant_id = ? AND (legacy_id = ? COLLATE NOCASE OR legacy_id = ? COLLATE NOCASE) LIMIT 1))');
       binds.push(like, like, like, like, tenantId, q, cleanedQ);
     }
-    const sql = `SELECT * FROM patients WHERE ${where.join(' AND ')} ORDER BY rowid DESC`;
-    const [rows, condRows, dueRows] = await d1.batch([
-      d1.prepare(sql).bind(...binds),
-      d1.prepare(`SELECT patient_id, condition_id, id, name, alert_level, flag FROM patient_conditions WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tenantId),
-      d1.prepare(`SELECT patient_id, COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND lower(status) != 'voided' GROUP BY patient_id`).bind(tenantId)
-    ]);
-    const dueByPatient = {};
-    for (const r of (dueRows && dueRows.results) || []) {
-      const pidKey = String(r.patient_id || '');
-      if (pidKey) dueByPatient[pidKey] = store.roundCurrency(Number(r.pending || 0));
+    const sql = offset > 0
+      ? `SELECT * FROM patients WHERE ${where.join(' AND ')} ORDER BY rowid DESC LIMIT ? OFFSET ?`
+      : `SELECT * FROM patients WHERE ${where.join(' AND ')} ORDER BY rowid DESC LIMIT ?`;
+    const sqlBinds = offset > 0 ? [...binds, limit, offset] : [...binds, limit];
+    const rows = await d1.prepare(sql).bind(...sqlBinds).all();
+    const patientRows = rows.results || [];
+    if (!patientRows.length) {
+      return finish(sendJson({ ok: true, count: 0, patients: [] }));
     }
+
+    const patientIds = Array.from(new Set(patientRows.map((r) => String(r.id || '')).filter(Boolean)));
+    const condStmts = [];
+    const dueStmts = [];
+    for (let i = 0; i < patientIds.length; i += 80) {
+      const chunk = patientIds.slice(i, i + 80);
+      const ph = chunk.map(() => '?').join(', ');
+      condStmts.push(
+        d1.prepare(
+          `SELECT patient_id, condition_id, id, name, alert_level, flag FROM patient_conditions WHERE tenant_id = ? AND patient_id IN (${ph}) ORDER BY rowid ASC`
+        ).bind(tenantId, ...chunk)
+      );
+      dueStmts.push(
+        d1.prepare(
+          `SELECT patient_id, COALESCE(SUM(MAX(0, balance)), 0) AS pending FROM patient_bills WHERE tenant_id = ? AND patient_id IN (${ph}) AND lower(status) != 'voided' GROUP BY patient_id`
+        ).bind(tenantId, ...chunk)
+      );
+    }
+
+    const allAuxStmts = [...condStmts, ...dueStmts];
+    const auxResults = [];
+    for (let i = 0; i < allAuxStmts.length; i += 40) {
+      const batchRes = await d1.batch(allAuxStmts.slice(i, i + 40));
+      auxResults.push(...batchRes);
+    }
+
     const condsByPatient = {};
-    for (const r of condRows.results || []) {
-      const pidKey = String(r.patient_id || '');
-      if (!pidKey) continue;
-      (condsByPatient[pidKey] = condsByPatient[pidKey] || []).push({
-        id: r.condition_id || String(r.id),
-        name: String(r.name || ''),
-        alertLevel: String(r.alert_level || 'Medium'),
-        flag: String(r.flag || '')
-      });
+    for (const res of auxResults.slice(0, condStmts.length)) {
+      for (const r of (res && res.results) || []) {
+        const pidKey = String(r.patient_id || '');
+        if (!pidKey) continue;
+        (condsByPatient[pidKey] = condsByPatient[pidKey] || []).push({
+          id: r.condition_id || String(r.id),
+          name: String(r.name || ''),
+          alertLevel: String(r.alert_level || 'Medium'),
+          flag: String(r.flag || '')
+        });
+      }
     }
-    const list = (rows.results || []).map((r) => {
+
+    const dueByPatient = {};
+    for (const res of auxResults.slice(condStmts.length)) {
+      for (const r of (res && res.results) || []) {
+        const pidKey = String(r.patient_id || '');
+        if (!pidKey) continue;
+        dueByPatient[pidKey] = store.roundCurrency((dueByPatient[pidKey] || 0) + Number(r.pending || 0));
+      }
+    }
+
+    const list = patientRows.map((r) => {
       const p = db.rowToPatient(r);
       const conds = condsByPatient[p.id] || [];
       p.medicalConditions = conds;
