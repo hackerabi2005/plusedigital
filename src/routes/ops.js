@@ -4,6 +4,7 @@ const sec = require('../security');
 const messaging = require('../messaging');
 const db = require('../db');
 const mut = require('../mutations');
+const { logAuditEvent } = require('../data/audit');
 const {
   TOKENS_CSS,
   MAX_IMPORT_BYTES,
@@ -282,6 +283,18 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     state.billPayments = allBillPayments;
     state.r2Enabled = true;
     state.hasFileStorage = true;
+    const counts = store.getStateCounts(state);
+    if (String(query.download || '') === '1' || String(query.export || '') === '1') {
+      await logAuditEvent(d1, tenantId, {
+        actorId: doctorMeta.userId || tenantId,
+        actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+        action: 'BACKUP_EXPORT',
+        entityType: 'clinic_backup',
+        entityId: tenantId,
+        entityLabel: doctorMeta.clinicName || doctorMeta.loginId || 'Clinic Backup',
+        diff: { patients: counts.patients, appointments: counts.appointments, labOrders: counts.labOrders }
+      });
+    }
     return finish(sendJson({
       ok: true,
       version: 2,
@@ -291,7 +304,7 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       r2Enabled: true,
       hasFileStorage: true,
       storageBackend: (env && env.CLINIC_FILES) ? 'r2' : 'd1',
-      counts: store.getStateCounts(state),
+      counts,
       messaging: messaging.getMessagingCapabilities(env),
       state
     }));
@@ -338,6 +351,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       throw err;
     }
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'BACKUP_IMPORT',
+      entityType: 'clinic_backup',
+      entityId: tenantId,
+      entityLabel: doctorMeta.clinicName || doctorMeta.loginId || 'Clinic Backup',
+      diff: { patients: counts.patients, appointments: counts.appointments, labOrders: counts.labOrders, currentPassword: confirmPw }
+    });
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/reset' && method === 'POST') {
@@ -349,6 +371,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     }
     await db.replaceFullState(d1, tenantId, store.createEmptyState(doctorMeta), doctorMeta, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'WORKSPACE_RESET',
+      entityType: 'clinic_data',
+      entityId: tenantId,
+      entityLabel: doctorMeta.clinicName || doctorMeta.loginId || 'Clinic Workspace',
+      diff: { patients: counts.patients, appointments: counts.appointments }
+    });
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/clear-patients' && method === 'POST') {
@@ -358,8 +389,22 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     if (!reauth.ok) {
       return finish(sendJson({ ok: false, error: reauth.error }, reauth.status));
     }
+    const beforeMeta = await db.getDbCountsAndSavedAt(d1, tenantId);
     await db.clearPatientsData(d1, tenantId, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'CLEAR_PATIENTS',
+      entityType: 'patients',
+      entityId: tenantId,
+      entityLabel: 'All patient records cleared',
+      diff: {
+        clearedPatients: beforeMeta.counts ? beforeMeta.counts.patients : 0,
+        clearedAppointments: beforeMeta.counts ? beforeMeta.counts.appointments : 0,
+        remainingPatients: counts.patients
+      }
+    });
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
 
@@ -481,6 +526,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     const fileId = sec.clampString(decodeURIComponent(fileDeleteMatch[1] || ''), 100);
     const delRes = await mut.deletePatientFile(d1, tenantId, fileId, env && env.CLINIC_FILES);
     if (!delRes.ok) return finish(sendJson({ ok: false, error: delRes.error }, delRes.status || 404));
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'DELETE',
+      entityType: 'patient_file',
+      entityId: delRes.id,
+      entityLabel: `Patient #${delRes.patientId || ''}`,
+      diff: { patientId: delRes.patientId || '' }
+    });
     const usedBytes = await db.getTenantFileUsageBytes(d1, tenantId);
     return finish(sendJson({
       ok: true,
@@ -559,6 +613,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     const list = await mut.deleteExpense(d1, tenantId, id, true);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'DELETE',
+      entityType: 'expense',
+      entityId: id,
+      entityLabel: 'Expense entry removed',
+      diff: { expenseId: id }
+    });
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.expensesList = list;
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildExpensesTableHtml(true)));
@@ -658,6 +721,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     const list = await mut.deleteInventory(d1, tenantId, id, true);
+    await logAuditEvent(d1, tenantId, {
+      actorId: doctorMeta.userId || tenantId,
+      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      action: 'DELETE',
+      entityType: 'inventory',
+      entityId: id,
+      entityLabel: 'Inventory item removed',
+      diff: { inventoryId: id }
+    });
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.inventoryList = list;
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildInventoryTableHtml()));

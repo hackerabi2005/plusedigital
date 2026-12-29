@@ -1,6 +1,7 @@
 const store = require('../../lib/store');
 const sec = require('../security');
 const db = require('../db');
+const { listAuditLogs } = require('../data/audit');
 const {
   TOKENS_CSS,
   REPORT_MODULE_ROUTES,
@@ -87,10 +88,100 @@ async function loadBillingReportState(d1, tenantId, doctorMeta, locFilter, range
   return state;
 }
 
+function toIsoFilterDate(dt) {
+  if (!dt || Number.isNaN(dt.getTime())) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function summarizeAuditDiffPlain(diff) {
+  if (!diff || typeof diff !== 'object') return '';
+  const parts = [];
+  for (const [k, v] of Object.entries(diff)) {
+    const label = String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    if (v && typeof v === 'object' && ('from' in v || 'to' in v)) {
+      parts.push(`${label}: ${v.from ?? '—'} → ${v.to ?? '—'}`);
+    } else if (v && typeof v === 'object') {
+      parts.push(`${label}: ${Object.entries(v).map(([sk, sv]) => `${sk}=${sv}`).join(', ')}`);
+    } else {
+      parts.push(`${label}: ${v ?? '—'}`);
+    }
+  }
+  return parts.join('; ');
+}
+
 async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, activeKey, finish }) {
-  // SSR initial Billing & Ledger state on /report/reports?module=billing so Sidebar "Billing" never flashes Patient Reports
+  // Append-only masked clinic audit log API & CSV export (tenant-scoped)
+  if (pathname === '/api/audit-logs' && method === 'GET') {
+    const range = parseReportDateFilter(query);
+    if (range.invalid) {
+      return finish(sendJson({ ok: false, error: 'Start date cannot be after end date.' }, 400));
+    }
+    const result = await listAuditLogs(d1, tenantId, {
+      action: query.action || '',
+      entityType: query.entityType || query.entity || '',
+      q: query.q || query.search || '',
+      fromIso: toIsoFilterDate(range.fromDt),
+      toIso: toIsoFilterDate(range.toDt),
+      limit: Math.min(200, Math.max(1, parseInt(query.limit || '50', 10) || 50)),
+      offset: Math.max(0, parseInt(query.offset || '0', 10) || 0)
+    });
+    return finish(sendJson({ ok: true, ...result }));
+  }
+
+  if (pathname === '/api/audit-logs/export.csv' && method === 'GET') {
+    const range = parseReportDateFilter(query);
+    if (range.invalid) {
+      return finish(sendPlain('Start date cannot be after end date.', 400));
+    }
+    const result = await listAuditLogs(d1, tenantId, {
+      action: query.action || '',
+      entityType: query.entityType || query.entity || '',
+      q: query.q || query.search || '',
+      fromIso: toIsoFilterDate(range.fromDt),
+      toIso: toIsoFilterDate(range.toDt),
+      limit: 2000,
+      offset: 0
+    });
+    const lines = [
+      ['Timestamp', 'Actor', 'Action', 'Entity', 'Record', 'Record ID', 'Changes'].join(','),
+      ...result.items.map((it) => [
+        it.createdAt,
+        it.actorName,
+        it.action,
+        it.entityType,
+        it.entityLabel,
+        it.entityId,
+        summarizeAuditDiffPlain(it.diff)
+      ].map(sec.safeCsvCell).join(','))
+    ];
+    return finish(new Response('\uFEFF' + lines.join('\r\n'), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="clinic-audit-log.csv"',
+        'Cache-Control': 'no-store'
+      }
+    }), { isHtml: false });
+  }
+
+  // SSR initial Billing & Ledger or Audit Log state on /report/reports?module=...
   if ((pathname === '/report/reports' || pathname === '/reports') && method === 'GET') {
     const rawMod = String(query.module || '').trim().toLowerCase();
+    if (rawMod === 'audit' || rawMod === 'auditlog' || rawMod === 'audit-log') {
+      const auditData = await listAuditLogs(d1, tenantId, { limit: 50, offset: 0 });
+      const state = db.createBlankStateSkeleton(doctorMeta);
+      state.auditLogsData = auditData;
+      const auditHtml = createViews(state, TOKENS_CSS, env).buildReportModuleHtml('audit', readPartial, {});
+      let pageHtml = readPage('reports.html')
+        .replace('<title>Reports — Dentagram</title>', '<title>Clinic Audit Log — Dentagram</title>')
+        .replace('<h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Reports</h1>', '<h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Audit Log</h1>')
+        .replace('id="reportTab_patient" class="btn btn-sm btn-primary active" data-report-module="patient" aria-selected="true" aria-controls="patientReportSection" tabindex="0"', 'id="reportTab_patient" class="btn btn-sm btn-outline-secondary" data-report-module="patient" aria-selected="false" aria-controls="patientReportSection" tabindex="-1"')
+        .replace('id="reportTab_audit" class="btn btn-sm btn-outline-secondary" data-report-module="audit" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1"', 'id="reportTab_audit" class="btn btn-sm btn-primary active" data-report-module="audit" aria-selected="true" aria-controls="otherModuleReportSection" tabindex="0"')
+        .replace('<div id="patientReportSection">', '<div id="patientReportSection" class="ui-d-none">')
+        .replace('<div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide ui-d-none">', '<div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide">')
+        .replace('<div class="ui-d-none" id="otherModuleReportSection" aria-live="polite"></div>', `<div id="otherModuleReportSection" aria-live="polite">${auditHtml}</div>`);
+      return finish(sendHtml(pageHtml, 200, activeKey || 'reports', doctorMeta));
+    }
     if (rawMod === 'billing' || rawMod === 'financial' || rawMod === 'payment') {
       const state = await loadBillingReportState(d1, tenantId, doctorMeta, '', {});
       const billingHtml = createViews(state, TOKENS_CSS, env).buildReportModuleHtml('billing', readPartial, {});
