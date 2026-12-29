@@ -582,6 +582,17 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
         reorderLevel = Math.floor(parsedReorder);
       }
     }
+    let unitCost = 0;
+    const rawUnitCost = body.unitCost ?? body.unit_cost ?? body.cost;
+    if (rawUnitCost !== undefined && String(rawUnitCost).trim() !== '') {
+      const costCheck = parseStrictMoney(rawUnitCost, 'Unit cost', { allowZero: true, allowEmptyZero: true });
+      if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+      unitCost = costCheck.value;
+    }
+    const rawExpiry = sec.clampString(body.expiryDate ?? body.expiry_date ?? body.expiry ?? '', 20);
+    const expiryDate = rawExpiry ? store.normalizeDateDDMMYYYY(rawExpiry, env) : '';
+    const batchNo = sec.clampString(body.batchNo ?? body.batch_no ?? body.batch ?? '', 60);
+    const supplierName = sec.clampString(body.supplierName ?? body.supplier_name ?? body.supplier ?? '', 120);
     const list = await mut.saveInventory(d1, tenantId, {
       id: db.newId(),
       sku: sec.clampString(body.sku || '', 40),
@@ -590,6 +601,10 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
       stock,
       unit: sec.clampString(body.unit || 'Units', 40),
       reorderLevel,
+      unitCost,
+      batchNo,
+      expiryDate,
+      supplierName,
       status: stock <= 0 ? 'Out of Stock' : (stock <= reorderLevel ? 'Low Stock' : 'In Stock')
     }, true);
     const state = db.createBlankStateSkeleton(doctorMeta);
@@ -605,14 +620,34 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     if (body.sku !== undefined && String(body.sku).trim() !== '') {
       await d1.prepare(`UPDATE inventory SET sku = ? WHERE tenant_id = ? AND id = ?`).bind(sec.clampString(body.sku, 40), tenantId, id).run();
     }
-    const list = await mut.updateInventory(d1, tenantId, id, {
+    const updateFields = {
       name: body.name,
       category: body.category,
       stock: body.stock,
       delta: body.delta,
       unit: body.unit,
       reorderLevel: body.reorderLevel
-    }, true);
+    };
+    const rawUpdCost = body.unitCost ?? body.unit_cost ?? body.cost;
+    if (rawUpdCost !== undefined) {
+      if (String(rawUpdCost).trim() === '') {
+        updateFields.unitCost = 0;
+      } else {
+        const costCheck = parseStrictMoney(rawUpdCost, 'Unit cost', { allowZero: true, allowEmptyZero: true });
+        if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
+        updateFields.unitCost = costCheck.value;
+      }
+    }
+    const rawUpdBatch = body.batchNo ?? body.batch_no ?? body.batch;
+    if (rawUpdBatch !== undefined) updateFields.batchNo = sec.clampString(rawUpdBatch, 60);
+    const rawUpdExpiry = body.expiryDate ?? body.expiry_date ?? body.expiry;
+    if (rawUpdExpiry !== undefined) {
+      const s = sec.clampString(rawUpdExpiry, 20);
+      updateFields.expiryDate = s ? store.normalizeDateDDMMYYYY(s, env) : '';
+    }
+    const rawUpdSupplier = body.supplierName ?? body.supplier_name ?? body.supplier;
+    if (rawUpdSupplier !== undefined) updateFields.supplierName = sec.clampString(rawUpdSupplier, 120);
+    const list = await mut.updateInventory(d1, tenantId, id, updateFields, true);
     if (!list) return finish(sendJson({ ok: false, error: 'Inventory item not found' }, 404));
     if (list.error) return finish(sendJson({ ok: false, error: list.error }, 400));
     const state = db.createBlankStateSkeleton(doctorMeta);
