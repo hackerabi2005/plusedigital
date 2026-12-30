@@ -174,7 +174,7 @@
       for (var yTick = 0; yTick <= topY; yTick += stepY) {
         var gy = pt + ph - (yTick / topY) * ph;
         parts.push('<line x1="' + pl + '" y1="' + gy.toFixed(1) + '" x2="' + (w - pr) + '" y2="' + gy.toFixed(1) + '" stroke="#E3EAE9" stroke-width="1"/>');
-        parts.push('<text x="' + (pl - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#475B58" font-size="11">' + yTick + '</text>');
+        parts.push('<text x="' + (pl - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#475B58" font-size="12">' + yTick + '</text>');
       }
       parts.push('<line x1="' + pl + '" y1="' + (pt + ph) + '" x2="' + (w - pr) + '" y2="' + (pt + ph) + '" stroke="#CBD7D5" stroke-width="1"/>');
       var series = [
@@ -192,7 +192,7 @@
           parts.push('<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" fill="' + series[s].color + '"><title>' + escSvg(labels[i] + ' — ' + series[s].name + ': ' + v) + '</title></rect>');
         }
         if (i % xStep === 0 || i === labels.length - 1) {
-          parts.push('<text x="' + (pl + i * groupW + groupW / 2).toFixed(1) + '" y="' + (h - 16) + '" text-anchor="middle" fill="#475B58" font-size="10.5">' + escSvg(labels[i]) + '</text>');
+          parts.push('<text x="' + (pl + i * groupW + groupW / 2).toFixed(1) + '" y="' + (h - 16) + '" text-anchor="middle" fill="#475B58" font-size="12">' + escSvg(labels[i]) + '</text>');
         }
       }
       parts.push('</svg>');

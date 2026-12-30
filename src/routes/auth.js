@@ -196,7 +196,7 @@ function handlePublicRoutes({ pathname, method, isHttps }) {
       <h2>4. Clinic Ownership Under the Indian DPDP Act, 2023</h2>
       <p>Each participating clinic or practitioner acts as the <strong>Data Fiduciary</strong> for its patients' personal and health data and retains full ownership of its records. Dentagram operates solely as a software data processor on the clinic's behalf. Clinics are responsible for obtaining patient notice/consent and fulfilling correction or erasure requests.</p>
       <h2>5. Data Portability &amp; Backups</h2>
-      <p>Authorized doctors can export a complete JSON backup of their clinic's records at any time from the Profile page, as well as UTF-8 CSV reports from the Reports module.</p>
+      <p>Authorized doctors can export a complete clinic backup of their records at any time from the Profile page, as well as UTF-8 CSV reports from the Reports module.</p>
       <h2>6. Privacy-Safe Usage Counters &amp; No Third-Party Ad Tracking</h2>
       <p>Dentagram does not embed third-party advertising trackers, cross-site behavioral analytics pixels, or data-brokering scripts. Essential cookies are used solely for authentication and session security. To improve clinic usability, Dentagram records strictly first-party aggregate UI counters (event name, date, device type, and screen-size bucket) scoped to your clinic—never patient names, phone numbers, IDs, clinical notes, or free-text input.</p>`
     } : {
@@ -212,7 +212,7 @@ function handlePublicRoutes({ pathname, method, isHttps }) {
       <h2>3. Acceptable Use</h2>
       <p>You agree to use Dentagram solely for lawful clinic management. Unauthorized access attempts, cross-tenant probing, automated abuse, or disruption of service availability are prohibited.</p>
       <h2>4. Availability &amp; Clinic Backups</h2>
-      <p>Dentagram is provided on a best-effort cloud availability basis. Clinics are encouraged to periodically export JSON backups from the Profile page for independent archival and continuity.</p>`
+      <p>Dentagram is provided on a best-effort cloud availability basis. Clinics are encouraged to periodically export clinic backups from the Profile page for independent archival and continuity.</p>`
     });
     return sec.applySecurityHeaders(
       new Response(method === 'HEAD' ? null : html, {

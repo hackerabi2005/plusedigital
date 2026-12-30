@@ -658,9 +658,32 @@
     display: none;
   }
   .ui-breadcrumb-link {
+    min-width: var(--ui-tap);
     min-height: var(--ui-tap);
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+  }
+  #homeTriageStrip a,
+  #homeTriageStrip button {
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--ui-s3);
+  }
+  a[data-ui-event="nav_recalls"] {
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .js-onboard-pw-toggle {
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 

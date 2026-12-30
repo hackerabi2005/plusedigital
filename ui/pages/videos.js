@@ -113,8 +113,10 @@
       };
 
       function extractYoutubeId(rawUrl) {
+        var s = String(rawUrl || '').trim();
+        if (!s) return '';
         try {
-          var u = new URL(String(rawUrl || '').trim());
+          var u = new URL(s);
           var h = String(u.hostname || '').toLowerCase();
           if (h === 'youtu.be') return u.pathname.replace(/^\//, '').split('/')[0] || '';
           if (h.indexOf('youtube') >= 0) {
@@ -438,8 +440,10 @@
       document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
 
       function isAllowedEmbedUrl(rawUrl) {
+        var s = String(rawUrl || '').trim();
+        if (!s) return false;
         try {
-          var u = new URL(String(rawUrl || '').trim());
+          var u = new URL(s);
           var h = String(u.hostname || '').toLowerCase();
           return u.protocol === 'https:' && (
             h === 'youtube.com' || h.endsWith('.youtube.com') ||

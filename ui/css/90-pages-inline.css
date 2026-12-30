@@ -510,6 +510,20 @@ body.ui-page-onboarding {
   border-bottom: 1px solid var(--ui-line);
   padding-bottom: 8px; margin: 24px 0 16px;
 }
+@media (max-width: 576px) {
+  .onboard-wrap {
+    margin: 16px auto;
+    padding: 0 12px 32px;
+    overflow-x: clip;
+  }
+  .onboard-card {
+    padding: 20px 16px;
+  }
+  .onboard-card #onboardingForm button[type="submit"] {
+    width: 100%;
+    white-space: normal;
+  }
+}
 
 /* --- cleaned-pages/faq.html --- */
 .faq-item {

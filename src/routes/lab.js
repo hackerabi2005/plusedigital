@@ -170,11 +170,13 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
       if (!fileCheck.ok) return finish(sendJson({ ok: false, error: fileCheck.error }, fileCheck.status || 400));
 
       const wantsHtml = pathname === '/patient/savepatientlaborder' && !isJsonRequest(request, query);
+      const rawDue = sec.clampString(params.dueDate || params.due_date || params.DueDate || params.expectedDeliveryDate || '', 40);
+      const normDue = rawDue ? store.normalizeDateDDMMYYYY(rawDue, env) : '';
       const saved = await mut.saveLabOrder(d1, tenantId, {
         id: db.newId(),
         labId: sec.clampString(params.labId || params.LabID || '1', 40),
         labName: sec.clampString(params.labName || params.LabName || 'Dentcare Lab', 120),
-        date: store.normalizeDateDDMMYYYY(params.orderDate || params.dueDate || store.getClinicTodayDDMMYYYY(env), env),
+        date: store.normalizeDateDDMMYYYY(params.orderDate || store.getClinicTodayDDMMYYYY(env), env),
         patientId: patient ? patient.id : '',
         patientName,
         title: sec.clampString(params.title || params.workType || params.Title || 'Dental Prosthesis', 160),
@@ -183,6 +185,12 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
         status: sec.clampString(params.status || params.OrderStatus || 'Ordered', 40),
         message: sec.clampString(params.notes || params.message || params.Message || '', 500)
       }, wantsHtml ? null : (patient ? 'patient' : 'all'));
+      saved.order.dueDate = normDue;
+      if (normDue) {
+        try {
+          await d1.prepare(`UPDATE lab_orders SET due_date = ? WHERE tenant_id = ? AND id = ?`).bind(normDue, tenantId, String(saved.order.id)).run();
+        } catch (_) {}
+      }
       if (fileCheck.fileIds.length && patient) {
         const allotRes = await mut.syncLabOrderFiles(d1, tenantId, saved.order.id, patient.id, fileCheck.fileIds, sec.clampString(params.fileNotes || '', 500));
         if (allotRes.ok) saved.order.allottedFiles = allotRes.allottedFiles;

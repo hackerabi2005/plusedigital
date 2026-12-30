@@ -168,6 +168,16 @@
               if (!clean || /^(none|nil|n\/a|na|no known allergies)$/i.test(clean)) return;
               var key = clean.toLowerCase();
               if (seen[key]) return;
+              var base = key.replace(/\s+allergy$/i, '').trim();
+              for (var i = 0; i < names.length; i++) {
+                if (names[i].toLowerCase().replace(/\s+allergy$/i, '').trim() === base) {
+                  if (/\ballergy$/i.test(clean) && !/\ballergy$/i.test(names[i])) {
+                    seen[key] = true;
+                    names[i] = clean;
+                  }
+                  return;
+                }
+              }
               seen[key] = true;
               names.push(clean);
             }
