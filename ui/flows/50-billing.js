@@ -220,7 +220,7 @@ export function openQuickCollectModal(opts) {
     var patientSection = hasPatient
       ? ('<div class="d-flex align-items-center justify-content-between mb-3 p-2 ui-bg-subtle ui-rounded">' +
           '<div>' +
-            '<div class="font-weight-semibold">' + escHtml(state.patientName || 'Patient') + '</div>' +
+            '<div class="ui-fw-semibold">' + escHtml(state.patientName || 'Patient') + '</div>' +
             (state.mobile ? '<div class="small text-muted tabular-nums">' + escHtml(state.mobile) + '</div>' : '') +
           '</div>' +
           '<span class="badge badge-danger tabular-nums" id="qcDueBadge">' + (state.dueAmount > 0 ? ('Due ' + escHtml(formatMoney(state.dueAmount))) : 'Checking dues...') + '</span>' +

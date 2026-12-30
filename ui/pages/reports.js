@@ -34,6 +34,40 @@
         }
       }
 
+      function parseMoney(v) {
+        if (typeof window.parseMoneyInputUi === 'function') return window.parseMoneyInputUi(v);
+        var s = String(v == null ? '' : v).trim();
+        if (!s) return NaN;
+        s = s.replace(/[₹$€£¥﷼,\s]/g, '').replace(/^(?:rs\.?|inr|usd|eur|gbp|aed|sar|cad|aud|sgd)/i, '');
+        if (!s) return NaN;
+        var n = Number(s);
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      function formatShortMoney(n) {
+        if (typeof window.uiFormatMoney === 'function') return window.uiFormatMoney(n);
+        var num = Number(n || 0);
+        var code = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.currencyCode) || 'INR';
+        var sym = (typeof window.uiCurrencySymbol === 'function') ? window.uiCurrencySymbol(code) : '₹';
+        try {
+          return sym + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(num);
+        } catch (_e) {
+          return sym + String(Math.round(num * 100) / 100);
+        }
+      }
+
+      function setFieldInvalid(el, errId) {
+        if (!el) return;
+        el.setAttribute('aria-invalid', 'true');
+        if (errId) el.setAttribute('aria-describedby', errId);
+      }
+
+      function clearFieldInvalid(el) {
+        if (!el) return;
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+      }
+
       function renderPatientRows() {
         var q = (keywordInput.value || '').trim().replace(/#(?=\d)/g, '');
         var rows = basePatientRows;
@@ -344,7 +378,7 @@
 
       function loadAuditLogs() {
         var qs = buildAuditQueryString(true);
-        otherSection.innerHTML = '<div class="card p-4 text-center text-muted" role="status">Loading clinic audit log&hellip;</div>';
+        swapHtml(otherSection, '<div class="card p-4 text-center text-muted" role="status">Loading clinic audit log&hellip;</div>');
         fetch('/api/audit-logs' + (qs ? ('?' + qs) : ''), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) {
             return r.json().catch(function () { return {}; }).then(function (d) {
@@ -354,7 +388,7 @@
           })
           .then(function (payload) { renderAuditShell(payload); })
           .catch(function (err) {
-            otherSection.innerHTML = '<div class="ui-error-banner" role="alert">' + esc((err && err.message) || 'Could not load audit log.') + '</div>';
+            swapHtml(otherSection, '<div class="ui-error-banner" role="alert">' + esc((err && err.message) || 'Could not load audit log.') + '</div>');
           });
       }
 
@@ -402,9 +436,173 @@
       var branchSel = document.getElementById('reportModuleBranch');
       var modTabsWrap = document.getElementById('reportModuleTabs');
       var modDateBar = document.getElementById('otherModuleDateBar');
+      var modDateDetails = document.getElementById('otherModuleDateDetails');
+      var modDateSummary = document.getElementById('otherModuleDateSummary');
       var modFromEl = document.getElementById('modFromDate');
       var modToEl = document.getElementById('modToDate');
       var modDateErr = document.getElementById('modDateErr');
+      var reportSubtitleEl = document.getElementById('reportPageSubtitle');
+      var presetsBarEl = document.getElementById('reportPresetsBar');
+      var overdueLabPresetEl = document.getElementById('reportPresetOverdueLab');
+
+      function shortenDM(raw) {
+        var dt = parseReportDate(raw);
+        if (!dt) return String(raw || '').trim();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return pad(dt.getDate()) + '/' + pad(dt.getMonth() + 1);
+      }
+
+      function updateDateRangeSummary() {
+        if (!modDateSummary) return;
+        var fv = modFromEl ? modFromEl.value.trim() : '';
+        var tv = modToEl ? modToEl.value.trim() : '';
+        var label = 'All Dates';
+        if (fv && tv) {
+          var tIso = getClinicTodayISO();
+          var tp = tIso.split('-').map(function (n) { return parseInt(n, 10); });
+          var todayDmy = formatDDMMYYYY(new Date(tp[0], tp[1] - 1, tp[2]));
+          if (fv === tv) label = (fv === todayDmy) ? 'Today' : shortenDM(fv);
+          else label = shortenDM(fv) + '–' + shortenDM(tv);
+        } else if (fv) {
+          label = 'From ' + shortenDM(fv);
+        } else if (tv) {
+          label = 'Until ' + shortenDM(tv);
+        }
+        modDateSummary.textContent = 'Date range · ' + label;
+      }
+
+      function syncReportChrome(mod) {
+        var pageHeading = document.getElementById('reportsPageHeading');
+        if (pageHeading) pageHeading.textContent = mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Clinic Reports');
+        document.title = (mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Reports')) + ' — Dentagram';
+        if (reportSubtitleEl) {
+          reportSubtitleEl.textContent = mod === 'billing'
+            ? 'Invoices, collections, and pending dues.'
+            : 'Filter clinic records and export reports to CSV.';
+        }
+        if (presetsBarEl) presetsBarEl.setAttribute('data-active-module', mod);
+        if (overdueLabPresetEl) overdueLabPresetEl.classList.toggle('is-demphasized', mod === 'billing');
+        syncModuleTabs(mod);
+        updateDateRangeSummary();
+      }
+
+      function syncUrlState(mod) {
+        if (!window.history || typeof window.history.replaceState !== 'function') return;
+        var params = new URLSearchParams(window.location.search);
+        var activeMod = mod || activeModule || 'patient';
+        var supportsBranch = (activeMod === 'appointment' || activeMod === 'billing' || activeMod === 'followups');
+        var supportsDateRange = (activeMod === 'appointment' || activeMod === 'billing' || activeMod === 'lab' || activeMod === 'expense' || activeMod === 'followups' || activeMod === 'audit');
+        if (activeMod === 'patient') {
+          params.delete('module');
+          params.delete('locationId');
+          params.delete('fromDate');
+          params.delete('toDate');
+          params.delete('pendingOnly');
+        } else {
+          params.set('module', activeMod);
+          var locVal = (supportsBranch && branchSel && branchSel.value) ? branchSel.value : 'all';
+          if (supportsBranch && locVal && locVal !== 'all') params.set('locationId', locVal);
+          else params.delete('locationId');
+          var fv = (supportsDateRange && modFromEl && modFromEl.value) ? modFromEl.value.trim() : '';
+          var tv = (supportsDateRange && modToEl && modToEl.value) ? modToEl.value.trim() : '';
+          if (fv) params.set('fromDate', fv);
+          else params.delete('fromDate');
+          if (tv) params.set('toDate', tv);
+          else params.delete('toDate');
+          if (activeMod === 'billing') {
+            var pBtn = document.getElementById('billingPendingOnlyBtn');
+            if (pBtn && pBtn.getAttribute('data-pending-only') === '1') params.set('pendingOnly', '1');
+            else params.delete('pendingOnly');
+          } else {
+            params.delete('pendingOnly');
+          }
+        }
+        var nextQs = params.toString();
+        var curUrl = window.location.pathname + window.location.search + (window.location.hash || '');
+        var nextUrl = window.location.pathname + (nextQs ? ('?' + nextQs) : '') + (window.location.hash || '');
+        if (nextUrl !== curUrl) {
+          try { window.history.replaceState(null, '', nextUrl); } catch (_e) {}
+        }
+      }
+
+      function applyBillingLedgerFilters() {
+        var table = document.getElementById('billingLedgerTable');
+        if (!table) return;
+        var tb = table.querySelector('tbody');
+        if (!tb) return;
+        var searchInp = document.getElementById('billingLedgerSearch');
+        var pendingBtn = document.getElementById('billingPendingOnlyBtn');
+        var q = searchInp ? String(searchInp.value || '').trim().toLowerCase() : '';
+        var pendingOnly = !!(pendingBtn && pendingBtn.getAttribute('data-pending-only') === '1');
+        var rows = Array.prototype.slice.call(tb.querySelectorAll('tr.js-billing-ledger-row'));
+        var existingEmpty = document.getElementById('billingLedgerSearchEmptyRow');
+        if (!rows.length) {
+          if (existingEmpty) existingEmpty.remove();
+          return;
+        }
+        var visible = 0;
+        rows.forEach(function (tr) {
+          var bal = parseMoney(tr.getAttribute('data-balance'));
+          var isVoided = tr.getAttribute('data-voided') === '1';
+          var matchesPending = !pendingOnly || (!isVoided && Number.isFinite(bal) && bal > 0);
+          var haystack = (tr.getAttribute('data-search') || tr.textContent || '').toLowerCase();
+          var matchesQuery = !q || haystack.indexOf(q) >= 0;
+          var show = matchesPending && matchesQuery;
+          tr.classList.toggle('ui-d-none', !show);
+          if (show) visible++;
+        });
+        if (visible === 0) {
+          var colSpan = table.querySelectorAll('thead th').length || 9;
+          var emptyMsg = q ? 'No invoices match your search.' : 'No pending invoices found for the selected filters.';
+          var emptyDesc = q
+            ? 'Try a different patient name, invoice number, description, or mode.'
+            : 'Switch back to all invoices or widen your date range.';
+          var btnLabel = q ? 'Clear search' : 'Show all invoices';
+          var emptyHtml = '<td colspan="' + colSpan + '" data-label="Billing">' +
+            '<div class="ui-empty-state py-3">' +
+              '<p class="ui-empty-state-title mb-1">' + esc(emptyMsg) + '</p>' +
+              '<p class="ui-empty-state-desc mb-2">' + esc(emptyDesc) + '</p>' +
+              '<div class="ui-empty-state-actions">' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary js-billing-clear-search">' + esc(btnLabel) + '</button>' +
+              '</div>' +
+            '</div></td>';
+          if (!existingEmpty) {
+            existingEmpty = document.createElement('tr');
+            existingEmpty.id = 'billingLedgerSearchEmptyRow';
+            tb.appendChild(existingEmpty);
+          }
+          swapHtml(existingEmpty, emptyHtml);
+        } else if (existingEmpty) {
+          existingEmpty.remove();
+        }
+      }
+
+      function setPendingOnlyState(nextOn) {
+        var pendingToggle = document.getElementById('billingPendingOnlyBtn');
+        if (!pendingToggle) return;
+        pendingToggle.setAttribute('data-pending-only', nextOn ? '1' : '0');
+        pendingToggle.setAttribute('aria-pressed', nextOn ? 'true' : 'false');
+        pendingToggle.classList.toggle('btn-warning', nextOn);
+        pendingToggle.classList.toggle('btn-outline-secondary', !nextOn);
+        applyBillingLedgerFilters();
+        syncExportCsvLink();
+        syncUrlState('billing');
+      }
+
+      function initBillingLedgerUi() {
+        otherSection.querySelectorAll('.table-responsive').forEach(function (el) {
+          el.setAttribute('tabindex', '0');
+          if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Report results table');
+        });
+        if (window._pendingBillingFilterFromUrl) {
+          window._pendingBillingFilterFromUrl = false;
+          setPendingOnlyState(true);
+        } else {
+          applyBillingLedgerFilters();
+          syncExportCsvLink();
+          syncUrlState('billing');
+        }
+      }
 
       function syncModuleTabs(mod) {
         if (!modTabsWrap) return;
@@ -461,10 +659,7 @@
       function switchModule(nextMod) {
         if (nextMod) activeModule = nextMod;
         var mod = activeModule || 'patient';
-        var pageHeading = document.getElementById('reportsPageHeading');
-        if (pageHeading) pageHeading.textContent = mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Clinic Reports');
-        document.title = (mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Reports')) + ' — Dentagram';
-        syncModuleTabs(mod);
+        syncReportChrome(mod);
         var supportsBranch = (mod === 'appointment' || mod === 'billing' || mod === 'followups');
         var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups' || mod === 'audit');
         var branchOptCount = branchSel
@@ -479,18 +674,19 @@
           branchWrap.classList.toggle('d-flex', showBranch);
         }
         if (modDateBar) {
-          modDateBar.style.display = supportsDateRange ? 'block' : 'none';
+          modDateBar.classList.toggle('ui-d-none', !supportsDateRange);
         }
         if (modDateErr) { modDateErr.classList.add('d-none'); modDateErr.textContent = ''; }
         syncExportCsvLink();
+        syncUrlState(mod);
         if (mod === 'patient') {
-          otherSection.style.display = 'none';
-          patientSection.style.display = 'block';
+          otherSection.classList.add('ui-d-none');
+          patientSection.classList.remove('ui-d-none');
           loadPatientReport();
           return;
         }
-        patientSection.style.display = 'none';
-        otherSection.style.display = 'block';
+        patientSection.classList.add('ui-d-none');
+        otherSection.classList.remove('ui-d-none');
         var fromVal = (supportsDateRange && modFromEl && modFromEl.value) ? modFromEl.value.trim() : '';
         var toVal = (supportsDateRange && modToEl && modToEl.value) ? modToEl.value.trim() : '';
         if (fromVal && toVal) {
@@ -509,7 +705,7 @@
           loadAuditLogs();
           return;
         }
-        otherSection.innerHTML = '<div class="card p-4 text-center text-muted">Loading module report&hellip;</div>';
+        swapHtml(otherSection, '<div class="card p-4 text-center text-muted" role="status">Loading module report&hellip;</div>');
         var baseUrl = moduleRoutes[mod] || '/report/appointmentreport';
         var locVal = (supportsBranch && branchSel && branchSel.value) ? branchSel.value : 'all';
         var qp = [];
@@ -540,18 +736,15 @@
           })
           .then(function (html) {
             swapHtml(otherSection, html);
-            if (mod === 'billing' && window._pendingBillingFilterFromUrl) {
-              window._pendingBillingFilterFromUrl = false;
-              var autoPendingBtn = document.getElementById('billingPendingOnlyBtn');
-              if (autoPendingBtn && autoPendingBtn.getAttribute('data-pending-only') !== '1') {
-                autoPendingBtn.click();
-              }
+            if (mod === 'billing') {
+              initBillingLedgerUi();
+              return;
             }
             if (mod === 'lab' && window._pendingLabOverdueFromUrl) {
               window._pendingLabOverdueFromUrl = false;
               otherSection.querySelectorAll('tbody tr').forEach(function (tr) {
                 var txt = (tr.textContent || '').toLowerCase();
-                if (!/overdue/.test(txt)) tr.style.display = 'none';
+                if (!/overdue/.test(txt)) tr.classList.add('ui-d-none');
               });
             }
             otherSection.querySelectorAll('.table-responsive').forEach(function (el) {
@@ -564,9 +757,9 @@
             if (err && err.status === 400 && modDateErr) {
               modDateErr.textContent = msg;
               modDateErr.classList.remove('d-none');
-              otherSection.innerHTML = '';
+              swapHtml(otherSection, '');
             } else {
-              otherSection.innerHTML = '<div class="ui-error-banner" role="alert">' + esc(msg) + '</div>';
+              swapHtml(otherSection, '<div class="ui-error-banner" role="alert">' + esc(msg) + '</div>');
             }
           });
       }
@@ -664,7 +857,7 @@
         }
         var lines = [];
         table.querySelectorAll('tr').forEach(function (tr) {
-          if (tr.style.display === 'none') return;
+          if (tr.style.display === 'none' || tr.classList.contains('ui-d-none') || tr.id === 'billingLedgerSearchEmptyRow') return;
           var cells = Array.prototype.slice.call(tr.querySelectorAll('th, td'));
           if (!cells.length) return;
           var row = cells.map(function (c) {
@@ -725,21 +918,82 @@
       /* Billing & Ledger Actionable Cashbook Handlers */
       var invModal = document.getElementById('billingNewInvoiceModal');
       var payModal = document.getElementById('billingRecordPaymentModal');
+      var previewModal = document.getElementById('billingInvoicePreviewModal');
+      var previewPrintBtn = document.getElementById('billingInvoicePreviewPrintBtn');
       var invForm = document.getElementById('billingNewInvoiceForm');
       var payForm = document.getElementById('billingRecordPaymentForm');
       var invPatientsCache = [];
+      var modalOpeners = {};
+
+      function cleanupPrintModalActive() {
+        document.body.classList.remove('ui-print-modal-active');
+        window.removeEventListener('afterprint', cleanupPrintModalActive);
+      }
 
       function openCashbookModal(el, focusId, opener) {
         if (!el) return;
-        if (window.uiOpenModal) window.uiOpenModal(el, opener);
-        else { el.setAttribute('data-ui-modal', 'open'); el.classList.add('is-open'); el.setAttribute('aria-hidden', 'false'); el.style.display = 'flex'; }
+        var prevOpener = opener || (document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
+        if (el.id) modalOpeners[el.id] = prevOpener;
+        el.classList.remove('ui-d-none');
+        if (window.uiOpenModal) window.uiOpenModal(el, prevOpener);
+        else {
+          el.setAttribute('data-ui-modal', 'open');
+          el.classList.add('is-open');
+          el.setAttribute('aria-hidden', 'false');
+        }
         var f = focusId && document.getElementById(focusId);
-        if (f) setTimeout(function () { if (typeof f.focus === 'function') f.focus(); }, 30);
+        if (f) setTimeout(function () { if (typeof f.focus === 'function') f.focus(); }, 45);
       }
+
       function closeCashbookModal(el) {
         if (!el) return;
-        if (window.uiCloseModal) window.uiCloseModal(el);
-        else { el.setAttribute('data-ui-modal', 'closed'); el.classList.remove('is-open'); el.setAttribute('aria-hidden', 'true'); el.style.display = 'none'; }
+        if (el === previewModal) cleanupPrintModalActive();
+        if (window.uiCloseModal) {
+          window.uiCloseModal(el, { openerEl: (el.id && modalOpeners[el.id]) || undefined });
+        } else {
+          el.setAttribute('data-ui-modal', 'closed');
+          el.classList.remove('is-open');
+          el.setAttribute('aria-hidden', 'true');
+          el.classList.add('ui-d-none');
+          var ret = el.id && modalOpeners[el.id];
+          if (ret && document.contains(ret) && typeof ret.focus === 'function') {
+            try { ret.focus(); } catch (_e) {}
+          }
+        }
+      }
+
+      [invModal, payModal, previewModal].forEach(function (m) {
+        if (!m) return;
+        m.addEventListener('ui:modal-close', function () {
+          m.classList.add('ui-d-none');
+          if (m === previewModal) cleanupPrintModalActive();
+        });
+        m.addEventListener('click', function (ev) {
+          if (window.uiCloseModal) return;
+          if (ev.target === m || (ev.target && ev.target.closest && ev.target.closest('[data-ui-modal-close]'))) {
+            ev.preventDefault();
+            closeCashbookModal(m);
+          }
+        });
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        var openEl = [previewModal, payModal, invModal].find(function (m) {
+          return m && m.getAttribute('data-ui-modal') === 'open';
+        });
+        if (!openEl) return;
+        ev.preventDefault();
+        closeCashbookModal(openEl);
+      });
+
+      if (previewPrintBtn) {
+        previewPrintBtn.addEventListener('click', function () {
+          document.body.classList.add('ui-print-modal-active');
+          window.addEventListener('afterprint', cleanupPrintModalActive);
+          window.print();
+          setTimeout(cleanupPrintModalActive, 1200);
+        });
       }
 
       function renderInvPatientOptions(filterQ) {
@@ -751,44 +1005,84 @@
           return [p.fullName, p.mobile, p.fileNumber].filter(Boolean).join(' ').toLowerCase().indexOf(q) >= 0;
         });
         if (!list.length) {
-          sel.innerHTML = '<option value="">No active patients found</option>';
+          swapHtml(sel, '<option value="">No active patients found</option>');
           return;
         }
-        sel.innerHTML = list.map(function (p) {
+        swapHtml(sel, list.map(function (p) {
           var lbl = (p.fullName || 'Patient') + (p.mobile ? (' · ' + p.mobile) : '') + (p.fileNumber ? (' (#' + p.fileNumber + ')') : '');
           return '<option value="' + esc(p.id) + '">' + esc(lbl) + '</option>';
-        }).join('');
+        }).join(''));
       }
 
       function loadBillingPatients() {
+        var errEl = document.getElementById('billingInvErr');
         return fetch('/api/patients?active=true&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : []; })
+          .then(function (r) {
+            if (!r.ok) throw new Error('Could not load patients (' + r.status + ').');
+            return r.json();
+          })
           .then(function (d) {
             invPatientsCache = Array.isArray(d) ? d : (Array.isArray(d && d.patients) ? d.patients : []);
             renderInvPatientOptions('');
           })
-          .catch(function () { invPatientsCache = []; renderInvPatientOptions(''); });
+          .catch(function (err) {
+            invPatientsCache = [];
+            var sel = document.getElementById('billingInvPatientId');
+            if (sel) swapHtml(sel, '<option value="">Could not load patients</option>');
+            if (errEl) {
+              errEl.textContent = (err && err.message) || 'Could not load patient list. Please close and retry.';
+              errEl.classList.remove('ui-d-none');
+            }
+          });
+      }
+
+      function truncateText(str, maxLen) {
+        var s = String(str || '').trim();
+        if (s.length <= maxLen) return s;
+        return s.slice(0, maxLen - 1).trim() + '…';
       }
 
       function populatePendingBillsSelect(preselectBillId) {
         var sel = document.getElementById('billingPayBillId');
         if (!sel) return;
-        var payBtns = Array.prototype.slice.call(otherSection.querySelectorAll('.js-billing-quick-pay'));
-        if (!payBtns.length) {
-          sel.innerHTML = '<option value="">No pending invoices with balance due</option>';
+        var sourceSpans = Array.prototype.slice.call(otherSection.querySelectorAll('#billingAllPendingList > span[data-bill-id]'));
+        var entries = sourceSpans.length
+          ? sourceSpans.map(function (sp) {
+              return {
+                billId: sp.getAttribute('data-bill-id') || '',
+                patientName: sp.getAttribute('data-patient-name') || 'Patient',
+                title: sp.getAttribute('data-desc') || sp.getAttribute('data-bill-title') || 'Invoice',
+                balance: sp.getAttribute('data-balance') || '0'
+              };
+            })
+          : Array.prototype.slice.call(otherSection.querySelectorAll('.js-billing-quick-pay')).map(function (b) {
+              return {
+                billId: b.getAttribute('data-bill-id') || '',
+                patientName: b.getAttribute('data-patient-name') || 'Patient',
+                title: b.getAttribute('data-bill-title') || b.getAttribute('data-desc') || 'Invoice',
+                balance: b.getAttribute('data-balance') || '0'
+              };
+            });
+        if (!entries.length) {
+          swapHtml(sel, '<option value="">No pending invoices with balance due</option>');
+          var emptyAmtEl = document.getElementById('billingPayAmount');
+          if (emptyAmtEl) emptyAmtEl.value = '';
           return;
         }
-        sel.innerHTML = payBtns.map(function (b) {
-          var bid = b.getAttribute('data-bill-id') || '';
-          var pName = b.getAttribute('data-patient-name') || 'Patient';
-          var title = b.getAttribute('data-bill-title') || 'Invoice';
-          var bal = b.getAttribute('data-balance') || '0';
-          var isSel = preselectBillId && String(preselectBillId) === String(bid);
-          return '<option value="' + esc(bid) + '" data-balance="' + esc(bal) + '"' + (isSel ? ' selected' : '') + '>' + esc(pName + ' — ' + title + ' (Due: ' + bal + ')') + '</option>';
-        }).join('');
+        swapHtml(sel, entries.map(function (item) {
+          var balNum = parseMoney(item.balance);
+          var safeBal = Number.isFinite(balNum) && balNum >= 0 ? balNum : 0;
+          var shortTitle = truncateText(item.title, 34);
+          var label = 'Due ' + formatShortMoney(safeBal) + ' · ' + item.patientName + ' — ' + shortTitle;
+          var isSel = preselectBillId && String(preselectBillId) === String(item.billId);
+          return '<option value="' + esc(item.billId) + '" data-balance="' + esc(String(safeBal)) + '"' + (isSel ? ' selected' : '') + '>' + esc(label) + '</option>';
+        }).join(''));
         var opt = sel.options[sel.selectedIndex];
         var amtEl = document.getElementById('billingPayAmount');
-        if (amtEl && opt) amtEl.value = opt.getAttribute('data-balance') || '';
+        if (amtEl && opt) {
+          amtEl.value = opt.getAttribute('data-balance') || '';
+          clearFieldInvalid(amtEl);
+        }
       }
 
       var invSearchEl = document.getElementById('billingInvPatientSearch');
@@ -798,31 +1092,82 @@
       var invModeEl = document.getElementById('billingInvMode');
       if (invPaidEl && invModeEl) {
         invPaidEl.addEventListener('input', function () {
-          var v = Number(this.value || 0);
+          var v = parseMoney(this.value);
           var hasPaid = Number.isFinite(v) && v > 0;
           invModeEl.disabled = !hasPaid;
           if (!hasPaid) invModeEl.value = 'Pending';
           else if (invModeEl.value === 'Pending') invModeEl.value = 'UPI / GPay';
+          clearFieldInvalid(invPaidEl);
         });
       }
+
+      var invTotalEl = document.getElementById('billingInvTotal');
+      if (invTotalEl) invTotalEl.addEventListener('input', function () { clearFieldInvalid(invTotalEl); });
+      var invDescEl = document.getElementById('billingInvDesc');
+      if (invDescEl) invDescEl.addEventListener('input', function () { clearFieldInvalid(invDescEl); });
+      var payAmtInputEl = document.getElementById('billingPayAmount');
+      if (payAmtInputEl) payAmtInputEl.addEventListener('input', function () { clearFieldInvalid(payAmtInputEl); });
 
       var payBillSel = document.getElementById('billingPayBillId');
       if (payBillSel) {
         payBillSel.addEventListener('change', function () {
           var opt = this.options[this.selectedIndex];
           var amtEl = document.getElementById('billingPayAmount');
-          if (amtEl && opt) amtEl.value = opt.getAttribute('data-balance') || '';
+          if (amtEl && opt) {
+            amtEl.value = opt.getAttribute('data-balance') || '';
+            clearFieldInvalid(amtEl);
+          }
         });
       }
 
+      otherSection.addEventListener('input', function (e) {
+        if (e.target && e.target.id === 'billingLedgerSearch') {
+          applyBillingLedgerFilters();
+        }
+      });
+
+      otherSection.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && e.target && e.target.id === 'billingLedgerSearch') {
+          if (e.target.value) {
+            e.preventDefault();
+            e.target.value = '';
+            applyBillingLedgerFilters();
+          }
+        }
+      });
+
       otherSection.addEventListener('click', function (e) {
+        var summaryPendingBtn = e.target.closest('#billingSummaryPendingBtn');
+        if (summaryPendingBtn) {
+          var pBtn = document.getElementById('billingPendingOnlyBtn');
+          if (pBtn) pBtn.click();
+          return;
+        }
+        var clearSearchBtn = e.target.closest('.js-billing-clear-search');
+        if (clearSearchBtn) {
+          var srch = document.getElementById('billingLedgerSearch');
+          var hadQ = !!(srch && srch.value);
+          if (srch) srch.value = '';
+          if (!hadQ) {
+            var pToggle = document.getElementById('billingPendingOnlyBtn');
+            if (pToggle && pToggle.getAttribute('data-pending-only') === '1') {
+              setPendingOnlyState(false);
+              if (pToggle) pToggle.focus();
+              return;
+            }
+          }
+          applyBillingLedgerFilters();
+          if (srch) srch.focus();
+          return;
+        }
         var newInvBtn = e.target.closest('#billingNewInvoiceBtn');
         if (newInvBtn) {
           if (invForm) invForm.reset();
           var errEl = document.getElementById('billingInvErr');
-          if (errEl) errEl.style.display = 'none';
+          if (errEl) { errEl.classList.add('ui-d-none'); errEl.textContent = ''; }
+          [invDescEl, invTotalEl, invPaidEl].forEach(clearFieldInvalid);
           if (invModeEl) { invModeEl.disabled = true; invModeEl.value = 'Pending'; }
-          openCashbookModal(invModal, 'billingInvDesc', newInvBtn);
+          openCashbookModal(invModal, 'billingInvPatientSearch', newInvBtn);
           loadBillingPatients();
           return;
         }
@@ -830,36 +1175,65 @@
         var rowPayBtn = e.target.closest('.js-billing-quick-pay');
         if (rowPayBtn && rowPayBtn.getAttribute('data-inline') !== 'open') {
           var tr = rowPayBtn.closest('tr');
-          if (tr && !tr.nextElementSibling?.classList.contains('js-inline-pay-row')) {
+          if (tr && !(tr.nextElementSibling && tr.nextElementSibling.classList.contains('js-inline-pay-row'))) {
             var bid = rowPayBtn.getAttribute('data-bill-id') || '';
             var bal = rowPayBtn.getAttribute('data-balance') || '';
+            var maxBal = parseMoney(bal);
             var pName = rowPayBtn.getAttribute('data-patient-name') || 'Patient';
-            var colSpan = tr.children.length || 6;
+            var colSpan = tr.children.length || 9;
+            var errId = 'inlinePayErr_' + String(bid || 'row').replace(/[^a-zA-Z0-9_-]/g, '');
             var inlineTr = document.createElement('tr');
-            inlineTr.className = 'js-inline-pay-row bg-light';
-            inlineTr.innerHTML = '<td colspan="' + colSpan + '" class="p-2">' +
-              '<form class="d-flex flex-wrap align-items-center js-inline-pay-form ui-gap-2" data-bill-id="' + esc(bid) + '">' +
+            inlineTr.className = 'js-inline-pay-row ui-bg-subtle';
+            swapHtml(inlineTr, '<td colspan="' + colSpan + '" class="p-2">' +
+              '<form class="d-flex flex-wrap align-items-center js-inline-pay-form ui-gap-2" data-bill-id="' + esc(bid) + '" novalidate>' +
                 '<span class="small font-weight-bold">Collect from ' + esc(pName) + ':</span>' +
-                '<input type="text" inputmode="decimal" autocomplete="off" name="amount" class="form-control form-control-sm tabular-nums ui-w-120" value="' + esc(bal) + '" required>' +
-                '<select name="mode" class="form-control form-control-sm ui-w-auto"><option value="UPI / GPay">UPI / GPay</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option></select>' +
+                '<input type="text" inputmode="decimal" autocomplete="off" name="amount" aria-label="Payment amount" class="form-control form-control-sm tabular-nums ui-w-120" value="' + esc(bal) + '" required>' +
+                '<select name="mode" aria-label="Payment mode" class="form-control form-control-sm ui-w-auto"><option value="UPI / GPay">UPI / GPay</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option></select>' +
                 '<button type="submit" class="btn btn-xs btn-primary">Record Payment</button>' +
                 '<button type="button" class="btn btn-xs btn-outline-secondary js-inline-pay-cancel">Cancel</button>' +
-                '<span class="small text-danger js-inline-pay-err ui-d-none" role="alert"></span>' +
-              '</form></td>';
+                '<span id="' + esc(errId) + '" class="small ui-alert ui-alert-error py-1 px-2 mb-0 js-inline-pay-err ui-d-none" role="alert"></span>' +
+              '</form></td>');
             tr.parentNode.insertBefore(inlineTr, tr.nextSibling);
             var amtInp = inlineTr.querySelector('input[name="amount"]');
-            if (amtInp) amtInp.focus();
+            var eMsg = inlineTr.querySelector('.js-inline-pay-err');
+            if (amtInp) {
+              amtInp.focus();
+              amtInp.addEventListener('input', function () {
+                clearFieldInvalid(amtInp);
+                if (eMsg) { eMsg.classList.add('ui-d-none'); eMsg.textContent = ''; }
+              });
+            }
             var cancelBtn = inlineTr.querySelector('.js-inline-pay-cancel');
-            if (cancelBtn) cancelBtn.addEventListener('click', function () { inlineTr.remove(); });
+            if (cancelBtn) cancelBtn.addEventListener('click', function () {
+              inlineTr.remove();
+              if (rowPayBtn && document.contains(rowPayBtn)) rowPayBtn.focus();
+            });
             var iForm = inlineTr.querySelector('.js-inline-pay-form');
             if (iForm) iForm.addEventListener('submit', function (ev) {
               ev.preventDefault();
               var sb = iForm.querySelector('button[type="submit"]');
-              var eMsg = iForm.querySelector('.js-inline-pay-err');
-              if (eMsg) eMsg.style.display = 'none';
-              var amtVal = Number(iForm.amount.value || 0);
+              if (eMsg) { eMsg.classList.add('ui-d-none'); eMsg.textContent = ''; }
+              clearFieldInvalid(amtInp);
+              var amtVal = parseMoney(iForm.amount.value);
               var modeVal = iForm.mode.value || 'Cash';
-              if (!Number.isFinite(amtVal) || amtVal <= 0) return;
+              if (!Number.isFinite(amtVal) || amtVal <= 0) {
+                setFieldInvalid(amtInp, errId);
+                if (eMsg) {
+                  eMsg.textContent = 'Enter a valid amount greater than zero.';
+                  eMsg.classList.remove('ui-d-none');
+                }
+                if (amtInp) amtInp.focus();
+                return;
+              }
+              if (Number.isFinite(maxBal) && maxBal > 0 && amtVal > maxBal + 0.005) {
+                setFieldInvalid(amtInp, errId);
+                if (eMsg) {
+                  eMsg.textContent = 'Amount cannot exceed the remaining balance of ' + formatShortMoney(maxBal) + '.';
+                  eMsg.classList.remove('ui-d-none');
+                }
+                if (amtInp) amtInp.focus();
+                return;
+              }
               if (sb) sb.disabled = true;
               fetch('/patient/addpayment', {
                 method: 'POST',
@@ -881,9 +1255,9 @@
                 switchModule('billing');
               }).catch(function (err) {
                 if (eMsg) {
-                  if (err && err.status === 401) eMsg.innerHTML = 'Session expired. <a href="/account/login" target="_blank" rel="noopener">Sign in</a> (draft kept), then retry.';
+                  if (err && err.status === 401) swapHtml(eMsg, 'Session expired. <a href="/account/login" target="_blank" rel="noopener">Sign in</a> (draft kept), then retry.');
                   else eMsg.textContent = (err && err.message) || 'Could not record payment.';
-                  eMsg.style.display = 'inline';
+                  eMsg.classList.remove('ui-d-none');
                 }
                 if (sb) sb.disabled = false;
               });
@@ -894,24 +1268,15 @@
         if (recPayBtn) {
           if (payForm) payForm.reset();
           var pErrEl = document.getElementById('billingPayErr');
-          if (pErrEl) pErrEl.style.display = 'none';
+          if (pErrEl) { pErrEl.classList.add('ui-d-none'); pErrEl.textContent = ''; }
+          clearFieldInvalid(payAmtInputEl);
           populatePendingBillsSelect('');
-          openCashbookModal(payModal, 'billingPayAmount', recPayBtn);
+          openCashbookModal(payModal, 'billingPayBillId', recPayBtn);
           return;
         }
         var pendingToggle = e.target.closest('#billingPendingOnlyBtn');
         if (pendingToggle) {
-          var nextOn = pendingToggle.getAttribute('data-pending-only') !== '1';
-          pendingToggle.setAttribute('data-pending-only', nextOn ? '1' : '0');
-          pendingToggle.setAttribute('aria-pressed', nextOn ? 'true' : 'false');
-          pendingToggle.classList.toggle('btn-warning', nextOn);
-          pendingToggle.classList.toggle('btn-outline-secondary', !nextOn);
-          otherSection.querySelectorAll('.js-billing-ledger-row').forEach(function (tr) {
-            var bal = Number(tr.getAttribute('data-balance') || 0);
-            var isVoided = tr.getAttribute('data-voided') === '1';
-            tr.style.display = (nextOn && (isVoided || bal <= 0)) ? 'none' : '';
-          });
-          syncExportCsvLink();
+          setPendingOnlyState(pendingToggle.getAttribute('data-pending-only') !== '1');
         }
       });
 
@@ -920,17 +1285,37 @@
           e.preventDefault();
           var sb = document.getElementById('billingInvSubmitBtn');
           var errEl = document.getElementById('billingInvErr');
-          if (errEl) errEl.style.display = 'none';
-          var pid = (document.getElementById('billingInvPatientId') || {}).value || '';
-          var desc = (document.getElementById('billingInvDesc') || {}).value.trim();
-          var parseAmt = function (v) { return Number(String(v || '').replace(/[^0-9.\-]/g, '')); };
-          var tot = parseAmt((document.getElementById('billingInvTotal') || {}).value);
-          var paidRaw = ((document.getElementById('billingInvPaid') || {}).value || '').trim();
-          var paid = paidRaw === '' ? 0 : parseAmt(paidRaw);
-          if (!pid) { errEl.textContent = 'Please select a patient.'; errEl.style.display = 'block'; return; }
-          if (!desc) { errEl.textContent = 'Please enter an invoice description.'; errEl.style.display = 'block'; return; }
-          if (!Number.isFinite(tot) || tot <= 0) { errEl.textContent = 'Total amount must be greater than zero.'; errEl.style.display = 'block'; return; }
-          if (!Number.isFinite(paid) || paid < 0 || paid > tot) { errEl.textContent = 'Paid amount must be between 0 and the invoice total.'; errEl.style.display = 'block'; return; }
+          if (errEl) { errEl.classList.add('ui-d-none'); errEl.textContent = ''; }
+          [invDescEl, invTotalEl, invPaidEl].forEach(clearFieldInvalid);
+          var pidEl = document.getElementById('billingInvPatientId');
+          var pid = (pidEl || {}).value || '';
+          var desc = (invDescEl || {}).value ? invDescEl.value.trim() : '';
+          var tot = parseMoney((invTotalEl || {}).value);
+          var paidRaw = ((invPaidEl || {}).value || '').trim();
+          var paid = paidRaw === '' ? 0 : parseMoney(paidRaw);
+          if (!pid) {
+            if (errEl) { errEl.textContent = 'Please select a patient.'; errEl.classList.remove('ui-d-none'); }
+            if (pidEl) pidEl.focus();
+            return;
+          }
+          if (!desc) {
+            setFieldInvalid(invDescEl, 'billingInvErr');
+            if (errEl) { errEl.textContent = 'Please enter an invoice description.'; errEl.classList.remove('ui-d-none'); }
+            if (invDescEl) invDescEl.focus();
+            return;
+          }
+          if (!Number.isFinite(tot) || tot <= 0) {
+            setFieldInvalid(invTotalEl, 'billingInvErr');
+            if (errEl) { errEl.textContent = 'Total amount must be greater than zero.'; errEl.classList.remove('ui-d-none'); }
+            if (invTotalEl) invTotalEl.focus();
+            return;
+          }
+          if (!Number.isFinite(paid) || paid < 0 || paid > tot) {
+            setFieldInvalid(invPaidEl, 'billingInvErr');
+            if (errEl) { errEl.textContent = 'Paid amount must be between 0 and the invoice total.'; errEl.classList.remove('ui-d-none'); }
+            if (invPaidEl) invPaidEl.focus();
+            return;
+          }
           if (sb) sb.disabled = true;
           fetch('/patient/getaddbill', {
             method: 'POST',
@@ -951,7 +1336,9 @@
               if (window.dentagramSync) window.dentagramSync.notify('billing');
               switchModule('billing');
             })
-            .catch(function (err) { errEl.textContent = (err && err.message) || 'Could not create invoice.'; errEl.style.display = 'block'; })
+            .catch(function (err) {
+              if (errEl) { errEl.textContent = (err && err.message) || 'Could not create invoice.'; errEl.classList.remove('ui-d-none'); }
+            })
             .finally(function () { if (sb) sb.disabled = false; });
         });
       }
@@ -961,13 +1348,32 @@
           e.preventDefault();
           var sb = document.getElementById('billingPaySubmitBtn');
           var errEl = document.getElementById('billingPayErr');
-          if (errEl) errEl.style.display = 'none';
-          var billId = (document.getElementById('billingPayBillId') || {}).value || '';
-          var amount = Number(String((document.getElementById('billingPayAmount') || {}).value || '').replace(/[^0-9.\-]/g, ''));
+          if (errEl) { errEl.classList.add('ui-d-none'); errEl.textContent = ''; }
+          clearFieldInvalid(payAmtInputEl);
+          var billSel = document.getElementById('billingPayBillId');
+          var billId = (billSel || {}).value || '';
+          var selectedOpt = billSel && billSel.options ? billSel.options[billSel.selectedIndex] : null;
+          var maxBal = selectedOpt ? parseMoney(selectedOpt.getAttribute('data-balance')) : NaN;
+          var amount = parseMoney((payAmtInputEl || {}).value);
           var mode = (document.getElementById('billingPayMode') || {}).value || 'UPI / GPay';
-          var notes = (document.getElementById('billingPayNotes') || {}).value.trim();
-          if (!billId) { errEl.textContent = 'Select a pending invoice.'; errEl.style.display = 'block'; return; }
-          if (!Number.isFinite(amount) || amount <= 0) { errEl.textContent = 'Payment amount must be greater than zero.'; errEl.style.display = 'block'; return; }
+          var notes = ((document.getElementById('billingPayNotes') || {}).value || '').trim();
+          if (!billId) {
+            if (errEl) { errEl.textContent = 'Select a pending invoice.'; errEl.classList.remove('ui-d-none'); }
+            if (billSel) billSel.focus();
+            return;
+          }
+          if (!Number.isFinite(amount) || amount <= 0) {
+            setFieldInvalid(payAmtInputEl, 'billingPayErr');
+            if (errEl) { errEl.textContent = 'Payment amount must be greater than zero.'; errEl.classList.remove('ui-d-none'); }
+            if (payAmtInputEl) payAmtInputEl.focus();
+            return;
+          }
+          if (Number.isFinite(maxBal) && maxBal > 0 && amount > maxBal + 0.005) {
+            setFieldInvalid(payAmtInputEl, 'billingPayErr');
+            if (errEl) { errEl.textContent = 'Amount cannot exceed the remaining balance of ' + formatShortMoney(maxBal) + '.'; errEl.classList.remove('ui-d-none'); }
+            if (payAmtInputEl) payAmtInputEl.focus();
+            return;
+          }
           if (sb) sb.disabled = true;
           fetch('/patient/addpayment', {
             method: 'POST',
@@ -982,7 +1388,9 @@
               if (window.dentagramSync) window.dentagramSync.notify('billing');
               switchModule('billing');
             })
-            .catch(function (err) { errEl.textContent = (err && err.message) || 'Could not record payment.'; errEl.style.display = 'block'; })
+            .catch(function (err) {
+              if (errEl) { errEl.textContent = (err && err.message) || 'Could not record payment.'; errEl.classList.remove('ui-d-none'); }
+            })
             .finally(function () { if (sb) sb.disabled = false; });
         });
       }
@@ -994,9 +1402,25 @@
 
       var initSearchParams = new URLSearchParams(window.location.search);
       var urlModRaw = (initSearchParams.get('module') || '').trim().toLowerCase();
+      var urlLoc = (initSearchParams.get('locationId') || '').trim();
+      var urlFrom = (initSearchParams.get('fromDate') || '').trim();
+      var urlTo = (initSearchParams.get('toDate') || '').trim();
       if (initSearchParams.get('pendingOnly') === '1' || initSearchParams.get('pendingOnly') === 'true') {
         window._pendingBillingFilterFromUrl = true;
       }
+      if (urlLoc && branchSel) {
+        var hasLocOpt = Array.prototype.some.call(branchSel.options, function (o) { return o.value === urlLoc; });
+        if (hasLocOpt) branchSel.value = urlLoc;
+      }
+      if (urlFrom && modFromEl) modFromEl.value = urlFrom;
+      if (urlTo && modToEl) modToEl.value = urlTo;
+
+      var isMobileInit = (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) || (window.innerWidth <= 768);
+      if (modDateDetails && isMobileInit) {
+        modDateDetails.removeAttribute('open');
+      }
+      updateDateRangeSummary();
+
       var urlModAlias = {
         patient: 'patient', patients: 'patient',
         appointment: 'appointment', appointments: 'appointment',
@@ -1009,5 +1433,40 @@
         audit: 'audit', auditlog: 'audit', 'audit-log': 'audit'
       };
       activeModule = urlModAlias[urlModRaw] || 'patient';
-      switchModule(activeModule);
+
+      var ssrBillingCard = (activeModule === 'billing' && otherSection)
+        ? otherSection.querySelector('#billingLedgerCard[data-ssr-billing="1"]')
+        : null;
+      var ssrMatches = false;
+      if (ssrBillingCard) {
+        var ssrLoc = String(ssrBillingCard.getAttribute('data-location-id') || 'all');
+        var ssrFrom = String(ssrBillingCard.getAttribute('data-from-date') || '');
+        var ssrTo = String(ssrBillingCard.getAttribute('data-to-date') || '');
+        var reqLoc = urlLoc || 'all';
+        ssrMatches = (ssrLoc === reqLoc && ssrFrom === urlFrom && ssrTo === urlTo);
+      }
+      if (ssrMatches) {
+        syncReportChrome('billing');
+        if (branchWrap) {
+          var initBranchOptCount = branchSel
+            ? Array.prototype.filter.call(branchSel.options, function (o) { return o.value && o.value !== 'all' && o.value !== 'N/A'; }).length
+            : 0;
+          var initDocLocCount = (window.__DENTAGRAM_DOCTOR__ && Array.isArray(window.__DENTAGRAM_DOCTOR__.locations))
+            ? window.__DENTAGRAM_DOCTOR__.locations.length
+            : initBranchOptCount;
+          var initShowBranch = Math.max(initBranchOptCount, initDocLocCount) > 1;
+          branchWrap.classList.toggle('d-none', !initShowBranch);
+          branchWrap.classList.toggle('d-flex', initShowBranch);
+        }
+        if (modDateBar) modDateBar.classList.remove('ui-d-none');
+        if (modDateErr) { modDateErr.classList.add('d-none'); modDateErr.textContent = ''; }
+        patientSection.classList.add('ui-d-none');
+        otherSection.classList.remove('ui-d-none');
+        if (window._pendingBillingFilterFromUrl && ssrBillingCard.getAttribute('data-pending-only') === '1') {
+          window._pendingBillingFilterFromUrl = false;
+        }
+        initBillingLedgerUi();
+      } else {
+        switchModule(activeModule);
+      }
     })();

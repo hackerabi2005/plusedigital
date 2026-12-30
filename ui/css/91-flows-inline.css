@@ -365,7 +365,7 @@ body.ui-print-popup-centered {
   width: auto;
   min-width: 118px;
   height: var(--ui-ctrl-xs);
-  padding: 2px 24px 2px 8px;
+  padding: 2px 36px 2px 8px;
   font-size: var(--ui-text-xs);
 }
 
@@ -455,4 +455,674 @@ body.ui-print-popup-centered {
 }
 .ui-rx-print-table th {
   border-bottom: 1.5px solid var(--ui-line-strong);
+}
+
+/* ==========================================================================
+   Standalone Billing Page & Invoice Preview Framing (tokens only)
+   ========================================================================== */
+
+/* 1. Calm horizontal underline #reportModuleTabs & quiet #reportPresetsBar */
+#reportModuleTabs {
+  gap: var(--ui-s1) var(--ui-s4);
+  border-bottom: 1px solid var(--ui-line);
+  padding-bottom: 0;
+  align-items: center;
+}
+
+#reportModuleTabs > [role="tab"] {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--ui-ink-secondary);
+  font-weight: var(--ui-weight-medium);
+  font-size: var(--ui-text-sm);
+  min-height: var(--ui-ctrl-sm);
+  padding: var(--ui-s2) var(--ui-s1) 10px;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  transition: color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+
+#reportModuleTabs > [role="tab"]:hover {
+  background: transparent;
+  color: var(--ui-teal-dark);
+  border-bottom-color: var(--ui-teal-border);
+}
+
+#reportModuleTabs > [role="tab"]:focus-visible {
+  outline: 2px solid var(--ui-teal);
+  outline-offset: -2px;
+  box-shadow: none;
+  border-radius: var(--ui-r-control) var(--ui-r-control) 0 0;
+}
+
+#reportModuleTabs > [role="tab"].active,
+#reportModuleTabs > [role="tab"].btn-primary,
+#reportModuleTabs > [role="tab"][aria-selected="true"] {
+  background: transparent;
+  color: var(--ui-teal-dark);
+  font-weight: var(--ui-weight-bold);
+  border-color: transparent;
+  border-bottom: 2px solid var(--ui-teal);
+  box-shadow: none;
+}
+
+#reportPresetsBar {
+  gap: var(--ui-s1) var(--ui-s2);
+}
+
+#reportPresetOverdueLab.ui-report-preset-lab,
+#reportPresetsBar #reportPresetOverdueLab {
+  background: transparent;
+  border: 1px solid var(--ui-line-strong);
+  color: var(--ui-danger-dark);
+  box-shadow: none;
+}
+
+#reportPresetOverdueLab.ui-report-preset-lab.is-demphasized,
+#reportPresetsBar #reportPresetOverdueLab.is-demphasized {
+  background: transparent;
+  border-color: var(--ui-line);
+  color: var(--ui-muted);
+}
+
+#reportPresetOverdueLab.ui-report-preset-lab:hover,
+#reportPresetOverdueLab.ui-report-preset-lab:focus-visible,
+#reportPresetsBar #reportPresetOverdueLab:hover,
+#reportPresetsBar #reportPresetOverdueLab:focus-visible {
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger-dark);
+}
+
+/* 2. Compact #otherModuleDateBar & collapsible .ui-billing-date-disclosure */
+#otherModuleDateBar.card {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: none;
+  background: var(--ui-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  margin-bottom: var(--ui-s3);
+}
+
+#otherModuleDateBar.card:has(> .ui-billing-date-disclosure) {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 !important;
+}
+
+.ui-billing-date-disclosure {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  box-shadow: none;
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+.ui-billing-date-disclosure > .ui-disclosure-summary {
+  padding: var(--ui-s2) var(--ui-s4);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink-secondary);
+  background: transparent;
+}
+
+.ui-billing-date-disclosure[open] > .ui-disclosure-summary {
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.ui-billing-date-disclosure > :not(summary) {
+  padding: var(--ui-s2) var(--ui-s3);
+}
+
+.ui-billing-date-disclosure > #otherModuleDateBar,
+.ui-billing-date-disclosure > #otherModuleDateBar.card {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  margin-bottom: 0;
+  padding: var(--ui-s2) var(--ui-s3);
+}
+
+#otherModuleDateBar .form-control,
+#otherModuleDateBar .btn {
+  min-height: var(--ui-ctrl-sm);
+}
+
+/* 3. Unified 4-cell .ui-billing-summary-strip (hairline dividers, zero nested boxes) */
+.ui-billing-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  overflow: hidden;
+  margin-bottom: var(--ui-s3);
+}
+
+.ui-billing-summary-strip > * {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 0;
+  border-right: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  color: var(--ui-ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ui-billing-summary-strip > *:last-child {
+  border-right: 0;
+}
+
+.ui-billing-summary-label {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.ui-billing-summary-value {
+  font-size: var(--ui-fs-lg);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-ink);
+  line-height: var(--ui-leading-tight);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ui-billing-summary-sub,
+#billingEodReconStrip {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink-secondary);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+#billingEodReconStrip {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+#billingSummaryPendingBtn {
+  width: 100%;
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease);
+}
+
+#billingSummaryPendingBtn:hover {
+  background: var(--ui-saffron-soft);
+}
+
+#billingSummaryPendingBtn:focus-visible {
+  outline: 2px solid var(--ui-teal);
+  outline-offset: -2px;
+  box-shadow: var(--ui-focus);
+  background: var(--ui-mint-soft);
+}
+
+#billingSummaryPendingBtn[aria-pressed="true"],
+#billingSummaryPendingBtn.is-active {
+  background: var(--ui-saffron-soft);
+  box-shadow: inset 0 -2px 0 var(--ui-saffron-border-strong);
+}
+
+/* 4. Unified .ui-billing-toolbar, #billingLedgerSearch & token-based #billingPendingOnlyBtn */
+.ui-billing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s2);
+  margin-bottom: var(--ui-s3);
+}
+
+.ui-billing-search,
+#billingLedgerSearch {
+  flex: 1 1 240px;
+  max-width: 380px;
+  min-width: 0;
+  height: var(--ui-ctrl-sm);
+}
+
+.ui-billing-toolbar .btn {
+  min-height: var(--ui-ctrl-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+#billingPendingOnlyBtn.btn-warning,
+#billingPendingOnlyBtn.btn-warning:not(:disabled):not(.disabled).active {
+  background: var(--ui-saffron-soft);
+  border: 1px solid var(--ui-saffron-border);
+  color: var(--ui-saffron-ink);
+  box-shadow: none;
+}
+
+#billingPendingOnlyBtn.btn-warning:hover,
+#billingPendingOnlyBtn.btn-warning:focus-visible,
+#billingPendingOnlyBtn.btn-warning:not(:disabled):not(.disabled):active {
+  background: var(--ui-saffron-soft);
+  border-color: var(--ui-saffron-border-strong);
+  color: var(--ui-saffron-ink-dark);
+}
+
+#billingPendingOnlyBtn.btn-warning:focus-visible {
+  outline: 2px solid var(--ui-teal);
+  outline-offset: 2px;
+  box-shadow: var(--ui-focus);
+}
+
+/* 5. Clean horizontal-rule .ui-billing-table, metric tiles & analytics disclosures */
+.ui-billing-table,
+#billingLedgerTable {
+  border: none;
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.ui-billing-table .ui-overdue-badge {
+  margin-left: 6px;
+}
+
+.ui-billing-balance-due {
+  color: var(--ui-saffron-ink);
+}
+
+.ui-billing-table td.ui-billing-balance-due {
+  font-weight: var(--ui-weight-semibold);
+}
+
+.ui-billing-table th.text-right,
+.ui-billing-table td.text-right,
+#billingLedgerTable th.text-right,
+#billingLedgerTable td.text-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (min-width: 769px) {
+  .ui-billing-table th,
+  .ui-billing-table td,
+  #billingLedgerTable th,
+  #billingLedgerTable td,
+  #billingModeSplitCard table th,
+  #billingModeSplitCard table td,
+  #billingAgingCard table th,
+  #billingAgingCard table td,
+  #billingProcedureRevenueCard table th,
+  #billingProcedureRevenueCard table td {
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--ui-line);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .ui-billing-table thead th,
+  #billingLedgerTable thead th,
+  #billingModeSplitCard table thead th,
+  #billingAgingCard table thead th,
+  #billingProcedureRevenueCard table thead th {
+    background: transparent;
+    border-bottom: 1.5px solid var(--ui-line-strong);
+    color: var(--ui-muted);
+    font-size: var(--ui-text-xs);
+    font-weight: var(--ui-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 10px;
+    white-space: nowrap;
+  }
+
+  .ui-billing-table tbody td,
+  #billingLedgerTable tbody td,
+  #billingModeSplitCard table tbody td,
+  #billingAgingCard table tbody td,
+  #billingProcedureRevenueCard table tbody td {
+    padding: var(--ui-s3) 10px;
+    color: var(--ui-ink-secondary);
+  }
+
+  .ui-billing-table tbody tr:hover,
+  #billingLedgerTable tbody tr:hover {
+    background: var(--ui-mint-soft);
+  }
+
+  .ui-billing-table tbody tr:last-child td,
+  #billingLedgerTable tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .ui-billing-table td[data-label="Invoice"],
+  .ui-billing-table td[data-label="Mode"],
+  #billingLedgerTable td[data-label="Invoice"],
+  #billingLedgerTable td[data-label="Mode"] {
+    white-space: nowrap;
+  }
+
+  .ui-billing-table .ui-overdue-badge,
+  #billingLedgerTable .ui-overdue-badge {
+    display: table;
+    margin-left: 0;
+    margin-top: var(--ui-s1);
+  }
+}
+
+.ui-billing-metric-tile {
+  background: var(--ui-surface-subtle);
+  border: none;
+  border-radius: var(--ui-r-control);
+  padding: 10px var(--ui-s3);
+  height: 100%;
+  box-shadow: none;
+}
+
+.ui-billing-analytics-disclosure {
+  margin-top: var(--ui-s3);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-card);
+  overflow: hidden;
+}
+
+.ui-billing-analytics-disclosure > .ui-disclosure-summary {
+  padding: var(--ui-s3) var(--ui-s4);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink);
+  gap: var(--ui-s2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ui-billing-analytics-disclosure[open] > .ui-disclosure-summary {
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface-subtle);
+}
+
+.ui-billing-analytics-disclosure > .card {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  margin-top: 0;
+}
+
+/* 6. Centered #billingInvoicePreviewModal & .ui-invoice-preview framing */
+#billingInvoicePreviewModal .ui-confirm-dialog {
+  max-width: 780px;
+  width: 100%;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+}
+
+#billingInvoicePreviewModal .ui-confirm-dialog-header {
+  border-bottom: 1px solid var(--ui-line);
+  padding: var(--ui-s3) var(--ui-s5);
+}
+
+#billingInvoicePreviewModal .ui-confirm-dialog-body,
+.ui-invoice-preview {
+  overflow-y: auto;
+  padding: var(--ui-s4) var(--ui-s5);
+  background: var(--ui-enamel);
+  flex: 1 1 auto;
+}
+
+.ui-invoice-preview .ui-invoice-sheet {
+  background: var(--ui-surface);
+  padding: var(--ui-s5);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  box-shadow: var(--ui-shadow-1);
+}
+
+#billingInvoicePreviewModal .ui-confirm-dialog-actions {
+  border-top: 1px solid var(--ui-line);
+  padding: var(--ui-s3) var(--ui-s5);
+  background: var(--ui-surface);
+}
+
+/* Responsive mobile polish (<= 768px / coarse touch) */
+@media (max-width: 768px) {
+  #reportModuleTabs {
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, var(--ui-print-ink) calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, var(--ui-print-ink) calc(100% - 28px), transparent 100%);
+  }
+
+  .ui-billing-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ui-billing-summary-strip > * {
+    padding: var(--ui-s2) var(--ui-s3);
+    border-right: 0;
+  }
+
+  .ui-billing-summary-strip > *:nth-child(2n + 1) {
+    border-right: 1px solid var(--ui-line);
+  }
+
+  .ui-billing-summary-strip > *:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--ui-line);
+  }
+
+  /* Fix mobile Daily Payment-Mode Split Total row into labeled key-value stack */
+  table.ui-responsive-cards tfoot,
+  .table-responsive table.ui-responsive-cards tfoot {
+    display: block;
+    margin-top: var(--ui-s3);
+  }
+
+  table.ui-responsive-cards tfoot tr.ui-mode-total-row,
+  table.ui-responsive-cards tbody tr.ui-mode-total-row {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    background: var(--ui-surface-subtle);
+    border: 1px solid var(--ui-line-strong);
+    border-radius: var(--ui-r-card);
+    padding: var(--ui-s3);
+    box-sizing: border-box;
+  }
+
+  table.ui-responsive-cards tfoot tr.ui-mode-total-row td,
+  table.ui-responsive-cards tbody tr.ui-mode-total-row td {
+    display: grid;
+    grid-template-columns: minmax(88px, 36%) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ui-s2);
+    width: 100%;
+    padding: 6px 0;
+    border: none;
+    border-bottom: 1px solid var(--ui-line);
+    text-align: left;
+    background: transparent;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  table.ui-responsive-cards tfoot tr.ui-mode-total-row td:last-child,
+  table.ui-responsive-cards tbody tr.ui-mode-total-row td:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  table.ui-responsive-cards tfoot tr.ui-mode-total-row td[data-label]::before,
+  table.ui-responsive-cards tbody tr.ui-mode-total-row td[data-label]::before {
+    grid-column: 1;
+    content: attr(data-label);
+    font-size: var(--ui-text-xs);
+    font-weight: var(--ui-weight-semibold);
+    color: var(--ui-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  table.ui-responsive-cards tfoot tr.ui-mode-total-row td:first-child {
+    display: block;
+    font-weight: var(--ui-weight-bold);
+    color: var(--ui-ink);
+  }
+
+  table.ui-responsive-cards tfoot tr.ui-mode-total-row td:first-child::before {
+    content: none;
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  #reportModuleTabs > [role="tab"],
+  #reportPresetsBar .btn,
+  #otherModuleDateBar .form-control,
+  #otherModuleDateBar .btn,
+  #billingSummaryPendingBtn,
+  .ui-billing-search,
+  #billingLedgerSearch,
+  .ui-billing-toolbar .btn {
+    min-height: var(--ui-tap);
+    height: auto;
+  }
+
+  .ui-billing-search,
+  #billingLedgerSearch {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  #billingInvoicePreviewModal .ui-confirm-dialog-header,
+  #billingInvoicePreviewModal .ui-confirm-dialog-body,
+  #billingInvoicePreviewModal .ui-confirm-dialog-actions,
+  .ui-invoice-preview {
+    padding-left: var(--ui-s4);
+    padding-right: var(--ui-s4);
+  }
+
+  .ui-invoice-preview .ui-invoice-sheet {
+    padding: var(--ui-s3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #reportModuleTabs > [role="tab"],
+  #billingSummaryPendingBtn,
+  .ui-disclosure-summary::after,
+  .ui-est-progress-fill {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ui-billing-date-disclosure,
+  .ui-billing-analytics-disclosure,
+  #billingInvoicePreviewModal .ui-confirm-dialog-body,
+  .ui-invoice-preview,
+  .ui-invoice-preview .ui-invoice-sheet {
+    background: var(--ui-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media print {
+  .card.ui-billing-ledger {
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+  }
+
+  .ui-billing-summary-strip {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1.5px solid var(--ui-print-ink) !important;
+    border-radius: 0 !important;
+  }
+
+  .ui-billing-summary-strip > * {
+    background: transparent !important;
+    border-right: 1px solid var(--ui-line-strong) !important;
+    padding: 6px 10px !important;
+  }
+
+  .ui-billing-summary-strip > *:last-child {
+    border-right: 0 !important;
+  }
+
+  body.ui-print-modal-active #billingInvoicePreviewModal.ui-modal-backdrop[data-ui-modal="open"],
+  body.ui-print-modal-active #billingInvoicePreviewModal.ui-modal-backdrop.is-open,
+  body.ui-print-modal-active #dcClinicalModal.ui-modal-backdrop[data-ui-modal="open"],
+  body.ui-print-modal-active #dcClinicalModal.ui-modal-backdrop.is-open {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  body.ui-print-modal-active #billingInvoicePreviewModal .ui-confirm-dialog,
+  body.ui-print-modal-active #dcClinicalModal .ui-confirm-dialog {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  body.ui-print-modal-active #billingInvoicePreviewModal .ui-confirm-dialog-header,
+  body.ui-print-modal-active #billingInvoicePreviewModal .ui-confirm-dialog-actions,
+  body.ui-print-modal-active #dcClinicalModal .ui-confirm-dialog-header,
+  body.ui-print-modal-active #dcClinicalModal .ui-confirm-dialog-actions,
+  body.ui-print-modal-active #dcClinicalModal .ui-invoice-preview > .border-top {
+    display: none !important;
+  }
+
+  body.ui-print-modal-active #billingInvoicePreviewModal .ui-confirm-dialog-body,
+  body.ui-print-modal-active #billingInvoicePreviewModal .ui-invoice-preview,
+  body.ui-print-modal-active #billingInvoicePreviewBody,
+  body.ui-print-modal-active #dcClinicalModal .ui-confirm-dialog-body,
+  body.ui-print-modal-active #dcClinicalModal .ui-invoice-preview,
+  body.ui-print-modal-active #dcClinicalModalBody {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    max-height: none !important;
+    background: transparent !important;
+  }
+
+  body.ui-print-modal-active #billingInvoicePreviewModal .ui-invoice-sheet,
+  body.ui-print-modal-active #dcClinicalModal .ui-invoice-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: 720px !important;
+    margin: 0 auto !important;
+    background: transparent !important;
+  }
 }

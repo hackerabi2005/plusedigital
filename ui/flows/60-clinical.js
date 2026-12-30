@@ -929,6 +929,7 @@ export function wireUnifiedClinicalWorkspaces() {
       '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + escHtml(title) + '</title>' +
       '<link rel="stylesheet" href="' + escHtml(origin + '/ui/tokens.css' + vQs) + '">' +
       '<link rel="stylesheet" href="' + escHtml(origin + '/ui/ui.css' + vQs) + '">' +
+      '<link rel="stylesheet" href="' + escHtml(origin + '/Content/ui/print.css' + vQs) + '" media="print">' +
       '</head><body class="ui-print-popup ui-print-popup-centered">' + inner +
       '</body></html>'
     );
@@ -1219,11 +1220,19 @@ export function wireUnifiedClinicalWorkspaces() {
 
     function renderInvoiceModalOrPopup(inv, triggerEl, modalTitleText) {
       var sheetHtml = buildProfessionalInvoiceHtml(inv);
-      var modalSel = document.getElementById('dcClinicalModal') ? '#dcClinicalModal' : (document.getElementById('pdActionModal') ? '#pdActionModal' : '');
-      var titleNode = modalSel ? document.querySelector(modalSel + 'Title') : null;
-      var bodyNode = modalSel ? document.querySelector(modalSel + 'Body') : null;
+      var modalSel = document.getElementById('dcClinicalModal') ? '#dcClinicalModal' : (document.getElementById('pdActionModal') ? '#pdActionModal' : (document.getElementById('billingInvoicePreviewModal') ? '#billingInvoicePreviewModal' : ''));
+      var titleNode = modalSel ? (document.querySelector(modalSel + 'Title') || (modalSel === '#billingInvoicePreviewModal' ? document.getElementById('billingInvoicePreviewTitle') : null)) : null;
+      var bodyNode = modalSel ? (document.querySelector(modalSel + 'Body') || (modalSel === '#billingInvoicePreviewModal' ? document.getElementById('billingInvoicePreviewBody') : null)) : null;
       if (modalSel && bodyNode) {
         if (titleNode) titleNode.textContent = modalTitleText || (inv.billNo ? ('Invoice #' + inv.billNo) : 'Clinic Invoice');
+        if (modalSel === '#billingInvoicePreviewModal') {
+          var prevEl = document.getElementById('billingInvoicePreviewModal');
+          if (prevEl) prevEl.classList.remove('ui-d-none');
+          uiSwapHtml(bodyNode, sheetHtml);
+          if (typeof window.uiOpenModal === 'function') window.uiOpenModal(modalSel, triggerEl);
+          else if (prevEl) { prevEl.setAttribute('data-ui-modal', 'open'); prevEl.setAttribute('aria-hidden', 'false'); }
+          return;
+        }
         var itemsAttr = inv.items && inv.items.length ? (' data-bill-items="' + escHtml(JSON.stringify(inv.items)) + '"') : '';
         var paysAttr = inv.payments && inv.payments.length ? (' data-bill-payments="' + escHtml(JSON.stringify(inv.payments)) + '"') : '';
         var paidAttr = inv.paid !== undefined ? (' data-bill-paid="' + escHtml(String(inv.paid)) + '"') : '';

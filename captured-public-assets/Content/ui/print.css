@@ -88,7 +88,18 @@
   .conditionBtnGroup,
   .ConditionListContainer,
   .desktopTimelineFilter,
-  .mobileTimelineFilter {
+  .mobileTimelineFilter,
+  #reportPresetsBar,
+  #reportModuleTabs,
+  #reportModuleBranchWrap,
+  #otherModuleDateBar,
+  .ui-billing-date-disclosure,
+  .ui-billing-toolbar,
+  .ui-billing-settings-details,
+  .js-bill-pay-row,
+  .js-bill-inline-editor,
+  .ui-est-status-select,
+  details.ui-disclosure:not([open]) {
     display: none !important;
   }
 
@@ -141,7 +152,8 @@
   table.ui-responsive-cards tbody td {
     display: table-cell !important;
     width: auto !important;
-    border: 1px solid var(--ui-line-strong) !important;
+    border: none !important;
+    border-bottom: 1px solid var(--ui-line-strong) !important;
     padding: 6px 8px !important;
   }
 
@@ -220,7 +232,7 @@
 
   .table-receipt th,
   table.table th {
-    background-color: var(--ui-surface-subtle) !important;
+    background-color: transparent !important;
     border-bottom: 1.5px solid var(--ui-print-ink) !important;
     font-weight: 600 !important;
     text-align: left;

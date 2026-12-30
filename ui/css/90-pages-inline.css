@@ -763,7 +763,6 @@ body.ui-page-home #main-content .card > .card-header { background: rgba(255, 255
 .ui-pd-modal-dialog { width: 100%; max-width: 720px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
 .ui-pd-modal-body { overflow-y: auto; padding: 16px; }
 .ui-pd-accordion-head { cursor: pointer; }
-.ui-bill-card-highlight { border-color: var(--ui-teal) !important; box-shadow: 0 0 0 3px rgba(11,100,102,.18); transition: box-shadow 300ms ease; }
 
 /* --- cleaned-pages/patientconnect.html --- */
 .pc-chip-btn {

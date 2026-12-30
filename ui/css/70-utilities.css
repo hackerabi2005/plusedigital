@@ -59,7 +59,7 @@
 .ui-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-nowrap { white-space: nowrap; }
 .ui-cursor-pointer { cursor: pointer; }
-.ui-tabular-nums { font-family: var(--ui-font-num); font-variant-numeric: tabular-nums; }
+.ui-tabular-nums { font-family: var(--ui-font-num); font-variant-numeric: tabular-nums lining-nums; }
 
 /* Wave 2 shared utility additions */
 .ui-hidden { display: none; }

@@ -233,15 +233,31 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
       return finish(sendHtml(pageHtml, 200, activeKey || 'reports', doctorMeta));
     }
     if (rawMod === 'billing' || rawMod === 'financial' || rawMod === 'payment') {
-      const state = await loadBillingReportState(d1, tenantId, doctorMeta, '', {});
-      const billingHtml = createViews(state, TOKENS_CSS, env).buildReportModuleHtml('billing', readPartial, {});
+      const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
+      const range = parseReportDateFilter(query);
+      const pendingOnly = query.pendingOnly === '1' || String(query.pendingOnly || '').toLowerCase() === 'true';
+      let billingHtml = '';
+      if (range.invalid) {
+        billingHtml = `<div class="ui-alert ui-alert-error m-3" role="alert">Start date cannot be after end date. Please choose a valid date range.</div>`;
+      } else {
+        const state = await loadBillingReportState(d1, tenantId, doctorMeta, locFilter, range);
+        state.reportBillingMeta = {
+          ssrBilling: true,
+          locationId: locFilter || '',
+          fromDate: range.fromStr || '',
+          toDate: range.toStr || '',
+          pendingOnly
+        };
+        billingHtml = createViews(state, TOKENS_CSS, env).buildReportModuleHtml('billing', readPartial, range);
+      }
       let pageHtml = readPage('reports.html')
         .replace('<title>Reports — Dentagram</title>', '<title>Billing &amp; Ledger — Dentagram</title>')
         .replace('<h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Clinic Reports</h1>', '<h1 id="reportsPageHeading" class="h4 m-0 ui-fw-700 ui-text-ink">Billing &amp; Ledger</h1>')
+        .replace(/(<p[^>]*id="reportPageSubtitle"[^>]*>)[^<]*(<\/p>)/, '$1Invoices, collections, and pending dues.$2')
         .replace('id="reportTab_patient" class="btn btn-sm btn-primary active" data-report-module="patient" aria-selected="true" aria-controls="patientReportSection" tabindex="0"', 'id="reportTab_patient" class="btn btn-sm btn-outline-secondary" data-report-module="patient" aria-selected="false" aria-controls="patientReportSection" tabindex="-1"')
         .replace('id="reportTab_billing" class="btn btn-sm btn-outline-secondary" data-report-module="billing" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1"', 'id="reportTab_billing" class="btn btn-sm btn-primary active" data-report-module="billing" aria-selected="true" aria-controls="otherModuleReportSection" tabindex="0"')
         .replace('<div id="patientReportSection">', '<div id="patientReportSection" class="ui-d-none">')
-        .replace('<div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide ui-d-none">', '<div id="otherModuleDateBar" class="card p-3 mb-3 ui-print-hide">')
+        .replace(/(<div\s+id="otherModuleDateBar"\s+class="[^"]*?)\s+ui-d-none(")/, '$1$2')
         .replace('<div class="ui-d-none" id="otherModuleReportSection" aria-live="polite"></div>', `<div id="otherModuleReportSection" aria-live="polite">${billingHtml}</div>`);
       return finish(sendHtml(pageHtml, 200, activeKey || 'billing', doctorMeta));
     }
@@ -512,7 +528,15 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
         .sort(store.compareAppointmentsChronological);
       state.checkins = (checkinRes.results || []).map(db.rowToCheckin);
     } else if (mod === 'billing' || mod === 'financial' || mod === 'payment') {
+      const pendingOnly = query.pendingOnly === '1' || String(query.pendingOnly || '').toLowerCase() === 'true';
       const billingState = await loadBillingReportState(d1, tenantId, doctorMeta, locFilter, range);
+      billingState.reportBillingMeta = {
+        ssrBilling: false,
+        locationId: locFilter || '',
+        fromDate: range.fromStr || '',
+        toDate: range.toStr || '',
+        pendingOnly
+      };
       return finish(sendPartialHtml(createViews(billingState, TOKENS_CSS, env).buildReportModuleHtml(mod, readPartial, range)));
     } else if (mod === 'lab') {
       const orders = await db.listLabOrdersWithFiles(d1, tenantId);
