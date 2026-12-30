@@ -81,12 +81,31 @@ const MUTATING_POST_ONLY_PATHS = new Set([
   '/dental/patientdentaldetailconditions',
   '/dental/updatecondition',
   '/dental/deletecondition',
+  '/dental/perio/save',
+  '/dental/addendum/save',
+  '/dental/procedure/stage',
+  '/dental/note/lock',
 
-  // First-party aggregate telemetry & clinic logo delete (GET/POST/DELETE /api/clinic-logo handled directly)
+  // Billing / Wallet / Schedules / EOD / Presentation
+  '/patient/wallet/add',
+  '/patient/wallet/apply',
+  '/patient/schedule/save',
+  '/patient/schedule/pay',
+  '/patient/creditnote',
+  '/patient/estimate/approve-to-procedures',
+  '/billing/eod/close',
+
+  // First-party aggregate telemetry, clinic logo/signature delete, staff & family links
+  // (GET/POST/DELETE /api/clinic-logo and /api/clinic-signature handled directly)
   '/api/events',
   '/api/clinic-logo/delete',
+  '/api/clinic-signature/delete',
+  '/api/staff/save',
+  '/api/staff/delete',
+  '/api/staff/toggle',
+  '/api/patients/family/link',
 
-  // Lab mutations
+  // Lab, inventory links/deduction & compliance mutations
   '/lab/quickaddpatient',
   '/lab/addlaborder',
   '/lab/addlab',
@@ -97,6 +116,13 @@ const MUTATING_POST_ONLY_PATHS = new Set([
   '/lab/unallotfile',
   '/lab/updatelaborderstatus',
   '/lab/deletelaborder',
+  '/inventory/link/save',
+  '/inventory/link/delete',
+  '/inventory/deduct',
+  '/compliance/sterilization/save',
+  '/compliance/sterilization/delete',
+  '/compliance/waste/save',
+  '/compliance/waste/delete',
 
   // Patient Connect / Expenses / Inventory / Videos / Support
   '/patientconnect/addcredit',

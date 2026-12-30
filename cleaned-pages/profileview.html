@@ -48,21 +48,73 @@
             <img id="pvClinicLogoImg" class="img-thumbnail ui-d-none" src="" alt="Clinic logo preview" width="72" height="72">
             <div>
               <h2 id="profileLogoHeading" class="h6 m-0 ui-fw-700 ui-text-ink">Clinic Logo (Print Letterhead)</h2>
-              <p class="small text-muted m-0">PNG or JPG only (max 250 KB). Displayed on Prescriptions, Invoices, Receipts, and Case Papers.</p>
+              <p class="small text-muted m-0">PNG or JPG (auto-resized if &gt;250 KB or &gt;1024 px). Displayed on Prescriptions, Invoices, Receipts, and Case Papers.</p>
               <p id="pvClinicLogoEmpty" class="small text-muted mb-0 mt-1">No clinic logo uploaded yet. Text letterhead will be used.</p>
             </div>
           </div>
           <div class="d-flex flex-wrap align-items-center ui-gap-2">
             <input id="pvClinicLogoInput" class="ui-d-none" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" aria-label="Upload clinic logo PNG or JPG file" tabindex="-1">
-            <button type="button" id="pvUploadLogoBtn" class="btn btn-sm btn-primary">
-              <i class="fas fa-image mr-1" aria-hidden="true"></i>Upload Logo
+            <div class="d-flex flex-wrap align-items-center ui-gap-2">
+              <button type="button" id="pvUploadLogoBtn" class="btn btn-sm btn-primary">
+                <i class="fas fa-image mr-1" aria-hidden="true"></i>Upload Logo
+              </button>
+              <button type="button" id="pvRemoveLogoBtn" class="btn btn-sm btn-outline-danger ui-d-none">
+                <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Remove
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="pvLogoFeedback" class="small mt-2 ui-d-none" role="status"></div>
+      </section>
+
+      <!-- Doctor Signature / Clinic Seal Card -->
+      <section class="card p-3 mb-3" aria-labelledby="profileSigHeading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between ui-gap-3">
+          <div class="d-flex align-items-center ui-gap-3">
+            <img id="pvClinicSigImg" class="img-thumbnail ui-d-none ui-invoice-sig-img" src="" alt="Doctor signature preview" width="140" height="56">
+            <div>
+              <h2 id="profileSigHeading" class="h6 m-0 ui-fw-700 ui-text-ink">Doctor Signature &amp; Clinic Seal</h2>
+              <p class="small text-muted m-0">PNG or JPG (auto-resized). Printed next to Authorized Signature on Prescriptions, Invoices, Consents &amp; Case Papers.</p>
+              <p id="pvClinicSigEmpty" class="small text-muted mb-0 mt-1">No signature uploaded yet. A blank signature line will be printed.</p>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center ui-gap-2">
+            <input id="pvClinicSigInput" class="ui-d-none" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" aria-label="Upload doctor signature PNG or JPG file" tabindex="-1">
+            <button type="button" id="pvUploadSigBtn" class="btn btn-sm btn-outline-primary">
+              <i class="fas fa-pencil-alt mr-1" aria-hidden="true"></i>Upload Signature
             </button>
-            <button type="button" id="pvRemoveLogoBtn" class="btn btn-sm btn-outline-danger ui-d-none">
+            <button type="button" id="pvRemoveSigBtn" class="btn btn-sm btn-outline-danger ui-d-none">
               <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Remove
             </button>
           </div>
         </div>
-        <div id="pvLogoFeedback" class="small mt-2 ui-d-none" role="status"></div>
+        <div id="pvSigFeedback" class="small mt-2 ui-d-none" role="status"></div>
+      </section>
+
+      <!-- Live Letterhead Preview Card -->
+      <section class="card p-3 mb-3" aria-labelledby="profileLetterheadHeading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-gap-2">
+          <h2 id="profileLetterheadHeading" class="h6 m-0 ui-fw-700 ui-text-ink">Letterhead Preview</h2>
+          <a href="/home/profile" class="small">Edit clinic details &rarr;</a>
+        </div>
+        <div id="pvLetterheadPreview" class="border rounded p-3 ui-bg-surface">
+          <div class="d-flex flex-wrap align-items-center justify-content-between pb-2 mb-2 border-bottom ui-gap-3">
+            <div class="d-flex align-items-center ui-gap-3">
+              <img id="pvLhLogo" class="ui-d-none" src="" alt="Clinic logo" width="60" height="60">
+              <div>
+                <div id="pvLhClinic" class="h6 m-0 ui-fw-700 ui-text-teal">Dental Clinic</div>
+                <div id="pvLhMeta" class="small text-muted">Doctor &middot; Address &middot; Phone</div>
+              </div>
+            </div>
+            <div class="text-right small text-muted">Sample Print Header</div>
+          </div>
+          <div class="d-flex justify-content-end align-items-end pt-2">
+            <div class="text-center">
+              <img id="pvLhSig" class="ui-d-none ui-invoice-sig-img" src="" alt="Signature" width="120" height="44">
+              <div class="border-top pt-1 small ui-fw-600" id="pvLhDoctor">Authorized Signature</div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Clinic Currency Card -->
@@ -143,6 +195,9 @@
           <div class="d-flex flex-wrap align-items-center ui-gap-2-5">
             <a href="/api/local-store?download=1" download="dentagram-clinic-backup.json" class="btn btn-sm btn-primary">
               <i class="fas fa-download mr-1" aria-hidden="true"></i>Export Clinic Backup
+            </a>
+            <a href="/api/local-store?download=1&amp;includeFiles=1" download="dentagram-full-backup-with-xrays.json" class="btn btn-sm btn-outline-primary" id="pvFullBackupXraysBtn" title="Includes clinic records, X-ray image blobs, logos, signatures, and audit history">
+              <i class="fas fa-file-archive mr-1" aria-hidden="true"></i>Full Backup incl. X-Rays
             </a>
             <button type="button" id="importBackupBtn" class="btn btn-sm btn-outline-secondary">
               <i class="fas fa-upload mr-1" aria-hidden="true"></i>Import Clinic Backup
@@ -234,7 +289,7 @@
               </div>
             </div>
           </div>
-          <div class="table-responsive mb-3" tabindex="0" aria-label="CSV import preview">
+          <div class="table-responsive mb-3" role="region" tabindex="0" aria-label="CSV import preview">
             <table class="table table-sm table-bordered mb-0 ui-responsive-cards">
               <thead><tr id="csvPreviewHeadRow"><th>Row</th><th>Name</th><th>Mobile</th><th>Gender</th><th>Age</th><th>Status</th><th>Note</th></tr></thead>
               <tbody id="csvPreviewBody"></tbody>

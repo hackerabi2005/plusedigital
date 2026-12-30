@@ -111,33 +111,83 @@
       }).join('');
     }
 
+    function postMoveEvent(ev, dateDmy, time12h, flags) {
+      var extra = flags || {};
+      var payload = {
+        EventID: ev.id,
+        PatientID: ev.patientId,
+        PatientName: ev.title,
+        NewEventDate: dateDmy,
+        NewAppointmentTime: time12h,
+        Duration: ev.duration || 30,
+        Treatment: ev.treatment || 'Consultation',
+        DashboardLocationId: ev.locationId || ''
+      };
+      if (ev.chairLabel || ev.chair_label) payload.ChairLabel = ev.chairLabel || ev.chair_label;
+      if (ev.appointmentType || ev.appointment_type) payload.AppointmentType = ev.appointmentType || ev.appointment_type;
+      if (extra.AllowAfterHours) payload.AllowAfterHours = true;
+      if (extra.ForceDoubleBook) payload.ForceDoubleBook = true;
+      return fetch('/calendar/saveevent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        if (r.status === 409) {
+          return r.json().catch(function () { return { conflict: true, error: 'This time slot is already booked.' }; }).then(function (cData) {
+            var msg = (cData && (cData.error || cData.message)) || 'This time slot is already booked.';
+            var isBlocked = Boolean(cData && (cData.blocked || cData.blockedSlot || /blocked/i.test(msg)));
+            if (isBlocked) throw new Error(msg);
+            var isClosed = Boolean(cData && (cData.closed || cData.afterHours || cData.requiresAfterHoursConfirm || (!cData.conflict && /clinic is closed/i.test(msg))));
+            var confirmFn = typeof window.uiConfirm === 'function' ? window.uiConfirm : null;
+            if (isClosed) {
+              if (extra.AllowAfterHours || !confirmFn) throw new Error(msg);
+              return confirmFn({
+                title: 'Clinic Closed',
+                message: msg + ' Move this appointment onto a closed day anyway?',
+                confirmLabel: 'Move Anyway',
+                cancelLabel: 'Cancel',
+                danger: false
+              }).then(function (ok) {
+                if (!ok) {
+                  var ce = new Error(msg);
+                  ce.cancelled = true;
+                  throw ce;
+                }
+                return postMoveEvent(ev, dateDmy, time12h, Object.assign({}, extra, { AllowAfterHours: true }));
+              });
+            }
+            if (extra.ForceDoubleBook || !confirmFn) throw new Error(msg);
+            return confirmFn({
+              title: 'Time Slot Conflict',
+              message: msg + ' Double-book this slot anyway?',
+              confirmLabel: 'Double-Book Anyway',
+              cancelLabel: 'Cancel',
+              danger: false
+            }).then(function (ok) {
+              if (!ok) {
+                var ce2 = new Error(msg);
+                ce2.cancelled = true;
+                throw ce2;
+              }
+              return postMoveEvent(ev, dateDmy, time12h, Object.assign({}, extra, { ForceDoubleBook: true }));
+            });
+          });
+        }
+        var afterHours = Boolean(r.headers && r.headers.get && r.headers.get('X-Dentagram-After-Hours') === '1');
+        if (!r.ok) return r.text().then(function (txt) { throw new Error(txt || 'Could not move appointment'); });
+        return { ok: true, afterHours: afterHours };
+      });
+    }
+
     function saveMovedEvent(ev, newDateObj, newHour) {
       var prevStart = parseEvDateTime(ev);
-      var post = function (dateDmy, time12h) {
-        return fetch('/calendar/saveevent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            EventID: ev.id,
-            PatientID: ev.patientId,
-            PatientName: ev.title,
-            NewEventDate: dateDmy,
-            NewAppointmentTime: time12h,
-            Duration: ev.duration || 30,
-            Treatment: ev.treatment || 'Consultation',
-            DashboardLocationId: ev.locationId || ''
-          })
-        }).then(function (r) {
-          if (!r.ok) return r.text().then(function (txt) { throw new Error(txt || 'Could not move appointment'); });
-          return true;
-        });
-      };
       var newTime = fmt12h(newHour, 0);
-      post(dmyOf(newDateObj), newTime).then(function () {
+      postMoveEvent(ev, dmyOf(newDateObj), newTime, {}).then(function (res) {
         if (window.dentagramSync) window.dentagramSync.notify('appointments');
+        var ahTag = (res && res.afterHours) ? ' · After-hours' : '';
         if (window.showToast) {
-          window.showToast('Rescheduled to ' + displayOf(newDateObj) + ' ' + newTime, {
+          window.showToast('Rescheduled to ' + displayOf(newDateObj) + ' ' + newTime + ahTag, {
             type: 'success',
             actionLabel: 'Undo',
             durationMs: 7000,
@@ -145,10 +195,11 @@
               if (!prevStart) return;
               var origDt = parseClinicDate(prevStart.iso);
               if (!origDt) return;
-              post(dmyOf(origDt), fmt12h(prevStart.hour, prevStart.min)).then(function () {
+              postMoveEvent(ev, dmyOf(origDt), fmt12h(prevStart.hour, prevStart.min), {}).then(function () {
                 fetchAndRender();
                 if (window.dentagramSync) window.dentagramSync.notify('appointments');
               }).catch(function (uErr) {
+                if (uErr && uErr.cancelled) return;
                 if (window.uiNotify) window.uiNotify((uErr && uErr.message) || 'Could not undo reschedule.', 'error');
               });
             }
@@ -156,6 +207,7 @@
         }
         fetchAndRender();
       }).catch(function (err) {
+        if (err && err.cancelled) return;
         if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not move appointment.', 'error');
       });
     }
@@ -205,14 +257,32 @@
       return 'dur-15';
     }
 
+    function getEventTypeClass(ev) {
+      if (!ev || ev.blocked) return '';
+      var raw = String(ev.appointmentType || ev.appointment_type || ev.treatment || '').toLowerCase();
+      if (/\brct\b|root\s*canal|endo|pulp/.test(raw)) return 'is-type-rct';
+      if (/ortho|braces|aligner|wire|retainer/.test(raw)) return 'is-type-ortho';
+      if (/extract|surg|implant|flap|impaction|biopsy/.test(raw)) return 'is-type-surgery';
+      if (/scal|clean|polish|whitening|bleach|fluoride/.test(raw)) return 'is-type-scaling';
+      if (/consult|checkup|exam|follow/.test(raw)) return 'is-type-consult';
+      return '';
+    }
+
+    function getResourceColsClass(count) {
+      var n = Math.max(1, Math.min(6, Number(count) || 1));
+      return 'is-cols-' + n;
+    }
+
     function eventPillHtml(ev, dtInfo) {
       var meta = getEventStatusMeta(ev);
+      var typeCls = getEventTypeClass(ev);
       var durMins = getEventDurationMins(ev);
       var durCls = getDurationClass(durMins);
       var tLabel = fmt12h(dtInfo.hour, dtInfo.min);
       var dragAttr = meta.draggable ? ' draggable="true"' : '';
       var tip = (ev.title || 'Appointment') + ' · ' + tLabel + ' · ' + durMins + 'm · ' + meta.label + (ev.cancelReason ? ' (' + ev.cancelReason + ')' : '');
-      return '<button type="button" class="ui-cal-ev ' + meta.cls + ' ' + durCls + '" data-ev-id="' + esc(ev.id) + '" data-ev-status="' + esc(meta.label) + '" data-duration="' + esc(durMins) + '"' + dragAttr + ' title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+      var ariaLabel = tLabel + ' ' + durMins + 'm ' + (ev.title || 'Appointment') + ' — ' + meta.label + (ev.cancelReason ? ' (' + ev.cancelReason + ')' : '');
+      return '<button type="button" class="ui-cal-ev ' + meta.cls + (typeCls ? (' ' + typeCls) : '') + ' ' + durCls + '" data-ev-id="' + esc(ev.id) + '" data-ev-status="' + esc(meta.label) + '" data-duration="' + esc(durMins) + '"' + dragAttr + ' title="' + esc(tip) + '" aria-label="' + esc(ariaLabel) + '">' +
         '<span class="ui-cal-ev-top">' +
           '<span class="ui-cal-ev-meta"><i class="' + meta.icon + ' ui-cal-ev-icon" aria-hidden="true"></i><span class="ui-cal-ev-time tabular-nums">' + esc(tLabel) + '</span></span>' +
           '<span class="ui-cal-ev-dur tabular-nums">' + esc(durMins) + 'm</span>' +
@@ -259,6 +329,53 @@
         html += '</div>';
         if (window.uiSwapHtml) window.uiSwapHtml(host, html);
         else { host.innerHTML = html; if (window.htmx) window.htmx.process(host); }
+      } else if (calView === 'doctor' || calView === 'chair') {
+        var dayIso = isoOf(anchorDate);
+        var isClosedDay = Boolean(closedDows[anchorDate.getDay()]);
+        var dayEvs = (byDate[dayIso] || []);
+        var labelsMap = {};
+        if (calView === 'doctor') {
+          allEvents.forEach(function (e) {
+            if (!e.blocked && e.doctorName) labelsMap[String(e.doctorName).trim()] = true;
+          });
+          dayEvs.forEach(function (x) {
+            if (!x.ev.blocked && !x.ev.doctorName) labelsMap['Unassigned'] = true;
+          });
+          var resCols = Object.keys(labelsMap).sort();
+          if (!resCols.length) resCols = [(window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.name) || 'Doctor 1'];
+        } else {
+          ['Chair 1', 'Chair 2'].forEach(function (c) { labelsMap[c] = true; });
+          allEvents.forEach(function (e) {
+            var ch = String(e.chairLabel || e.chair_label || '').trim();
+            if (!e.blocked && ch) labelsMap[ch] = true;
+          });
+          var resCols = Object.keys(labelsMap).sort();
+        }
+        if (titleEl) titleEl.textContent = DAYS[anchorDate.getDay()] + ', ' + displayOf(anchorDate) + (calView === 'chair' ? ' · By Chair' : ' · By Doctor');
+        var resGridCls = 'ui-cal-timegrid is-resource-cols ' + getResourceColsClass(resCols.length);
+        var rOut = '<div class="' + resGridCls + '"><div class="ui-cal-corner"></div>';
+        resCols.forEach(function (colLabel) {
+          rOut += '<div class="ui-cal-head' + (dayIso === todayIso ? ' is-today' : '') + (isClosedDay ? ' ui-cal-closed' : '') + '">' +
+            esc(colLabel) + (isClosedDay ? '<div class="ui-cal-closed-tag">CLOSED</div>' : '') + '</div>';
+        });
+        HOURS.forEach(function (hr) {
+          rOut += '<div class="ui-cal-hour tabular-nums">' + fmt12h(hr, 0).replace(':00 ', ' ') + '</div>';
+          resCols.forEach(function (colLabel) {
+            var matched = dayEvs.filter(function (x) {
+              if (x.info.hour !== hr) return false;
+              if (x.ev.blocked) return true;
+              if (calView === 'doctor') {
+                return (String(x.ev.doctorName || '').trim() || 'Unassigned') === colLabel;
+              }
+              var ch = String(x.ev.chairLabel || x.ev.chair_label || '').trim() || 'Chair 1';
+              return ch === colLabel;
+            }).map(function (x) { return eventPillHtml(x.ev, x.info); }).join('');
+            rOut += '<div class="ui-cal-slot' + (dayIso === todayIso ? ' is-today' : '') + (isClosedDay ? ' ui-cal-closed' : '') + '" data-date="' + dayIso + '" data-hour="' + hr + '" data-resource="' + esc(colLabel) + '">' + matched + '</div>';
+          });
+        });
+        rOut += '</div>';
+        if (window.uiSwapHtml) window.uiSwapHtml(host, rOut);
+        else host.innerHTML = rOut;
       } else {
         var cols = [];
         if (calView === 'day') {
@@ -469,15 +586,29 @@
       var blkForm = document.getElementById('blockSlotForm');
       var gotoForm = document.getElementById('gotoDateInlineForm');
 
+      var viewGroup = document.querySelector('[aria-label="Calendar view switcher"]');
+      if (viewGroup && !viewGroup.querySelector('[data-view="doctor"]')) {
+        [
+          { view: 'doctor', label: 'By Doctor' },
+          { view: 'chair', label: 'By Chair' }
+        ].forEach(function (spec) {
+          var vBtn = document.createElement('button');
+          vBtn.type = 'button';
+          vBtn.className = 'btn btn-outline-secondary js-cal-view';
+          vBtn.setAttribute('data-view', spec.view);
+          vBtn.textContent = spec.label;
+          viewGroup.appendChild(vBtn);
+        });
+      }
       document.querySelectorAll('.js-cal-view').forEach(function (b) {
         b.addEventListener('click', function () { calView = b.getAttribute('data-view') || 'week'; renderCalendar(); });
       });
       if (prevBtn) prevBtn.addEventListener('click', function () {
-        anchorDate = calView === 'month' ? new Date(anchorDate.getFullYear(), anchorDate.getMonth() - 1, 1) : addDays(anchorDate, calView === 'day' ? -1 : -7);
+        anchorDate = calView === 'month' ? new Date(anchorDate.getFullYear(), anchorDate.getMonth() - 1, 1) : addDays(anchorDate, (calView === 'day' || calView === 'doctor' || calView === 'chair') ? -1 : -7);
         renderCalendar();
       });
       if (nextBtn) nextBtn.addEventListener('click', function () {
-        anchorDate = calView === 'month' ? new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 1) : addDays(anchorDate, calView === 'day' ? 1 : 7);
+        anchorDate = calView === 'month' ? new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 1) : addDays(anchorDate, (calView === 'day' || calView === 'doctor' || calView === 'chair') ? 1 : 7);
         renderCalendar();
       });
       if (todayBtn) todayBtn.addEventListener('click', function () { anchorDate = getIstTodayDate(); renderCalendar(); });

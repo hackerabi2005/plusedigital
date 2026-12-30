@@ -132,6 +132,7 @@ function rowToPatient(r) {
     emergencyContact: String(r.emergency_contact || ''),
     notes: String(r.notes || ''),
     lastVisitDate: String(r.last_visit_date || ''),
+    householdId: String(r.household_id || ''),
     version: Number(r.version || 1)
   };
 }
@@ -152,7 +153,9 @@ function rowToAppointment(r) {
     status: String(r.status || 'Confirmed'),
     treatment: String(r.treatment || 'Consultation'),
     consultationCode: String(r.consultation_code || 'dental'),
-    cancelReason: String(r.cancel_reason || '')
+    cancelReason: String(r.cancel_reason || ''),
+    appointmentType: String(r.appointment_type || ''),
+    chairLabel: String(r.chair_label || '')
   };
 }
 
@@ -200,6 +203,7 @@ function rowToDentalCondition(r) {
 
 function rowToDentalProcedure(r) {
   const hasCatalogCost = r.catalog_cost !== undefined && r.catalog_cost !== null && r.catalog_cost !== '';
+  const hasGstRate = r.gst_rate !== undefined && r.gst_rate !== null && r.gst_rate !== '';
   return {
     id: String(r.id),
     patientId: String(r.patient_id),
@@ -211,11 +215,18 @@ function rowToDentalProcedure(r) {
     notes: String(r.notes || ''),
     catalogCost: hasCatalogCost ? store.roundCurrency(r.catalog_cost) : null,
     priceOverrideReason: String(r.price_override_reason || ''),
-    priceOverrideBy: String(r.price_override_by || '')
+    priceOverrideBy: String(r.price_override_by || ''),
+    sourceConditionId: String(r.source_condition_id || ''),
+    billingUnit: String(r.billing_unit || 'tooth'),
+    stages: safeJsonParse(r.stages_json, []),
+    doctorId: String(r.doctor_id || ''),
+    hsnSac: String(r.hsn_sac || ''),
+    gstRate: hasGstRate ? Number(r.gst_rate) : null
   };
 }
 
 function rowToPrescription(r) {
+  const hasDurDays = r.duration_days !== undefined && r.duration_days !== null && r.duration_days !== '';
   return {
     id: String(r.id),
     patientId: String(r.patient_id),
@@ -223,7 +234,11 @@ function rowToPrescription(r) {
     dosage: String(r.dosage || ''),
     duration: String(r.duration || ''),
     instruction: String(r.instruction || ''),
-    date: String(r.date || '')
+    date: String(r.date || ''),
+    qty: String(r.qty || ''),
+    mAN: String(r.m_a_n || ''),
+    foodTiming: String(r.food_timing || ''),
+    durationDays: hasDurDays ? Number(r.duration_days) : null
   };
 }
 
@@ -253,7 +268,8 @@ function rowToExam(r) {
     notes: String(r.notes || ''),
     bp: String(r.bp || ''),
     pulse: String(r.pulse || ''),
-    temp: String(r.temp || '')
+    temp: String(r.temp || ''),
+    lockedAt: String(r.locked_at || '')
   };
 }
 
@@ -284,6 +300,11 @@ function rowToLabOrder(r) {
     cost: Number(r.cost || 0),
     status: String(r.status || 'Ordered'),
     message: String(r.message || ''),
+    shade: String(r.shade || ''),
+    material: String(r.material || ''),
+    procedureId: String(r.procedure_id || ''),
+    remakeReason: String(r.remake_reason || ''),
+    remakeCount: Number(r.remake_count || 0),
     history: safeJsonParse(r.history_json, []),
     allottedFiles: []
   };
@@ -405,6 +426,11 @@ function rowToBill(r) {
     terms: String(r.terms || ''),
     voidReason: String(r.void_reason || ''),
     voidedAt: String(r.voided_at || ''),
+    fyLabel: String(r.fy_label || ''),
+    lineItems: safeJsonParse(r.line_items_json, []),
+    creditNoteNo: String(r.credit_note_no || ''),
+    creditNoteAmount: store.roundCurrency(r.credit_note_amount || 0),
+    creditNoteReason: String(r.credit_note_reason || ''),
     payments: []
   };
 }
@@ -527,6 +553,11 @@ function rowToEstimate(r) {
     items: safeJsonParse(r.items_json, []),
     status: String(r.status || 'Proposed'),
     acceptedAt: String(r.accepted_at || ''),
+    optionGroup: String(r.option_group || ''),
+    optionLabel: String(r.option_label || ''),
+    isRecommended: Boolean(r.is_recommended),
+    warrantyText: String(r.warranty_text || ''),
+    timelineText: String(r.timeline_text || ''),
     createdAt: String(r.created_at || '')
   };
 }
@@ -541,7 +572,134 @@ function rowToVital(r) {
     spo2: String(r.spo2 || ''),
     weight: String(r.weight || ''),
     height: String(r.height || ''),
+    rbs: String(r.rbs || ''),
     recordedAt: String(r.recorded_at || '')
+  };
+}
+
+function rowToClinicalNoteAddendum(r) {
+  return {
+    id: String(r.id),
+    examId: String(r.exam_id || ''),
+    patientId: String(r.patient_id || ''),
+    noteText: String(r.note_text || ''),
+    authorId: String(r.author_id || ''),
+    authorName: String(r.author_name || ''),
+    createdAt: String(r.created_at || '')
+  };
+}
+
+function rowToPerioChart(r) {
+  return {
+    id: String(r.id),
+    patientId: String(r.patient_id || ''),
+    chartDate: String(r.chart_date || ''),
+    data: safeJsonParse(r.data_json, {}),
+    notes: String(r.notes || ''),
+    createdAt: String(r.created_at || '')
+  };
+}
+
+function rowToProcedureInventoryLink(r) {
+  return {
+    id: String(r.id),
+    procedureName: String(r.procedure_name || ''),
+    inventoryId: String(r.inventory_id || ''),
+    qtyPerUse: Number(r.qty_per_use || 1)
+  };
+}
+
+function rowToSterilizationLog(r) {
+  return {
+    id: String(r.id),
+    logDate: String(r.log_date || ''),
+    cycleNo: String(r.cycle_no || ''),
+    tempC: String(r.temp_c || ''),
+    durationMin: String(r.duration_min || ''),
+    pressurePsi: String(r.pressure_psi || ''),
+    indicatorStatus: String(r.indicator_status || 'Pass'),
+    operatorName: String(r.operator_name || ''),
+    notes: String(r.notes || ''),
+    createdAt: String(r.created_at || '')
+  };
+}
+
+function rowToBiomedicalWasteLog(r) {
+  return {
+    id: String(r.id),
+    logDate: String(r.log_date || ''),
+    yellowKg: Number(r.yellow_kg || 0),
+    redKg: Number(r.red_kg || 0),
+    whiteKg: Number(r.white_kg || 0),
+    blueKg: Number(r.blue_kg || 0),
+    agencyName: String(r.agency_name || ''),
+    receiptNo: String(r.receipt_no || ''),
+    staffName: String(r.staff_name || ''),
+    notes: String(r.notes || ''),
+    createdAt: String(r.created_at || '')
+  };
+}
+
+function rowToPatientWalletTx(r) {
+  return {
+    id: String(r.id),
+    patientId: String(r.patient_id || ''),
+    txType: String(r.tx_type || 'credit'),
+    amount: store.roundCurrency(r.amount || 0),
+    mode: String(r.mode || 'Cash'),
+    reference: String(r.reference || ''),
+    billId: String(r.bill_id || ''),
+    notes: String(r.notes || ''),
+    actorName: String(r.actor_name || ''),
+    createdAt: String(r.created_at || '')
+  };
+}
+
+function rowToPaymentSchedule(r) {
+  return {
+    id: String(r.id),
+    patientId: String(r.patient_id || ''),
+    estimateId: String(r.estimate_id || ''),
+    billId: String(r.bill_id || ''),
+    title: String(r.title || ''),
+    totalAmount: store.roundCurrency(r.total_amount || 0),
+    installments: safeJsonParse(r.installments_json, []),
+    status: String(r.status || 'Active'),
+    createdAt: String(r.created_at || '')
+  };
+}
+
+function rowToCashDrawerClosing(r) {
+  return {
+    id: String(r.id),
+    closingDate: String(r.closing_date || ''),
+    openingCash: store.roundCurrency(r.opening_cash || 0),
+    cashIn: store.roundCurrency(r.cash_in || 0),
+    upiIn: store.roundCurrency(r.upi_in || 0),
+    cardIn: store.roundCurrency(r.card_in || 0),
+    bankIn: store.roundCurrency(r.bank_in || 0),
+    cashExpenses: store.roundCurrency(r.cash_expenses || 0),
+    expectedCash: store.roundCurrency(r.expected_cash || 0),
+    countedCash: store.roundCurrency(r.counted_cash || 0),
+    variance: store.roundCurrency(r.variance || 0),
+    denominations: safeJsonParse(r.denominations_json, {}),
+    notes: String(r.notes || ''),
+    closedBy: String(r.closed_by || ''),
+    closedAt: String(r.closed_at || '')
+  };
+}
+
+function rowToStaffAccount(r) {
+  if (!r) return null;
+  return {
+    id: String(r.id),
+    email: String(r.email || ''),
+    fullName: String(r.full_name || ''),
+    role: String(r.role || 'receptionist'),
+    commissionPct: Number(r.commission_pct || 0),
+    isActive: r.is_active !== 0 && r.is_active !== false,
+    tokenVersion: Number(r.token_version || 1),
+    createdAt: String(r.created_at || '')
   };
 }
 
@@ -574,5 +732,14 @@ module.exports = {
   attachAllottedFilesToLabOrders,
   rowToConsent,
   rowToEstimate,
-  rowToVital
+  rowToVital,
+  rowToClinicalNoteAddendum,
+  rowToPerioChart,
+  rowToProcedureInventoryLink,
+  rowToSterilizationLog,
+  rowToBiomedicalWasteLog,
+  rowToPatientWalletTx,
+  rowToPaymentSchedule,
+  rowToCashDrawerClosing,
+  rowToStaffAccount
 };

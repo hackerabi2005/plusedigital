@@ -98,7 +98,7 @@
             <div class="form-group mb-0">
               <label for="pcLocationSelect" class="small font-weight-bold text-muted mb-1">Clinic Location</label>
               <select id="pcLocationSelect" class="form-control form-control-sm">
-                <option value="all">All Locations</option>
+                <option value="all">All Clinic Branches</option>
               </select>
             </div>
           </div>
@@ -108,7 +108,10 @@
         <div class="col-lg-8 col-md-12 mb-3">
           <div class="card p-3 mb-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 pb-2 border-bottom ui-gap-2">
-              <h2 class="h6 m-0 ui-fw-600">1:1 WhatsApp Recall Queue</h2>
+              <div class="d-flex flex-wrap align-items-center ui-gap-2">
+                <h2 class="h6 m-0 ui-fw-600">1:1 WhatsApp Recall Queue</h2>
+                <button type="button" id="pcQueueTodayRemindersBtn" class="btn btn-xs btn-outline-primary" aria-pressed="false">Today&rsquo;s Reminders &amp; 6m Scaling Due</button>
+              </div>
               <span id="pcQueueSummary" class="small text-muted tabular-nums">Select recipients below</span>
             </div>
             <div id="pcRecallQueue" class="d-flex flex-column ui-gap-1-5 ui-max-h-220 ui-overflow-auto-y">
@@ -125,10 +128,17 @@
                   <option value="SMS" selected>SMS</option>
                   <option value="WhatsApp SMS">WhatsApp SMS</option>
                 </select>
-                <label for="pcLanguageSelect" class="small text-muted mb-0">Encoding:</label>
+                <label for="pcLanguageSelect" class="small text-muted mb-0">Language:</label>
                 <select id="pcLanguageSelect" class="form-control form-control-sm ui-filter-select-130">
-                  <option value="en" selected>English (ASCII)</option>
-                  <option value="unicode">Unicode (Non-ASCII)</option>
+                  <option value="en" selected>English</option>
+                  <option value="ta">தமிழ் (Tamil)</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                  <option value="te">తెలుగు (Telugu)</option>
+                  <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                  <option value="ml">മലയാളം (Malayalam)</option>
+                  <option value="mr">मराठी (Marathi)</option>
+                  <option value="gu">ગુજરાતી (Gujarati)</option>
+                  <option value="bn">বাংলা (Bengali)</option>
                 </select>
               </div>
             </div>

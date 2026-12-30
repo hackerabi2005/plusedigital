@@ -1,5 +1,7 @@
 /* ui/flows/index.js — Single bundle entry point for Dentagram clinical UX flows (bundled via esbuild --bundle --format=iife into public/ui/ui-flows.js) */
 
+import './qr-pdf-lite.js';
+import './rx-india-data.js';
 import { clearAllPatientData, clearErrorBanner, clearFieldError, clearStaleTenantSnapshots, exportLocalBackup, flushPendingCommits, formatDisplayDateShort, formatFriendlyError, getClinicDialCode, getLocalStoreSnapshot, importLocalBackup, isSingleKeyShortcutsEnabled, parseFlexibleDate, recordUiWarning, setFieldError, showErrorBanner, showToast, syncLocalStoreSnapshot, triggerActiveUndo, uiBuildWaUrl, uiFetch, uiSwapHtml, uiTrack } from './00-core.js';
 import { SUPPORTED_CURRENCIES, applyClinicCurrency, applyKpisFromResponse, convertMoney, emitRefreshEvent, formatINR, formatMoney, getActiveCurrencyCode, getCurrencyMeta, notifyDataChanged, refreshDashboardKpis, setActiveCurrencyCode, wireCurrencyPopover } from './10-sync.js';
 import { wireGlobalSearchDropdown, wireScrollMotion, wireSearchPage, wireShortcutsAndSync } from './20-cmd-palette.js';
@@ -8,7 +10,7 @@ import { buildClinicSlotsForDateClient, filterSlotPeriod, formatTime12hClient, o
 import { openQuickCollectModal } from './50-billing.js';
 import { hydrateDoctorContext, wireClinicalFormValidations, wireRxAllergyCheck, wireUnifiedClinicalWorkspaces } from './60-clinical.js';
 import { closeXrayViewer, formatFileSize, generateImageThumbnail, initAllUploaders, initUploaderContainer, openXrayViewer, validateUploadFile, viewerResetTransforms, viewerStep, wireXrayAndFileDelegation, xrayLightboxEl } from './70-darkroom.js';
-import { closeAccountMenu, closeDrawer, openConfirmModal, openDrawer, toggleAccountMenu, toggleDrawer, wireAccountDropdown, wireAlertsDropdown, wireDatePickers, wireDelegatedActions, wireDestructiveConfirmations, wireGlobalQuickTriggers, wireMobileDrawer, wireMobileSearch, wireSelectCarets, wireSidebarExpandToggle } from './80-shell.js';
+import { closeAccountMenu, closeDrawer, openConfirmModal, openDrawer, toggleAccountMenu, toggleDrawer, wireAccountDropdown, wireAlertsDropdown, wireDatePickers, wireDelegatedActions, wireDestructiveConfirmations, wireGlobalQuickTriggers, wireMobileDrawer, wireMobileSearch, wireOfflineAndPwa, wireSelectCarets, wireSidebarExpandToggle } from './80-shell.js';
 
 window.showToast = showToast;
 window.uiNotify = showToast;
@@ -150,6 +152,7 @@ function boot() {
   wirePatientDetailActions();
   wireUnifiedClinicalWorkspaces();
   wireXrayAndFileDelegation();
+  wireOfflineAndPwa();
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

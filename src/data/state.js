@@ -34,12 +34,38 @@ const {
   attachAllottedFilesToLabOrders,
   rowToConsent,
   rowToEstimate,
-  rowToVital
+  rowToVital,
+  rowToClinicalNoteAddendum,
+  rowToPerioChart,
+  rowToProcedureInventoryLink,
+  rowToSterilizationLog,
+  rowToBiomedicalWasteLog,
+  rowToPatientWalletTx,
+  rowToPaymentSchedule,
+  rowToCashDrawerClosing,
+  rowToStaffAccount
 } = require('./mappers');
 
-async function loadFullState(db, tenantId, doctorMeta = null) {
+function blobToBase64(raw) {
+  if (!raw) return '';
+  if (typeof raw === 'string') return raw;
+  let bytes;
+  if (raw instanceof Uint8Array) bytes = raw;
+  else if (raw instanceof ArrayBuffer) bytes = new Uint8Array(raw);
+  else if (Array.isArray(raw)) bytes = new Uint8Array(raw);
+  else return '';
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+async function loadFullState(db, tenantId, doctorMeta = null, opts = {}) {
   const tid = requireTenantId(tenantId);
-  const res = await db.batch([
+  const includeFiles = Boolean(opts && opts.includeFiles);
+  const stmts = [
     db.prepare(`SELECT key, value_json FROM clinic_meta WHERE tenant_id = ?`).bind(tid),
     db.prepare(`SELECT catalog, id, data_json FROM settings_items WHERE tenant_id = ? ORDER BY sort_order ASC, rowid ASC`).bind(tid),
     db.prepare(`SELECT * FROM videos WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tid),
@@ -75,7 +101,26 @@ async function loadFullState(db, tenantId, doctorMeta = null) {
        ORDER BY lof.rowid ASC`
     ).bind(tid),
     db.prepare(`SELECT * FROM doctor_rx_kits WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid)
-  ]);
+  ];
+  if (includeFiles) {
+    stmts.push(
+      db.prepare(`SELECT file_id, patient_id, mime_type, data_b64, thumb_mime_type, thumb_b64, size_bytes, updated_at FROM patient_file_blobs WHERE tenant_id = ?`).bind(tid),
+      db.prepare(`SELECT mime_type, data, etag, updated_at FROM clinic_logos WHERE tenant_id = ? LIMIT 1`).bind(tid),
+      db.prepare(`SELECT doctor_key, mime_type, data, etag, updated_at FROM clinic_signatures WHERE tenant_id = ?`).bind(tid),
+      db.prepare(`SELECT id, actor_id, actor_name, action, entity_type, entity_id, entity_label, diff_json, created_at FROM audit_logs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 2000`).bind(tid),
+      db.prepare(`SELECT * FROM waitlist WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+      db.prepare(`SELECT * FROM clinical_note_addendums WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tid),
+      db.prepare(`SELECT * FROM perio_charts WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+      db.prepare(`SELECT * FROM procedure_inventory_links WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tid),
+      db.prepare(`SELECT * FROM sterilization_logs WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+      db.prepare(`SELECT * FROM biomedical_waste_logs WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+      db.prepare(`SELECT * FROM patient_wallet_tx WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+      db.prepare(`SELECT * FROM payment_schedules WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+      db.prepare(`SELECT * FROM cash_drawer_closings WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
+      db.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at FROM staff_accounts WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tid)
+    );
+  }
+  const res = await db.batch(stmts);
 
   const base = createBlankStateSkeleton(doctorMeta);
   applyMetaAndSettings(base, res[0].results, res[1].results);
@@ -133,6 +178,67 @@ async function loadFullState(db, tenantId, doctorMeta = null) {
     createdAt: String(r.created_at || ''),
     updatedAt: String(r.updated_at || '')
   }));
+
+  if (includeFiles) {
+    base.fileBlobs = ((res[29] && res[29].results) || []).map((b) => ({
+      fileId: String(b.file_id || ''),
+      patientId: String(b.patient_id || ''),
+      mimeType: String(b.mime_type || ''),
+      dataBase64: String(b.data_b64 || ''),
+      thumbMimeType: String(b.thumb_mime_type || ''),
+      thumbBase64: String(b.thumb_b64 || ''),
+      sizeBytes: Number(b.size_bytes || 0),
+      updatedAt: String(b.updated_at || '')
+    }));
+    base.clinicLogos = ((res[30] && res[30].results) || []).map((l) => ({
+      mimeType: String(l.mime_type || 'image/png'),
+      dataBase64: blobToBase64(l.data),
+      etag: String(l.etag || ''),
+      updatedAt: String(l.updated_at || '')
+    }));
+    base.clinicSignatures = ((res[31] && res[31].results) || []).map((s) => ({
+      doctorKey: String(s.doctor_key || 'default'),
+      mimeType: String(s.mime_type || 'image/png'),
+      dataBase64: blobToBase64(s.data),
+      etag: String(s.etag || ''),
+      updatedAt: String(s.updated_at || '')
+    }));
+    base.auditLogs = ((res[32] && res[32].results) || []).map((a) => ({
+      id: String(a.id || ''),
+      actorId: String(a.actor_id || ''),
+      actorName: String(a.actor_name || ''),
+      action: String(a.action || ''),
+      entityType: String(a.entity_type || ''),
+      entityId: String(a.entity_id || ''),
+      entityLabel: String(a.entity_label || ''),
+      diff: safeJsonParse(a.diff_json, {}),
+      createdAt: String(a.created_at || '')
+    }));
+    base.waitlist = ((res[33] && res[33].results) || []).map((w) => ({
+      id: String(w.id || ''),
+      patientId: String(w.patient_id || ''),
+      patientName: String(w.patient_name || ''),
+      mobile: String(w.mobile || ''),
+      doctorId: String(w.doctor_id || ''),
+      doctorName: String(w.doctor_name || ''),
+      preferredDays: String(w.preferred_days || ''),
+      preferredWindow: String(w.preferred_window || 'Any'),
+      reason: String(w.reason || ''),
+      notes: String(w.notes || ''),
+      status: String(w.status || 'Waiting'),
+      createdAt: String(w.created_at || '')
+    }));
+    base.clinicalNoteAddendums = ((res[34] && res[34].results) || []).map(rowToClinicalNoteAddendum);
+    base.perioCharts = ((res[35] && res[35].results) || []).map(rowToPerioChart);
+    base.procedureInventoryLinks = ((res[36] && res[36].results) || []).map(rowToProcedureInventoryLink);
+    base.sterilizationLogs = ((res[37] && res[37].results) || []).map(rowToSterilizationLog);
+    base.biomedicalWasteLogs = ((res[38] && res[38].results) || []).map(rowToBiomedicalWasteLog);
+    base.patientWalletTx = ((res[39] && res[39].results) || []).map(rowToPatientWalletTx);
+    base.paymentSchedules = ((res[40] && res[40].results) || []).map(rowToPaymentSchedule);
+    base.cashDrawerClosings = ((res[41] && res[41].results) || []).map(rowToCashDrawerClosing);
+    // Export safe staff metadata only (never password_hash or password_salt)
+    base.staffAccounts = ((res[42] && res[42].results) || []).map(rowToStaffAccount);
+  }
 
   return { state: base, lastSavedAt };
 }

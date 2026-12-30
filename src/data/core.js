@@ -9,23 +9,28 @@ const ALL_CATALOGS = Object.keys(CATALOG_BY_STATE_KEY);
 const PATIENT_TABLES = [
   'patients', 'legacy_patient_id_map', 'appointments', 'checkins', 'blocked_slots', 'waitlist',
   'dental_conditions', 'dental_procedures', 'prescriptions', 'notes',
-  'clinical_exams', 'consultations', 'lab_order_files', 'lab_orders', 'communications',
+  'clinical_exams', 'clinical_note_addendums', 'perio_charts', 'consultations',
+  'lab_order_files', 'lab_orders', 'communications',
   'payment_requests', 'wallet_transactions', 'support_tickets', 'expenses',
-  'inventory', 'patient_bills', 'bill_payments', 'patient_conditions', 'patient_file_blobs', 'patient_files',
+  'inventory', 'patient_bills', 'bill_payments', 'patient_wallet_tx', 'payment_schedules',
+  'patient_conditions', 'patient_file_blobs', 'patient_files',
   'patient_consents', 'patient_estimates', 'patient_vitals'
 ];
 
 const PATIENT_SCOPED_TABLES = [
   'appointments', 'checkins', 'waitlist', 'dental_conditions', 'dental_procedures',
-  'prescriptions', 'notes', 'clinical_exams', 'consultations', 'lab_order_files', 'lab_orders',
-  'communications', 'payment_requests', 'patient_bills', 'bill_payments',
+  'prescriptions', 'notes', 'clinical_exams', 'clinical_note_addendums', 'perio_charts', 'consultations',
+  'lab_order_files', 'lab_orders',
+  'communications', 'payment_requests', 'patient_bills', 'bill_payments', 'patient_wallet_tx', 'payment_schedules',
   'patient_conditions', 'patient_file_blobs', 'patient_files', 'patient_consents',
   'patient_estimates', 'patient_vitals'
 ];
 
 const ALL_TENANT_TABLES = [
   ...PATIENT_TABLES,
-  'settings_items', 'videos', 'clinic_meta', 'id_sequences', 'ui_events', 'clinic_logos', 'doctor_rx_kits', 'audit_logs'
+  'settings_items', 'videos', 'clinic_meta', 'id_sequences', 'ui_events', 'clinic_logos',
+  'clinic_signatures', 'doctor_rx_kits', 'procedure_inventory_links',
+  'sterilization_logs', 'biomedical_waste_logs', 'cash_drawer_closings', 'staff_accounts', 'audit_logs'
 ];
 
 function requireTenantId(tenantId) {

@@ -108,23 +108,26 @@ import { applyDashboardKpisToDom, formatMoney, getCurrencyMeta, notifyDataChange
       splitPayBtn.setAttribute('data-submitting', '1');
       var prevLabel = splitPayBtn.textContent;
       splitPayBtn.textContent = 'Saving split...';
-      var postOne = function (amt, mode, idx) {
+      var postSplit = function () {
         return uiFetch('/patient/addpayment', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ billId: sBillId, amount: amt, mode: mode, notes: 'Split payment ' + idx + '/2' }),
+          body: JSON.stringify({
+            billId: sBillId,
+            legs: [
+              { amount: sAmt1, mode: sMode1 },
+              { amount: sAmt2, mode: sMode2 }
+            ],
+            notes: 'Split payment'
+          }),
           silent: true,
           parseJson: true
         }).then(function (d) {
-          if (!d || d.ok === false) throw new Error((d && d.error) || 'Could not record payment.');
+          if (!d || d.ok === false) throw new Error((d && d.error) || 'Could not record split payment.');
           return d;
         });
       };
-      var firstOk = false;
-      postOne(sAmt1, sMode1, 1).then(function (d1) {
-        firstOk = true;
-        return postOne(sAmt2, sMode2, 2).then(function (d2) { return d2 || d1; });
-      }).then(function (lastData) {
+      postSplit().then(function (lastData) {
         coreState.patientsCache = null;
         coreState.patientsCacheAt = 0;
         if (lastData && lastData.pending !== undefined && lastData.pending !== null) {
@@ -142,16 +145,7 @@ import { applyDashboardKpisToDom, formatMoney, getCurrencyMeta, notifyDataChange
         splitPayBtn.disabled = false;
         splitPayBtn.removeAttribute('data-submitting');
         splitPayBtn.textContent = prevLabel;
-        var msg = formatFriendlyError(err, 'Could not record split payment.');
-        if (firstOk) {
-          notifyDataChanged('billing');
-          showToast('Saved ' + formatMoney(sAmt1) + ' ' + sMode1 + ', but second payment failed: ' + msg, 'error');
-          if (isConsultPay && typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab4');
-          else if (typeof window.pdSwitchPrimaryTab === 'function' && document.getElementById('pdInlineBillWrap')) window.pdSwitchPrimaryTab('billing');
-          else if (typeof window.GetBillingDetail === 'function') window.GetBillingDetail();
-        } else {
-          showToast(msg, 'error');
-        }
+        showToast(formatFriendlyError(err, 'Could not record split payment.'), 'error');
       });
     }
   }, true);
@@ -578,4 +572,390 @@ export function openInlineRefundForm(btn, opts) {
     });
   }
 }
+
+function hydrateBillingEnhancements(rootEl) {
+  var scope = rootEl || document;
+  if (typeof window.uiRenderQrSvg === 'function' && typeof window.uiBuildUpiUrl === 'function') {
+    scope.querySelectorAll('.js-bill-upi-qr').forEach(function (box) {
+      if (box.getAttribute('data-qr-rendered') === '1') return;
+      var pa = box.getAttribute('data-upi-pa') || '';
+      var pn = box.getAttribute('data-upi-pn') || 'Clinic';
+      var am = box.getAttribute('data-upi-am') || '';
+      var tn = box.getAttribute('data-upi-tn') || '';
+      if (!pa || !(Number(am) > 0)) return;
+      try {
+        var url = window.uiBuildUpiUrl({ pa: pa, pn: pn, am: am, tn: tn });
+        var svg = window.uiRenderQrSvg(url, 96);
+        if (svg) {
+          box.insertBefore(svg, box.firstChild);
+          box.setAttribute('data-qr-rendered', '1');
+        }
+      } catch (_e) { recordUiWarning('billing.qr', _e); }
+    });
+  }
+  scope.querySelectorAll('.js-patient-wallet-card[data-patient-id]').forEach(function (card) {
+    if (card.getAttribute('data-wallet-loaded') === '1') return;
+    card.setAttribute('data-wallet-loaded', '1');
+    loadWalletCard(card);
+  });
+  scope.querySelectorAll('.js-patient-emi-card[data-patient-id]').forEach(function (card) {
+    if (card.getAttribute('data-emi-loaded') === '1') return;
+    card.setAttribute('data-emi-loaded', '1');
+    loadEmiCard(card);
+  });
+}
+
+function loadWalletCard(card) {
+  var pid = card.getAttribute('data-patient-id') || '';
+  if (!pid) return;
+  uiFetch('/patient/wallet?patientId=' + encodeURIComponent(pid), { silent: true, parseJson: true })
+    .then(function (data) {
+      if (!data || !data.ok) return;
+      var badge = card.querySelector('.js-wallet-bal-badge');
+      if (badge) badge.textContent = 'Balance: ' + formatMoney(Number(data.balance || 0));
+      card.setAttribute('data-wallet-balance', String(Number(data.balance || 0)));
+      var txHost = card.querySelector('.js-wallet-tx-list');
+      if (txHost) {
+        var txs = Array.isArray(data.transactions) ? data.transactions.slice(0, 4) : [];
+        if (!txs.length) {
+          txHost.textContent = 'No advance deposits yet.';
+        } else {
+          uiSwapHtml(txHost, txs.map(function (t) {
+            var isDebit = t.txType === 'debit' || t.txType === 'apply';
+            return '<div class="tabular-nums">' + (isDebit ? '&minus;' : '+') + escHtml(formatMoney(t.amount)) + ' &middot; ' + escHtml(t.mode || '') + (t.notes ? ' — ' + escHtml(t.notes) : '') + '</div>';
+          }).join(''));
+        }
+      }
+    }).catch(function () {});
+}
+
+function loadEmiCard(card) {
+  var pid = card.getAttribute('data-patient-id') || '';
+  if (!pid) return;
+  uiFetch('/patient/schedules?patientId=' + encodeURIComponent(pid), { silent: true, parseJson: true })
+    .then(function (data) {
+      if (!data || !data.ok) return;
+      var listHost = card.querySelector('.js-emi-list');
+      if (!listHost) return;
+      var scheds = Array.isArray(data.schedules) ? data.schedules : [];
+      if (!scheds.length) {
+        listHost.textContent = 'No installment schedules yet.';
+        return;
+      }
+      uiSwapHtml(listHost, scheds.map(function (s) {
+        var insts = Array.isArray(s.installments) ? s.installments : [];
+        return '<div class="border rounded p-2 mb-2">' +
+          '<div class="d-flex justify-content-between align-items-center mb-1"><strong class="ui-text-ink">' + escHtml(s.title) + '</strong><span class="tabular-nums">' + escHtml(formatMoney(s.totalAmount)) + ' &middot; ' + escHtml(s.status) + '</span></div>' +
+          insts.map(function (it) {
+            return '<div class="d-flex flex-wrap justify-content-between align-items-center py-1 ui-border-t-dashed">' +
+              '<span class="tabular-nums">' + escHtml(it.label) + ' &middot; Due ' + escHtml(it.dueDate) + ' &middot; <strong>' + escHtml(formatMoney(it.amount)) + '</strong></span>' +
+              (it.status === 'Paid'
+                ? '<span class="ui-status ui-status-done">Paid ' + escHtml(it.paidDate || '') + '</span>'
+                : '<button type="button" class="btn btn-xs btn-outline-primary js-emi-pay-btn" data-schedule-id="' + escHtml(s.id) + '" data-inst-index="' + escHtml(it.index) + '" data-patient-id="' + escHtml(pid) + '">Mark Paid</button>') +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }).join(''));
+    }).catch(function () {});
+}
+
+function reloadBillingContainer(targetEl) {
+  var isConsult = Boolean(targetEl && targetEl.closest && targetEl.closest('#section4'));
+  if (isConsult && typeof window.dcActivateTabById === 'function') window.dcActivateTabById('tab4');
+  else if (typeof window.pdSwitchPrimaryTab === 'function' && document.getElementById('pdInlineBillWrap')) window.pdSwitchPrimaryTab('billing');
+  else if (typeof window.GetBillingDetail === 'function') window.GetBillingDetail();
+}
+
+function openPresentationModal(btn) {
+  var sec = btn.closest('[data-estimates-section]');
+  if (!sec) return;
+  var cards = Array.prototype.slice.call(sec.querySelectorAll('.ui-est-card[data-estimate-id]'));
+  if (!cards.length) return;
+  var patName = btn.getAttribute('data-patient-name') || 'Patient';
+  var prev = document.getElementById('uiPresentPlanBackdrop');
+  if (prev) prev.remove();
+  var bd = document.createElement('div');
+  bd.id = 'uiPresentPlanBackdrop';
+  bd.className = 'ui-modal-backdrop';
+  bd.setAttribute('data-ui-modal', 'open');
+  var dlg = document.createElement('div');
+  dlg.className = 'ui-confirm-dialog ui-quick-collect';
+  dlg.setAttribute('role', 'dialog');
+  dlg.setAttribute('aria-modal', 'true');
+  dlg.setAttribute('aria-labelledby', 'uiPresentTitle');
+  bd.appendChild(dlg);
+  document.body.appendChild(bd);
+  var cardsHtml = cards.map(function (c) {
+    var eid = c.getAttribute('data-estimate-id') || '';
+    var nm = c.getAttribute('data-est-name') || 'Treatment Plan';
+    var lbl = c.getAttribute('data-option-label') || '';
+    var tot = Number(c.getAttribute('data-est-total') || 0);
+    var rec = c.getAttribute('data-recommended') === '1';
+    var war = c.getAttribute('data-warranty') || '';
+    var tim = c.getAttribute('data-timeline') || '';
+    var rawItems = c.getAttribute('data-estimate-items') || '[]';
+    var items = [];
+    try { items = JSON.parse(rawItems) || []; } catch (_e) { items = []; }
+    return '<div class="ui-present-card' + (rec ? ' is-recommended' : '') + '">' +
+      '<div class="ui-present-head"><span class="ui-present-title">' + escHtml(lbl ? (lbl + ': ' + nm) : nm) + '</span>' + (rec ? '<span class="ui-present-badge">Recommended</span>' : '') + '</div>' +
+      '<div class="ui-present-price tabular-nums">' + escHtml(formatMoney(tot)) + '</div>' +
+      ((war || tim) ? '<div class="ui-present-meta">' + [tim ? ('Timeline: ' + escHtml(tim)) : '', war ? ('Warranty: ' + escHtml(war)) : ''].filter(Boolean).join(' · ') + '</div>' : '') +
+      (items.length ? '<ul class="ui-present-items">' + items.map(function (it) { return '<li>' + escHtml(it.name || '') + (it.teeth ? ' (#' + escHtml(it.teeth) + ')' : '') + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="ui-present-actions"><button type="button" class="btn btn-sm btn-primary btn-block js-present-approve-btn" data-estimate-id="' + escHtml(eid) + '">Approve This Plan</button></div>' +
+    '</div>';
+  }).join('');
+  uiSwapHtml(dlg,
+    '<div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between"><span id="uiPresentTitle">Treatment Plan Options — ' + escHtml(patName) + '</span><button type="button" class="ui-modal-close" data-present-close="1" aria-label="Close">&times;</button></div>' +
+    '<div class="ui-confirm-dialog-body"><div class="ui-present-grid">' + cardsHtml + '</div></div>');
+  function closeP() {
+    if (typeof window.uiCloseModal === 'function') window.uiCloseModal(bd, { openerEl: btn, onClosed: function () { bd.remove(); } });
+    else bd.remove();
+  }
+  dlg.querySelectorAll('[data-present-close]').forEach(function (b) { b.addEventListener('click', closeP); });
+  bd.addEventListener('click', function (ev) { if (ev.target === bd) closeP(); });
+  dlg.querySelectorAll('.js-present-approve-btn').forEach(function (ab) {
+    ab.addEventListener('click', function () {
+      var eid = ab.getAttribute('data-estimate-id') || '';
+      ab.disabled = true;
+      ab.textContent = 'Approving...';
+      uiFetch('/patient/estimate/approve-to-procedures', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ estimateId: eid }),
+        silent: true,
+        parseJson: true
+      }).then(function (data) {
+        if (!data || !data.ok) throw new Error((data && data.error) || 'Could not approve plan.');
+        notifyDataChanged('clinical');
+        showToast('Plan approved and added to active procedures.', 'success');
+        closeP();
+        reloadBillingContainer(btn);
+      }).catch(function (err) {
+        ab.disabled = false;
+        ab.textContent = 'Approve This Plan';
+        showToast(formatFriendlyError(err, 'Could not approve plan.'), 'error');
+      });
+    });
+  });
+  if (typeof window.uiOpenModal === 'function') window.uiOpenModal(bd, btn);
+}
+
+document.addEventListener('DOMContentLoaded', function () { hydrateBillingEnhancements(document); });
+document.addEventListener('htmx:afterSwap', function (ev) { hydrateBillingEnhancements((ev && ev.detail && ev.detail.target) || document); });
+
+document.addEventListener('click', function (e) {
+  var t = e.target && e.target.closest ? e.target : null;
+  if (!t) return;
+
+  var shareBtn = t.closest('.js-bill-share-pdf');
+  if (shareBtn) {
+    if (typeof window.uiShareInvoicePdf === 'function') {
+      window.uiShareInvoicePdf({
+        billNo: shareBtn.getAttribute('data-bill-no') || '',
+        title: shareBtn.getAttribute('data-bill-title') || 'Invoice',
+        date: shareBtn.getAttribute('data-bill-date') || '',
+        amount: Number(shareBtn.getAttribute('data-bill-amount') || 0),
+        paid: Number(shareBtn.getAttribute('data-bill-paid') || 0),
+        balance: Number(shareBtn.getAttribute('data-bill-balance') || 0),
+        patientName: shareBtn.getAttribute('data-patient-name') || '',
+        patientMobile: shareBtn.getAttribute('data-patient-mobile') || '',
+        upiId: shareBtn.getAttribute('data-clinic-upi') || ''
+      });
+    } else if (typeof window.uiBuildDocumentPdfBlob === 'function' && typeof window.uiShareOrDownloadPdf === 'function') {
+      var bn = shareBtn.getAttribute('data-bill-no') || 'Invoice';
+      window.uiBuildDocumentPdfBlob({
+        title: 'Invoice #' + bn,
+        subtitle: shareBtn.getAttribute('data-patient-name') || '',
+        clinic: (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'Dentagram Clinic',
+        lines: [
+          'Date: ' + (shareBtn.getAttribute('data-bill-date') || ''),
+          'Treatment: ' + (shareBtn.getAttribute('data-bill-title') || ''),
+          'Total: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-amount') || 0)),
+          'Paid: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-paid') || 0)),
+          'Balance Due: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-balance') || 0))
+        ],
+        qrText: (shareBtn.getAttribute('data-clinic-upi') && typeof window.uiBuildUpiUrl === 'function' && Number(shareBtn.getAttribute('data-bill-balance') || 0) > 0)
+          ? window.uiBuildUpiUrl({ pa: shareBtn.getAttribute('data-clinic-upi'), pn: (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'Clinic', am: shareBtn.getAttribute('data-bill-balance'), tn: bn })
+          : ''
+      }).then(function (blob) {
+        return window.uiShareOrDownloadPdf(blob, 'invoice-' + bn.replace(/[^A-Za-z0-9_-]/g, '_') + '.pdf', 'Invoice #' + bn);
+      }).catch(function (err) { showToast(formatFriendlyError(err, 'Could not generate invoice PDF.'), 'error'); });
+    } else {
+      showToast('PDF sharing is still loading. Try again in a moment.', 'warning');
+    }
+    return;
+  }
+
+  var walletAddBtn = t.closest('.js-wallet-add-btn');
+  if (walletAddBtn) {
+    var wCard = walletAddBtn.closest('.js-patient-wallet-card');
+    var wAmt = Number((wCard && wCard.querySelector('.js-wallet-add-amt') && wCard.querySelector('.js-wallet-add-amt').value) || 0);
+    var wMode = (wCard && wCard.querySelector('.js-wallet-add-mode') && wCard.querySelector('.js-wallet-add-mode').value) || 'UPI / GPay';
+    var wNotes = (wCard && wCard.querySelector('.js-wallet-add-notes') && wCard.querySelector('.js-wallet-add-notes').value) || '';
+    if (!Number.isFinite(wAmt) || wAmt <= 0) { showToast('Enter a positive advance deposit amount.', 'error'); return; }
+    walletAddBtn.disabled = true;
+    uiFetch('/patient/wallet/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ patientId: walletAddBtn.getAttribute('data-patient-id') || '', amount: wAmt, mode: wMode, notes: wNotes }),
+      silent: true,
+      parseJson: true
+    }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'Could not add advance deposit.');
+      if (wCard.querySelector('.js-wallet-add-amt')) wCard.querySelector('.js-wallet-add-amt').value = '';
+      if (wCard.querySelector('.js-wallet-add-notes')) wCard.querySelector('.js-wallet-add-notes').value = '';
+      loadWalletCard(wCard);
+      showToast('Advance deposit added to wallet.', 'success');
+    }).catch(function (err) {
+      showToast(formatFriendlyError(err, 'Could not add advance deposit.'), 'error');
+    }).finally(function () { walletAddBtn.disabled = false; });
+    return;
+  }
+
+  var walletApplyBtn = t.closest('.js-wallet-apply-btn');
+  if (walletApplyBtn) {
+    var bid = walletApplyBtn.getAttribute('data-bill-id') || '';
+    var pid = walletApplyBtn.getAttribute('data-patient-id') || '';
+    walletApplyBtn.disabled = true;
+    uiFetch('/patient/wallet/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ patientId: pid, billId: bid }),
+      silent: true,
+      parseJson: true
+    }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'Could not apply wallet credit.');
+      if (d.kpis) applyDashboardKpisToDom(d.kpis);
+      notifyDataChanged('billing', { kpisFresh: Boolean(d.kpis) });
+      showToast(d.message || 'Wallet credit applied.', 'success');
+      reloadBillingContainer(walletApplyBtn);
+    }).catch(function (err) {
+      walletApplyBtn.disabled = false;
+      showToast(formatFriendlyError(err, 'Could not apply wallet credit.'), 'error');
+    });
+    return;
+  }
+
+  var cnBtn = t.closest('.js-bill-credit-note');
+  if (cnBtn) {
+    var cnCard = cnBtn.closest('[data-bill-card]');
+    var cnHost = cnCard && cnCard.querySelector('.js-bill-inline-editor');
+    if (!cnHost) return;
+    var cnMax = Number(cnBtn.getAttribute('data-bill-max') || 0);
+    var cnBillId = cnBtn.getAttribute('data-bill-id') || '';
+    var cnBillNo = cnBtn.getAttribute('data-bill-no') || '';
+    cnHost.classList.remove('ui-d-none');
+    uiSwapHtml(cnHost,
+      '<div class="p-2 rounded border ui-bg-subtle">' +
+        '<div class="small font-weight-bold mb-1">Issue Credit Note — #' + escHtml(cnBillNo) + '</div>' +
+        '<div class="form-row">' +
+          '<div class="col-5"><input type="number" min="0.01" step="0.01" max="' + escHtml(cnMax) + '" class="form-control form-control-sm tabular-nums js-cn-amt" placeholder="Amount"></div>' +
+          '<div class="col-7"><input type="text" maxlength="240" class="form-control form-control-sm js-cn-reason" placeholder="Reason (adjustment / discount)"></div>' +
+        '</div>' +
+        '<div class="d-flex justify-content-end ui-gap-1 mt-2">' +
+          '<button type="button" class="btn btn-xs btn-outline-secondary js-cn-cancel">Cancel</button>' +
+          '<button type="button" class="btn btn-xs btn-primary js-cn-submit">Issue Credit Note</button>' +
+        '</div>' +
+      '</div>');
+    cnHost.querySelector('.js-cn-cancel').addEventListener('click', function () { cnHost.classList.add('ui-d-none'); uiSwapHtml(cnHost, ''); });
+    cnHost.querySelector('.js-cn-submit').addEventListener('click', function (ev2) {
+      var sb = ev2.currentTarget;
+      var amt = Number((cnHost.querySelector('.js-cn-amt') && cnHost.querySelector('.js-cn-amt').value) || 0);
+      var reason = (cnHost.querySelector('.js-cn-reason') && cnHost.querySelector('.js-cn-reason').value) || '';
+      if (!Number.isFinite(amt) || amt <= 0) { showToast('Enter a positive credit note amount.', 'error'); return; }
+      sb.disabled = true;
+      uiFetch('/patient/creditnote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ billId: cnBillId, amount: amt, reason: reason }),
+        silent: true,
+        parseJson: true
+      }).then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || 'Could not issue credit note.');
+        if (d.kpis) applyDashboardKpisToDom(d.kpis);
+        notifyDataChanged('billing', { kpisFresh: Boolean(d.kpis) });
+        showToast(d.message || 'Credit note issued.', 'success');
+        reloadBillingContainer(cnBtn);
+      }).catch(function (err) {
+        sb.disabled = false;
+        showToast(formatFriendlyError(err, 'Could not issue credit note.'), 'error');
+      });
+    });
+    return;
+  }
+
+  var emiCreateBtn = t.closest('.js-emi-create-btn');
+  if (emiCreateBtn) {
+    var eCard = emiCreateBtn.closest('.js-patient-emi-card');
+    var eTitle = (eCard && eCard.querySelector('.js-emi-title') && eCard.querySelector('.js-emi-title').value) || 'Installment Plan';
+    var eTotal = Number((eCard && eCard.querySelector('.js-emi-total') && eCard.querySelector('.js-emi-total').value) || 0);
+    var eCount = Number((eCard && eCard.querySelector('.js-emi-count') && eCard.querySelector('.js-emi-count').value) || 3);
+    if (!Number.isFinite(eTotal) || eTotal <= 0) { showToast('Enter a positive total amount for the installment schedule.', 'error'); return; }
+    emiCreateBtn.disabled = true;
+    uiFetch('/patient/schedule/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ patientId: emiCreateBtn.getAttribute('data-patient-id') || '', title: eTitle, totalAmount: eTotal, count: eCount }),
+      silent: true,
+      parseJson: true
+    }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'Could not create schedule.');
+      if (eCard.querySelector('.js-emi-title')) eCard.querySelector('.js-emi-title').value = '';
+      if (eCard.querySelector('.js-emi-total')) eCard.querySelector('.js-emi-total').value = '';
+      loadEmiCard(eCard);
+      showToast('Installment schedule created.', 'success');
+    }).catch(function (err) {
+      showToast(formatFriendlyError(err, 'Could not create schedule.'), 'error');
+    }).finally(function () { emiCreateBtn.disabled = false; });
+    return;
+  }
+
+  var emiPayBtn = t.closest('.js-emi-pay-btn');
+  if (emiPayBtn) {
+    var eCard2 = emiPayBtn.closest('.js-patient-emi-card');
+    emiPayBtn.disabled = true;
+    uiFetch('/patient/schedule/pay', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ scheduleId: emiPayBtn.getAttribute('data-schedule-id') || '', installmentIndex: Number(emiPayBtn.getAttribute('data-inst-index') || 0), mode: 'UPI / GPay' }),
+      silent: true,
+      parseJson: true
+    }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'Could not mark installment paid.');
+      if (d.kpis) applyDashboardKpisToDom(d.kpis);
+      if (eCard2) loadEmiCard(eCard2);
+      showToast('Installment marked paid.', 'success');
+    }).catch(function (err) {
+      emiPayBtn.disabled = false;
+      showToast(formatFriendlyError(err, 'Could not mark installment paid.'), 'error');
+    });
+    return;
+  }
+
+  var estApproveBtn = t.closest('.js-est-approve-procs');
+  if (estApproveBtn) {
+    estApproveBtn.disabled = true;
+    uiFetch('/patient/estimate/approve-to-procedures', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ estimateId: estApproveBtn.getAttribute('data-estimate-id') || '' }),
+      silent: true,
+      parseJson: true
+    }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'Could not approve plan.');
+      notifyDataChanged('clinical');
+      showToast('Plan approved and added to active procedures.', 'success');
+      reloadBillingContainer(estApproveBtn);
+    }).catch(function (err) {
+      estApproveBtn.disabled = false;
+      showToast(formatFriendlyError(err, 'Could not approve plan.'), 'error');
+    });
+    return;
+  }
+
+  var presentBtn = t.closest('.js-est-present-btn');
+  if (presentBtn) {
+    openPresentationModal(presentBtn);
+  }
+});
 

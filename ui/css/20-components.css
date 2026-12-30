@@ -1176,6 +1176,13 @@ small.text-muted {
   flex-shrink: 0;
 }
 
+.ui-badge-primary,
+.badge-primary {
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  border: 1px solid var(--ui-teal);
+}
+
 .ui-status-confirmed,
 .ui-badge-success,
 .badge-success {
@@ -1580,13 +1587,15 @@ a.ui-flow-toast-action:focus-visible {
   justify-content: center;
   cursor: pointer;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transform: translateY(8px);
-  transition: opacity var(--ui-med) var(--ui-ease), transform var(--ui-med) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
+  transition: opacity var(--ui-med) var(--ui-ease), visibility var(--ui-med) linear, transform var(--ui-med) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
 }
 
 body.ui-scrolled-deep .ui-scroll-top {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transform: translateY(0);
 }
@@ -1595,6 +1604,7 @@ body.ui-modal-open .ui-scroll-top,
 body.sidebar-open .ui-scroll-top,
 body.ui-drawer-open .ui-scroll-top {
   opacity: 0 !important;
+  visibility: hidden !important;
   pointer-events: none !important;
 }
 

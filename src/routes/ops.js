@@ -21,7 +21,11 @@ const {
   parseBody,
   isJsonRequest,
   toIsoDate,
-  parseStrictMoney
+  parseStrictMoney,
+  getActorMeta,
+  canBulkExport,
+  canAccessFinanceReports,
+  canModifyCatalogOrLogo
 } = require('./shared');
 
 function bytesToBase64(bytes) {
@@ -41,6 +45,55 @@ function base64ToBytes(b64) {
 }
 
 const ALLOWED_EVENT_KEYS = new Set(['event', 'event_name', 'eventName', 'device', 'device_type', 'deviceType', 'bucket', 'screen_bucket', 'screenBucket']);
+const ALLOWED_EVENT_NAMES = new Set([
+  'after_hours_booking_override',
+  'appointment_booked',
+  'appointment_updated',
+  'book_next_slot',
+  'book_recall',
+  'book_slot',
+  'check_in',
+  'cmd_checkin',
+  'complete_consultation',
+  'condition_delete',
+  'export_patients_csv',
+  'gs_add_patient',
+  'gs_book',
+  'gs_consult',
+  'gs_invoice',
+  'gs_timings',
+  'jump_next_open_day',
+  'lab_upload',
+  'nav_billing',
+  'nav_calendar',
+  'nav_dashboard',
+  'nav_lab',
+  'nav_patients',
+  'nav_recalls',
+  'nav_settings',
+  'new_patient',
+  'next_patient',
+  'open_shortcuts',
+  'patient_added',
+  'patient_save',
+  'patient_save_book',
+  'patient_save_close',
+  'quick_collect_saved',
+  'recall_wa',
+  'recall_whatsapp',
+  'report_preset_overdue_lab',
+  'report_preset_pending_dues',
+  'report_preset_today_cash',
+  'settings_delete',
+  'settings_quick_add',
+  'settings_save',
+  'sign_out',
+  'start_consultation',
+  'status_step',
+  'wa_receipt'
+]);
+// 900 events per auth.consumeRateLimit's 15-minute (900s) window = 60/min average per tenant.
+const EVENTS_RATE_MAX_ATTEMPTS = 900;
 const ALLOWED_DEVICE_TYPES = new Set(['desktop', 'tablet', 'mobile', 'unknown']);
 const ALLOWED_SCREEN_BUCKETS = new Set(['xs', 'sm', 'md', 'lg', 'xl', '<768', '768-1024', '1025-1439', '>=1440', 'unknown']);
 
@@ -54,7 +107,7 @@ function sanitizeUiEventPayload(rawBody) {
     }
   }
   const eventName = String(rawBody.event ?? rawBody.event_name ?? rawBody.eventName ?? '').trim().toLowerCase();
-  if (!/^[a-z][a-z0-9_.:-]{1,47}$/.test(eventName) || /\d{7,}/.test(eventName)) {
+  if (!/^[a-z][a-z0-9_.:-]{1,47}$/.test(eventName) || /\d{7,}/.test(eventName) || !ALLOWED_EVENT_NAMES.has(eventName)) {
     return { ok: false, error: 'Invalid event name.' };
   }
   const rawDevice = String(rawBody.device ?? rawBody.device_type ?? rawBody.deviceType ?? 'unknown').trim().toLowerCase();
@@ -801,11 +854,16 @@ function buildCsvPatientInsertStmt(d1, tenantId, p) {
   );
 }
 
-async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, finish }) {
+async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, pathname, query, method, finish }) {
+  const actor = getActorMeta(doctorAccount);
   // D1 Store Backup/Import/Reset & JSON Data APIs (strictly scoped to tenantId!)
   if (pathname === '/api/local-store') {
+    if (!canBulkExport(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only the clinic owner or admin may export clinic backups.' }, 403));
+    }
+    const includeFiles = String(query.includeFiles || '') === '1';
     const [{ state, lastSavedAt }, bpRes] = await Promise.all([
-      db.loadFullState(d1, tenantId, doctorMeta),
+      db.loadFullState(d1, tenantId, doctorMeta, { includeFiles }),
       d1.prepare(`SELECT * FROM bill_payments WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tenantId).all()
     ]);
     const allBillPayments = (bpRes.results || []).map(db.rowToBillPayment);
@@ -818,18 +876,19 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     const counts = store.getStateCounts(state);
     if (String(query.download || '') === '1' || String(query.export || '') === '1') {
       await logAuditEvent(d1, tenantId, {
-        actorId: doctorMeta.userId || tenantId,
-        actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
         action: 'BACKUP_EXPORT',
         entityType: 'clinic_backup',
         entityId: tenantId,
         entityLabel: doctorMeta.clinicName || doctorMeta.loginId || 'Clinic Backup',
-        diff: { patients: counts.patients, appointments: counts.appointments, labOrders: counts.labOrders }
+        diff: { patients: counts.patients, appointments: counts.appointments, labOrders: counts.labOrders, includeFiles }
       });
     }
     return finish(sendJson({
       ok: true,
-      version: 2,
+      version: includeFiles ? 3 : 2,
+      includeFiles,
       tenantId,
       savedAt: lastSavedAt,
       storePath: `dentagram-d1:${doctorMeta.loginId}`,
@@ -842,6 +901,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     }));
   }
   if (pathname === '/api/local-store/import' && method === 'POST') {
+    if (!canBulkExport(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only the clinic owner or admin may import clinic backups.' }, 403));
+    }
     const cl = parseInt(request.headers.get('content-length') || '0', 10);
     if (Number.isFinite(cl) && cl > MAX_IMPORT_BYTES) {
       return finish(sendJson({ ok: false, error: 'Payload too large (max 25 MB).' }, 413));
@@ -895,6 +957,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/reset' && method === 'POST') {
+    if (!canBulkExport(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only the clinic owner or admin may reset clinic data.' }, 403));
+    }
     const body = await parseBody(request);
     const confirmPw = body.currentPassword ?? body.confirmPassword ?? body.password ?? request.headers.get('x-confirm-password') ?? '';
     const reauth = await verifyDoctorReauth(d1, tenantId, confirmPw);
@@ -915,6 +980,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }
   if (pathname === '/api/local-store/clear-patients' && method === 'POST') {
+    if (!canBulkExport(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only the clinic owner or admin may clear patient records.' }, 403));
+    }
     const body = await parseBody(request);
     const confirmPw = body.currentPassword ?? body.confirmPassword ?? body.password ?? request.headers.get('x-confirm-password') ?? '';
     const reauth = await verifyDoctorReauth(d1, tenantId, confirmPw);
@@ -1406,6 +1474,12 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
 
   // First-party privacy-safe aggregate UI telemetry
   if (pathname === '/api/events' && method === 'POST') {
+    const rl = await auth.consumeRateLimit(d1, [{ key: `ui_events:${tenantId}`, maxAttempts: EVENTS_RATE_MAX_ATTEMPTS }]);
+    if (!rl.allowed) {
+      const resp = sendJson({ ok: false, error: 'Too many events. Please slow down.', retryAfter: rl.retryAfter }, 429);
+      resp.headers.set('Retry-After', String(Math.max(1, Number(rl.retryAfter) || 60)));
+      return finish(resp);
+    }
     const body = await parseBody(request, 2048);
     const clean = sanitizeUiEventPayload(body);
     if (!clean.ok) return finish(sendJson({ ok: false, error: clean.error }, 400));
@@ -1421,6 +1495,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
 
   // Expenses & Inventory CRUD
   if (pathname === '/expense/add' && method === 'POST') {
+    if (!canAccessFinanceReports(actor)) {
+      return finish(sendJson({ ok: false, error: 'Unauthorized to record clinic expenses.' }, 403));
+    }
     const body = await parseBody(request);
     const amtCheck = parseStrictMoney(body.amount, 'Expense amount', { allowZero: false });
     if (!amtCheck.ok) {
@@ -1441,6 +1518,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildExpensesTableHtml(true)));
   }
   if (pathname === '/expense/update' && method === 'POST') {
+    if (!canAccessFinanceReports(actor)) {
+      return finish(sendJson({ ok: false, error: 'Unauthorized to modify clinic expenses.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     let validatedAmount = undefined;
@@ -1469,6 +1549,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildExpensesTableHtml(true)));
   }
   if (pathname === '/expense/delete' && method === 'POST') {
+    if (!canAccessFinanceReports(actor)) {
+      return finish(sendJson({ ok: false, error: 'Unauthorized to delete clinic expenses.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     const list = await mut.deleteExpense(d1, tenantId, id, true);
@@ -1486,6 +1569,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildExpensesTableHtml(true)));
   }
   if (pathname === '/inventory/add' && method === 'POST') {
+    if (!canModifyCatalogOrLogo(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may add inventory items.' }, 403));
+    }
     const body = await parseBody(request);
     const itemName = sec.clampString(body.name || '', 120);
     if (!itemName) return finish(sendJson({ ok: false, error: 'Inventory item name is required.' }, 400));
@@ -1534,6 +1620,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildInventoryTableHtml()));
   }
   if (pathname === '/inventory/update' && method === 'POST') {
+    if (!canModifyCatalogOrLogo(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may update inventory items.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     if (body.name !== undefined && String(body.name).trim() === '') {
@@ -1577,6 +1666,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildInventoryTableHtml()));
   }
   if (pathname === '/inventory/delete' && method === 'POST') {
+    if (!canModifyCatalogOrLogo(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may delete inventory items.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     const list = await mut.deleteInventory(d1, tenantId, id, true);
@@ -1592,6 +1684,128 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorMeta, pathnam
     const state = db.createBlankStateSkeleton(doctorMeta);
     state.inventoryList = list;
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildInventoryTableHtml()));
+  }
+
+  // Sterilization / Autoclave & Biomedical Waste compliance logs (tenant-scoped)
+  if (pathname === '/compliance/logs' && method === 'GET') {
+    const [stRes, wlRes] = await d1.batch([
+      d1.prepare(`SELECT * FROM sterilization_logs WHERE tenant_id = ? ORDER BY log_date DESC, created_at DESC LIMIT 200`).bind(tenantId),
+      d1.prepare(`SELECT * FROM biomedical_waste_logs WHERE tenant_id = ? ORDER BY log_date DESC, created_at DESC LIMIT 200`).bind(tenantId)
+    ]);
+    return finish(sendJson({
+      ok: true,
+      sterilizationLogs: (stRes.results || []).map(db.rowToSterilizationLog),
+      biomedicalWasteLogs: (wlRes.results || []).map(db.rowToBiomedicalWasteLog)
+    }));
+  }
+  if (pathname === '/compliance/sterilization/save' && method === 'POST') {
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || '', 80) || db.newId();
+    const logDate = store.normalizeDateDDMMYYYY(body.logDate || body.log_date || body.date || store.getClinicTodayDDMMYYYY(env), env);
+    const cycleNo = sec.clampString(body.cycleNo || body.cycle_no || '', 40);
+    if (!cycleNo) return finish(sendJson({ ok: false, error: 'Cycle number is required.' }, 400));
+    const tempC = sec.clampString(body.tempC ?? body.temp_c ?? '', 20);
+    const durationMin = sec.clampString(body.durationMin ?? body.duration_min ?? '', 20);
+    const pressurePsi = sec.clampString(body.pressurePsi ?? body.pressure_psi ?? '', 20);
+    const rawInd = String(body.indicatorStatus ?? body.indicator_status ?? 'Pass').trim().toLowerCase();
+    const indicatorStatus = rawInd === 'fail' ? 'Fail' : (rawInd === 'pending' ? 'Pending' : 'Pass');
+    const operatorName = sec.clampString(body.operatorName ?? body.operator_name ?? actor.name ?? '', 100);
+    const notes = sec.clampString(body.notes || '', 300);
+    const now = new Date().toISOString();
+    await d1.prepare(
+      `INSERT INTO sterilization_logs (tenant_id, id, log_date, cycle_no, temp_c, duration_min, pressure_psi, indicator_status, operator_name, notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(tenant_id, id) DO UPDATE SET
+         log_date = excluded.log_date, cycle_no = excluded.cycle_no, temp_c = excluded.temp_c,
+         duration_min = excluded.duration_min, pressure_psi = excluded.pressure_psi,
+         indicator_status = excluded.indicator_status, operator_name = excluded.operator_name, notes = excluded.notes`
+    ).bind(tenantId, id, logDate, cycleNo, tempC, durationMin, pressurePsi, indicatorStatus, operatorName, notes, now).run();
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'STERILIZATION_LOG_SAVE',
+      entityType: 'sterilization_log',
+      entityId: id,
+      entityLabel: `Cycle ${cycleNo} (${indicatorStatus})`,
+      diff: { logDate, cycleNo, indicatorStatus }
+    });
+    const row = await d1.prepare(`SELECT * FROM sterilization_logs WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+    return finish(sendJson({ ok: true, log: db.rowToSterilizationLog(row) }));
+  }
+  if (pathname === '/compliance/sterilization/delete' && method === 'POST') {
+    if (!canModifyCatalogOrLogo(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may delete sterilization logs.' }, 403));
+    }
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Log ID is required.' }, 400));
+    await d1.prepare(`DELETE FROM sterilization_logs WHERE tenant_id = ? AND id = ?`).bind(tenantId, id).run();
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'STERILIZATION_LOG_DELETE',
+      entityType: 'sterilization_log',
+      entityId: id,
+      entityLabel: `Cycle log ${id}`,
+      diff: { deletedId: id }
+    });
+    return finish(sendJson({ ok: true, deletedId: id }));
+  }
+  if (pathname === '/compliance/waste/save' && method === 'POST') {
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || '', 80) || db.newId();
+    const logDate = store.normalizeDateDDMMYYYY(body.logDate || body.log_date || body.date || store.getClinicTodayDDMMYYYY(env), env);
+    const numNonNeg = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? Math.min(10000, Math.round(n * 1000) / 1000) : 0;
+    };
+    const yellowKg = numNonNeg(body.yellowKg ?? body.yellow_kg);
+    const redKg = numNonNeg(body.redKg ?? body.red_kg);
+    const whiteKg = numNonNeg(body.whiteKg ?? body.white_kg);
+    const blueKg = numNonNeg(body.blueKg ?? body.blue_kg);
+    const agencyName = sec.clampString(body.agencyName ?? body.agency_name ?? '', 120);
+    const receiptNo = sec.clampString(body.receiptNo ?? body.receipt_no ?? '', 80);
+    const staffName = sec.clampString(body.staffName ?? body.staff_name ?? actor.name ?? '', 100);
+    const notes = sec.clampString(body.notes || '', 300);
+    const now = new Date().toISOString();
+    await d1.prepare(
+      `INSERT INTO biomedical_waste_logs (tenant_id, id, log_date, yellow_kg, red_kg, white_kg, blue_kg, agency_name, receipt_no, staff_name, notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(tenant_id, id) DO UPDATE SET
+         log_date = excluded.log_date, yellow_kg = excluded.yellow_kg, red_kg = excluded.red_kg,
+         white_kg = excluded.white_kg, blue_kg = excluded.blue_kg, agency_name = excluded.agency_name,
+         receipt_no = excluded.receipt_no, staff_name = excluded.staff_name, notes = excluded.notes`
+    ).bind(tenantId, id, logDate, yellowKg, redKg, whiteKg, blueKg, agencyName, receiptNo, staffName, notes, now).run();
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'BMW_LOG_SAVE',
+      entityType: 'biomedical_waste_log',
+      entityId: id,
+      entityLabel: `BMW ${logDate}`,
+      diff: { logDate, yellowKg, redKg, whiteKg, blueKg, receiptNo }
+    });
+    const row = await d1.prepare(`SELECT * FROM biomedical_waste_logs WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+    return finish(sendJson({ ok: true, log: db.rowToBiomedicalWasteLog(row) }));
+  }
+  if (pathname === '/compliance/waste/delete' && method === 'POST') {
+    if (!canModifyCatalogOrLogo(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may delete biomedical waste logs.' }, 403));
+    }
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Log ID is required.' }, 400));
+    await d1.prepare(`DELETE FROM biomedical_waste_logs WHERE tenant_id = ? AND id = ?`).bind(tenantId, id).run();
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'BMW_LOG_DELETE',
+      entityType: 'biomedical_waste_log',
+      entityId: id,
+      entityLabel: `BMW log ${id}`,
+      diff: { deletedId: id }
+    });
+    return finish(sendJson({ ok: true, deletedId: id }));
   }
 
   return null;

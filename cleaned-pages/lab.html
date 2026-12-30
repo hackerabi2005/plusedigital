@@ -33,6 +33,9 @@
         <button type="button" role="tab" id="labTabPartners" class="btn btn-sm btn-outline-secondary" data-lab-tab="partners" aria-selected="false" aria-controls="labPartnersCard">
           Lab Partners <span id="labPartnerCountBadge" class="small text-muted tabular-nums ml-1">0 partners</span>
         </button>
+        <button type="button" role="tab" id="labTabCompliance" class="btn btn-sm btn-outline-secondary" data-lab-tab="compliance" aria-selected="false" aria-controls="labComplianceCard">
+          <i class="fas fa-shield-alt mr-1" aria-hidden="true"></i>Sterilization &amp; Waste
+        </button>
         <a href="/inventory/index" class="btn btn-sm btn-outline-secondary ml-auto"><i class="fas fa-boxes mr-1" aria-hidden="true"></i>Inventory Stock &rarr;</a>
       </div>
 
@@ -111,6 +114,37 @@
             </thead>
             <tbody id="labPartnersBody"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Sterilization & Biomedical Waste Compliance Card -->
+      <div id="labComplianceCard" class="card p-3 ui-d-none" role="tabpanel" aria-labelledby="labTabCompliance">
+        <div class="row">
+          <div class="col-lg-6 col-12 mb-3">
+            <h2 class="h6 ui-fw-700 mb-2"><i class="fas fa-thermometer-half mr-1 ui-text-teal" aria-hidden="true"></i>Autoclave / Sterilization Cycles</h2>
+            <form id="sterilLogForm" class="form-row align-items-end mb-2">
+              <div class="col-6 col-sm-3 mb-1"><label for="stCycleNo" class="small mb-0">Cycle #</label><input id="stCycleNo" type="text" class="form-control form-control-sm" placeholder="C-01" required></div>
+              <div class="col-6 col-sm-3 mb-1"><label for="stTempC" class="small mb-0">Temp &deg;C</label><input id="stTempC" type="number" class="form-control form-control-sm tabular-nums" value="121" required></div>
+              <div class="col-6 col-sm-3 mb-1"><label for="stDurMin" class="small mb-0">Mins</label><input id="stDurMin" type="number" class="form-control form-control-sm tabular-nums" value="20" required></div>
+              <div class="col-6 col-sm-3 mb-1"><label for="stIndicator" class="small mb-0">BI / Spore</label><select id="stIndicator" class="form-control form-control-sm"><option value="Pass">Pass</option><option value="Pending">Pending</option><option value="Fail">Fail</option></select></div>
+              <div class="col-8 mb-1"><label for="stOperator" class="small mb-0">Operator</label><input id="stOperator" type="text" class="form-control form-control-sm" placeholder="Assistant name"></div>
+              <div class="col-4 mb-1"><button type="submit" class="btn btn-sm btn-primary btn-block">Log Cycle</button></div>
+            </form>
+            <div id="sterilLogsWrap" class="table-responsive" role="region" aria-label="Sterilization cycle logs"><div class="small text-muted py-2">Loading&hellip;</div></div>
+          </div>
+          <div class="col-lg-6 col-12 mb-3">
+            <h2 class="h6 ui-fw-700 mb-2"><i class="fas fa-recycle mr-1 ui-text-teal" aria-hidden="true"></i>Biomedical Waste (BMW) Daily Log</h2>
+            <form id="bmwLogForm" class="form-row align-items-end mb-2">
+              <div class="col-3 mb-1"><label for="bmwYellow" class="small mb-0">Yellow kg</label><input id="bmwYellow" type="number" min="0" step="0.1" class="form-control form-control-sm tabular-nums" value="0"></div>
+              <div class="col-3 mb-1"><label for="bmwRed" class="small mb-0">Red kg</label><input id="bmwRed" type="number" min="0" step="0.1" class="form-control form-control-sm tabular-nums" value="0"></div>
+              <div class="col-3 mb-1"><label for="bmwWhite" class="small mb-0">White kg</label><input id="bmwWhite" type="number" min="0" step="0.1" class="form-control form-control-sm tabular-nums" value="0"></div>
+              <div class="col-3 mb-1"><label for="bmwBlue" class="small mb-0">Blue kg</label><input id="bmwBlue" type="number" min="0" step="0.1" class="form-control form-control-sm tabular-nums" value="0"></div>
+              <div class="col-4 mb-1"><label for="bmwAgency" class="small mb-0">Agency</label><input id="bmwAgency" type="text" class="form-control form-control-sm" placeholder="CBWTF"></div>
+              <div class="col-4 mb-1"><label for="bmwReceipt" class="small mb-0">Receipt #</label><input id="bmwReceipt" type="text" class="form-control form-control-sm tabular-nums" placeholder="Optional"></div>
+              <div class="col-4 mb-1"><button type="submit" class="btn btn-sm btn-primary btn-block">Log Waste</button></div>
+            </form>
+            <div id="bmwLogsWrap" class="table-responsive" role="region" aria-label="Biomedical waste logs"><div class="small text-muted py-2">Loading&hellip;</div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -237,7 +271,30 @@
             <label for="orderToothInput" class="small font-weight-bold mb-1">Tooth (FDI)</label>
             <input id="orderToothInput" name="tooth" type="text" class="form-control form-control-sm tabular-nums" placeholder="e.g. 16, 36" maxlength="40">
           </div>
-          <div class="form-group col-sm-4 mb-2">
+          <div class="form-group col-sm-2 mb-2">
+            <label for="orderMaterialSelect" class="small font-weight-bold mb-1">Material</label>
+            <select id="orderMaterialSelect" name="material" class="form-control form-control-sm">
+              <option value="">Any</option>
+              <option value="Zirconia">Zirconia</option>
+              <option value="PFM">PFM</option>
+              <option value="E-max">E-max</option>
+              <option value="Acrylic">Acrylic</option>
+              <option value="Titanium">Titanium</option>
+            </select>
+          </div>
+          <div class="form-group col-sm-2 mb-2">
+            <label for="orderShadeSelect" class="small font-weight-bold mb-1">Shade</label>
+            <select id="orderShadeSelect" name="shade" class="form-control form-control-sm">
+              <option value="">—</option>
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="A3">A3</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+              <option value="BL2">BL2</option>
+            </select>
+          </div>
+          <div class="form-group col-sm-12 col-md-4 mb-2">
             <label for="orderDueDateInput" class="small font-weight-bold mb-1">Expected Delivery Date</label>
             <div class="input-group input-group-sm">
               <input id="orderDueDateInput" name="dueDate" type="text" class="form-control form-control-sm tabular-nums" placeholder="DD/MM/YYYY" maxlength="20">
@@ -263,6 +320,11 @@
           </div>
           <textarea id="orderNotesInput" name="Message" rows="2" class="form-control form-control-sm" placeholder="Shade: A2, check occlusal clearance"></textarea>
         </div>
+        <div id="orderRemakeReasonWrap" class="form-group mb-2 ui-d-none">
+          <label for="orderRemakeReasonInput" class="small font-weight-bold mb-1">Remake Reason</label>
+          <input id="orderRemakeReasonInput" name="remakeReason" type="text" class="form-control form-control-sm" placeholder="e.g. Shade mismatch, open margin, high occlusion" maxlength="240">
+        </div>
+        <input type="hidden" id="orderProcedureId" name="procedureId" value="">
 
         <!-- X-Ray / OPG Allotment & Inline Upload -->
         <div id="orderFilesSection" class="border rounded p-2 mb-3 ui-bg-subtle">

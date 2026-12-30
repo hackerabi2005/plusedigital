@@ -30,6 +30,9 @@
           <a id="reportExportCsvLink" href="/report/export.csv?module=patients" download="patients-report.csv" class="btn btn-sm btn-outline-secondary ui-print-hide">
             <i class="fas fa-download mr-1" aria-hidden="true"></i>Export CSV
           </a>
+          <a id="reportExportCaCsvLink" href="/report/export.csv?type=ca" download="ca-gst-summary.csv" class="btn btn-sm btn-outline-secondary ui-print-hide">
+            <i class="fas fa-file-excel mr-1" aria-hidden="true"></i>CA GST Export
+          </a>
         </div>
       </div>
 
@@ -50,6 +53,9 @@
         <button type="button" role="tab" id="reportTab_inventory" class="btn btn-sm btn-outline-secondary" data-report-module="inventory" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Inventory Stock</button>
         <button type="button" role="tab" id="reportTab_followups" class="btn btn-sm btn-outline-secondary" data-report-module="followups" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Follow-ups</button>
         <button type="button" role="tab" id="reportTab_audit" class="btn btn-sm btn-outline-secondary" data-report-module="audit" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Audit Log</button>
+        <button type="button" role="tab" id="reportTab_insights" class="btn btn-sm btn-outline-secondary" data-report-module="insights" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Owner Insights</button>
+        <button type="button" role="tab" id="reportTab_eod" class="btn btn-sm btn-outline-secondary" data-report-module="eod" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">EOD Cash Drawer</button>
+        <button type="button" role="tab" id="reportTab_payouts" class="btn btn-sm btn-outline-secondary" data-report-module="payouts" aria-selected="false" aria-controls="otherModuleReportSection" tabindex="-1">Associate Payouts</button>
       </div>
 
       <div id="patientReportSection">
@@ -81,7 +87,7 @@
               <div class="form-group col-6 col-md-2 mb-2">
                 <label for="reportLocation" class="small text-muted mb-1">Clinic Branch</label>
                 <select id="reportLocation" name="fileLocation" class="form-control form-control-sm" data-clinic-locations="na">
-                  <option value="N/A">All Locations</option>
+                  <option value="N/A">All Clinic Branches</option>
                 </select>
               </div>
               <div class="form-group col-6 col-md-1 mb-2">

@@ -235,9 +235,15 @@ async function handlePreAuthRoutes({ request, env, d1, pathname, method, activeK
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
     const curSess = await auth.getAuthenticatedSession(request, env);
     if (curSess && curSess.tid) {
-      await d1.prepare(`UPDATE doctor_accounts SET token_version = token_version + 1 WHERE id = ?`).bind(String(curSess.tid)).run();
+      if (curSess.staffId) {
+        await d1.prepare(`UPDATE staff_accounts SET token_version = token_version + 1 WHERE tenant_id = ? AND id = ?`).bind(String(curSess.tid), String(curSess.staffId)).run();
+      } else {
+        await d1.prepare(`UPDATE doctor_accounts SET token_version = token_version + 1 WHERE id = ?`).bind(String(curSess.tid)).run();
+      }
     }
-    return finish(redirectResponse('/account/login', auth.buildClearCookie(isHttps)));
+    const resp = redirectResponse('/account/login', auth.buildClearCookie(isHttps));
+    resp.headers.set('Clear-Site-Data', '"cache", "storage"');
+    return finish(resp);
   }
   if (pathname === '/account/login' && method !== 'POST') {
     const flash = await auth.parseLoginFlashCookie(request, env.AUTH_SECRET);
@@ -331,7 +337,14 @@ async function handleDoctorLoginPost({ request, env, d1, pathname, query, method
     return finish(redirectResponse(failRedirect, await auth.buildLoginFlashCookie({ error: 'locked', u: loginIdent }, isHttps, env.AUTH_SECRET)));
   }
 
-  const res = await auth.verifyDoctorCredentials(d1, loginIdent, password, env);
+  let res = await auth.verifyDoctorCredentials(d1, loginIdent, password, env);
+  if (!res.ok && !res.suspended && !res.misconfigured) {
+    const clinicCode = sec.clampString(body.clinicCode || body.clinicLoginId || '', 64);
+    const staffRes = await auth.verifyStaffCredentials(d1, loginIdent, password, env, clinicCode);
+    if (staffRes.ok || staffRes.suspended || staffRes.misconfigured) {
+      res = staffRes;
+    }
+  }
   if (res.misconfigured) {
     console.error(JSON.stringify({ message: 'doctor auth misconfigured: missing AUTH_SECRET' }));
     return finish(sendPlain('Server authentication secret is not configured.', 500));
@@ -350,11 +363,29 @@ async function handleDoctorLoginPost({ request, env, d1, pathname, query, method
 
   if (acctIpKey) await auth.clearRateLimit(d1, [acctIpKey]);
   await auth.releaseRateLimitAttempt(d1, [ipKey, acctWideKey]);
-  await db.touchDoctorLastLogin(d1, res.account.id);
-  const token = await auth.createSessionToken(res.account, env.AUTH_SECRET);
-  const nextPath = res.account.profile_completed ? (safeReturnPath || '/home/index') : '/onboarding/profile';
+  let token;
+  let nextPath;
+  let profileCompleted;
+  if (res.isStaff && res.staff) {
+    token = await auth.createSessionToken(res.account, env.AUTH_SECRET, {
+      tenantId: res.account.id,
+      userId: res.staff.id,
+      staffId: res.staff.id,
+      staffName: res.staff.fullName,
+      name: res.staff.fullName,
+      role: res.staff.role,
+      tv: res.staff.tokenVersion
+    });
+    nextPath = safeReturnPath || '/home/index';
+    profileCompleted = true;
+  } else {
+    await db.touchDoctorLastLogin(d1, res.account.id);
+    token = await auth.createSessionToken(res.account, env.AUTH_SECRET);
+    nextPath = res.account.profile_completed ? (safeReturnPath || '/home/index') : '/onboarding/profile';
+    profileCompleted = Boolean(res.account.profile_completed);
+  }
   if (isJsonRequest(request, query)) {
-    const resp = sendJson({ ok: true, redirect: nextPath, profileCompleted: Boolean(res.account.profile_completed) });
+    const resp = sendJson({ ok: true, redirect: nextPath, profileCompleted });
     resp.headers.append('Set-Cookie', auth.buildSessionCookie(token, isHttps));
     resp.headers.append('Set-Cookie', auth.buildClearLoginFlashCookie(isHttps));
     return finish(resp);
@@ -468,6 +499,10 @@ async function handleProfileRoutes({ request, env, d1, tenantId, doctorAccount, 
     }));
   }
   if (pathname === '/api/profile/update' && method === 'POST') {
+    const curSess = await auth.getAuthenticatedSession(request, env);
+    if (curSess && curSess.staffId) {
+      return finish(sendJson({ ok: false, error: 'Only the clinic owner may update clinic profile settings.' }, 403));
+    }
     const body = await parseBody(request);
     const doctorName = sec.clampString(body.doctorName || '', 100);
     const clinicName = sec.clampString(body.clinicName || '', 120);
@@ -546,6 +581,10 @@ async function handleProfileRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, ...result }));
   }
   if (pathname === '/api/profile/password' && method === 'POST') {
+    const curSess = await auth.getAuthenticatedSession(request, env);
+    if (curSess && curSess.staffId) {
+      return finish(sendJson({ ok: false, error: 'Only the clinic owner may change the clinic owner password.' }, 403));
+    }
     const body = await parseBody(request);
     const curPw = String(body.currentPassword || '');
     const newPw = String(body.newPassword || '');

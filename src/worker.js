@@ -122,10 +122,16 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   }
 
   const doctorAccount = await db.getDoctorAccountById(d1, session.tid);
+  let activeStaff = null;
+  if (session.staffId) {
+    activeStaff = await auth.verifyActiveStaffSession(d1, session);
+  }
   if (
     !doctorAccount ||
     String(doctorAccount.status).toLowerCase() !== 'active' ||
-    Number(doctorAccount.tokenVersion) !== Number(session.tv)
+    (session.staffId
+      ? !activeStaff
+      : Number(doctorAccount.tokenVersion) !== Number(session.tv))
   ) {
     const clearCookie = auth.buildClearCookie(isHttps);
     if (isApiOrAjaxRequest(request, pathname, query)) {
@@ -135,14 +141,29 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     }
     return finish(redirectResponse('/account/login', clearCookie));
   }
+  if (activeStaff) {
+    doctorAccount.staffId = activeStaff.id;
+    doctorAccount.staffName = activeStaff.fullName;
+    doctorAccount.staffRole = activeStaff.role;
+    doctorAccount.staffEmail = activeStaff.email;
+    doctorAccount.staffCommissionPct = activeStaff.commissionPct;
+    doctorAccount.role = activeStaff.role;
+    doctorAccount.isStaff = true;
+  }
 
   // STRICT TENANT ISOLATION KEY — derived exclusively from verified HMAC session + DB check!
   const tenantId = doctorAccount.id;
   // Binary file storage is always available: R2 when CLINIC_FILES is bound, D1 patient_file_blobs fallback otherwise
   const hasFileStorage = true;
   const fileStorageBackend = (env && env.CLINIC_FILES) ? 'r2' : 'd1';
+  const actorMeta = auth.getActorMeta(doctorAccount, session);
   const doctorMeta = {
     ...db.accountToDoctorMeta(doctorAccount),
+    actorId: actorMeta.id,
+    actorName: actorMeta.name,
+    actorRole: actorMeta.role,
+    isStaff: actorMeta.isStaff,
+    staffId: actorMeta.staffId || '',
     r2Enabled: hasFileStorage,
     hasFileStorage,
     fileStorageBackend

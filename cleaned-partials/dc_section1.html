@@ -80,10 +80,17 @@
 
     <section class="ui-dc-sec1-col" aria-labelledby="dcExamHeading">
       <div id="dcExamCard" class="card">
-        <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between">
-          <h2 id="dcExamHeading" class="h6 m-0"><i class="fas fa-notes-medical mr-1 text-info" aria-hidden="true"></i>Clinical Exam &amp; Patient Notes</h2>
-          <span id="dcExamFeedback" class="small text-muted" role="status" aria-live="polite">Auto-saves</span>
+        <div class="card-header py-2 px-3 d-flex flex-wrap align-items-center justify-content-between ui-gap-1">
+          <div class="d-flex align-items-center ui-gap-1-5">
+            <h2 id="dcExamHeading" class="h6 m-0"><i class="fas fa-notes-medical mr-1 text-info" aria-hidden="true"></i>Clinical Exam &amp; Patient Notes</h2>
+            <span id="dcExamLockBadge" class="ui-note-locked-badge d-none"><i class="fas fa-lock mr-1" aria-hidden="true"></i>Locked</span>
+          </div>
+          <div class="d-flex align-items-center ui-gap-1-5">
+            <button type="button" id="dcLockExamBtn" class="btn btn-xs btn-outline-secondary d-none"><i class="fas fa-lock mr-1" aria-hidden="true"></i>Lock Note</button>
+            <span id="dcExamFeedback" class="small text-muted" role="status" aria-live="polite">Auto-saves</span>
+          </div>
         </div>
+        <div id="dcSoapMacroChips" class="ui-soap-macro-chips px-3 pt-2" role="group" aria-label="1-tap SOAP clinical note templates"></div>
         <form id="dcQuickExamForm" class="p-3">
           <input type="hidden" id="dcExamId" name="examId" value="">
           <div class="form-row">
@@ -120,7 +127,34 @@
             <button type="submit" id="dcSaveExamBtn" class="btn btn-xs btn-primary">Save Exam Notes</button>
           </div>
         </form>
+        <div id="dcAddendumWrap" class="px-3 pb-3 border-top pt-2 d-none">
+          <div class="small font-weight-bold mb-1">Timestamped Addendums</div>
+          <ul id="dcAddendumList" class="list-unstyled small mb-2"></ul>
+          <div class="d-flex ui-gap-1-5">
+            <label for="dcAddendumInput" class="sr-only">Add clinical addendum</label>
+            <input type="text" id="dcAddendumInput" class="form-control form-control-sm" placeholder="Append timestamped addendum (original note remains locked)">
+            <button type="button" id="dcAddendumSaveBtn" class="btn btn-xs btn-outline-primary ui-nowrap">Add Addendum</button>
+          </div>
+        </div>
       </div>
+
+      <details id="dcPerioDetails" class="card mt-3">
+        <summary class="card-header py-2 px-3 d-flex align-items-center justify-content-between ui-cursor-pointer ui-list-none-bare">
+          <span class="h6 m-0"><i class="fas fa-teeth mr-1 text-info" aria-hidden="true"></i>Quick Periodontal Charting (6-pt PD / BoP)</span>
+          <span id="dcPerioLastDate" class="small text-muted tabular-nums"></span>
+        </summary>
+        <div class="p-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-gap-1">
+            <div class="d-flex align-items-center ui-gap-1">
+              <label for="dcPerioAddTooth" class="small text-muted mb-0">Tooth #</label>
+              <input type="text" id="dcPerioAddTooth" class="form-control form-control-sm tabular-nums ui-perio-input" placeholder="e.g. 16" maxlength="2">
+              <button type="button" id="dcPerioAddBtn" class="btn btn-xs btn-outline-secondary">Add Row</button>
+            </div>
+            <button type="button" id="dcPerioSaveBtn" class="btn btn-xs btn-primary">Save Perio Chart</button>
+          </div>
+          <div id="dcPerioGridWrap" class="ui-perio-grid"></div>
+        </div>
+      </details>
     </section>
   </div>
 </div>

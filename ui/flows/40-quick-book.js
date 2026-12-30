@@ -400,6 +400,9 @@ function buildCustomScrollableTimePicker(hostEl, timeInput, dateInput, initialBo
     } else if (!activeLoc && bookedSet.has(chosen) && !bookedDetails.length) {
       uiSwapHtml(conflictEl, '<strong>Slot already booked:</strong> ' + escHtml(chosen) + ' already has an appointment &mdash; saving will prompt before double-booking.');
       conflictEl.style.display = 'block';
+    } else if (sm.closed) {
+      uiSwapHtml(conflictEl, '<strong>Clinic closed:</strong> ' + escHtml(chosen) + ' is on a closed day &mdash; saving will ask for confirmation before booking.');
+      conflictEl.style.display = 'block';
     } else if (toMins24(current) < sm.minStart || toMins24(current) > sm.maxEnd) {
       uiSwapHtml(conflictEl, '<strong>Outside clinic hours:</strong> ' + escHtml(chosen) + ' is outside configured clinic working hours.');
       conflictEl.style.display = 'block';
@@ -961,6 +964,10 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
               conflictBanner.textContent = 'Warning: ' + selTime + ' is already booked' + (hit && hit.title ? ' (' + hit.title + ')' : '') + '. Choose another slot or confirm double-booking.';
               conflictBanner.classList.remove('ui-d-none');
               conflictBanner.style.display = 'block';
+            } else if (smSel.closed) {
+              conflictBanner.textContent = 'Note: Clinic is closed on this day — saving will ask for confirmation before booking.';
+              conflictBanner.classList.remove('ui-d-none');
+              conflictBanner.style.display = 'block';
             } else if (isOutsideHours) {
               conflictBanner.textContent = 'Note: ' + selTime + ' is outside configured clinic hours — saving will proceed as an after-hours booking.';
               conflictBanner.classList.remove('ui-d-none');
@@ -1005,6 +1012,40 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       }
 
         var qbForm = bodyEl.querySelector('#uiQuickBookForm');
+        if (qbForm && !qbForm.querySelector('#qbAutoCheckIn')) {
+          var metaWrap = document.createElement('div');
+          metaWrap.className = 'mt-2 pt-2 border-top';
+          uiSwapHtml(metaWrap,
+            '<div class="ui-qb-grid-2 mb-2">' +
+              '<div class="ui-qb-field">' +
+                '<label class="ui-qb-label" for="qbChairLabel">Chair</label>' +
+                '<select class="form-control form-control-sm" id="qbChairLabel" name="ChairLabel">' +
+                  '<option value="">Auto / Any</option>' +
+                  '<option value="Chair 1">Chair 1</option>' +
+                  '<option value="Chair 2">Chair 2</option>' +
+                  '<option value="Chair 3">Chair 3</option>' +
+                '</select>' +
+              '</div>' +
+              '<div class="ui-qb-field">' +
+                '<label class="ui-qb-label" for="qbAppointmentType">Visit Type</label>' +
+                '<select class="form-control form-control-sm" id="qbAppointmentType" name="AppointmentType">' +
+                  '<option value="Consult">Consult</option>' +
+                  '<option value="RCT">RCT</option>' +
+                  '<option value="Ortho">Ortho</option>' +
+                  '<option value="Surgery">Surgery</option>' +
+                  '<option value="Scaling">Scaling</option>' +
+                  '<option value="Follow-Up">Follow-Up</option>' +
+                '</select>' +
+              '</div>' +
+            '</div>' +
+            (isEdit ? '' : (
+              '<div class="custom-control custom-checkbox">' +
+                '<input type="checkbox" class="custom-control-input" id="qbAutoCheckIn" name="autoCheckIn" value="1">' +
+                '<label class="custom-control-label small" for="qbAutoCheckIn">Check In immediately (send straight to waiting queue)</label>' +
+              '</div>'
+            )));
+          qbForm.appendChild(metaWrap);
+        }
         if (qbForm) {
           qbForm.addEventListener('submit', function (ev) {
             ev.preventDefault();
@@ -1050,6 +1091,9 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
     var docEl = bodyEl.querySelector('#Dname');
     var locEl = bodyEl.querySelector('#Lname');
     var treatEl = bodyEl.querySelector('#treatment');
+    var chairEl = bodyEl.querySelector('#qbChairLabel');
+    var typeEl = bodyEl.querySelector('#qbAppointmentType');
+    var autoCheckInEl = bodyEl.querySelector('#qbAutoCheckIn');
     var pidEl = bodyEl.querySelector('#bookPatientId');
     var eidEl = bodyEl.querySelector('#bookEventId');
 
@@ -1166,8 +1210,6 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
     var tpSel = timeVal ? parseTime12h(timeVal) : null;
     var selMinsQb = tpSel ? (((tpSel.hour % 12) + (tpSel.period === 'PM' ? 12 : 0)) * 60 + tpSel.minute) : -1;
     var initialEditTime = (timeEl && timeEl.getAttribute('data-initial-time')) || '';
-    var smQb = buildClinicSlotsForDateClient(dateVal);
-    var isAfterHoursQb = Boolean(timeVal && selMinsQb >= 0 && (smQb.closed || selMinsQb < smQb.minStart || selMinsQb > smQb.maxEnd));
     if (dateVal && timeVal && isTodayQb && nowMinsQb >= 0 && selMinsQb >= 0 && selMinsQb < nowMinsQb && (!isEdit || timeVal !== initialEditTime)) {
       missing.push({ el: timeEl, msg: 'Selected time slot has already passed today. Choose a future slot or tomorrow\'s date.' });
     }
@@ -1221,72 +1263,30 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       NewEventTime: timeVal,
       NewEventDuration: (durEl && durEl.value) || '15',
       Treatment: (treatEl && treatEl.value || 'Consultation').trim(),
+      ChairLabel: (chairEl && chairEl.value) || '',
+      AppointmentType: (typeEl && typeEl.value) || 'Consult',
+      autoCheckIn: Boolean(!isEdit && autoCheckInEl && autoCheckInEl.checked),
       CheckConflict: true,
-      AllowAfterHours: isAfterHoursQb
+      AllowAfterHours: false
     };
 
-    function submitSaveEvent(reqPayload) {
-      return window.fetch('/calendar/saveevent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(reqPayload)
-      }).then(function (r) {
-        applyKpisFromResponse(r);
-        if (r.status === 409) {
-          setSubmitBusy(false);
-          return parseJsonResponse(r).catch(function () { return { conflict: true, error: 'This time slot is already booked.' }; }).then(function (conflictData) {
-            var conflictMsg = (conflictData && (conflictData.error || conflictData.message)) || 'This time slot is already booked.';
-            if (errEl) {
-              errEl.textContent = conflictMsg;
-              errEl.classList.remove('ui-d-none'); errEl.style.display = 'block';
-            }
-            var isBlockedConflict = Boolean(conflictData && (conflictData.blocked || conflictData.blockedSlot || /blocked/i.test(conflictMsg)));
-            if (isBlockedConflict) {
-              var blkErr = new Error(conflictMsg);
-              blkErr.status = 409;
-              blkErr.alreadyShown = true;
-              throw blkErr;
-            }
-            return openConfirmModal({
-              title: 'Time Slot Conflict',
-              message: conflictMsg + ' Do you want to double-book this slot anyway?',
-              confirmLabel: 'Double-Book Anyway',
-              cancelLabel: 'Choose Another Slot',
-              danger: false
-            }).then(function (confirmed) {
-              if (!confirmed) {
-                setSubmitBusy(false);
-                var cancelErr = new Error(conflictMsg);
-                cancelErr.cancelled = true;
-                cancelErr.alreadyShown = true;
-                throw cancelErr;
-              }
-              if (errEl) errEl.classList.add('ui-d-none'); errEl.style.display = 'none';
-              setSubmitBusy(true);
-              return submitSaveEvent(Object.assign({}, reqPayload, { ForceDoubleBook: true }));
-            });
-          });
+    var savePromise = submitSaveEventWithConfirm(payload, {
+      on409: function (conflictMsg) {
+        setSubmitBusy(false);
+        if (errEl) {
+          errEl.textContent = conflictMsg;
+          errEl.classList.remove('ui-d-none');
+          errEl.style.display = 'block';
         }
-        return r.text().then(function (txt) {
-          if (!r.ok || String(txt || '').trim() !== 'True') {
-            var errText = String(txt || '').trim();
-            try {
-              if (errText && errText.charAt(0) === '{') {
-                var jErr = JSON.parse(errText);
-                if (jErr && (jErr.error || jErr.message)) errText = String(jErr.error || jErr.message);
-              }
-            } catch (_pe) { recordUiWarning('nonfatal', _pe); }
-            var httpErr = new Error(errText || (r.status >= 500 ? ('Server error (HTTP ' + r.status + '). Please try again.') : ('Server returned HTTP ' + r.status)));
-            httpErr.status = r.status;
-            throw httpErr;
-          }
-          return txt;
-        });
-      });
-    }
-
-    var savePromise = submitSaveEvent(payload);
+      },
+      onRetry: function () {
+        if (errEl) {
+          errEl.classList.add('ui-d-none');
+          errEl.style.display = 'none';
+        }
+        setSubmitBusy(true);
+      }
+    });
     if (useMotionProcess) {
       savePromise = window.uiMotion.process(submitBtn, savePromise, {
         successText: isEdit ? 'Appointment updated' : 'Appointment booked',
@@ -1294,10 +1294,10 @@ export function openQuickBookModal(opts, dateArg, timeArg) {
       });
     }
     savePromise
-      .then(function () {
+      .then(function (saveRes) {
         setSubmitBusy(false);
         closeModal();
-        finalizeQuickBookSuccess(payload, dateVal, timeVal, isEdit, payload.Mobile || '');
+        finalizeQuickBookSuccess(payload, dateVal, timeVal, isEdit, payload.Mobile || '', { afterHours: Boolean(saveRes && saveRes.afterHours) });
       })
       .catch(function (err) {
         setSubmitBusy(false);
@@ -1443,7 +1443,8 @@ function resolvePatientMobileSync(patientId, fallbackMobile) {
   return clean;
 }
 
-function finalizeQuickBookSuccess(payload, dateVal, timeVal, isEdit, rawMobile) {
+function finalizeQuickBookSuccess(payload, dateVal, timeVal, isEdit, rawMobile, opts) {
+  var afterHours = Boolean(opts && opts.afterHours);
   var titleVal = (payload && (payload.Title || payload.NewEventTitle || payload.FirstName)) || 'patient';
   var clinicName = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'our clinic';
   var mobile = resolvePatientMobileSync(payload && payload.PatientID, rawMobile || (payload && payload.Mobile));
@@ -1452,8 +1453,12 @@ function finalizeQuickBookSuccess(payload, dateVal, timeVal, isEdit, rawMobile) 
   refreshActiveScheduleViews(dateVal);
   notifyDataChanged('appointments');
   uiTrack(isEdit ? 'appointment_updated' : 'appointment_booked');
+  var tags = [];
+  if (payload && payload.autoCheckIn && !isEdit) tags.push('Checked in');
+  if (afterHours) tags.push('After-hours');
+  var suffix = tags.length ? (' · ' + tags.join(' · ')) : '';
   var actions = waUrl ? [{ label: 'Send WhatsApp confirmation', href: waUrl, target: '_blank', ariaLabel: 'Send WhatsApp confirmation to ' + titleVal }] : [];
-  showToast((isEdit ? 'Updated appointment for ' : 'Booked ') + titleVal + ' · ' + formatDisplayDateShort(dateVal) + ' ' + timeVal + '.', {
+  showToast((isEdit ? 'Updated appointment for ' : 'Booked ') + titleVal + ' · ' + formatDisplayDateShort(dateVal) + ' ' + timeVal + suffix + '.', {
     type: 'success',
     actions: actions,
     durationMs: actions.length ? 7500 : 3500
@@ -1505,23 +1510,109 @@ function renderQuickBookOpenChips(containerEl, slots, selectedTime, onPick) {
   });
 }
 
-function submitQuickBookPayload(payload, opts) {
+function submitSaveEventWithConfirm(reqPayload, opts) {
   var cfg = opts || {};
-  return uiFetch('/calendar/saveevent', {
+  return window.fetch('/calendar/saveevent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    silent: true
+    credentials: 'same-origin',
+    body: JSON.stringify(reqPayload)
   }).then(function (r) {
-    return r.text().then(function (txt) { return { ok: r.ok, status: r.status, txt: txt }; });
-  }).then(function (res) {
-    if (!res.ok || String(res.txt || '').trim() !== 'True') {
-      var msg = String(res.txt || '').trim();
-      try { if (msg.charAt(0) === '{') { var j = JSON.parse(msg); msg = j.error || j.message || msg; } } catch (pe) { recordUiWarning('quickbook.errParse', pe); }
-      throw new Error(msg || 'Could not book this slot.');
+    applyKpisFromResponse(r);
+    if (r.status === 409) {
+      return parseJsonResponse(r).catch(function () { return { conflict: true, error: 'This time slot is already booked.' }; }).then(function (conflictData) {
+        var conflictMsg = (conflictData && (conflictData.error || conflictData.message)) || 'This time slot is already booked.';
+        if (typeof cfg.on409 === 'function') cfg.on409(conflictMsg);
+        var isBlockedConflict = Boolean(conflictData && (conflictData.blocked || conflictData.blockedSlot || /blocked/i.test(conflictMsg)));
+        if (isBlockedConflict) {
+          var blkErr = new Error(conflictMsg);
+          blkErr.status = 409;
+          blkErr.alreadyShown = true;
+          throw blkErr;
+        }
+        var isClosedConflict = Boolean(
+          conflictData && (
+            conflictData.closed ||
+            conflictData.afterHours ||
+            conflictData.requiresAfterHoursConfirm ||
+            (!conflictData.conflict && /clinic is closed/i.test(conflictMsg))
+          )
+        );
+        if (isClosedConflict) {
+          if (reqPayload.AllowAfterHours) {
+            var closedErr = new Error(conflictMsg);
+            closedErr.status = 409;
+            closedErr.alreadyShown = true;
+            throw closedErr;
+          }
+          return openConfirmModal({
+            title: 'Clinic Closed',
+            message: conflictMsg + ' Do you want to book this appointment on a closed day anyway?',
+            confirmLabel: 'Book Anyway',
+            cancelLabel: 'Choose Another Day',
+            danger: false
+          }).then(function (confirmed) {
+            if (!confirmed) {
+              var cancelClosedErr = new Error(conflictMsg);
+              cancelClosedErr.cancelled = true;
+              cancelClosedErr.alreadyShown = true;
+              throw cancelClosedErr;
+            }
+            if (typeof cfg.onRetry === 'function') cfg.onRetry();
+            return submitSaveEventWithConfirm(Object.assign({}, reqPayload, { AllowAfterHours: true }), cfg);
+          });
+        }
+        if (reqPayload.ForceDoubleBook) {
+          var dblErr = new Error(conflictMsg);
+          dblErr.status = 409;
+          dblErr.alreadyShown = true;
+          throw dblErr;
+        }
+        return openConfirmModal({
+          title: 'Time Slot Conflict',
+          message: conflictMsg + ' Do you want to double-book this slot anyway?',
+          confirmLabel: 'Double-Book Anyway',
+          cancelLabel: 'Choose Another Slot',
+          danger: false
+        }).then(function (confirmed) {
+          if (!confirmed) {
+            var cancelErr = new Error(conflictMsg);
+            cancelErr.cancelled = true;
+            cancelErr.alreadyShown = true;
+            throw cancelErr;
+          }
+          if (typeof cfg.onRetry === 'function') cfg.onRetry();
+          return submitSaveEventWithConfirm(Object.assign({}, reqPayload, { ForceDoubleBook: true }), cfg);
+        });
+      });
     }
+    var isAfterHours = Boolean(r.headers && typeof r.headers.get === 'function' && r.headers.get('X-Dentagram-After-Hours') === '1');
+    return r.text().then(function (txt) {
+      if (!r.ok || String(txt || '').trim() !== 'True') {
+        var errText = String(txt || '').trim();
+        try {
+          if (errText && errText.charAt(0) === '{') {
+            var jErr = JSON.parse(errText);
+            if (jErr && (jErr.error || jErr.message)) errText = String(jErr.error || jErr.message);
+          }
+        } catch (_pe) { recordUiWarning('nonfatal', _pe); }
+        var httpErr = new Error(errText || (r.status >= 500 ? ('Server error (HTTP ' + r.status + '). Please try again.') : ('Server returned HTTP ' + r.status)));
+        httpErr.status = r.status;
+        throw httpErr;
+      }
+      return { ok: true, txt: txt, afterHours: isAfterHours };
+    });
+  });
+}
+
+function submitQuickBookPayload(payload, opts) {
+  var cfg = opts || {};
+  return submitSaveEventWithConfirm(payload, {
+    on409: cfg.on409,
+    onRetry: cfg.onRetry
+  }).then(function (res) {
     if (typeof cfg.onSuccess === 'function') cfg.onSuccess();
-    finalizeQuickBookSuccess(payload, payload.NewEventDate, payload.NewEventTime, Boolean(cfg.isEdit), cfg.mobile || payload.Mobile || '');
+    finalizeQuickBookSuccess(payload, payload.NewEventDate, payload.NewEventTime, Boolean(cfg.isEdit), cfg.mobile || payload.Mobile || '', { afterHours: Boolean(res && res.afterHours) });
     return res;
   });
 }
@@ -1641,9 +1732,13 @@ export function openQuickBookPopover(opts) {
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="ui-qb-field">' +
+        '<div class="ui-qb-field mb-2">' +
           '<label class="ui-qb-label" for="qbpWalkinAllergies">Allergies / Medical Alerts</label>' +
           '<input class="form-control form-control-sm" id="qbpWalkinAllergies" type="text" placeholder="e.g. Penicillin, Diabetes (optional)" maxlength="200" autocomplete="off">' +
+        '</div>' +
+        '<div class="custom-control custom-checkbox">' +
+          '<input type="checkbox" class="custom-control-input" id="qbpAutoCheckIn" value="1">' +
+          '<label class="custom-control-label small" for="qbpAutoCheckIn">Check In immediately (add straight to waiting queue)</label>' +
         '</div>' +
       '</div>' +
       '<div class="mt-2">' +
@@ -1664,11 +1759,15 @@ export function openQuickBookPopover(opts) {
         '</div>' +
       '</div>' +
       '<details class="ui-qb-popover-more">' +
-        '<summary>More (Doctor' + (hideBranch ? '' : ', Branch') + ', Date, Notes)</summary>' +
+        '<summary>More (Doctor' + (hideBranch ? '' : ', Branch') + ', Chair, Type, Date, Notes)</summary>' +
         '<div class="pt-2 ui-d-grid ui-gap-2">' +
           '<div class="ui-d-grid ui-grid-2 ui-gap-2">' +
             '<div><label class="ui-qb-label" for="qbpDate">Date</label><input class="form-control form-control-sm tabular-nums" id="qbpDate" value="' + escHtml(selDate) + '"></div>' +
             '<div><label class="ui-qb-label" for="qbpDoctor">Doctor</label><select class="form-control form-control-sm" id="qbpDoctor"><option value="' + escHtml(doctorId) + '">' + escHtml(doctorName) + '</option></select></div>' +
+          '</div>' +
+          '<div class="ui-d-grid ui-grid-2 ui-gap-2">' +
+            '<div><label class="ui-qb-label" for="qbpChairLabel">Chair</label><select class="form-control form-control-sm" id="qbpChairLabel"><option value="">Auto / Any</option><option value="Chair 1">Chair 1</option><option value="Chair 2">Chair 2</option><option value="Chair 3">Chair 3</option></select></div>' +
+            '<div><label class="ui-qb-label" for="qbpAppointmentType">Visit Type</label><select class="form-control form-control-sm" id="qbpAppointmentType"><option value="Consult">Consult</option><option value="RCT">RCT</option><option value="Ortho">Ortho</option><option value="Surgery">Surgery</option><option value="Scaling">Scaling</option><option value="Follow-Up">Follow-Up</option></select></div>' +
           '</div>' +
           '<div class="' + (hideBranch ? 'd-none' : '') + '"' + (hideBranch ? ' hidden' : '') + '><label class="ui-qb-label" for="qbpBranch">Branch</label><select class="form-control form-control-sm" id="qbpBranch">' + locOptions + '</select></div>' +
           '<div><label class="ui-qb-label" for="qbpNotes">Notes</label><input class="form-control form-control-sm" id="qbpNotes" placeholder="Optional chief complaint"></div>' +
@@ -1850,6 +1949,9 @@ export function openQuickBookPopover(opts) {
     var notes = (pop.querySelector('#qbpNotes').value || '').trim();
     var branchVal = (branchEl && branchEl.value) || activeLoc;
     var docVal = (pop.querySelector('#qbpDoctor').value || doctorId);
+    var chairVal = (pop.querySelector('#qbpChairLabel') && pop.querySelector('#qbpChairLabel').value) || '';
+    var typeVal = (pop.querySelector('#qbpAppointmentType') && pop.querySelector('#qbpAppointmentType').value) || 'Consult';
+    var qbpAutoCheckInEl = pop.querySelector('#qbpAutoCheckIn');
 
     var payload = {
       EventID: '0',
@@ -1861,6 +1963,9 @@ export function openQuickBookPopover(opts) {
       NewEventTime: tVal,
       NewEventDuration: duration,
       Treatment: notes ? (treatment + ' - ' + notes) : treatment,
+      ChairLabel: chairVal,
+      AppointmentType: typeVal,
+      autoCheckIn: Boolean(mode === 'walkin' && qbpAutoCheckInEl && qbpAutoCheckInEl.checked),
       CheckConflict: true
     };
     var patientMobile = pmobEl ? pmobEl.value : '';
@@ -1921,7 +2026,20 @@ export function openQuickBookPopover(opts) {
     var qbReq = submitQuickBookPayload(payload, {
       isEdit: false,
       mobile: patientMobile,
-      onSuccess: closeQuickBookPopover
+      onSuccess: closeQuickBookPopover,
+      on409: function (conflictMsg) {
+        submitBtn.disabled = false;
+        submitBtn.removeAttribute('aria-busy');
+        if (!useMotionQb) submitBtn.textContent = 'Book Slot';
+        errEl.textContent = conflictMsg;
+        errEl.classList.remove('ui-d-none');
+      },
+      onRetry: function () {
+        errEl.classList.add('ui-d-none');
+        submitBtn.disabled = true;
+        submitBtn.setAttribute('aria-busy', 'true');
+        if (!useMotionQb) submitBtn.textContent = 'Booking...';
+      }
     });
     if (useMotionQb) {
       qbReq = window.uiMotion.process(submitBtn, qbReq, {
@@ -1933,8 +2051,10 @@ export function openQuickBookPopover(opts) {
       submitBtn.disabled = false;
       submitBtn.removeAttribute('aria-busy');
       if (!useMotionQb) submitBtn.textContent = 'Book Slot';
-      errEl.textContent = formatFriendlyError(err, 'Could not book this slot.');
-      errEl.classList.remove('ui-d-none');
+      if (!err || (!err.cancelled && !err.alreadyShown)) {
+        errEl.textContent = formatFriendlyError(err, 'Could not book this slot.');
+        errEl.classList.remove('ui-d-none');
+      }
     });
   });
 
@@ -1974,7 +2094,11 @@ export function wireBookedSlotPopovers() {
       });
       return;
     }
-    if (qbPop) closeQuickBookPopover();
+    if (qbPop) {
+      var activeModalBd = e.target && e.target.closest ? e.target.closest('.ui-modal-backdrop') : null;
+      if (activeModalBd && activeModalBd.id !== 'uiQuickBookPopoverBackdrop') return;
+      closeQuickBookPopover();
+    }
 
     var pop = document.getElementById('uiBookedSlotPopover');
     if (pop && pop.contains(e.target)) return;
@@ -2045,7 +2169,12 @@ export function wireBookedSlotPopovers() {
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeBookedSlotPopover(); closeQuickBookPopover(); }
+    if (e.key === 'Escape') {
+      var confirmOpen = document.querySelector('.ui-modal-backdrop[data-ui-modal="open"]:not(#uiQuickBookPopoverBackdrop)');
+      if (confirmOpen) return;
+      closeBookedSlotPopover();
+      closeQuickBookPopover();
+    }
   });
 }
 

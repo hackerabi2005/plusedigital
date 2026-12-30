@@ -9,10 +9,22 @@ const { chromium } = require('playwright');
 const store = require('./lib/store');
 
 async function launchBrowser() {
-  for (const opts of [{ headless: true }, { headless: true, channel: 'chrome' }, { headless: true, channel: 'msedge' }]) {
-    try { return await chromium.launch(opts); } catch {}
+  const candidates = [
+    { headless: true },
+    { headless: true, channel: 'chrome' },
+    { headless: true, channel: 'msedge' }
+  ];
+  if (process.platform !== 'win32') {
+    candidates.push(
+      { headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] },
+      { headless: true, channel: 'chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    );
   }
-  throw new Error('No Chromium/Chrome/Edge browser available');
+  let lastErr = null;
+  for (const opts of candidates) {
+    try { return await chromium.launch(opts); } catch (err) { lastErr = err; }
+  }
+  throw new Error(`No Chromium/Chrome/Edge browser available${lastErr ? `: ${lastErr.message}` : ''}`);
 }
 
 const PORT = 8799;
@@ -170,7 +182,7 @@ async function runTests() {
       assert(!new RegExp(process.env.LEGACY_DOCTOR_PATTERN, 'i').test(loginHtml), 'Login page must have zero hardcoded legacy doctor references');
     }
     assert(!/@gmail\.com/i.test(loginHtml), 'Login page must not contain personal @gmail.com references');
-    assert(!loginHtml.includes('?v=19'), 'Login page must not reference stale v=19 assets');
+    assert(!/\?v=19(?:["'&\s>]|$)/.test(loginHtml), 'Login page must not reference stale v=19 assets');
     assert(loginRes.headers.get('content-security-policy'), 'CSP header must be present');
     assert.strictEqual(loginRes.headers.get('x-frame-options'), 'DENY');
     assert.strictEqual(loginRes.headers.get('x-content-type-options'), 'nosniff');
@@ -183,7 +195,7 @@ async function runTests() {
     ok('Login page branded Dentagram, clean of old doctor data, with strict security headers & robots.txt');
 
     const adminLoginHtml = await (await anon.req('/admin/login')).text();
-    assert(!adminLoginHtml.includes('?v=19'), 'Admin login page must not request stale ?v=19 logo');
+    assert(!/\?v=19(?:["'&\s>]|$)/.test(adminLoginHtml), 'Admin login page must not request stale ?v=19 logo');
 
     const rootGate = await anon.req('/');
     assert.strictEqual(rootGate.status, 302);
@@ -1525,7 +1537,12 @@ async function runTests() {
       0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
     ]);
     const tinyJpgBytes = Uint8Array.from([
-      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9
+      // Minimal valid 1x1 grayscale JPEG with SOF0 (FF C0) header so dimension parsing succeeds
+      0xff, 0xd8,
+      0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+      0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x01, 0x11, 0x00,
+      0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x7f,
+      0xff, 0xd9
     ]);
 
     // Reject SVG, HTML, spoofed MIME, and oversized (>250KB) uploads with HTTP 400
@@ -1608,6 +1625,292 @@ async function runTests() {
     assert.strictEqual((await docA.req('/api/clinic-logo')).status, 404);
     ok('Clinic logo multi-tenant isolation, PNG/JPG magic-byte validation, ETag/304 caching & UX V2 SSR verified');
 
+    // --- TEST SUITE 6e: Swarm Regression Guards (PNG bomb, multi-tooth pricing, /api/events allowlist, PWA manifest) ---
+    const zlib = require('zlib');
+    const crc32 = (buf) => {
+      let c = 0xffffffff;
+      for (let i = 0; i < buf.length; i++) {
+        c ^= buf[i];
+        for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+      }
+      return (c ^ 0xffffffff) >>> 0;
+    };
+    const mkChunk = (t, d) => {
+      const l = Buffer.alloc(4); l.writeUInt32BE(d.length, 0);
+      const tb = Buffer.from(t, 'ascii');
+      const cr = Buffer.alloc(4); cr.writeUInt32BE(crc32(Buffer.concat([tb, d])), 0);
+      return Buffer.concat([l, tb, d, cr]);
+    };
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(12000, 0); ihdr.writeUInt32BE(12000, 4); ihdr[8] = 8; ihdr[9] = 6;
+    const bombPng = Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      mkChunk('IHDR', ihdr),
+      mkChunk('IDAT', zlib.deflateSync(Buffer.alloc(64, 0))),
+      mkChunk('IEND', Buffer.alloc(0))
+    ]);
+    const bombFd = new FormData();
+    bombFd.append('logo', new Blob([bombPng], { type: 'image/png' }), 'bomb.png');
+    assert.strictEqual((await docA.req('/api/clinic-logo', { method: 'POST', body: bombFd })).status, 400, '12000x12000 PNG bomb must return HTTP 400');
+
+    const mtStore = await (await docA.req('/api/local-store')).json();
+    const pricedCat = ((mtStore.state && mtStore.state.proceduresMasterList) || []).find((p) => Number(String(p.cost || '').replace(/[^\d.]/g, '')) > 0);
+    assert(pricedCat, 'Expected priced catalog procedure');
+    const unitFee = Number(String(pricedCat.cost || '').replace(/[^\d.]/g, ''));
+    const mtProcRes = await docA.postJson('/dental/addprocedure', { patientId: pidA, name: pricedCat.name, teeth: '16, 26', cost: unitFee * 2 });
+    assert.strictEqual(mtProcRes.status, 200, 'Multi-tooth catalog total must succeed');
+    const mtProcHtml = await (await docA.req(`/dental/procedures?patientid=${encodeURIComponent(pidA)}`)).text();
+    assert(!/Authorized override/i.test(mtProcHtml), 'Multi-tooth catalog total (unit*2) must not be flagged as Authorized override');
+
+    assert.strictEqual((await docA.postJson('/api/events', { event: 'arbitrary_unlisted_event' })).status, 400, 'Unknown /api/events name must return HTTP 400');
+
+    const manRes = await docA.req('/manifest.webmanifest');
+    assert.strictEqual(manRes.status, 200, 'GET /manifest.webmanifest must return 200');
+    const manJson = await manRes.json();
+    for (const sz of ['192x192', '512x512']) {
+      const iconEntry = (manJson.icons || []).find((ic) => String(ic.sizes || '').includes(sz) && ic.type === 'image/png');
+      assert(iconEntry && iconEntry.src, `manifest.webmanifest must include ${sz} PNG icon`);
+      const iconRes = await docA.req(iconEntry.src);
+      assert.strictEqual(iconRes.status, 200, `PWA icon ${iconEntry.src} must return HTTP 200`);
+    }
+    ok('Regression guards verified (PNG bomb 400, multi-tooth pricing no false override, /api/events allowlist 400, PWA manifest icons 200)');
+
+    // --- TEST SUITE 6f: Dentagram v61 Indian Dental Clinic Upgrades ---
+    console.log('\n7c. Testing v61 upgrades (staff RBAC, fee units, note lock, FY billing, wallet, EMI, lab/compliance, insights, backup, schedule)...');
+
+    // 1. Separate staff login (receptionist) + strict RBAC 403 gates
+    const staffSaveRes = await docA.postJson('/api/staff/save', {
+      email: 'desk@pearlsmile.in',
+      fullName: 'Front Desk Anita',
+      role: 'receptionist',
+      password: 'StaffPassword#2026!',
+      commissionPct: 0
+    });
+    assert(staffSaveRes.status === 200 || staffSaveRes.status === 201, `POST /api/staff/save failed: ${staffSaveRes.status}`);
+    const staffSaveJson = await staffSaveRes.json();
+    assert(staffSaveJson.ok && staffSaveJson.staff && staffSaveJson.staff.id, 'Expected saved staff account');
+    assert(!staffSaveJson.staff.password_hash && !staffSaveJson.staff.passwordHash, 'Staff response must never expose password hash');
+
+    const staffClient = new CookieClient(BASE_URL);
+    const staffLoginRes = await staffClient.postForm('/account/login', { UserName: 'desk@pearlsmile.in', Password: 'StaffPassword#2026!' });
+    assert.strictEqual(staffLoginRes.status, 302, 'Staff receptionist login must redirect 302');
+    for (const [label, fn] of [
+      ['GET /api/owner-insights', () => staffClient.req('/api/owner-insights')],
+      ['GET /api/local-store', () => staffClient.req('/api/local-store')],
+      ['GET /report/export.csv?type=ca', () => staffClient.req('/report/export.csv?type=ca')],
+      ['POST /api/clinic-signature', () => { const fd = new FormData(); fd.append('signature', new Blob([tinyPngBytes], { type: 'image/png' }), 'sig.png'); return staffClient.req('/api/clinic-signature', { method: 'POST', body: fd }); }],
+      ['DELETE /api/clinic-signature', () => staffClient.req('/api/clinic-signature', { method: 'DELETE' })],
+      ['POST /patient/voidbill', () => staffClient.postJson('/patient/voidbill', { billId: billIdA, reason: 'nope' })],
+      ['POST /patient/delete', () => staffClient.postJson('/patient/delete', { patientId: pidA })],
+      ['POST /settings/procedures/update', () => staffClient.postJson('/settings/procedures/update', { id: pricedCat.id || '1', name: pricedCat.name, cost: '100' })],
+      ['POST /dental/clinicalexam', () => staffClient.postJson('/dental/clinicalexam', { patientId: pidA, chiefComplaint: 'Denied' })]
+    ]) {
+      const r = await fn();
+      assert.strictEqual(r.status, 403, `Receptionist ${label} must return 403 (got ${r.status})`);
+    }
+    ok('v61 staff_accounts receptionist login & 9 RBAC 403 gates verified');
+
+    // 2. Flexible fee units (arch/visit = 1x fee, no false override) + /dental/updateprocedure multi-tooth fix
+    const archProcRes = await docA.postJson('/dental/addprocedure', {
+      patientId: pidA, name: pricedCat.name, teeth: '11,12,13,14', billingUnit: 'arch', cost: unitFee, hsnSac: '999312', gstRate: 0
+    });
+    assert.strictEqual(archProcRes.status, 200, 'billingUnit=arch with 4 teeth at 1x fee must succeed');
+    const archProcHtml = await (await docA.req(`/dental/procedures?patientid=${encodeURIComponent(pidA)}`)).text();
+    assert(!/Authorized override/i.test(archProcHtml), 'billingUnit=arch at 1x catalog fee must not flag Authorized override');
+    const v61Store1 = await (await docA.req('/api/local-store')).json();
+    const docAProcs = (Array.isArray(v61Store1.state && v61Store1.state.dentalProcedures) ? v61Store1.state.dentalProcedures : []).filter((pr) => String(pr.patientId) === String(pidA));
+    const mtProcRow = docAProcs.find((pr) => String(pr.teeth || '').includes('16') && String(pr.teeth || '').includes('26'));
+    if (mtProcRow && mtProcRow.id) {
+      const updProcRes = await docA.postJson('/dental/updateprocedure', {
+        id: mtProcRow.id, patientId: pidA, name: pricedCat.name, teeth: '16, 26', cost: unitFee * 2, notes: 'Updated 2-tooth note'
+      });
+      assert.strictEqual(updProcRes.status, 200, '/dental/updateprocedure multi-tooth catalog total must return 200');
+      const updProcHtml = await (await docA.req(`/dental/procedures?patientid=${encodeURIComponent(pidA)}`)).text();
+      assert(!/Authorized override/i.test(updProcHtml), '/dental/updateprocedure multi-tooth total must not flag Authorized override');
+    }
+
+    // 3. Linked condition -> procedure delete + note lock 409 + addendum + perio + stage + rbs vitals
+    const condCreateRes = await docA.postJson('/dental/patientdentaldetailconditions', {
+      patientID: pidA, dentalConditionID: '1', teethNumbers: '36', CreateDateTime: todayIst
+    });
+    assert.strictEqual(condCreateRes.status, 200);
+    const condCreateJson = await condCreateRes.json().catch(() => ({}));
+    const createdCondId = String((condCreateJson.ids && condCreateJson.ids[0]) || condCreateJson.id || '');
+    assert(createdCondId, 'Expected condition id for sourceConditionId link');
+    const linkedProcRes = await docA.postJson('/dental/addprocedure', {
+      patientId: pidA, name: pricedCat.name, teeth: '36', cost: unitFee, sourceConditionId: createdCondId
+    });
+    assert.strictEqual(linkedProcRes.status, 200);
+    const linkedStoreBefore = await (await docA.req('/api/local-store')).json();
+    const linkedProcId = (Array.isArray(linkedStoreBefore.state && linkedStoreBefore.state.dentalProcedures) ? linkedStoreBefore.state.dentalProcedures : []).find((pr) => String(pr.patientId) === String(pidA) && String(pr.sourceConditionId || pr.source_condition_id || '') === createdCondId)?.id || '';
+    assert(linkedProcId, 'Expected dental_procedures row linked via sourceConditionId');
+
+    const stageRes = await docA.postJson('/dental/procedure/stage', {
+      patientId: pidA, id: linkedProcId, procedureId: linkedProcId,
+      stages: [{ label: 'Access Opening', done: true }, { label: 'Obturation', done: false }]
+    });
+    assert.strictEqual(stageRes.status, 200, `POST /dental/procedure/stage failed: ${stageRes.status}`);
+
+    const delCondBothRes = await docA.postJson('/dental/deletecondition', {
+      id: createdCondId, patientID: pidA, deleteLinkedProcedures: true
+    });
+    assert.strictEqual(delCondBothRes.status, 200, `deletecondition with deleteLinkedProcedures failed: ${delCondBothRes.status}`);
+    const linkedStoreAfter = await (await docA.req('/api/local-store')).json();
+    const stillExists = (Array.isArray(linkedStoreAfter.state && linkedStoreAfter.state.dentalProcedures) ? linkedStoreAfter.state.dentalProcedures : []).some((pr) => String(pr.id) === String(linkedProcId));
+    assert(!stillExists, 'deleteLinkedProcedures:true must remove linked dental_procedures row');
+
+    const examSaveRes = await docA.postJson('/dental/clinicalexam', { patientId: pidA, chiefComplaint: 'Pain #46', diagnosis: 'Pulpitis' });
+    assert.strictEqual(examSaveRes.status, 200);
+    const lockStore = await (await docA.req('/api/local-store')).json();
+    const examListA = (Array.isArray(lockStore.state && lockStore.state.clinicalExams) ? lockStore.state.clinicalExams : []).filter((ex) => String(ex.patientId) === String(pidA));
+    const examIdA = String((examListA[0] && examListA[0].id) || '');
+    const lockRes = await docA.postJson('/dental/note/lock', { patientId: pidA, examId: examIdA });
+    assert.strictEqual(lockRes.status, 200, `POST /dental/note/lock failed: ${lockRes.status}`);
+    const lockedEditRes = await docA.postJson('/dental/clinicalexam', { patientId: pidA, examId: examIdA, chiefComplaint: 'Tampered' });
+    assert.strictEqual(lockedEditRes.status, 409, `Editing locked note must return 409 (got ${lockedEditRes.status})`);
+    const lockedEditJson = await lockedEditRes.json();
+    assert.strictEqual(lockedEditJson.locked, true, 'Locked note 409 must return locked:true');
+    const addendumRes = await docA.postJson('/dental/addendum/save', { patientId: pidA, examId: examIdA, noteText: 'Follow-up sensitivity resolved.' });
+    assert.strictEqual(addendumRes.status, 200, `POST /dental/addendum/save failed: ${addendumRes.status}`);
+
+    const perioSaveRes = await docA.postJson('/dental/perio/save', {
+      patientId: pidA, chartDate: todayIst, notes: 'Localized gingivitis',
+      data: { '16': { pd: [3, 2, 4, 3, 2, 3], bop: [0, 0, 1, 0, 0, 0], mobility: 0 } }
+    });
+    assert.strictEqual(perioSaveRes.status, 200, `POST /dental/perio/save failed: ${perioSaveRes.status}`);
+    const perioGetRes = await docA.req(`/dental/perio?patientId=${encodeURIComponent(pidA)}`);
+    assert.strictEqual(perioGetRes.status, 200);
+    const vitRbsRes = await docA.postJson('/patient/addpatientvitals1', { patientId: pidA, bp: '148/94', pulse: '82', spo2: '98', weight: '68', rbs: '215' });
+    assert.strictEqual(vitRbsRes.status, 200, 'Vitals save with weight + RBS must return 200');
+    const vitRbsText = await vitRbsRes.text();
+    assert(vitRbsText.includes('215'), 'Vitals response must reflect saved RBS 215');
+    ok('v61 fee units, updateprocedure fix, linked delete, note lock 409 + addendum, perio, stages & RBS vitals verified');
+
+    // 4. FY invoice numbering, line_items_json (999312), atomic split payment, wallet, credit note, EMI, estimate approve-to-procedures, EOD, payouts
+    const fyBillRes = await docA.postJson('/patient/getaddbill', {
+      patientId: pidA, description: 'Zirconia Crown Package', total: 6000, paid: 0, mode: 'Pending',
+      lineItems: [{ description: 'Zirconia Crown #36', hsnSac: '999312', qty: 1, rate: 6000, gstRate: 0 }]
+    });
+    assert.strictEqual(fyBillRes.status, 200);
+    const fyBillJson = await fyBillRes.json();
+    const fyBillId = fyBillJson.bill && fyBillJson.bill.id;
+    assert(fyBillId, 'Expected FY bill id');
+    assert(/^\d{4}-\d{2}\/\d+/.test(String(fyBillJson.bill.billNo || fyBillJson.bill.invoiceNo || '')), `Expected Indian FY invoice number, got billNo=${fyBillJson.bill.billNo} fyLabel=${fyBillJson.bill.fyLabel}`);
+
+    const splitPayRes = await docA.postJson('/patient/addpayment', {
+      billId: fyBillId,
+      legs: [{ amount: 1500, mode: 'Cash' }, { amount: 1000, mode: 'UPI / GPay' }]
+    });
+    assert.strictEqual(splitPayRes.status, 200, `Atomic split payment legs[] failed: ${splitPayRes.status}`);
+    const splitPayJson = await splitPayRes.json();
+    assert.strictEqual(splitPayJson.bill.paid, 2500, 'Split payment legs[] must sum to 2500');
+
+    const walletAddRes = await docA.postJson('/patient/wallet/add', { patientId: pidA, amount: 1000, mode: 'UPI / GPay', notes: 'Advance deposit' });
+    assert.strictEqual(walletAddRes.status, 200, `POST /patient/wallet/add failed: ${walletAddRes.status}`);
+    const walletApplyRes = await docA.postJson('/patient/wallet/apply', { patientId: pidA, billId: fyBillId, amount: 500 });
+    assert.strictEqual(walletApplyRes.status, 200, `POST /patient/wallet/apply failed: ${walletApplyRes.status}`);
+    const walletApplyJson = await walletApplyRes.json();
+    assert.strictEqual(walletApplyJson.bill.paid, 3000, 'Wallet apply 500 must increase bill paid to 3000');
+
+    const cnRes = await docA.postJson('/patient/creditnote', { billId: fyBillId, amount: 500, reason: 'Goodwill discount' });
+    assert.strictEqual(cnRes.status, 200, `POST /patient/creditnote failed: ${cnRes.status}`);
+    const cnJson = await cnRes.json();
+    assert(cnJson.bill && (cnJson.bill.creditNoteNo || cnJson.creditNoteNo), 'Credit note response must include creditNoteNo');
+
+    const schedSaveRes = await docA.postJson('/patient/schedule/save', {
+      patientId: pidA, billId: fyBillId, title: 'Crown EMI', totalAmount: 2000,
+      installments: [{ dueDate: tomorrowIst, amount: 1000, status: 'Pending' }, { dueDate: futureDate3, amount: 1000, status: 'Pending' }]
+    });
+    assert.strictEqual(schedSaveRes.status, 200, `POST /patient/schedule/save failed: ${schedSaveRes.status}`);
+    const schedSaveJson = await schedSaveRes.json();
+    const schedId = schedSaveJson.schedule && schedSaveJson.schedule.id;
+    assert(schedId, 'Expected saved payment schedule id');
+    const schedPayRes = await docA.postJson('/patient/schedule/pay', { scheduleId: schedId, installmentIndex: 0, mode: 'Cash', amount: 1000 });
+    assert.strictEqual(schedPayRes.status, 200, `POST /patient/schedule/pay failed: ${schedPayRes.status}`);
+
+    const estV61Res = await docA.postJson('/patient/saveestimate', {
+      patientId: pidA, name: 'Option A — Zirconia', total: 8000, optionGroup: 'grp-36', optionLabel: 'Option A', isRecommended: 1,
+      items: [{ name: 'Zirconia Crown', teeth: '36', cost: 8000 }]
+    });
+    assert.strictEqual(estV61Res.status, 200);
+    const estV61Id = ((await estV61Res.json()).items || []).find((it) => String(it.name || '').includes('Option A'))?.id;
+    assert(estV61Id, 'Expected Option A estimate id');
+    const approveEstRes = await docA.postJson('/patient/estimate/approve-to-procedures', { patientId: pidA, estimateId: estV61Id });
+    assert.strictEqual(approveEstRes.status, 200, `POST /patient/estimate/approve-to-procedures failed: ${approveEstRes.status}`);
+
+    const eodGetRes = await docA.req('/billing/eod');
+    assert.strictEqual(eodGetRes.status, 200, `GET /billing/eod failed: ${eodGetRes.status}`);
+    const eodCloseRes = await docA.postJson('/billing/eod/close', { closingDate: todayIst, openingCash: 1000, countedCash: 3500, notes: 'Balanced EOD' });
+    assert.strictEqual(eodCloseRes.status, 200, `POST /billing/eod/close failed: ${eodCloseRes.status}`);
+    const payoutsRes = await docA.req('/billing/payouts');
+    assert.strictEqual(payoutsRes.status, 200, `GET /billing/payouts failed: ${payoutsRes.status}`);
+    ok('v61 FY invoices, split legs[], wallet, credit note, EMI, estimate->procedures, EOD closing & payouts verified');
+
+    // 5. Lab shade/material/remake/margin, compliance logs, inventory link/deduct, owner insights, offline schedule, full backup, clinic signature, schedule Chair/Type/autoCheckIn
+    const labV61Res = await docA.postJson('/lab/addlaborder', {
+      patientId: pidA, PatientName: 'Arjun Kumar', LabName: 'Dentcare Lab', Title: 'Upper Molar Crown',
+      tooth: '16', cost: 2200, shade: 'A2', material: 'Zirconia', remakeReason: ''
+    });
+    assert.strictEqual(labV61Res.status, 200);
+    const labV61Order = (await labV61Res.json()).order;
+    assert.strictEqual(labV61Order.shade, 'A2');
+    assert.strictEqual(labV61Order.material, 'Zirconia');
+    const marginRes = await docA.req(`/lab/procedure-margin?orderId=${encodeURIComponent(labV61Order.id)}`);
+    assert.strictEqual(marginRes.status, 200, `GET /lab/procedure-margin failed: ${marginRes.status}`);
+
+    const sterRes = await docA.postJson('/compliance/sterilization/save', { logDate: todayIst, cycleNo: 'C-01', tempC: 134, durationMin: 18, pressurePsi: 30, indicatorStatus: 'Pass', operatorName: 'Nurse Priya' });
+    assert.strictEqual(sterRes.status, 200, `POST /compliance/sterilization/save failed: ${sterRes.status}`);
+    const bmwRes = await docA.postJson('/compliance/waste/save', { logDate: todayIst, yellowKg: 0.8, redKg: 1.2, whiteKg: 0.3, blueKg: 0.4, agencyName: 'BioClean TN', receiptNo: 'BMW-101' });
+    assert.strictEqual(bmwRes.status, 200, `POST /compliance/waste/save failed: ${bmwRes.status}`);
+    const compLogs = await (await docA.req('/compliance/logs')).json();
+    assert(compLogs.ok && compLogs.sterilizationLogs.length >= 1 && compLogs.biomedicalWasteLogs.length >= 1, 'Expected compliance sterilization & waste logs');
+
+    const invAddRes = await docA.postJson('/inventory/add', { name: 'Endo File K-15', stock: 10, unit: 'Packs', reorderLevel: 3 }, { Accept: 'application/json' });
+    assert.strictEqual(invAddRes.status, 200);
+    const invListJson = await (await docA.req('/api/inventory')).json();
+    const invItem = (invListJson.items || invListJson.inventory || []).find((i) => String(i.name || '').includes('Endo File K-15'));
+    assert(invItem && invItem.id, 'Expected created inventory item');
+    const linkSaveRes = await docA.postJson('/inventory/link/save', { procedureName: pricedCat.name, inventoryId: invItem.id, qtyPerUse: 2 });
+    assert.strictEqual(linkSaveRes.status, 200, `POST /inventory/link/save failed: ${linkSaveRes.status}`);
+    const deductRes = await docA.postJson('/inventory/deduct', { procedureName: pricedCat.name });
+    assert.strictEqual(deductRes.status, 200, `POST /inventory/deduct failed: ${deductRes.status}`);
+
+    // Signature API: role 403 checked above; now PNG bomb 400 + valid upload + 304
+    const sigBombFd = new FormData();
+    sigBombFd.append('signature', new Blob([bombPng], { type: 'image/png' }), 'sig-bomb.png');
+    assert.strictEqual((await docA.req('/api/clinic-signature', { method: 'POST', body: sigBombFd })).status, 400, 'Signature PNG bomb must return 400');
+    const sigOkFd = new FormData();
+    sigOkFd.append('signature', new Blob([tinyPngBytes], { type: 'image/png' }), 'sig.png');
+    const sigUpRes = await docA.req('/api/clinic-signature', { method: 'POST', body: sigOkFd });
+    assert.strictEqual(sigUpRes.status, 200, `Valid signature upload failed: ${sigUpRes.status}`);
+    const sigGetRes = await docA.req('/api/clinic-signature');
+    assert.strictEqual(sigGetRes.status, 200);
+    const sigEtag = sigGetRes.headers.get('etag');
+    assert.strictEqual((await docA.req('/api/clinic-signature', { headers: { 'If-None-Match': sigEtag || '' } })).status, 304, 'Matching signature If-None-Match must return 304');
+
+    // Emit valid ui_event and verify /api/owner-insights reads it + /api/offline-schedule + full backup w/ binaries
+    await docA.postJson('/api/events', { event: 'nav_billing', device: 'desktop' });
+    const insightsJson = await (await docA.req('/api/owner-insights')).json();
+    assert(insightsJson.ok && Array.isArray(insightsJson.monthlyRevenue) && Array.isArray(insightsJson.uiEvents), 'Expected owner-insights metrics');
+    const offlineSchedRes = await docA.req('/api/offline-schedule');
+    assert.strictEqual(offlineSchedRes.status, 200, `GET /api/offline-schedule failed: ${offlineSchedRes.status}`);
+    const fullBackupJson = await (await docA.req('/api/local-store?download=1&includeFiles=1')).json();
+    const fbState = (fullBackupJson && fullBackupJson.state) || {};
+    assert(fullBackupJson && fullBackupJson.version === 3 && Array.isArray(fbState.clinicSignatures) && fbState.clinicSignatures.length >= 1 && Array.isArray(fbState.clinicLogos) && Array.isArray(fbState.fileBlobs), 'Full backup includeFiles=1 must include version=3 and state.fileBlobs, state.clinicLogos, state.clinicSignatures');
+
+    const chairApptRes = await docA.postJson('/calendar/saveevent', {
+      PatientID: pidA, NewEventDate: todayIst, NewEventTime: '07:45 PM', NewEventDuration: '30',
+      Location: 'loc-1', Treatment: 'Walk-in RCT', ChairLabel: 'Chair 2', AppointmentType: 'rct', autoCheckIn: true
+    });
+    assert.strictEqual(chairApptRes.status, 200, `Chair/autoCheckIn saveevent failed: ${chairApptRes.status}`);
+    const diaryV61 = await (await docA.req('/calendar/getdiaryevents')).json();
+    const walkinEv = diaryV61.find((ev) => String(ev.title || '').includes('Walk-in RCT') || String(ev.chairLabel || '') === 'Chair 2');
+    assert(walkinEv && walkinEv.chairLabel === 'Chair 2' && walkinEv.appointmentType === 'rct', `Expected Chair 2 + rct on diary event: ${JSON.stringify(walkinEv)}`);
+    const stAfterWalkin = await (await docA.req('/api/local-store')).json();
+    const walkinRow = (stAfterWalkin.state.appointments || []).find((a) => String(a.chairLabel || a.chair_label || '') === 'Chair 2');
+    assert(walkinRow && walkinRow.status === 'Checked In', `autoCheckIn:true must create Checked In appointment (got ${walkinRow && walkinRow.status})`);
+    ok('v61 lab/margin, compliance logs, inventory link/deduct, signature 400/200/304, owner insights, offline schedule, full backup & Chair/autoCheckIn verified');
+
     // --- TEST SUITE 7: Brute-force login rate limiting & Flash Cookie Privacy (run last since it locks IP) ---
     console.log('\n8. Testing brute-force login rate limiting & flash cookie privacy...');
     const brute = new CookieClient(BASE_URL);
@@ -1641,6 +1944,9 @@ async function runTests() {
       }
     } catch {}
     await wait(500);
+    try {
+      fs.rmSync(persistDir, { recursive: true, force: true });
+    } catch {}
   }
   process.exit(0);
 }

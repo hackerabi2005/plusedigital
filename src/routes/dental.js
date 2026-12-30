@@ -19,8 +19,20 @@ const {
   getRawPatientId,
   parseStrictMoney,
   validateVitalsInput,
-  attachKpiHeader
+  attachKpiHeader,
+  getActorMeta,
+  canEditClinicalNotes
 } = require('./shared');
+
+const {
+  normalizeSurfaces,
+  normalizeBillingUnit,
+  calcProcedureTotal,
+  parseStagesJson,
+  enrichProcedureRow,
+  enrichPrescriptionRow,
+  enrichExamRow
+} = require('../data/clinical');
 
 const PRICE_OVERRIDE_ROLES = new Set(['doctor', 'admin', 'owner', 'clinic_admin', 'doctor / clinic admin']);
 function isPriceOverrideAuthorized(role) {
@@ -28,13 +40,57 @@ function isPriceOverrideAuthorized(role) {
   return PRICE_OVERRIDE_ROLES.has(norm);
 }
 
+function getActor(doctorAccount, fallbackId, fallbackName) {
+  if (typeof getActorMeta === 'function') {
+    const a = getActorMeta(doctorAccount);
+    if (a && a.id) return a;
+  }
+  const role = String((doctorAccount && (doctorAccount.staffRole || doctorAccount.role)) || 'doctor');
+  return {
+    id: String((doctorAccount && (doctorAccount.staffId || doctorAccount.id)) || fallbackId || ''),
+    name: String((doctorAccount && (doctorAccount.staffName || doctorAccount.doctorName || doctorAccount.loginId)) || fallbackName || 'Doctor'),
+    role,
+    isOwner: !doctorAccount || !doctorAccount.isStaff,
+    isReceptionist: role.trim().toLowerCase() === 'receptionist'
+  };
+}
+
+function checkCanEditClinical(doctorAccount) {
+  if (typeof canEditClinicalNotes === 'function') {
+    return canEditClinicalNotes(getActor(doctorAccount));
+  }
+  return getActor(doctorAccount).role.trim().toLowerCase() !== 'receptionist';
+}
+
+function computeExpectedCatalogCost(match, teethStr, bodyToothCount, bodyBillingUnit) {
+  if (!match) return { matchedCatalogCost: null, billingUnit: normalizeBillingUnit(bodyBillingUnit), expectedCatalogTotal: null, toothCount: 1 };
+  const rawCatCost = Number(String(match.cost || '').replace(/[^\d.]/g, ''));
+  const matchedCatalogCost = (Number.isFinite(rawCatCost) && rawCatCost >= 0) ? store.roundCurrency(rawCatCost) : null;
+  const billingUnit = normalizeBillingUnit(match.billingUnit || match.billing_unit || bodyBillingUnit || 'tooth');
+  const toothList = String(teethStr || '').split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
+  const numericToothCount = toothList.filter((t) => /^\d{1,2}$/.test(t)).length;
+  const parsedCount = Number(bodyToothCount || 0);
+  const toothCount = (Number.isFinite(parsedCount) && parsedCount >= 1)
+    ? Math.max(Math.floor(parsedCount), numericToothCount)
+    : Math.max(1, toothList.length);
+  const expectedCatalogTotal = matchedCatalogCost !== null
+    ? calcProcedureTotal(matchedCatalogCost, billingUnit, toothCount)
+    : null;
+  return { matchedCatalogCost, billingUnit, expectedCatalogTotal, toothCount };
+}
+
+function resolveCatalogMatch(catRows, procName) {
+  const low = String(procName || '').trim().toLowerCase();
+  return (catRows || [])
+    .map((r) => db.safeJsonParse(r.data_json, {}))
+    .find((p) => String(p.name || '').trim().toLowerCase() === low) || null;
+}
+
 const DENTAL_CONDITION_MAP = {
   '1': 'Caries', '2': 'Fracture', '3': 'Mobility', '4': 'Root Stump', '5': 'Missing Tooth',
   '6': 'Abrasion', '7': 'Attrition', '8': 'Impacted', '9': 'Supra Erupted', '10': 'Periapical Abscess',
   '11': 'Filled', '12': 'RCT', '13': 'Crown', '14': 'Implant'
 };
-
-const { normalizeSurfaces } = require('../data/clinical');
 
 async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
   const activeDoctorId = String((doctorAccount && doctorAccount.id) || tenantId);
@@ -46,13 +102,25 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       db.loadPatientWithTables(d1, tenantId, requestedPid, {
         doctorMeta,
         catalogs: ['remediesMasterList', 'proceduresMasterList'],
-        tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_estimates', 'patient_conditions', 'patient_files']
+        tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes', 'patient_bills', 'bill_payments', 'patient_estimates', 'patient_conditions', 'patient_files', 'patient_vitals']
       }),
       db.getTenantFileUsageBytes(d1, tenantId),
       db.listDoctorRxKits(d1, tenantId, activeDoctorId)
     ]);
     if (requestedPid && (!pid || !(state.patients || []).some((pt) => pt.id === pid))) {
       return finish(sendHtml(shell.renderNotFoundHtml(parsedUrl.pathname, doctorMeta), 404, activeKey, doctorMeta));
+    }
+    if (pid) {
+      const [rawProcs, rawRx, rawExams, addendums] = await Promise.all([
+        d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tenantId, pid).all(),
+        d1.prepare(`SELECT * FROM prescriptions WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tenantId, pid).all(),
+        d1.prepare(`SELECT * FROM clinical_exams WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tenantId, pid).all(),
+        mut.listClinicalAddendums(d1, tenantId, pid)
+      ]);
+      state.dentalProcedures = (rawProcs.results || []).map(enrichProcedureRow);
+      state.prescriptions = (rawRx.results || []).map(enrichPrescriptionRow);
+      state.clinicalExams = (rawExams.results || []).map(enrichExamRow);
+      state.clinicalNoteAddendums = addendums;
     }
     state.packageRemediesList = doctorRxKits;
     state.fileUsageBytes = fileUsageBytes;
@@ -67,7 +135,8 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       views.buildConsultationHistoryHtml(pid)
     ];
     let html = readPage('dental_consultation.html');
-    const canEditPrice = isPriceOverrideAuthorized(doctorAccount.role);
+    const actor = getActor(doctorAccount, activeDoctorId, activeDoctorName);
+    const canEditPrice = isPriceOverrideAuthorized(actor.role);
     html = html.replace('id="dcWorkspace"', `id="dcWorkspace" data-can-edit-price="${canEditPrice ? '1' : '0'}"`);
     tabs.forEach((content, i) => {
       html = html.replace(
@@ -83,6 +152,14 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       doctorMeta,
       tables: ['dental_conditions', 'dental_procedures', 'prescriptions', 'clinical_exams', 'notes']
     });
+    if (pid) {
+      const [rawExams, addendums] = await Promise.all([
+        d1.prepare(`SELECT * FROM clinical_exams WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tenantId, pid).all(),
+        mut.listClinicalAddendums(d1, tenantId, pid)
+      ]);
+      state.clinicalExams = (rawExams.results || []).map(enrichExamRow);
+      state.clinicalNoteAddendums = addendums;
+    }
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildConsultationHistoryHtml(pid)));
   }
 
@@ -93,26 +170,22 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
       const procName = sec.clampString(body.name || 'Consultation', 160);
       const catRows = (await d1.prepare(`SELECT data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'proceduresMasterList' ORDER BY sort_order ASC`).bind(tenantId).all()).results || [];
-      const match = catRows.map((r) => db.safeJsonParse(r.data_json, {})).find((p) => String(p.name || '').trim().toLowerCase() === procName.toLowerCase());
-      const rawCatCost = match ? Number(String(match.cost || '').replace(/[^\d.]/g, '')) : Number.NaN;
-      const matchedCatalogCost = (Number.isFinite(rawCatCost) && rawCatCost >= 0) ? store.roundCurrency(rawCatCost) : null;
+      const match = resolveCatalogMatch(catRows, procName);
       const teethStr = sec.clampString(body.teeth || '16', 40) || '16';
-      const toothList = teethStr.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
-      const parsedCount = Number(body.toothCount || 0);
-      const toothCount = (Number.isFinite(parsedCount) && parsedCount >= 1) ? Math.floor(parsedCount) : Math.max(1, toothList.length);
-      const expectedCatalogTotal = matchedCatalogCost !== null ? store.roundCurrency(matchedCatalogCost * toothCount) : null;
+      const pricing = computeExpectedCatalogCost(match, teethStr, body.toothCount, body.billingUnit || body.billing_unit);
+      const actor = getActor(doctorAccount, activeDoctorId, activeDoctorName);
       const hasClientCost = body.cost !== undefined && String(body.cost).trim() !== '';
       let cost;
       if (hasClientCost) {
         const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
         if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
-        const matchesCatalog = matchedCatalogCost !== null && (costCheck.value === matchedCatalogCost || costCheck.value === expectedCatalogTotal);
-        if (!matchesCatalog && !isPriceOverrideAuthorized(doctorAccount.role)) {
+        const matchesCatalog = pricing.expectedCatalogTotal !== null && costCheck.value === pricing.expectedCatalogTotal;
+        if (!matchesCatalog && !isPriceOverrideAuthorized(actor.role)) {
           return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
         }
         cost = costCheck.value;
-      } else if (expectedCatalogTotal !== null) {
-        cost = expectedCatalogTotal;
+      } else if (pricing.expectedCatalogTotal !== null) {
+        cost = pricing.expectedCatalogTotal;
       } else {
         return finish(sendJson({ ok: false, error: 'Procedure cost is required when not listed in the clinic fee catalog.' }, 400));
       }
@@ -122,19 +195,26 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
         if (!discCheck.ok) return finish(sendJson({ ok: false, error: discCheck.error }, 400));
         discount = Math.min(cost, discCheck.value);
       }
-      const isOverride = matchedCatalogCost !== null && cost !== matchedCatalogCost;
+      const isOverride = hasClientCost && pricing.expectedCatalogTotal !== null && cost !== pricing.expectedCatalogTotal;
+      const gstRateRaw = body.gstRate !== undefined && body.gstRate !== '' ? Number(body.gstRate) : (body.gst_rate !== undefined && body.gst_rate !== '' ? Number(body.gst_rate) : (match && match.gstRate !== undefined && match.gstRate !== '' ? Number(match.gstRate) : null));
       const procedure = {
         id: db.newId(),
         patientId: patient.id,
-        teeth: sec.clampString(body.teeth || '16', 40) || '16',
+        teeth: teethStr,
         name: procName,
         cost,
         discount,
         total: store.roundCurrency(Math.max(0, cost - discount)),
         notes: sec.clampString(body.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))}`, 500),
-        catalogCost: matchedCatalogCost,
+        catalogCost: pricing.matchedCatalogCost,
         priceOverrideReason: isOverride ? sec.clampString(body.overrideReason || body.priceOverrideReason || 'Authorized override', 240) : '',
-        priceOverrideBy: isOverride ? sec.clampString(doctorAccount.loginId || doctorAccount.id || '', 80) : ''
+        priceOverrideBy: isOverride ? sec.clampString(actor.name || actor.id || '', 80) : '',
+        sourceConditionId: sec.clampString(body.sourceConditionId || body.source_condition_id || '', 80),
+        billingUnit: pricing.billingUnit,
+        stages: parseStagesJson(body.stages || []),
+        doctorId: sec.clampString(body.doctorId || body.doctor_id || actor.id || '', 80),
+        hsnSac: sec.clampString(body.hsnSac || body.hsn_sac || (match && (match.hsnSac || match.hsn_sac)) || '999312', 20),
+        gstRate: (gstRateRaw !== null && Number.isFinite(gstRateRaw)) ? Math.max(0, Math.min(28, gstRateRaw)) : null
       };
       const items = await mut.saveProcedure(d1, tenantId, procedure, 'list');
       return finish(sendJson({ ok: true, message: 'Procedure saved.', procedure, items }));
@@ -156,14 +236,22 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
       const medicine = sec.clampString(body.medicine || body.drugName || '', 160);
       if (!medicine) return finish(sendJson({ ok: false, error: 'Medicine name is required' }, 400));
+      const mAN = sec.clampString(body.mAN || body.m_a_n || '', 24);
+      const foodTiming = sec.clampString(body.foodTiming || body.food_timing || '', 60);
+      const durationDaysRaw = Number(body.durationDays ?? body.duration_days);
+      const durationDays = (Number.isFinite(durationDaysRaw) && durationDaysRaw >= 1) ? Math.min(365, Math.floor(durationDaysRaw)) : null;
       const prescription = {
         id: db.newId(),
         patientId: patient.id,
         medicine,
-        dosage: sec.clampString(body.dosage || '1-0-1', 80),
-        duration: sec.clampString(body.duration || '5 Days', 60),
-        instruction: sec.clampString(body.instruction || body.instructions || 'After Food', 160),
-        date: store.getClinicTodayDDMMYYYY(env)
+        dosage: sec.clampString(body.dosage || mAN || '1-0-1', 80),
+        duration: sec.clampString(body.duration || (durationDays ? `${durationDays} Days` : '5 Days'), 60),
+        instruction: sec.clampString(body.instruction || body.instructions || foodTiming || 'After Food', 160),
+        date: store.getClinicTodayDDMMYYYY(env),
+        qty: sec.clampString(body.qty || '', 40),
+        mAN,
+        foodTiming,
+        durationDays
       };
       const items = await mut.savePrescription(d1, tenantId, prescription, 'list');
       return finish(sendJson({ ok: true, message: 'Prescription saved.', prescription, items }));
@@ -219,7 +307,11 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       duration: body.duration !== undefined ? sec.clampString(body.duration, 60) : undefined,
       instruction: (body.instruction !== undefined || body.instructions !== undefined)
         ? sec.clampString(body.instruction ?? body.instructions ?? '', 160)
-        : undefined
+        : undefined,
+      qty: body.qty !== undefined ? sec.clampString(body.qty, 40) : undefined,
+      mAN: (body.mAN !== undefined || body.m_a_n !== undefined) ? sec.clampString(body.mAN ?? body.m_a_n ?? '', 24) : undefined,
+      foodTiming: (body.foodTiming !== undefined || body.food_timing !== undefined) ? sec.clampString(body.foodTiming ?? body.food_timing ?? '', 60) : undefined,
+      durationDays: (body.durationDays !== undefined || body.duration_days !== undefined) ? (body.durationDays ?? body.duration_days) : undefined
     });
     if (!updated) return finish(sendJson({ ok: false, error: 'Prescription not found.' }, 404));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
@@ -466,6 +558,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
 
   if (pathname === '/dental/clinicalexam') {
     if (method === 'POST') {
+      if (!checkCanEditClinical(doctorAccount)) {
+        return finish(sendJson({ ok: false, error: 'Only doctors or clinical staff may edit clinical examination notes.' }, 403));
+      }
       const body = await parseBody(request);
       const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
@@ -487,6 +582,15 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
         temp: body.temp !== undefined ? vitalsCheck.values.temp : undefined
       };
       const saved = await mut.saveClinicalExam(d1, tenantId, exam, 'detail');
+      if (saved && saved.locked) {
+        return finish(sendJson({
+          ok: false,
+          locked: true,
+          lockReason: saved.lockReason,
+          lockedAt: saved.lockedAt,
+          error: 'This clinical note is locked for medico-legal integrity (older than 48 hours or manually locked). Add a timestamped addendum instead.'
+        }, 409));
+      }
       const resp = sendJson({
         ok: true,
         message: saved.updated ? 'Clinical examination updated.' : 'Clinical examination saved.',
@@ -502,7 +606,13 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       doctorMeta,
       tables: ['clinical_exams']
     });
-    const items = patient ? (state.clinicalExams || []) : [];
+    const rawExamRows = patient
+      ? ((await d1.prepare(`SELECT * FROM clinical_exams WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tenantId, patient.id).all()).results || [])
+      : [];
+    const items = rawExamRows.map(enrichExamRow);
+    const addendums = patient ? await mut.listClinicalAddendums(d1, tenantId, patient.id) : [];
+    state.clinicalExams = items;
+    state.clinicalNoteAddendums = addendums;
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildClinicalExamPanelHtml(patient ? patient.id : '')));
     }
@@ -518,8 +628,82 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       today: todayDisplay,
       examId: currentExam ? currentExam.id : '',
       exam: currentExam,
-      items
+      items,
+      addendums
     }));
+  }
+
+  if (pathname === '/dental/note/lock' && method === 'POST') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'Only doctors or clinical staff may lock clinical notes.' }, 403));
+    }
+    const body = await parseBody(request);
+    const examId = sec.clampString(body.examId || body.id || '', 80);
+    if (!examId) return finish(sendJson({ ok: false, error: 'Exam ID is required.' }, 400));
+    const rawPid = getRawPatientId({}, body);
+    const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
+    const locked = await mut.lockClinicalExam(d1, tenantId, examId, patient ? patient.id : '');
+    if (!locked) return finish(sendJson({ ok: false, error: 'Clinical examination note not found.' }, 404));
+    return finish(sendJson({ ok: true, message: 'Clinical note locked. Future edits must be added as timestamped addendums.', exam: locked }));
+  }
+
+  if (pathname === '/dental/addendum/save' && method === 'POST') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'Only doctors or clinical staff may add clinical addendums.' }, 403));
+    }
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 400));
+    const noteText = sec.clampString(body.noteText || body.note || body.text || '', 2000);
+    if (!noteText) return finish(sendJson({ ok: false, error: 'Addendum text is required.' }, 400));
+    const actor = getActor(doctorAccount, activeDoctorId, activeDoctorName);
+    const saved = await mut.saveClinicalAddendum(d1, tenantId, {
+      id: db.newId(),
+      examId: sec.clampString(body.examId || body.id || '', 80),
+      patientId: patient.id,
+      noteText,
+      authorId: actor.id,
+      authorName: actor.name
+    });
+    return finish(sendJson({ ok: true, message: 'Timestamped addendum saved.', addendum: saved.addendum, addendums: saved.items }));
+  }
+
+  if (pathname === '/dental/perio' && method === 'GET') {
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query));
+    if (!patient) return finish(sendJson({ ok: true, patientId: '', charts: [], latest: null }));
+    const charts = await mut.listPerioCharts(d1, tenantId, patient.id);
+    return finish(sendJson({ ok: true, patientId: patient.id, charts, latest: charts[0] || null }));
+  }
+
+  if (pathname === '/dental/perio/save' && method === 'POST') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'Only doctors or clinical staff may save periodontal charts.' }, 403));
+    }
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 400));
+    const rawData = (body.data && typeof body.data === 'object') ? body.data : {};
+    const saved = await mut.savePerioChart(d1, tenantId, {
+      id: sec.clampString(body.id || '', 80) || db.newId(),
+      patientId: patient.id,
+      chartDate: store.normalizeDateDDMMYYYY(body.chartDate || store.getClinicTodayDDMMYYYY(env), env),
+      data: rawData,
+      notes: sec.clampString(body.notes || '', 500)
+    });
+    return finish(sendJson({ ok: true, message: 'Periodontal chart saved.', chart: saved.chart, charts: saved.items }));
+  }
+
+  if (pathname === '/dental/procedure/stage' && method === 'POST') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'Only doctors or clinical staff may update procedure stages.' }, 403));
+    }
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || body.procedureId || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Procedure ID is required.' }, 400));
+    const stages = parseStagesJson(body.stages || []);
+    const updated = await mut.updateProcedureStages(d1, tenantId, id, stages);
+    if (!updated) return finish(sendJson({ ok: false, error: 'Procedure not found.' }, 404));
+    return finish(sendJson({ ok: true, message: 'Procedure stages updated.', procedure: updated }));
   }
 
   if (pathname === '/dental/patientdentaldetailconditions') {
@@ -586,13 +770,26 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     if (!id) return finish(sendJson({ ok: false, error: 'Condition ID is required.' }, 400));
     const rawPid = getRawPatientId({}, body);
     const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
-    const deleted = await mut.deleteDentalCondition(d1, tenantId, id, patient ? patient.id : '');
-    if (!deleted) return finish(sendJson({ ok: false, error: 'Condition not found.' }, 404));
+    const deleteLinked = body.deleteLinkedProcedures === true || body.deleteLinkedProcedures === '1' || body.deleteLinkedProcedures === 'true';
+    const linked = await mut.getLinkedProceduresForCondition(d1, tenantId, id, patient ? patient.id : '');
+    const resDel = await mut.deleteDentalCondition(d1, tenantId, id, patient ? patient.id : '', {
+      deleteLinkedProcedures: deleteLinked,
+      returnDetails: true
+    });
+    if (!resDel.deleted) return finish(sendJson({ ok: false, error: 'Condition not found.' }, 404));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query) && patient) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, tables: ['dental_conditions'] });
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildDentalConditionsHtml(pid)));
     }
-    return finish(sendJson({ ok: true, deletedId: id, message: 'Condition removed.' }));
+    return finish(sendJson({
+      ok: true,
+      deletedId: id,
+      linkedProcedures: linked,
+      deletedLinkedProcedures: resDel.deletedLinkedProcedures,
+      message: resDel.deletedLinkedProcedures > 0
+        ? `Condition and ${resDel.deletedLinkedProcedures} linked procedure(s) removed.`
+        : 'Condition removed.'
+    }));
   }
 
   if (pathname === '/dental/getteethimage') {
@@ -620,26 +817,22 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     }
     const procName = sec.clampString(String(body.name || '').trim() || 'Consultation', 160);
     const catRows = (await d1.prepare(`SELECT data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'proceduresMasterList' ORDER BY sort_order ASC`).bind(tenantId).all()).results || [];
-    const match = catRows.map((r) => db.safeJsonParse(r.data_json, {})).find((p) => String(p.name || '').trim().toLowerCase() === procName.toLowerCase());
-    const rawCatCost = match ? Number(String(match.cost || '').replace(/[^\d.]/g, '')) : Number.NaN;
-    const matchedCatalogCost = (Number.isFinite(rawCatCost) && rawCatCost >= 0) ? store.roundCurrency(rawCatCost) : null;
+    const match = resolveCatalogMatch(catRows, procName);
     const teethStr = sec.clampString(body.teeth || '16', 40) || '16';
-    const toothList = teethStr.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
-    const parsedCount = Number(body.toothCount || 0);
-    const toothCount = (Number.isFinite(parsedCount) && parsedCount >= 1) ? Math.floor(parsedCount) : Math.max(1, toothList.length);
-    const expectedCatalogTotal = matchedCatalogCost !== null ? store.roundCurrency(matchedCatalogCost * toothCount) : null;
+    const pricing = computeExpectedCatalogCost(match, teethStr, body.toothCount, body.billingUnit || body.billing_unit);
+    const actor = getActor(doctorAccount, activeDoctorId, activeDoctorName);
     const hasClientCost = body.cost !== undefined && String(body.cost).trim() !== '';
     let cost;
     if (hasClientCost) {
       const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
-      const matchesCatalog = matchedCatalogCost !== null && (costCheck.value === matchedCatalogCost || costCheck.value === expectedCatalogTotal);
-      if (!matchesCatalog && !isPriceOverrideAuthorized(doctorAccount.role)) {
+      const matchesCatalog = pricing.expectedCatalogTotal !== null && costCheck.value === pricing.expectedCatalogTotal;
+      if (!matchesCatalog && !isPriceOverrideAuthorized(actor.role)) {
         return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
       }
       cost = costCheck.value;
-    } else if (expectedCatalogTotal !== null) {
-      cost = expectedCatalogTotal;
+    } else if (pricing.expectedCatalogTotal !== null) {
+      cost = pricing.expectedCatalogTotal;
     } else {
       return finish(sendJson({ ok: false, error: 'Procedure cost is required when not listed in the clinic fee catalog.' }, 400));
     }
@@ -651,19 +844,26 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     }
     const total = store.roundCurrency(Math.max(0, cost - discount));
     const notes = sec.clampString(body.notes || `Added ${store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))}`, 500);
-    const isOverride = hasClientCost && matchedCatalogCost !== null && cost !== matchedCatalogCost;
+    const isOverride = hasClientCost && pricing.expectedCatalogTotal !== null && cost !== pricing.expectedCatalogTotal;
+    const gstRateRaw = body.gstRate !== undefined && body.gstRate !== '' ? Number(body.gstRate) : (body.gst_rate !== undefined && body.gst_rate !== '' ? Number(body.gst_rate) : (match && match.gstRate !== undefined && match.gstRate !== '' ? Number(match.gstRate) : null));
     const count = await mut.saveProcedure(d1, tenantId, {
       id: db.newId(),
       patientId: patient.id,
-      teeth: sec.clampString(body.teeth || '16', 40) || '16',
+      teeth: teethStr,
       name: procName,
       cost,
       discount,
       total,
       notes,
-      catalogCost: matchedCatalogCost,
+      catalogCost: pricing.matchedCatalogCost,
       priceOverrideReason: isOverride ? sec.clampString(body.overrideReason || body.priceOverrideReason || 'Authorized override', 240) : '',
-      priceOverrideBy: isOverride ? sec.clampString(doctorAccount.loginId || doctorAccount.id || '', 80) : ''
+      priceOverrideBy: isOverride ? sec.clampString(actor.name || actor.id || '', 80) : '',
+      sourceConditionId: sec.clampString(body.sourceConditionId || body.source_condition_id || '', 80),
+      billingUnit: pricing.billingUnit,
+      stages: parseStagesJson(body.stages || []),
+      doctorId: sec.clampString(body.doctorId || body.doctor_id || actor.id || '', 80),
+      hsnSac: sec.clampString(body.hsnSac || body.hsn_sac || (match && (match.hsnSac || match.hsn_sac)) || '999312', 20),
+      gstRate: (gstRateRaw !== null && Number.isFinite(gstRateRaw)) ? Math.max(0, Math.min(28, gstRateRaw)) : null
     }, 'count');
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, catalogs: ['proceduresMasterList'], tables: ['dental_procedures'] });
@@ -678,15 +878,18 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     if (!id) return finish(sendJson({ ok: false, error: 'Procedure ID is required.' }, 400));
     const name = sec.clampString(body.name || '', 160);
     if (!name) return finish(sendJson({ ok: false, error: 'Procedure name is required.' }, 400));
+    const existingProc = await d1.prepare(`SELECT teeth, billing_unit FROM dental_procedures WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
     const catRows = (await d1.prepare(`SELECT data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'proceduresMasterList' ORDER BY sort_order ASC`).bind(tenantId).all()).results || [];
-    const match = catRows.map((r) => db.safeJsonParse(r.data_json, {})).find((p) => String(p.name || '').trim().toLowerCase() === name.toLowerCase());
-    const rawCatCost = match ? Number(String(match.cost || '').replace(/[^\d.]/g, '')) : Number.NaN;
-    const matchedCatalogCost = (Number.isFinite(rawCatCost) && rawCatCost >= 0) ? store.roundCurrency(rawCatCost) : null;
+    const match = resolveCatalogMatch(catRows, name);
+    const teethForPricing = body.teeth !== undefined ? sec.clampString(body.teeth, 40) : String((existingProc && existingProc.teeth) || '16');
+    const unitForPricing = body.billingUnit || body.billing_unit || (existingProc && existingProc.billing_unit) || 'tooth';
+    const pricing = computeExpectedCatalogCost(match, teethForPricing, body.toothCount, unitForPricing);
+    const actor = getActor(doctorAccount, activeDoctorId, activeDoctorName);
     let cost;
     if (body.cost !== undefined && String(body.cost).trim() !== '') {
       const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
-      if (matchedCatalogCost !== null && costCheck.value !== matchedCatalogCost && !isPriceOverrideAuthorized(doctorAccount.role)) {
+      if (pricing.expectedCatalogTotal !== null && costCheck.value !== pricing.expectedCatalogTotal && !isPriceOverrideAuthorized(actor.role)) {
         return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
       }
       cost = costCheck.value;
@@ -697,12 +900,12 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       if (!discCheck.ok) return finish(sendJson({ ok: false, error: discCheck.error }, 400));
       discount = discCheck.value;
     }
-    const isOverride = cost !== undefined && matchedCatalogCost !== null && cost !== matchedCatalogCost;
-    const isResetToCatalog = cost !== undefined && matchedCatalogCost !== null && cost === matchedCatalogCost;
+    const isOverride = cost !== undefined && pricing.expectedCatalogTotal !== null && cost !== pricing.expectedCatalogTotal;
+    const isResetToCatalog = cost !== undefined && pricing.expectedCatalogTotal !== null && cost === pricing.expectedCatalogTotal;
     const overrideAuditFields = isOverride
       ? {
           priceOverrideReason: sec.clampString(body.overrideReason || body.priceOverrideReason || 'Authorized override', 240),
-          priceOverrideBy: sec.clampString(doctorAccount.loginId || doctorAccount.id || '', 80)
+          priceOverrideBy: sec.clampString(actor.name || actor.id || '', 80)
         }
       : (isResetToCatalog ? { priceOverrideReason: '', priceOverrideBy: '' } : {});
     const updated = await mut.updateProcedure(d1, tenantId, id, {
@@ -711,7 +914,12 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       cost,
       discount,
       notes: body.notes !== undefined ? sec.clampString(body.notes, 500) : undefined,
-      catalogCost: matchedCatalogCost !== null ? matchedCatalogCost : undefined,
+      catalogCost: pricing.matchedCatalogCost !== null ? pricing.matchedCatalogCost : undefined,
+      billingUnit: (body.billingUnit !== undefined || body.billing_unit !== undefined) ? pricing.billingUnit : undefined,
+      doctorId: (body.doctorId !== undefined || body.doctor_id !== undefined) ? sec.clampString(body.doctorId || body.doctor_id || '', 80) : undefined,
+      hsnSac: (body.hsnSac !== undefined || body.hsn_sac !== undefined) ? sec.clampString(body.hsnSac || body.hsn_sac || '', 20) : undefined,
+      gstRate: (body.gstRate !== undefined || body.gst_rate !== undefined) ? (body.gstRate ?? body.gst_rate) : undefined,
+      stages: body.stages !== undefined ? body.stages : undefined,
       ...overrideAuditFields
     });
     if (!updated) return finish(sendJson({ ok: false, error: 'Procedure not found.' }, 404));
@@ -754,14 +962,22 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
     const medicine = sec.clampString(body.medicine || '', 160);
     if (!medicine) return finish(sendJson({ ok: false, error: 'Medicine name is required.' }, 400));
+    const mAN = sec.clampString(body.mAN || body.m_a_n || '', 24);
+    const foodTiming = sec.clampString(body.foodTiming || body.food_timing || '', 60);
+    const durationDaysRaw = Number(body.durationDays ?? body.duration_days);
+    const durationDays = (Number.isFinite(durationDaysRaw) && durationDaysRaw >= 1) ? Math.min(365, Math.floor(durationDaysRaw)) : null;
     const count = await mut.savePrescription(d1, tenantId, {
       id: db.newId(),
       patientId: patient.id,
       medicine,
-      dosage: sec.clampString(body.dosage || '1-0-1', 80),
-      duration: sec.clampString(body.duration || '5 Days', 60),
-      instruction: sec.clampString(body.instruction || 'After Food', 160),
-      date: store.getClinicTodayDDMMYYYY(env)
+      dosage: sec.clampString(body.dosage || mAN || '1-0-1', 80),
+      duration: sec.clampString(body.duration || (durationDays ? `${durationDays} Days` : '5 Days'), 60),
+      instruction: sec.clampString(body.instruction || foodTiming || 'After Food', 160),
+      date: store.getClinicTodayDDMMYYYY(env),
+      qty: sec.clampString(body.qty || '', 40),
+      mAN,
+      foodTiming,
+      durationDays
     }, 'count');
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       const [{ state, pid }, doctorRxKits] = await Promise.all([
@@ -784,6 +1000,10 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       catalogs: ['proceduresMasterList'],
       tables: ['dental_procedures']
     });
+    if (pid) {
+      const pRows = (await d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tenantId, pid).all()).results || [];
+      state.dentalProcedures = pRows.map(enrichProcedureRow);
+    }
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildProceduresHtml(pid)));
   }
   if (pathname === '/dental/prescriptionremedies') {
@@ -791,10 +1011,14 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       db.loadPatientWithTables(d1, tenantId, getRawPatientId(query), {
         doctorMeta,
         catalogs: ['remediesMasterList'],
-        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes']
+        tables: ['prescriptions', 'patient_conditions', 'clinical_exams', 'notes', 'patient_vitals']
       }),
       db.listDoctorRxKits(d1, tenantId, activeDoctorId)
     ]);
+    if (pid) {
+      const rxRows = (await d1.prepare(`SELECT * FROM prescriptions WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tenantId, pid).all()).results || [];
+      state.prescriptions = rxRows.map(enrichPrescriptionRow);
+    }
     state.packageRemediesList = doctorRxKits;
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildPrescriptionsHtml(pid)));
   }

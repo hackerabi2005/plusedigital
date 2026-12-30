@@ -81,7 +81,11 @@
         });
         splitEl.classList.add('is-full-mode');
       }
-      if (railEl) railEl.classList.add('d-none');
+      if (railEl) {
+        railEl.classList.add('d-none');
+        railEl.inert = true;
+        railEl.setAttribute('aria-hidden', 'true');
+      }
     }
 
     function demoteTabsToRailForLegacy() {
@@ -115,6 +119,8 @@
       if (bar) bar.classList.toggle('d-none', hideBar);
       if (hideBar && peekSheet) {
         peekSheet.classList.add('d-none');
+        peekSheet.inert = true;
+        peekSheet.setAttribute('aria-hidden', 'true');
         if (peekBtn) {
           peekBtn.setAttribute('aria-expanded', 'false');
           peekBtn.classList.remove('is-open');
@@ -250,6 +256,9 @@
           showAllRailCards();
         }
         railEl.classList.toggle('is-open', isOpen);
+        var hideRail = isOpen ? false : (railEl.classList.contains('d-none') || getLayoutMode() !== 'desktop');
+        railEl.inert = hideRail;
+        railEl.setAttribute('aria-hidden', hideRail ? 'true' : 'false');
       }
       if (backdrop) {
         backdrop.classList.toggle('is-open', isOpen);
@@ -332,9 +341,33 @@
           : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '\u20B9') + net.toLocaleString('en-IN'));
         peekRowsHtml += '<div class="ui-dc-peek-row"><span><strong>' + (tNum ? ('#' + esc(tNum) + ' ') : '') + '</strong>' + esc(pName) + '</span><strong class="tabular-nums">' + esc(netFmt) + '</strong></div>';
       });
-      var totalFmt = (window.dentagramCurrency && typeof window.dentagramCurrency.formatMoney === 'function')
-        ? window.dentagramCurrency.formatMoney(procTotal)
-        : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '\u20B9') + procTotal.toLocaleString('en-IN'));
+      var fmtMoneyLocal = function (val) {
+        var n = Number(val || 0);
+        return (window.dentagramCurrency && typeof window.dentagramCurrency.formatMoney === 'function')
+          ? window.dentagramCurrency.formatMoney(n)
+          : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '\u20B9') + n.toLocaleString('en-IN'));
+      };
+      var totalFmt = fmtMoneyLocal(procTotal);
+      var finPlanEl = document.getElementById('dcFinPlanTotal');
+      var finBilledEl = document.getElementById('dcFinBilled');
+      var finPaidEl = document.getElementById('dcFinPaid');
+      var finPendingEl = document.getElementById('dcFinPending');
+      if (finPlanEl) finPlanEl.textContent = fmtMoneyLocal(procTotal);
+      if (sec4 && (finBilledEl || finPaidEl || finPendingEl)) {
+        var bTotal = 0, bPaid = 0, bDue = 0;
+        var badgeHost = sec4.querySelector('[data-billing-badges]');
+        var badgeTxt = badgeHost ? String(badgeHost.textContent || '') : '';
+        var mB = badgeTxt.match(/(?:Billed|Total)\s*[:\s]*[^\d]*([\d,]+(?:\.\d+)?)/i);
+        var mP = badgeTxt.match(/Paid\s*[:\s]*[^\d]*([\d,]+(?:\.\d+)?)/i);
+        var mD = badgeTxt.match(/(?:Balance\s*Due|Due|Pending)\s*[:\s]*[^\d]*([\d,]+(?:\.\d+)?)/i);
+        if (mB) bTotal = Number(mB[1].replace(/,/g, '')) || 0;
+        if (mP) bPaid = Number(mP[1].replace(/,/g, '')) || 0;
+        if (mD) bDue = Number(mD[1].replace(/,/g, '')) || 0;
+        else if (bTotal > 0) bDue = Math.max(0, bTotal - bPaid);
+        if (finBilledEl) finBilledEl.textContent = fmtMoneyLocal(bTotal);
+        if (finPaidEl) finPaidEl.textContent = fmtMoneyLocal(bPaid);
+        if (finPendingEl) finPendingEl.textContent = fmtMoneyLocal(bDue);
+      }
       var stickyTxt = document.getElementById('dcStickySummaryText');
       if (stickyTxt) {
         var sParts = [procCount + (procCount === 1 ? ' procedure' : ' procedures')];
@@ -357,16 +390,31 @@
       nameInp.dataset.dcCatalogBound = '1';
       function syncCostFromCatalog() {
         var cInp = costInp || (nameInp.form ? nameInp.form.querySelector('#procCost') : document.getElementById('procCost'));
+        var uSel = nameInp.form ? nameInp.form.querySelector('#procBillingUnit') : document.getElementById('procBillingUnit');
+        var hInp = nameInp.form ? nameInp.form.querySelector('#procHsnSac') : document.getElementById('procHsnSac');
+        var gInp = nameInp.form ? nameInp.form.querySelector('#procGstRate') : document.getElementById('procGstRate');
         if (!cInp) return;
-        if (cInp.value && cInp.dataset.dcAutoFilled !== '1') return;
         var val = String(nameInp.value || '').trim().toLowerCase();
         if (!val) return;
         var match = qsa('option', dl).find(function (o) {
           return String(o.value || '').trim().toLowerCase() === val;
         });
-        var rawCost = match ? String(match.getAttribute('data-cost') || '').replace(/[^\d.]/g, '') : '';
+        if (!match) return;
+        var rawCost = String(match.getAttribute('data-cost') || '').replace(/[^\d.]/g, '');
+        var bUnit = String(match.getAttribute('data-billing-unit') || 'tooth').toLowerCase();
+        var hsn = String(match.getAttribute('data-hsn-sac') || '');
+        var gst = String(match.getAttribute('data-gst-rate') || '');
+        if (uSel && bUnit) uSel.value = bUnit;
+        if (hInp && hsn) hInp.value = hsn;
+        if (gInp && gst !== '') gInp.value = gst;
+        if (cInp.value && cInp.dataset.dcAutoFilled !== '1') return;
         if (rawCost) {
-          cInp.value = rawCost;
+          var tInp = nameInp.form ? nameInp.form.querySelector('#procTooth') : document.getElementById('procTooth');
+          var tc = tInp ? String(tInp.value || '').split(/[,\s]+/).filter(Boolean).length : 1;
+          var unitNum = Number(rawCost);
+          cInp.value = (bUnit === 'tooth' && tc > 1 && Number.isFinite(unitNum))
+            ? String(Math.round(unitNum * tc * 100) / 100)
+            : rawCost;
           cInp.dataset.dcAutoFilled = '1';
         }
       }
@@ -389,7 +437,10 @@
         if (!Array.isArray(list) || !list.length) return;
         dl.innerHTML = list.map(function (pr) {
           var costNum = String(pr.cost || '').replace(/[^\d.]/g, '');
-          return '<option value="' + esc(pr.name) + '" data-cost="' + esc(costNum) + '">' + esc(pr.name) + (pr.cost ? ' (' + esc(pr.cost) + ')' : '') + '</option>';
+          var bUnit = String(pr.billingUnit || pr.billing_unit || 'tooth').toLowerCase();
+          var hsn = String(pr.hsnSac || pr.hsn_sac || '999312');
+          var gst = pr.gstRate !== undefined && pr.gstRate !== null && pr.gstRate !== '' ? String(pr.gstRate) : '';
+          return '<option value="' + esc(pr.name) + '" data-cost="' + esc(costNum) + '" data-billing-unit="' + esc(bUnit) + '" data-hsn-sac="' + esc(hsn) + '" data-gst-rate="' + esc(gst) + '">' + esc(pr.name) + (pr.cost ? ' (' + esc(pr.cost) + ' / ' + esc(bUnit) + ')' : '') + '</option>';
         }).join('');
         bindProcedureCatalogAutofill(nameInp, dl, costInp);
       }
@@ -505,6 +556,42 @@
             }
           }
           var banner = document.getElementById('dcHeaderAllergyBanner');
+          function refreshHeaderVitals() {
+            fetch('/patient/addpatientvitals1?patientID=' + encodeURIComponent(pid) + '&format=json&_ts=' + Date.now(), {
+              headers: { 'Accept': 'application/json' },
+              credentials: 'same-origin',
+              cache: 'no-store'
+            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (vd) {
+              var latest = vd && Array.isArray(vd.items) ? vd.items[0] : null;
+              var setChip = function (id, label, val, isAlert) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = label + ': ' + (val ? val : '\u2014');
+                el.classList.toggle('is-alert', Boolean(isAlert));
+                el.classList.toggle('text-muted', !val);
+              };
+              if (!latest) return;
+              var bpStr = String(latest.bp || '');
+              var bm = bpStr.match(/^(\d+)\s*\/\s*(\d+)/);
+              var bpAlert = Boolean(bm && (Number(bm[1]) > 140 || Number(bm[2]) > 90));
+              var rbsNum = Number(String(latest.rbs || '').replace(/[^\d.]/g, ''));
+              var rbsAlert = Number.isFinite(rbsNum) && rbsNum > 200;
+              setChip('dcVitalBp', 'BP', bpStr ? (bpStr + (bpAlert ? ' !' : '')) : '', bpAlert);
+              setChip('dcVitalRbs', 'RBS', latest.rbs ? (latest.rbs + ' mg/dL' + (rbsAlert ? ' !' : '')) : '', rbsAlert);
+              setChip('dcVitalSpo2', 'SpO2', latest.spo2 ? (latest.spo2 + '%') : '', false);
+              setChip('dcVitalPulse', 'Pulse', latest.pulse ? (latest.pulse + ' bpm') : '', false);
+              setChip('dcVitalWeight', 'Wt', latest.weight ? (latest.weight + ' kg') : '', false);
+              var rxWs = document.querySelector('.ui-rx-workspace');
+              if (rxWs && latest.weight) {
+                var wtClean = String(latest.weight).replace(/[^\d.]/g, '');
+                rxWs.setAttribute('data-patient-weight', wtClean);
+                var pedBtn = rxWs.querySelector('.js-rx-ped-helper');
+                if (pedBtn) pedBtn.setAttribute('data-patient-weight', wtClean);
+              }
+            }).catch(function () {});
+          }
+          refreshHeaderVitals();
+          window.dcRefreshHeaderVitals = refreshHeaderVitals;
           if (banner) {
             var names = [];
             var seen = Object.create(null);
@@ -792,7 +879,11 @@
         promoteFullWidthTabsForUxV2();
         if (splitEl) splitEl.classList.add('is-full-mode');
         if (wsCard) wsCard.classList.add('is-full-mode');
-        if (railEl) railEl.classList.add('d-none');
+        if (railEl) {
+        railEl.classList.add('d-none');
+        railEl.inert = true;
+        railEl.setAttribute('aria-hidden', 'true');
+      }
         ['#section1', '#section2', '#section3', '#section4', '#section5', '#section6', '#section7'].forEach(function (sel) {
           var pane = document.querySelector(sel);
           if (!pane) return;
@@ -923,14 +1014,23 @@
         if (splitEl) splitEl.classList.toggle('is-full-mode', isFullTab);
         if (wsCard) wsCard.classList.toggle('is-full-mode', isFullTab);
         if (chartPane) chartPane.classList.toggle('d-none', isFullTab);
-        if (railEl) railEl.classList.toggle('d-none', isFullTab);
+        if (railEl) {
+          railEl.classList.toggle('d-none', isFullTab);
+          railEl.inert = isFullTab;
+          railEl.setAttribute('aria-hidden', isFullTab ? 'true' : 'false');
+        }
         if (!isFullTab) showAllRailCards();
         preloadVisitRail();
       } else {
         if (splitEl) splitEl.classList.remove('is-full-mode');
         if (wsCard) wsCard.classList.remove('is-full-mode');
         if (chartPane) chartPane.classList.toggle('d-none', isFullTab);
-        if (railEl) railEl.classList.toggle('d-none', isFullTab);
+        if (railEl) {
+          railEl.classList.toggle('d-none', isFullTab);
+          var railClosed = isFullTab || !railEl.classList.contains('is-open');
+          railEl.inert = railClosed;
+          railEl.setAttribute('aria-hidden', railClosed ? 'true' : 'false');
+        }
         if (!isFullTab) showAllRailCards();
         preloadVisitRail();
       }
@@ -958,13 +1058,24 @@
         var pNameInp = document.getElementById('procName');
         var pCostInp = document.getElementById('procCost');
         var pToothInp = document.getElementById('procTooth');
+        var pUnitSel = document.getElementById('procBillingUnit');
         if (pNameInp) pNameInp.value = procChip.getAttribute('data-proc-name') || '';
-        if (pCostInp) pCostInp.value = procChip.getAttribute('data-proc-cost') || '';
+        var bUnit = String(procChip.getAttribute('data-billing-unit') || 'tooth').toLowerCase();
+        if (pUnitSel) pUnitSel.value = bUnit;
         if (pToothInp && !pToothInp.value) {
-          var selTeeth = qsa('#desktopDentalChart .tooth[aria-pressed="true"], #mobileDentalChart .tooth[aria-pressed="true"]')
+          var selTeeth = qsa('#desktopDentalChart .tooth[aria-pressed="true"], #desktopPediatricChart .tooth[aria-pressed="true"], #desktopBothDentalChart .tooth[aria-pressed="true"]')
             .map(function (el) { return el.getAttribute('data-tooth') || ''; })
             .filter(Boolean);
           if (selTeeth.length) pToothInp.value = Array.from(new Set(selTeeth)).join(',');
+        }
+        if (pCostInp) {
+          var unitCost = Number(String(procChip.getAttribute('data-proc-cost') || '').replace(/[^\d.]/g, ''));
+          var tc = pToothInp ? pToothInp.value.split(/[,\s]+/).filter(Boolean).length : 0;
+          if (Number.isFinite(unitCost) && unitCost >= 0 && bUnit === 'tooth' && tc > 1) {
+            pCostInp.value = String(Math.round(unitCost * tc * 100) / 100);
+          } else {
+            pCostInp.value = procChip.getAttribute('data-proc-cost') || '';
+          }
         }
         if (pNameInp) pNameInp.focus();
       }
@@ -1348,6 +1459,8 @@
       function setPeekOpen(open) {
         if (!peekSheet || !stickyPeekBtn) return;
         peekSheet.classList.toggle('d-none', !open);
+        peekSheet.inert = !open;
+        peekSheet.setAttribute('aria-hidden', open ? 'false' : 'true');
         stickyPeekBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         stickyPeekBtn.classList.toggle('is-open', open);
       }
@@ -1366,6 +1479,334 @@
           if (mainBtn && !mainBtn.disabled) mainBtn.click();
         });
       }
+
+      document.addEventListener('ui:clinical-saved', function (ev) {
+        var actionUrl = (ev && ev.detail && ev.detail.actionUrl) || '';
+        if (actionUrl.indexOf('/patient/addpatientvitals1') !== -1 && typeof window.dcRefreshHeaderVitals === 'function') {
+          window.dcRefreshHeaderVitals();
+        }
+      });
+
+      // Stage tracker drawer inside Procedures tab
+      document.addEventListener('click', function (ev) {
+        var stageBtn = ev.target && ev.target.closest ? ev.target.closest('.js-proc-stages') : null;
+        if (stageBtn) {
+          var sec2 = stageBtn.closest('[data-proc-workspace]') || document.getElementById('section2');
+          var drawer = sec2 && sec2.querySelector('.js-proc-stage-drawer');
+          if (!drawer) return;
+          var procId = stageBtn.getAttribute('data-proc-id') || '';
+          var procName = stageBtn.getAttribute('data-proc-name') || 'Procedure';
+          var procTeeth = stageBtn.getAttribute('data-proc-teeth') || '';
+          var stages = [];
+          try { stages = JSON.parse(stageBtn.getAttribute('data-stages') || '[]'); } catch (_e) { stages = []; }
+          if (!Array.isArray(stages)) stages = [];
+          var templates = (window.DentagramIndiaData && window.DentagramIndiaData.STAGE_TEMPLATES) || {};
+          var tplKeys = Object.keys(templates);
+          if (!stages.length) {
+            var lowP = procName.toLowerCase();
+            var matchedKey = tplKeys.find(function (k) { return lowP.indexOf(k.toLowerCase()) !== -1; });
+            if (matchedKey && Array.isArray(templates[matchedKey])) {
+              stages = templates[matchedKey].map(function (st) {
+                return typeof st === 'string' ? { key: st.toLowerCase().replace(/[^a-z0-9]+/g, '_'), label: st, done: false, date: '', note: '' } : Object.assign({ done: false, date: '', note: '' }, st);
+              });
+            }
+          }
+          var renderStageDrawer = function (curStages) {
+            var tplBtns = tplKeys.map(function (k) {
+              return '<button type="button" class="btn btn-xs btn-outline-secondary js-stage-tpl" data-tpl="' + esc(k) + '">' + esc(k) + '</button>';
+            }).join('');
+            var stepsHtml = curStages.length
+              ? curStages.map(function (s, idx) {
+                  return '<div class="ui-stage-step' + (s.done ? ' is-done' : '') + '">' +
+                    '<input type="checkbox" class="js-stage-check" data-idx="' + idx + '"' + (s.done ? ' checked' : '') + ' aria-label="Mark ' + esc(s.label) + ' done">' +
+                    '<span class="small flex-grow-1"><strong>' + esc(s.label) + '</strong>' + (s.date ? (' <span class="text-muted tabular-nums">(' + esc(s.date) + ')</span>') : '') + '</span>' +
+                    '<input type="text" class="form-control form-control-sm js-stage-note" data-idx="' + idx + '" value="' + esc(s.note || '') + '" placeholder="WL / note">' +
+                  '</div>';
+                }).join('')
+              : '<div class="small text-muted">Choose a template above (RCT / Crown / Implant / Ortho) to start tracking multi-visit stages.</div>';
+            var isRct = /rct|root\s*canal|endo/i.test(procName);
+            var canalHtml = isRct
+              ? '<div class="small text-muted mt-2">Tip: Record canal WL/master cone (MB, MB2, DB, P, ML, DL, D) in the step notes above.</div>'
+              : '';
+            swapHtml(drawer,
+              '<div class="p-3 rounded border ui-bg-subtle">' +
+                '<div class="d-flex flex-wrap align-items-center justify-content-between mb-2 ui-gap-1">' +
+                  '<strong class="small">Stages — ' + esc(procName) + (procTeeth ? (' (#' + esc(procTeeth) + ')') : '') + '</strong>' +
+                  '<button type="button" class="btn btn-xs btn-outline-secondary js-stage-close">Close</button>' +
+                '</div>' +
+                (tplBtns ? ('<div class="d-flex flex-wrap align-items-center ui-gap-1 mb-2"><span class="small text-muted">Template:</span>' + tplBtns + '</div>') : '') +
+                '<div class="ui-stage-checklist">' + stepsHtml + '</div>' +
+                canalHtml +
+                '<div class="d-flex justify-content-end mt-2"><button type="button" class="btn btn-xs btn-primary js-stage-save">Save Stages</button></div>' +
+              '</div>'
+            );
+            drawer.classList.remove('ui-d-none');
+            drawer._stageProcId = procId;
+            drawer._stageList = curStages;
+            drawer._stageBtn = stageBtn;
+          };
+          renderStageDrawer(stages);
+          return;
+        }
+        var stDrawer = ev.target && ev.target.closest ? ev.target.closest('.js-proc-stage-drawer') : null;
+        if (!stDrawer) return;
+        if (ev.target.closest('.js-stage-close')) { stDrawer.classList.add('ui-d-none'); return; }
+        var tplBtn = ev.target.closest('.js-stage-tpl');
+        if (tplBtn) {
+          var tKey = tplBtn.getAttribute('data-tpl');
+          var tpls = (window.DentagramIndiaData && window.DentagramIndiaData.STAGE_TEMPLATES) || {};
+          var arr = tpls[tKey];
+          if (Array.isArray(arr)) {
+            stDrawer._stageList = arr.map(function (st) {
+              return typeof st === 'string' ? { key: st.toLowerCase().replace(/[^a-z0-9]+/g, '_'), label: st, done: false, date: '', note: '' } : Object.assign({ done: false, date: '', note: '' }, st);
+            });
+            var listHost = stDrawer.querySelector('.ui-stage-checklist');
+            if (listHost) {
+              listHost.innerHTML = stDrawer._stageList.map(function (s, idx) {
+                return '<div class="ui-stage-step">' +
+                  '<input type="checkbox" class="js-stage-check" data-idx="' + idx + '" aria-label="Mark ' + esc(s.label) + ' done">' +
+                  '<span class="small flex-grow-1"><strong>' + esc(s.label) + '</strong></span>' +
+                  '<input type="text" class="form-control form-control-sm js-stage-note" data-idx="' + idx + '" value="" placeholder="WL / note">' +
+                '</div>';
+              }).join('');
+            }
+          }
+          return;
+        }
+        var saveStBtn = ev.target.closest('.js-stage-save');
+        if (saveStBtn) {
+          var sList = Array.isArray(stDrawer._stageList) ? stDrawer._stageList : [];
+          qsa('.js-stage-check', stDrawer).forEach(function (cb) {
+            var i = Number(cb.getAttribute('data-idx'));
+            if (sList[i]) {
+              sList[i].done = cb.checked;
+              if (cb.checked && !sList[i].date) sList[i].date = todayDDMMYYYY();
+            }
+          });
+          qsa('.js-stage-note', stDrawer).forEach(function (inp) {
+            var i = Number(inp.getAttribute('data-idx'));
+            if (sList[i]) sList[i].note = inp.value;
+          });
+          saveStBtn.disabled = true;
+          fetch('/dental/procedure/stage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ id: stDrawer._stageProcId, stages: sList })
+          }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (wrap) {
+              if (!wrap.ok || !wrap.data || wrap.data.ok === false) throw new Error((wrap.data && wrap.data.error) || 'Could not save stages.');
+              stDrawer.classList.add('ui-d-none');
+              if (typeof window.dcRefreshAfterProcedure === 'function') window.dcRefreshAfterProcedure();
+              if (window.uiNotify) window.uiNotify('Procedure stages updated.', 'success');
+            })
+            .catch(function (err) {
+              saveStBtn.disabled = false;
+              reportErr(err, 'Could not save stages.');
+            });
+        }
+      });
+
+      // Structured Indian Prescriptions: M-A-N toggle, qty auto-calc, brand/generic autocomplete, pediatric helper, WA & PDF share
+      function hydrateIndianDrugDatalist() {
+        var dl = document.getElementById('uiRxMaster');
+        var drugs = (window.DentagramIndiaData && Array.isArray(window.DentagramIndiaData.INDIAN_DRUGS))
+          ? window.DentagramIndiaData.INDIAN_DRUGS
+          : [];
+        if (!dl || !drugs.length || dl.dataset.indiaHydrated === '1') return;
+        dl.dataset.indiaHydrated = '1';
+        var existing = {};
+        qsa('option', dl).forEach(function (o) { existing[String(o.value || '').toLowerCase()] = true; });
+        var extra = drugs.filter(function (d) { return d && d.name && !existing[String(d.name).toLowerCase()]; }).map(function (d) {
+          var lbl = d.name + (d.generic ? (' — ' + d.generic) : '') + (d.defaultDosage ? (' (' + d.defaultDosage + ')') : '');
+          return '<option value="' + esc(d.name) + '" data-generic="' + esc(d.generic || '') + '" data-dose="' + esc(d.defaultDosage || '') + '" data-food="' + esc(d.defaultFood || '') + '" data-days="' + esc(d.defaultDays || '') + '">' + esc(lbl) + '</option>';
+        }).join('');
+        if (extra) dl.insertAdjacentHTML('beforeend', extra);
+      }
+
+      function syncRxQtyPreview(form) {
+        if (!form) return;
+        var doseEl = form.querySelector('input[name="dosage"]');
+        var durEl = form.querySelector('input[name="duration"]');
+        var instEl = form.querySelector('input[name="instruction"]');
+        var manHid = form.querySelector('.js-rx-man-hidden');
+        var foodHid = form.querySelector('.js-rx-food-hidden');
+        var daysHid = form.querySelector('.js-rx-days-hidden');
+        var qtyHid = form.querySelector('.js-rx-qty-hidden');
+        var prevEl = form.querySelector('.js-rx-qty-preview');
+        var doseTxt = String((doseEl && doseEl.value) || '').trim();
+        var durTxt = String((durEl && durEl.value) || '').trim();
+        var instTxt = String((instEl && instEl.value) || '').trim();
+        var dayM = durTxt.match(/(\d+)/);
+        var days = dayM ? Number(dayM[1]) : 0;
+        var isMan = /^\d+(\.\d+)?-\d+(\.\d+)?-\d+(\.\d+)?$/.test(doseTxt);
+        var qty = '';
+        if (isMan && days > 0) {
+          var perDay = doseTxt.split('-').reduce(function (s, p) { return s + Number(p || 0); }, 0);
+          if (perDay > 0) qty = String(Math.round(perDay * days * 10) / 10);
+        }
+        if (manHid) manHid.value = isMan ? doseTxt : '';
+        if (foodHid) foodHid.value = instTxt;
+        if (daysHid) daysHid.value = days > 0 ? String(days) : '';
+        if (qtyHid) qtyHid.value = qty;
+        if (prevEl) prevEl.textContent = qty ? ('Qty: ' + qty) : 'Qty: \u2014';
+        if (isMan) {
+          var parts = doseTxt.split('-');
+          qsa('.js-rx-man-btn', form).forEach(function (b) {
+            var si = Number(b.getAttribute('data-slot'));
+            var on = Number(parts[si] || 0) > 0;
+            b.classList.toggle('active', on);
+            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('btn-outline-secondary', !on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+        }
+      }
+
+      hydrateIndianDrugDatalist();
+      document.body.addEventListener('htmx:afterSwap', function (ev) {
+        if (ev.detail && ev.detail.target && ev.detail.target.id === 'section3') hydrateIndianDrugDatalist();
+      });
+
+      document.addEventListener('input', function (ev) {
+        var f = ev.target && ev.target.closest ? ev.target.closest('.js-unified-rx-form') : null;
+        if (!f) return;
+        if (ev.target.name === 'dosage' || ev.target.name === 'duration' || ev.target.name === 'instruction') {
+          syncRxQtyPreview(f);
+        } else if (ev.target.name === 'medicine') {
+          hydrateIndianDrugDatalist();
+          var dl = document.getElementById('uiRxMaster');
+          var valLow = String(ev.target.value || '').trim().toLowerCase();
+          var match = dl && qsa('option', dl).find(function (o) { return String(o.value || '').toLowerCase() === valLow; });
+          if (match) {
+            var dInp = f.querySelector('input[name="dosage"]');
+            var durInp = f.querySelector('input[name="duration"]');
+            var iInp = f.querySelector('input[name="instruction"]');
+            if (dInp && !dInp.value && match.getAttribute('data-dose')) dInp.value = match.getAttribute('data-dose');
+            if (durInp && !durInp.value && match.getAttribute('data-days')) durInp.value = match.getAttribute('data-days') + ' Days';
+            if (iInp && !iInp.value && match.getAttribute('data-food')) iInp.value = match.getAttribute('data-food');
+            syncRxQtyPreview(f);
+          }
+        }
+      });
+
+      document.addEventListener('click', function (ev) {
+        var manBtn = ev.target && ev.target.closest ? ev.target.closest('.js-rx-man-btn') : null;
+        if (manBtn) {
+          var form = manBtn.closest('.js-unified-rx-form');
+          var doseEl = form && form.querySelector('input[name="dosage"]');
+          if (!doseEl) return;
+          var parts = /^\d+(\.\d+)?-\d+(\.\d+)?-\d+(\.\d+)?$/.test(doseEl.value.trim()) ? doseEl.value.trim().split('-') : ['0', '0', '0'];
+          var si = Number(manBtn.getAttribute('data-slot'));
+          parts[si] = Number(parts[si] || 0) > 0 ? '0' : '1';
+          doseEl.value = parts.join('-');
+          syncRxQtyPreview(form);
+          return;
+        }
+        var chip = ev.target && ev.target.closest ? ev.target.closest('.js-rx-chip, .js-rx-quick-med, .js-rx-copy-last') : null;
+        if (chip) {
+          var fC = chip.closest('.ui-rx-workspace') && chip.closest('.ui-rx-workspace').querySelector('.js-unified-rx-form');
+          if (fC) setTimeout(function () { syncRxQtyPreview(fC); }, 0);
+        }
+        var pedBtn = ev.target && ev.target.closest ? ev.target.closest('.js-rx-ped-helper') : null;
+        if (pedBtn) {
+          var ws = pedBtn.closest('.ui-rx-workspace');
+          var panel = ws && ws.querySelector('.js-rx-ped-panel');
+          if (!panel) return;
+          if (!panel.classList.contains('ui-d-none')) { panel.classList.add('ui-d-none'); return; }
+          var wt = pedBtn.getAttribute('data-patient-weight') || (ws && ws.getAttribute('data-patient-weight')) || '';
+          var calcFn = window.DentagramIndiaData && window.DentagramIndiaData.calcPediatricDose;
+          var pedDrugs = ['amoxicillin', 'amox_clav', 'ibuprofen', 'paracetamol', 'metronidazole', 'cefixime'];
+          var renderPed = function (wVal) {
+            var wNum = Number(wVal);
+            var listHtml = (!calcFn)
+              ? '<div class="small text-muted">Pediatric calculator unavailable.</div>'
+              : (!Number.isFinite(wNum) || wNum <= 0)
+                ? '<div class="small text-muted">Enter patient weight in kg to calculate safe pediatric mg/kg suspension doses.</div>'
+                : ('<ul class="list-unstyled small mb-0 mt-2">' + pedDrugs.map(function (dk) {
+                    var res = calcFn(dk, wNum);
+                    if (!res) return '';
+                    return '<li class="py-1 border-top">' + esc(res.label || dk) + ': <strong class="tabular-nums">' + esc(res.summary || res.dose || '') + '</strong></li>';
+                  }).join('') + '</ul>');
+            panel.innerHTML = '<div class="p-2 rounded border ui-bg-subtle">' +
+              '<div class="d-flex flex-wrap align-items-center ui-gap-1-5">' +
+                '<strong class="small">Pediatric Dose Helper</strong>' +
+                '<input type="number" min="1" max="120" step="0.5" class="form-control form-control-sm tabular-nums js-ped-wt-input ui-w-90" value="' + esc(wt) + '" placeholder="kg" aria-label="Patient weight in kg">' +
+                '<button type="button" class="btn btn-xs btn-primary js-ped-calc-btn">Calculate</button>' +
+                '<button type="button" class="btn btn-xs btn-outline-secondary ml-auto js-ped-close">Close</button>' +
+              '</div>' + listHtml + '</div>';
+          };
+          panel.dataset.pedWeight = wt;
+          renderPed(wt);
+          panel.classList.remove('ui-d-none');
+          if (!panel.dataset.pedBound) {
+            panel.dataset.pedBound = '1';
+            panel.addEventListener('click', function (pe) {
+              if (pe.target.closest('.js-ped-close')) { panel.classList.add('ui-d-none'); return; }
+              if (pe.target.closest('.js-ped-calc-btn')) {
+                var wi = panel.querySelector('.js-ped-wt-input');
+                var nextWt = wi ? wi.value : '';
+                panel.dataset.pedWeight = nextWt;
+                renderPed(nextWt);
+              }
+            });
+          }
+          return;
+        }
+        var waRxBtn = ev.target && ev.target.closest ? ev.target.closest('.js-rx-wa-send') : null;
+        if (waRxBtn) {
+          var rxWs = waRxBtn.closest('.ui-rx-workspace');
+          var mob = String((rxWs && rxWs.getAttribute('data-patient-mobile')) || waRxBtn.getAttribute('data-patient-mobile') || '').replace(/\D/g, '');
+          var dial = getDialCode();
+          var waPhone = mob.length === 10 ? (dial + mob) : mob;
+          if (!waPhone || waPhone.length < 7) { if (window.uiNotify) window.uiNotify('Add patient mobile number first.', 'error'); return; }
+          var rows = rxWs ? qsa('tbody tr[data-rx-row-id]', rxWs) : [];
+          if (!rows.length) { if (window.uiNotify) window.uiNotify('Add at least one prescription first.', 'error'); return; }
+          var clinicName = (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'Dental Clinic';
+          var pName = (rxWs && rxWs.getAttribute('data-patient-name')) || '';
+          var langSel = rxWs && rxWs.querySelector('.js-rx-lang-select');
+          var lang = (langSel && langSel.value) || 'en';
+          var lines = ['Prescription — ' + clinicName, pName ? ('Patient: ' + pName) : ''].filter(Boolean);
+          rows.forEach(function (tr, i) {
+            var tds = tr.querySelectorAll('td');
+            var med = tds[0] ? tds[0].textContent.trim() : '';
+            var dose = tds[1] ? tds[1].textContent.trim() : '';
+            var dur = tds[2] ? tds[2].textContent.trim() : '';
+            var inst = tds[3] ? tds[3].textContent.trim() : '';
+            var line = (i + 1) + '. ' + med + ' — ' + [dose, dur, inst].filter(Boolean).join(', ');
+            if (lang !== 'en' && window.DentagramIndiaData && typeof window.DentagramIndiaData.translateDosage === 'function') {
+              var trTxt = window.DentagramIndiaData.translateDosage(dose, inst, dur, lang);
+              if (trTxt) line += ' (' + trTxt + ')';
+            }
+            lines.push(line);
+          });
+          window.open('https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener,noreferrer');
+          return;
+        }
+        var pdfRxBtn = ev.target && ev.target.closest ? ev.target.closest('.js-rx-share-pdf') : null;
+        if (pdfRxBtn) {
+          var rxWsPdf = pdfRxBtn.closest('.ui-rx-workspace');
+          var rowsPdf = rxWsPdf ? qsa('tbody tr[data-rx-row-id]', rxWsPdf) : [];
+          if (!rowsPdf.length) { if (window.uiNotify) window.uiNotify('Add at least one prescription first.', 'error'); return; }
+          var pNamePdf = (rxWsPdf && rxWsPdf.getAttribute('data-patient-name')) || '';
+          var itemsPdf = rowsPdf.map(function (tr) {
+            var tds = tr.querySelectorAll('td');
+            return {
+              medicine: tds[0] ? tds[0].textContent.trim() : '',
+              dosage: tds[1] ? tds[1].textContent.trim() : '',
+              duration: tds[2] ? tds[2].textContent.trim() : '',
+              instruction: tds[3] ? tds[3].textContent.trim() : ''
+            };
+          });
+          if (typeof window.uiShareRxPdf === 'function') {
+            var langSelPdf = rxWsPdf && rxWsPdf.querySelector('.js-rx-lang-select');
+            window.uiShareRxPdf({ patientName: pNamePdf, items: itemsPdf, lang: (langSelPdf && langSelPdf.value) || 'en' });
+          } else {
+            var prBtn = rxWsPdf && rxWsPdf.querySelector('.js-rx-print');
+            if (prBtn) prBtn.click();
+          }
+        }
+      });
 
       var tabBar = document.getElementById('tabs1');
       if (tabBar) {
@@ -1579,7 +2020,11 @@
         if (!curPid || !pName) return;
         chip.disabled = true;
         var body = new URLSearchParams({ patientId: curPid, teeth: pTeeth, name: pName });
-        if (pCost) body.set('cost', pCost);
+        var pUnitCost = Number(String(pCost || '').replace(/[^\d.]/g, ''));
+        var pToothCnt = Math.max(1, String(pTeeth || '').split(/[,\s]+/).filter(Boolean).length);
+        if (pCost && Number.isFinite(pUnitCost) && pUnitCost >= 0) {
+          body.set('cost', String(Math.round(pUnitCost * pToothCnt * 100) / 100));
+        }
         fetch('/dental/addprocedure', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
@@ -1812,16 +2257,45 @@
           });
         }
         if (peakReceiptBtn) peakReceiptBtn.addEventListener('click', function () { var t4 = document.getElementById('tab4'); if (t4) activateTab(t4); });
-        function openRecallQuickBook() {
-          var d = new Date(Date.now() + 7 * 86400000);
+        function openRecallQuickBook(customDays) {
+          var daysNum = (typeof customDays === 'number' && Number.isFinite(customDays) && customDays > 0) ? customDays : 7;
+          var d = new Date(Date.now() + daysNum * 86400000);
           var ddmm = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
           var fuInp = document.getElementById('followDate');
           if (window.uiOpenQuickBook) {
-            window.uiOpenQuickBook({ patientId: pid, patientName: currentPatient ? currentPatient.fullName : '', date: (fuInp && fuInp.value.trim()) || ddmm });
+            window.uiOpenQuickBook({ patientId: pid, patientName: currentPatient ? currentPatient.fullName : '', date: (typeof customDays === 'number' ? ddmm : ((fuInp && fuInp.value.trim()) || ddmm)) });
           }
         }
-        if (peakRecallBtn) peakRecallBtn.addEventListener('click', openRecallQuickBook);
-        if (railBookRecallBtn) railBookRecallBtn.addEventListener('click', openRecallQuickBook);
+        if (peakRecallBtn) peakRecallBtn.addEventListener('click', function () { openRecallQuickBook(); });
+        if (railBookRecallBtn) railBookRecallBtn.addEventListener('click', function () { openRecallQuickBook(); });
+        qsa('.js-dc-peak-recall').forEach(function (rb) {
+          rb.addEventListener('click', function () {
+            openRecallQuickBook(Number(rb.getAttribute('data-recall-days') || 7));
+          });
+        });
+        var postOpWaBtn = document.getElementById('dcPostOpWaBtn');
+        if (postOpWaBtn) {
+          postOpWaBtn.addEventListener('click', function () {
+            var mob = currentPatient ? String(currentPatient.mobile || '').replace(/\D/g, '') : '';
+            var dial = getDialCode();
+            var waPhone = mob.length === 10 ? (dial + mob) : mob;
+            if (!waPhone || waPhone.length < 7) {
+              if (window.uiNotify) window.uiNotify('Add patient mobile number to send WhatsApp Post-Op Care.', 'error');
+              return;
+            }
+            var procKey = (postOpSel && postOpSel.value) || detectDefaultPostOpKey();
+            var langSel = document.querySelector('.js-rx-lang-select');
+            var lang = (langSel && langSel.value) || 'en';
+            var msg = '';
+            if (typeof window.uiFormatWhatsAppPostOp === 'function') {
+              msg = window.uiFormatWhatsAppPostOp(procKey, lang, currentPatient ? currentPatient.fullName : '');
+            } else {
+              var g = POST_OP_GUIDES[procKey] || POST_OP_GUIDES.extraction;
+              msg = g.title + '\n' + g.sections.map(function (s) { return s.heading + ': ' + s.items.join(' '); }).join('\n');
+            }
+            window.open('https://wa.me/' + encodeURIComponent(waPhone) + '?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
+          });
+        }
 
         function updatePeakWaLink(fDate, paidAmt) {
           var mob = currentPatient ? String(currentPatient.mobile || '').replace(/\D/g, '') : '';

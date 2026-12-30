@@ -456,7 +456,7 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     }
 
     const forceDoubleBook = body.ForceDoubleBook === true || String(body.ForceDoubleBook || '') === '1' || String(body.ForceDoubleBook || '').toLowerCase() === 'true';
-    const allowAfterHours = forceDoubleBook || body.AllowAfterHours === true || String(body.AllowAfterHours || '') === '1' || String(body.AllowAfterHours || '').toLowerCase() === 'true';
+    const allowAfterHours = body.AllowAfterHours === true || String(body.AllowAfterHours || '') === '1' || String(body.AllowAfterHours || '').toLowerCase() === 'true';
     const [allBlocked, timingsList] = await Promise.all([
       db.loadBlockedSlotsWithMeta(d1, tenantId),
       loadTenantTimings(d1, tenantId)
@@ -525,6 +525,12 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       }
     }
 
+    const chairLabel = sec.clampString(body.ChairLabel || body.chairLabel || body.chair_label || '', 60);
+    const appointmentType = sec.clampString(body.AppointmentType || body.appointmentType || body.appointment_type || '', 60);
+    const autoCheckIn = body.autoCheckIn === true || String(body.autoCheckIn || '') === '1' || String(body.autoCheckIn || '').toLowerCase() === 'true';
+    const hasChairField = body.ChairLabel !== undefined || body.chairLabel !== undefined || body.chair_label !== undefined;
+    const hasTypeField = body.AppointmentType !== undefined || body.appointmentType !== undefined || body.appointment_type !== undefined;
+
     const headerLoc = db.normalizeBranchFilter(body.DashboardLocationId || query.locationId || '');
     if (eventId && eventId !== '0') {
       const exRow = await d1.prepare(`SELECT * FROM appointments WHERE tenant_id = ? AND id = ?`).bind(tenantId, eventId).first();
@@ -532,13 +538,15 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         const ex = db.rowToAppointment(exRow);
         const editDocId = doctorExplicitlyMatched ? doctorId : (ex.doctorId || doctorId);
         const editDocName = doctorExplicitlyMatched ? doctorName : (ex.doctorName || doctorName);
+        const editChair = hasChairField ? chairLabel : String(exRow.chair_label || '');
+        const editType = hasTypeField ? appointmentType : String(exRow.appointment_type || '');
         Object.assign(ex, {
           date: normDate, time: eventTime, duration, doctorId: editDocId, doctorName: editDocName, locationId: locId, locationName: locName,
           treatment: sec.clampString(body.Treatment || ex.treatment, 120)
         });
         if (normMobile.length === 10) ex.mobile = normMobile;
         await db.updateAppointment(d1, tenantId, ex);
-        await d1.prepare(`UPDATE appointments SET doctor_name = ? WHERE tenant_id = ? AND id = ?`).bind(editDocName, tenantId, ex.id).run();
+        await d1.prepare(`UPDATE appointments SET doctor_name = ?, chair_label = ?, appointment_type = ? WHERE tenant_id = ? AND id = ?`).bind(editDocName, editChair, editType, tenantId, ex.id).run();
         await logAfterHoursOverride();
         const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
         const updResp = attachKpiHeader(sendPartialHtml('True'), kpis);
@@ -631,7 +639,7 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
       patientId: p.id, title: p.fullName, mobile: normMobile.length === 10 ? normMobile : p.mobile,
       doctorId, doctorName,
       locationId: locId, locationName: locName, date: normDate, time: eventTime, duration,
-      status: 'Confirmed', treatment: sec.clampString(body.Treatment || 'Consultation', 120), consultationCode: 'dental'
+      status: autoCheckIn ? 'Checked In' : 'Confirmed', treatment: sec.clampString(body.Treatment || 'Consultation', 120), consultationCode: 'dental'
     }, { checkConflict: !forceDoubleBook });
     if (inserted && inserted.conflict) {
       return finish(sendJson({
@@ -639,6 +647,25 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         conflict: true,
         error: `${eventTime} on ${store.formatDisplayDate(normDate)} is already booked at ${locName}.`
       }, 409));
+    }
+    if (inserted && inserted.id && (chairLabel || appointmentType)) {
+      await d1.prepare(
+        `UPDATE appointments SET chair_label = ?, appointment_type = ? WHERE tenant_id = ? AND id = ?`
+      ).bind(chairLabel, appointmentType, tenantId, String(inserted.id)).run();
+    }
+    if (autoCheckIn && inserted && inserted.id) {
+      await db.insertCheckin(d1, tenantId, {
+        checkInId: `chk-${inserted.id}`,
+        appointmentId: String(inserted.id),
+        patientId: p.id,
+        patientName: p.fullName,
+        mobile: normMobile.length === 10 ? normMobile : p.mobile,
+        doctorId,
+        doctorName,
+        time: eventTime,
+        checkinDate: normDate,
+        consultationCode: 'dental'
+      }, null, todayIst);
     }
     await logAfterHoursOverride();
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), headerLoc || 'all');
@@ -785,6 +812,8 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
     const appointments = rawApptRows.map((r) => {
       const a = db.rowToAppointment(r);
       a.cancelReason = String(r.cancel_reason || '');
+      a.chairLabel = String(r.chair_label || a.chairLabel || '');
+      a.appointmentType = String(r.appointment_type || a.appointmentType || '');
       return a;
     });
     const blkLocMap = new Map();
@@ -822,6 +851,8 @@ async function handleScheduleRoutes({ request, env, d1, tenantId, doctorMeta, ha
         patientId: a.patientId,
         mobile: a.mobile,
         locationId: a.locationId,
+        chairLabel: a.chairLabel || '',
+        appointmentType: a.appointmentType || '',
         status: a.status || 'Confirmed',
         cancelReason: a.cancelReason || ''
       };

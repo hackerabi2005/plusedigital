@@ -1,6 +1,6 @@
 /* ui/flows/80-shell.js — Mobile drawer, account/alerts dropdowns, mobile search, confirm modals, shell widgets & delegated actions */
 
-import { UI_MONTHS, escHtml, getClinicDialCode, parseDatePartsUi, recordUiWarning, showToast, uiSwapHtml, uiTrack } from './00-core.js';
+import { UI_MONTHS, escHtml, getClinicDialCode, isPublicAuthPage, loadOfflineSchedule, parseDatePartsUi, recordUiWarning, saveOfflineSchedule, showToast, uiSwapHtml, uiTrack, wipeAllClientCachesOnSignOut } from './00-core.js';
 import { applyKpisFromResponse, closeCurrencyPopover, formatINR, notifyDataChanged } from './10-sync.js';
 import { openNewPatientFallback } from './20-cmd-palette.js';
 import { openUnifiedAddPatientModal } from './30-patients.js';
@@ -177,6 +177,7 @@ export function closeAccountMenu(restoreFocus) {
     var wasOpen = pair.card.style.display === 'block' || pair.card.classList.contains('is-open');
     pair.card.style.display = 'none';
     pair.card.classList.remove('is-open');
+    pair.card.inert = true;
     pair.card.setAttribute('aria-hidden', 'true');
     pair.btn.setAttribute('aria-expanded', 'false');
     if (wasOpen && restoreFocus && document.contains(pair.btn)) {
@@ -201,6 +202,7 @@ export function closeAlertsMenu(restoreFocus) {
     var wasOpen = pair.menu.classList.contains('is-open') || pair.menu.style.display === 'block';
     pair.menu.style.display = 'none';
     pair.menu.classList.remove('is-open');
+    pair.menu.inert = true;
     pair.menu.setAttribute('aria-hidden', 'true');
     pair.btn.setAttribute('aria-expanded', 'false');
     if (wasOpen && restoreFocus && document.contains(pair.btn)) {
@@ -218,6 +220,7 @@ export function toggleAccountMenu(btn, card) {
   if (!isOpen) {
     card.style.display = 'block';
     card.classList.add('is-open');
+    card.inert = false;
     card.setAttribute('aria-hidden', 'false');
     btn.setAttribute('aria-expanded', 'true');
   }
@@ -281,6 +284,7 @@ export function wireAlertsDropdown() {
       if (willOpen) {
         menu.style.display = 'block';
         menu.classList.add('is-open');
+        menu.inert = false;
         menu.setAttribute('aria-hidden', 'false');
         trig.setAttribute('aria-expanded', 'true');
         var body = menu.querySelector('.notificationContent');
@@ -322,6 +326,7 @@ export function wireMobileSearch() {
     if (!mobBar) return;
     mobBar.classList.remove('is-open');
     mobBar.style.display = 'none';
+    mobBar.inert = true;
     mobBar.setAttribute('aria-hidden', 'true');
     document.querySelectorAll('[data-ui-mob-search-toggle], #uiMobileSearchToggle').forEach(function (t) {
       t.setAttribute('aria-expanded', 'false');
@@ -334,6 +339,7 @@ export function wireMobileSearch() {
       closeMobBar();
     } else if (!mobBar.classList.contains('is-open')) {
       mobBar.style.display = 'none';
+      mobBar.inert = true;
       mobBar.setAttribute('aria-hidden', 'true');
     }
   }
@@ -349,6 +355,7 @@ export function wireMobileSearch() {
     var open = !mobBar.classList.contains('is-open') && window.getComputedStyle(mobBar).display === 'none';
     mobBar.classList.toggle('is-open', open);
     mobBar.style.display = open ? 'flex' : 'none';
+    mobBar.inert = !open;
     mobBar.setAttribute('aria-hidden', open ? 'false' : 'true');
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
@@ -1083,6 +1090,8 @@ export function wireDelegatedActions() {
       if (c) {
         var s = c.style.display !== 'block';
         c.style.display = s ? 'block' : 'none';
+        c.inert = !s;
+        c.setAttribute('aria-hidden', s ? 'false' : 'true');
         el.setAttribute('aria-expanded', s ? 'true' : 'false');
       }
     } else if (act === 'toggle-sidebar-density') {
@@ -1322,6 +1331,159 @@ export function wireDelegatedActions() {
     }).finally(function () {
       if (sb) { sb.disabled = false; sb.removeAttribute('aria-busy'); }
     });
+  });
+}
+
+function captureTodayScheduleFromDom() {
+  var rows = document.querySelectorAll('#todayAppointment tr.PatientAppointmentRow');
+  if (!rows || !rows.length) return;
+  var items = [];
+  rows.forEach(function (tr) {
+    var timeEl = tr.querySelector('.ui-sched-time');
+    var nameEl = tr.querySelector('.ui-sched-name');
+    var metaEl = tr.querySelector('.ui-sched-meta');
+    var stEl = tr.querySelector('.ui-status');
+    var metaTxt = metaEl ? String(metaEl.textContent || '').trim() : '';
+    var parts = metaTxt.split(/\u00B7|\|/);
+    var mobEl = metaEl ? metaEl.querySelector('.tabular-nums') : null;
+    items.push({
+      time: timeEl ? String(timeEl.textContent || '').replace(/^Today\s*\u00B7\s*/i, '').trim() : '',
+      patientName: nameEl ? String(nameEl.textContent || '').trim() : '',
+      title: parts[0] ? parts[0].trim() : '',
+      mobile: mobEl ? String(mobEl.textContent || '').trim() : '',
+      status: stEl ? String(stEl.textContent || '').trim() : '',
+      doctorName: (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.name) || ''
+    });
+  });
+  saveOfflineSchedule(items);
+}
+
+function openOfflineScheduleModal(opener) {
+  var snap = loadOfflineSchedule();
+  var prev = document.getElementById('uiOfflineSchedModal');
+  if (prev) prev.remove();
+  var rows = (snap && Array.isArray(snap.appointments)) ? snap.appointments : [];
+  var bodyHtml = rows.length
+    ? '<div class="table-responsive" role="region" aria-label="Saved today schedule"><table class="table table-sm mb-0"><thead><tr><th>Time</th><th>Patient</th><th>Mobile</th><th>Status</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var digits = String(r.mobile || '').replace(/[^\d+]/g, '');
+        var mobHtml = digits
+          ? '<a class="tabular-nums" href="tel:' + escHtml(digits) + '">' + escHtml(r.mobile) + '</a>'
+          : escHtml(r.mobile || '\u2014');
+        return '<tr><td class="tabular-nums">' + escHtml(r.time || '\u2014') + '</td><td><strong>' + escHtml(r.patientName || r.title || '\u2014') + '</strong></td><td>' + mobHtml + '</td><td>' + escHtml(r.status || '\u2014') + '</td></tr>';
+      }).join('') +
+      '</tbody></table></div>'
+    : '<div class="small text-muted py-2">No saved schedule snapshot for today yet. Connect briefly to refresh Today&rsquo;s Queue.</div>';
+  var backdrop = document.createElement('div');
+  backdrop.id = 'uiOfflineSchedModal';
+  backdrop.className = 'ui-modal-backdrop';
+  backdrop.setAttribute('role', 'presentation');
+  backdrop.setAttribute('data-ui-modal', 'open');
+  uiSwapHtml(backdrop,
+    '<div class="ui-confirm-dialog ui-dash-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="uiOfflineSchedTitle">' +
+      '<div class="ui-confirm-dialog-header d-flex align-items-center justify-content-between">' +
+        '<span id="uiOfflineSchedTitle"><i class="fas fa-wifi mr-2" aria-hidden="true"></i>Saved Today&rsquo;s Schedule (Read-Only)</span>' +
+        '<button type="button" class="ui-modal-close" data-ui-modal-close="1" aria-label="Close saved schedule">&times;</button>' +
+      '</div>' +
+      '<div class="ui-dash-modal-body">' + bodyHtml + '</div>' +
+    '</div>');
+  document.body.appendChild(backdrop);
+  if (typeof window.uiOpenModal === 'function') window.uiOpenModal(backdrop, opener || null);
+  backdrop.addEventListener('click', function (e) {
+    if (e.target === backdrop || (e.target && e.target.closest && e.target.closest('[data-ui-modal-close]'))) {
+      if (typeof window.uiCloseModal === 'function') {
+        window.uiCloseModal(backdrop, { openerEl: opener || null, onClosed: function () { backdrop.remove(); } });
+      } else {
+        backdrop.remove();
+      }
+    }
+  });
+}
+
+export function wireOfflineAndPwa() {
+  if (typeof window === 'undefined' || !document.body) return;
+  window.uiOfflineSchedule = {
+    save: saveOfflineSchedule,
+    load: loadOfflineSchedule,
+    clear: wipeAllClientCachesOnSignOut,
+    syncFromDom: captureTodayScheduleFromDom,
+    openModal: openOfflineScheduleModal,
+    syncFromServer: function () {
+      if (isPublicAuthPage() || !window.fetch) return Promise.resolve(null);
+      return window.fetch('/api/offline-schedule', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && Array.isArray(d.appointments)) {
+            saveOfflineSchedule(d.appointments);
+            return d;
+          }
+          return null;
+        }).catch(function () { return null; });
+    }
+  };
+
+  // Wipe offline snapshots, SW caches, and session storage on sign-out
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (f && f.getAttribute && /^\/account\/logoff\b/i.test(String(f.getAttribute('action') || ''))) {
+      wipeAllClientCachesOnSignOut();
+    }
+  }, true);
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.ui-menu-signout-btn') : null;
+    if (btn) wipeAllClientCachesOnSignOut();
+  }, true);
+
+  if (isPublicAuthPage()) return;
+
+  // Register static-only Service Worker safely (no inline scripts)
+  if ('serviceWorker' in navigator) {
+    var isSecure = window.location.protocol === 'https:' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === 'localhost';
+    if (isSecure) {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function (err) {
+        recordUiWarning('sw.register', err);
+      });
+    }
+  }
+
+  captureTodayScheduleFromDom();
+  document.body.addEventListener('htmx:afterSwap', function (ev) {
+    if (ev && ev.detail && ev.detail.target && ev.detail.target.id === 'todayAppointment') {
+      captureTodayScheduleFromDom();
+    }
+  });
+
+  // Non-blocking slim offline banner
+  var banner = null;
+  function syncOfflineBanner() {
+    var offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (!offline) {
+      if (banner) banner.remove();
+      banner = null;
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'uiOfflineBanner';
+      banner.className = 'ui-offline-banner';
+      banner.setAttribute('role', 'status');
+      banner.setAttribute('aria-live', 'polite');
+      uiSwapHtml(banner,
+        '<span><i class="fas fa-exclamation-triangle mr-2" aria-hidden="true"></i>Offline &mdash; showing saved read-only schedule</span>' +
+        '<button type="button" class="btn btn-xs btn-outline-secondary" id="uiOfflineViewSchedBtn">View Saved Schedule</button>');
+      var host = document.getElementById('main-content') || document.body;
+      host.insertBefore(banner, host.firstChild);
+      var viewBtn = banner.querySelector('#uiOfflineViewSchedBtn');
+      if (viewBtn) viewBtn.addEventListener('click', function () { openOfflineScheduleModal(viewBtn); });
+    }
+  }
+  syncOfflineBanner();
+  window.addEventListener('offline', syncOfflineBanner);
+  window.addEventListener('online', function () {
+    syncOfflineBanner();
+    captureTodayScheduleFromDom();
   });
 }
 

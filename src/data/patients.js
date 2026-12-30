@@ -510,8 +510,8 @@ async function loadBlockedSlotsWithMeta(db, tenantId) {
 async function saveVital(d1, tenantId, pid, v, returnList = false) {
   const tid = requireTenantId(tenantId);
   const stmts = [
-    d1.prepare(`INSERT INTO patient_vitals (tenant_id, id, patient_id, date, bp, pulse, temp, spo2, weight, height, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
-      tid, String(v.id), String(pid), String(v.date), String(v.bp), String(v.pulse), String(v.temp), String(v.spo2), String(v.weight), String(v.height), String(v.recordedAt)
+    d1.prepare(`INSERT INTO patient_vitals (tenant_id, id, patient_id, date, bp, pulse, temp, spo2, weight, height, rbs, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+      tid, String(v.id), String(pid), String(v.date), String(v.bp), String(v.pulse), String(v.temp), String(v.spo2), String(v.weight), String(v.height), String(v.rbs || ''), String(v.recordedAt)
     ),
     touchSavedAtStmt(d1, tid)
   ];

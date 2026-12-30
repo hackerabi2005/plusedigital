@@ -15,7 +15,10 @@ const {
   isJsonRequest,
   getRawPatientId,
   parseStrictMoney,
-  attachKpiHeader
+  attachKpiHeader,
+  getActorMeta,
+  canVoidOrDeleteBill,
+  canAccessFinanceReports
 } = require('./shared');
 
 function addDaysToDDMMYYYY(ddmmyyyy, days) {
@@ -47,7 +50,9 @@ function parseBillingSettingsBody(body = {}) {
       bankDetails: sec.clampString(body.bankDetails || '', 300),
       invoiceTerms: sec.clampString(body.invoiceTerms || '', 400),
       defaultDueDays: body.defaultDueDays !== undefined && String(body.defaultDueDays).trim() !== '' ? Math.floor(rawDue) : 0,
-      invoicePrefix: sec.clampString(body.invoicePrefix || 'INV', 12).replace(/[^A-Za-z0-9-]/g, '').toUpperCase() || 'INV'
+      invoicePrefix: sec.clampString(body.invoicePrefix || 'INV', 12).replace(/[^A-Za-z0-9-]/g, '').toUpperCase() || 'INV',
+      useFyNumbering: body.useFyNumbering === undefined ? true : (body.useFyNumbering === true || body.useFyNumbering === 1 || String(body.useFyNumbering || '').toLowerCase() === 'true' || String(body.useFyNumbering || '') === '1' || String(body.useFyNumbering || '').toLowerCase() === 'on'),
+      defaultHsnSac: sec.clampString(body.defaultHsnSac || '999312', 12).replace(/[^0-9A-Za-z]/g, '') || '999312'
     }
   };
 }
@@ -104,13 +109,17 @@ function resolveBillDueDate(body, billingSettings, env) {
   return '';
 }
 
-async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, finish }) {
+async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, pathname, query, method, finish }) {
+  const actor = getActorMeta(doctorAccount, doctorMeta);
   if (pathname === '/api/billing/settings' || pathname === '/settings/billing/save') {
     if (pathname === '/api/billing/settings' && method === 'GET') {
       const settings = await mut.getBillingSettings(d1, tenantId);
       return finish(sendJson({ ok: true, settings }));
     }
     if (method !== 'POST') return finish(methodNotAllowed(pathname === '/api/billing/settings' ? 'GET, POST' : 'POST'));
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may change billing settings.' }, 403));
+    }
     const body = await parseBody(request);
     const parsed = parseBillingSettingsBody(body);
     if (parsed.error) {
@@ -121,8 +130,8 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     }
     const settings = await mut.saveBillingSettings(d1, tenantId, parsed.settings);
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'BILLING_SETTINGS_UPDATE',
       entityType: 'billing_settings',
       entityId: tenantId,
@@ -133,6 +142,8 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
         taxRate: settings.taxRate,
         defaultDueDays: settings.defaultDueDays,
         invoicePrefix: settings.invoicePrefix,
+        useFyNumbering: settings.useFyNumbering,
+        defaultHsnSac: settings.defaultHsnSac,
         hasGstin: Boolean(settings.gstin),
         hasUpiId: Boolean(settings.upiId),
         hasBankDetails: Boolean(settings.bankDetails)
@@ -165,14 +176,16 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
       .slice(0, 50);
     const billingSettings = await mut.getBillingSettings(d1, tenantId);
     let baseSubtotal;
+    let lineItems = [];
     if (reqProcIds.length) {
       const ph = reqProcIds.map(() => '?').join(', ');
       const procRows = (await d1.prepare(
-        `SELECT id, total FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? AND id IN (${ph})`
+        `SELECT id, name, teeth, cost, discount, total, billing_unit, hsn_sac, gst_rate FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? AND id IN (${ph})`
       ).bind(tenantId, patient.id, ...reqProcIds).all()).results || [];
       if (procRows.length !== new Set(reqProcIds).size) {
         return sendSaveBillErr('One or more selected procedures could not be found for this patient.', 400);
       }
+      lineItems = procRows;
       baseSubtotal = store.roundCurrency(procRows.reduce((s, r) => s + Math.max(0, Number(r.total || 0)), 0));
     } else {
       const amtCheck = parseStrictMoney(body.subtotal ?? body.amount ?? body.total, 'Invoice total', { allowZero: false });
@@ -183,6 +196,17 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     }
     const pricing = resolveBillPricingFromBody(body, baseSubtotal, billingSettings, doctorMeta.state || '');
     if (pricing.error) return sendSaveBillErr(pricing.error, 400);
+    const normLineItems = mut.normalizeBillLineItems(
+      Array.isArray(body.lineItems) && body.lineItems.length ? body.lineItems : lineItems,
+      {
+        taxType: pricing.taxComponents.type === 'igst' ? 'igst' : 'cgst_sgst',
+        defaultHsnSac: billingSettings.defaultHsnSac || '999312',
+        defaultGstRate: pricing.taxRate,
+        taxEnabled: pricing.taxRate > 0,
+        placeOfSupply: sec.clampString(body.placeOfSupply || '', 80),
+        clinicState: doctorMeta.state || ''
+      }
+    );
     const amt = pricing.total;
     if (amt <= 0) {
       return sendSaveBillErr('Invoice total must be greater than zero.', 400);
@@ -211,14 +235,15 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
       ? `${baseNotes}${baseNotes ? ' ' : ''}[procs:${reqProcIds.join(',')}]`
       : baseNotes;
     const title = sec.clampString(body.title || 'Dental Procedure', 200);
-    const invSeq = await db.nextSeq(d1, tenantId, 'invoice_no', 1000);
-    const billNo = `${billingSettings.invoicePrefix || 'INV'}-${invSeq}`;
+    const todayDDMMYYYY = store.getClinicTodayDDMMYYYY(env);
+    const { billNo, fyLabel } = await mut.allocateNextBillNo(d1, tenantId, billingSettings, todayDDMMYYYY);
     const dueDate = resolveBillDueDate(body, billingSettings, env);
     const terms = sec.clampString(body.terms !== undefined ? body.terms : (billingSettings.invoiceTerms || ''), 400);
     const bill = {
       id: db.newId(),
       billNo,
-      date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
+      fyLabel,
+      date: store.formatDisplayDate(todayDDMMYYYY),
       title,
       description: title,
       amount: amt,
@@ -232,10 +257,20 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
       discountAmount: pricing.discountAmount,
       taxRate: pricing.taxRate,
       taxComponents: pricing.taxComponents,
+      lineItems: normLineItems,
       dueDate,
       terms
     };
     await mut.saveBill(d1, tenantId, patient.id, bill, false, env);
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'BILL_CREATE',
+      entityType: 'patient_bill',
+      entityId: bill.id,
+      entityLabel: `Invoice ${bill.billNo}`,
+      diff: { patientId: patient.id, amount: amt, paid, balance: bal, mode, fyLabel, procCount: reqProcIds.length }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       const hxTarget = String(request.headers.get('hx-target') || '').replace(/^#/, '');
@@ -274,6 +309,36 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
   if (pathname === '/patient/addpayment' && method === 'POST') {
     const body = await parseBody(request);
     const billId = sec.clampString(body.billId || body.billID || body.id || '', 80);
+    if (Array.isArray(body.legs) && body.legs.length >= 2) {
+      const legs = [];
+      for (const l of body.legs.slice(0, 6)) {
+        const pc = parseStrictMoney(l && l.amount, 'Split payment amount', { allowZero: false });
+        if (!pc.ok) return finish(sendJson({ ok: false, error: pc.error }, 400));
+        legs.push({ amount: pc.value, mode: sec.clampString((l && l.mode) || 'UPI / GPay', 60) });
+      }
+      const notes = sec.clampString(body.notes || '', 300);
+      const res = await mut.addSplitBillPayments(d1, tenantId, billId, legs, { date: body.date || '', notes }, env);
+      if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
+      if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'PAYMENT_CREATE',
+        entityType: 'bill_payment',
+        entityId: res.paymentId || '',
+        entityLabel: (res.bill && res.bill.billNo) ? `Invoice ${res.bill.billNo}` : `Patient #${res.patientId || ''}`,
+        diff: {
+          patientId: res.patientId || '',
+          billId: (res.bill && res.bill.id) || billId,
+          split: legs.map((l) => `${l.mode}:${l.amount}`).join('+'),
+          totalAmount: res.totalPaidNow,
+          billStatus: (res.bill && res.bill.status) || '',
+          billBalance: res.bill ? res.bill.balance : undefined
+        }
+      });
+      const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
+      return finish(attachKpiHeader(sendJson({ ok: true, message: 'Split payment recorded.', ...res, kpis }), kpis));
+    }
     const payCheck = parseStrictMoney(body.amount, 'Payment amount', { allowZero: false });
     if (!payCheck.ok) return finish(sendJson({ ok: false, error: payCheck.error }, 400));
     const amount = payCheck.value;
@@ -283,8 +348,8 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'PAYMENT_CREATE',
       entityType: 'bill_payment',
       entityId: res.paymentId || '',
@@ -303,6 +368,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Payment recorded.', ...res, kpis }), kpis));
   }
   if (pathname === '/patient/editpayment' && method === 'POST') {
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may edit payments.' }, 403));
+    }
     const body = await parseBody(request);
     const paymentId = sec.clampString(body.paymentId || body.id || '', 80);
     let amount = undefined;
@@ -317,10 +385,28 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const res = await mut.editBillPayment(d1, tenantId, paymentId, { amount, mode, notes, date }, env);
     if (!res) return finish(sendJson({ ok: false, error: 'Payment not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'PAYMENT_EDIT',
+      entityType: 'bill_payment',
+      entityId: paymentId,
+      entityLabel: (res.bill && res.bill.billNo) ? `Invoice ${res.bill.billNo}` : `Patient #${res.patientId || ''}`,
+      diff: {
+        patientId: res.patientId || '',
+        billId: (res.bill && res.bill.id) || '',
+        ...(amount !== undefined ? { amount } : {}),
+        ...(mode !== undefined ? { mode } : {}),
+        ...(notes !== undefined ? { notes } : {})
+      }
+    });
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Payment updated.', ...res, kpis }), kpis));
   }
   if (pathname === '/patient/refundpayment' && method === 'POST') {
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may issue refunds.' }, 403));
+    }
     const body = await parseBody(request);
     const paymentId = sec.clampString(body.paymentId || body.id || '', 80);
     if (!paymentId) return finish(sendJson({ ok: false, error: 'Payment ID is required.' }, 400));
@@ -331,8 +417,8 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     if (!res) return finish(sendJson({ ok: false, error: 'Payment not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'PAYMENT_REFUND',
       entityType: 'bill_payment',
       entityId: res.paymentId || paymentId,
@@ -348,7 +434,35 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Refund recorded.', ...res, kpis }), kpis));
   }
+  if (pathname === '/patient/creditnote' && method === 'POST') {
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may issue credit notes.' }, 403));
+    }
+    const body = await parseBody(request);
+    const billId = sec.clampString(body.billId || body.billID || body.id || '', 80);
+    if (!billId) return finish(sendJson({ ok: false, error: 'Invoice ID is required.' }, 400));
+    const cnCheck = parseStrictMoney(body.amount ?? body.creditNoteAmount, 'Credit note amount', { allowZero: false });
+    if (!cnCheck.ok) return finish(sendJson({ ok: false, error: cnCheck.error }, 400));
+    const reason = sec.clampString(body.reason || body.creditNoteReason || '', 240);
+    const res = await mut.issueCreditNote(d1, tenantId, billId, { amount: cnCheck.value, reason }, env);
+    if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
+    if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'CREDIT_NOTE_CREATE',
+      entityType: 'patient_bill',
+      entityId: (res.bill && res.bill.id) || billId,
+      entityLabel: `${res.creditNoteNo} (${(res.bill && res.bill.billNo) || billId})`,
+      diff: { patientId: res.patientId || '', creditNoteNo: res.creditNoteNo, amount: res.creditNoteAmount, reason }
+    });
+    const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
+    return finish(attachKpiHeader(sendJson({ ok: true, message: `Credit note ${res.creditNoteNo} issued.`, ...res, kpis }), kpis));
+  }
   if (pathname === '/patient/editbill' && method === 'POST') {
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may edit invoices.' }, 403));
+    }
     const body = await parseBody(request);
     const billId = sec.clampString(body.billId || body.billID || body.id || '', 80);
     const title = body.title !== undefined ? sec.clampString(body.title, 200) : undefined;
@@ -367,8 +481,8 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'BILL_EDIT',
       entityType: 'patient_bill',
       entityId: (res.bill && res.bill.id) || billId,
@@ -386,14 +500,17 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Invoice updated.', ...res, kpis }), kpis));
   }
   if (pathname === '/patient/voidbill' && method === 'POST') {
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may void invoices.' }, 403));
+    }
     const body = await parseBody(request);
     const billId = sec.clampString(body.billId || body.billID || body.id || '', 80);
     const reason = sec.clampString(body.reason || body.voidReason || 'Voided by clinic', 240);
     const res = await mut.voidBill(d1, tenantId, billId, reason);
     if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'BILL_VOID',
       entityType: 'patient_bill',
       entityId: (res.bill && res.bill.id) || billId,
@@ -409,13 +526,16 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Invoice voided.', ...res, kpis }), kpis));
   }
   if (pathname === '/patient/deletepayment' && (method === 'POST' || method === 'DELETE')) {
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may delete payments.' }, 403));
+    }
     const body = await parseBody(request).catch(() => ({}));
     const paymentId = sec.clampString(body.paymentId || body.id || '', 80);
     const res = await mut.deleteBillPayment(d1, tenantId, paymentId);
     if (!res) return finish(sendJson({ ok: false, error: 'Payment not found.' }, 404));
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'PAYMENT_DELETE',
       entityType: 'bill_payment',
       entityId: res.deletedPaymentId || paymentId,
@@ -431,13 +551,16 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Payment deleted.', ...res, kpis }), kpis));
   }
   if (pathname === '/patient/deletebill' && method === 'POST') {
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may delete invoices.' }, 403));
+    }
     const body = await parseBody(request);
     const billId = sec.clampString(body.billId || body.billID || body.id || '', 80);
     const res = await mut.deleteBill(d1, tenantId, billId);
     if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'BILL_DELETE',
       entityType: 'patient_bill',
       entityId: res.deletedBillId || billId,
@@ -479,6 +602,11 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
       items: normItems,
       status: 'Proposed',
       acceptedAt: '',
+      optionGroup: sec.clampString(body.optionGroup || body.option_group || '', 80),
+      optionLabel: sec.clampString(body.optionLabel || body.option_label || '', 60),
+      isRecommended: body.isRecommended === true || String(body.isRecommended || '') === '1' || String(body.isRecommended || '').toLowerCase() === 'true',
+      warrantyText: sec.clampString(body.warrantyText || body.warranty_text || '', 120),
+      timelineText: sec.clampString(body.timelineText || body.timeline_text || '', 120),
       createdAt: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env))
     };
     const items = await mut.saveEstimate(d1, tenantId, est, true);
@@ -494,10 +622,25 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
     if (body.status !== undefined) patch.status = sec.clampString(body.status, 30);
     if (body.items !== undefined) patch.items = Array.isArray(body.items) ? body.items : [];
     if (body.active !== undefined) patch.active = store.parseBool(body.active, true);
+    if (body.optionGroup !== undefined || body.option_group !== undefined) patch.optionGroup = sec.clampString(body.optionGroup ?? body.option_group ?? '', 80);
+    if (body.optionLabel !== undefined || body.option_label !== undefined) patch.optionLabel = sec.clampString(body.optionLabel ?? body.option_label ?? '', 60);
+    if (body.isRecommended !== undefined) patch.isRecommended = store.parseBool(body.isRecommended, false);
+    if (body.warrantyText !== undefined || body.warranty_text !== undefined) patch.warrantyText = sec.clampString(body.warrantyText ?? body.warranty_text ?? '', 120);
+    if (body.timelineText !== undefined || body.timeline_text !== undefined) patch.timelineText = sec.clampString(body.timelineText ?? body.timeline_text ?? '', 120);
     const res = await mut.updateEstimate(d1, tenantId, eid, patch);
     if (!res) return finish(sendJson({ ok: false, error: 'Treatment plan not found.' }, 404));
     if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
     return finish(sendJson({ ok: true, message: 'Treatment plan updated.', ...res }));
+  }
+  if (pathname === '/patient/estimate/approve-to-procedures' && method === 'POST') {
+    const body = await parseBody(request);
+    const eid = sec.clampString(body.estimateId || body.estimateID || body.id || '', 80);
+    if (!eid) return finish(sendJson({ ok: false, error: 'Estimate ID is required.' }, 400));
+    const res = await mut.approveEstimateToProcedures(d1, tenantId, eid, {
+      doctorId: sec.clampString(body.doctorId || doctorMeta.userId || actor.id || '', 80)
+    });
+    if (!res) return finish(sendJson({ ok: false, error: 'Treatment plan not found.' }, 404));
+    return finish(sendJson({ ok: true, message: 'Plan approved and added to active procedures.', ...res }));
   }
   if (pathname === '/patient/activateestimate') {
     const body = await parseBody(request);
@@ -550,18 +693,31 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
         .filter(Boolean)
         .slice(0, 50);
       let baseSubtotal = amtCheck.value;
+      let procLineRows = [];
       if (reqProcIds.length) {
         const ph = reqProcIds.map(() => '?').join(', ');
         const procRows = (await d1.prepare(
-          `SELECT id, total FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? AND id IN (${ph})`
+          `SELECT id, name, teeth, cost, discount, total, billing_unit, hsn_sac, gst_rate FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? AND id IN (${ph})`
         ).bind(tenantId, patient.id, ...reqProcIds).all()).results || [];
         if (procRows.length !== new Set(reqProcIds).size) {
           return finish(sendJson({ ok: false, error: 'One or more selected procedures could not be found for this patient.' }, 400));
         }
+        procLineRows = procRows;
         baseSubtotal = store.roundCurrency(procRows.reduce((s, r) => s + Math.max(0, Number(r.total || 0)), 0));
       }
       const pricing = resolveBillPricingFromBody(params, baseSubtotal, billingSettings, doctorMeta.state || '');
       if (pricing.error) return finish(sendJson({ ok: false, error: pricing.error }, 400));
+      const normLineItems = mut.normalizeBillLineItems(
+        Array.isArray(params.lineItems) && params.lineItems.length ? params.lineItems : procLineRows,
+        {
+          taxType: pricing.taxComponents.type === 'igst' ? 'igst' : 'cgst_sgst',
+          defaultHsnSac: billingSettings.defaultHsnSac || '999312',
+          defaultGstRate: pricing.taxRate,
+          taxEnabled: pricing.taxRate > 0,
+          placeOfSupply: sec.clampString(params.placeOfSupply || '', 80),
+          clinicState: doctorMeta.state || ''
+        }
+      );
       const serverAmount = pricing.total;
       if (serverAmount <= 0) return finish(sendJson({ ok: false, error: 'Invoice total must be greater than zero.' }, 400));
       if (paid > serverAmount) return finish(sendJson({ ok: false, error: 'Paid amount cannot exceed invoice total.' }, 400));
@@ -577,13 +733,15 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
       const taggedNotes = reqProcIds.length
         ? `${baseNotes}${baseNotes ? ' ' : ''}[procs:${reqProcIds.join(',')}]`
         : baseNotes;
-      const invSeq = await db.nextSeq(d1, tenantId, 'invoice_no', 1000);
+      const todayDDMMYYYY = store.getClinicTodayDDMMYYYY(env);
+      const { billNo, fyLabel } = await mut.allocateNextBillNo(d1, tenantId, billingSettings, todayDDMMYYYY);
       const dueDate = resolveBillDueDate(params, billingSettings, env);
       const terms = sec.clampString(params.terms !== undefined ? params.terms : (billingSettings.invoiceTerms || ''), 400);
       const bill = {
         id: db.newId(),
-        billNo: `${billingSettings.invoicePrefix || 'INV'}-${invSeq}`,
-        date: store.formatDisplayDate(store.getClinicTodayDDMMYYYY(env)),
+        billNo,
+        fyLabel,
+        date: store.formatDisplayDate(todayDDMMYYYY),
         title,
         description: title,
         amount: serverAmount,
@@ -597,10 +755,20 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
         discountAmount: pricing.discountAmount,
         taxRate: pricing.taxRate,
         taxComponents: pricing.taxComponents,
+        lineItems: normLineItems,
         dueDate,
         terms
       };
       const bills = await mut.saveBill(d1, tenantId, patient.id, bill, true, env);
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'BILL_CREATE',
+        entityType: 'patient_bill',
+        entityId: bill.id,
+        entityLabel: `Invoice ${bill.billNo}`,
+        diff: { patientId: patient.id, amount: serverAmount, paid, balance: serverBalance, mode, fyLabel, procCount: reqProcIds.length }
+      });
       const pending = store.roundCurrency(bills.reduce((sum, b) => sum + (String(b.status || '').toLowerCase() === 'voided' ? 0 : Math.max(0, Number(b.balance || 0))), 0));
       const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
       return finish(attachKpiHeader(sendJson({ ok: true, message: 'Bill saved.', bill, billingSource: reqProcIds.length ? 'procedures' : 'manual', pending, bills, kpis }), kpis));
@@ -661,6 +829,161 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorMeta, pat
       'No payment requests',
       'Payment links or reminders will appear here when created.'
     )));
+  }
+
+  if (pathname === '/patient/wallet' && method === 'GET') {
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, {}));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    const wallet = await mut.getPatientWallet(d1, tenantId, patient.id);
+    return finish(sendJson({ ok: true, ...wallet }));
+  }
+  if (pathname === '/patient/wallet/add' && method === 'POST') {
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    const amtCheck = parseStrictMoney(body.amount, 'Advance deposit amount', { allowZero: false });
+    if (!amtCheck.ok) return finish(sendJson({ ok: false, error: amtCheck.error }, 400));
+    const res = await mut.addPatientWalletTx(d1, tenantId, patient.id, {
+      txType: 'deposit',
+      amount: amtCheck.value,
+      mode: sec.clampString(body.mode || 'UPI / GPay', 60),
+      reference: sec.clampString(body.reference || '', 80),
+      notes: sec.clampString(body.notes || 'Advance deposit', 300),
+      actorName: actor.name || 'Doctor'
+    });
+    if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    return finish(sendJson({ ok: true, message: 'Advance added to patient wallet.', ...res }));
+  }
+  if (pathname === '/patient/wallet/apply' && method === 'POST') {
+    const body = await parseBody(request);
+    const billId = sec.clampString(body.billId || body.billID || '', 80);
+    if (!billId) return finish(sendJson({ ok: false, error: 'Invoice ID is required.' }, 400));
+    let amt;
+    if (body.amount !== undefined && String(body.amount).trim() !== '') {
+      const amtCheck = parseStrictMoney(body.amount, 'Wallet amount', { allowZero: false });
+      if (!amtCheck.ok) return finish(sendJson({ ok: false, error: amtCheck.error }, 400));
+      amt = amtCheck.value;
+    }
+    const rawPid = getRawPatientId(query, body);
+    const patient = rawPid ? await db.getPatientRowByRawId(d1, tenantId, rawPid) : null;
+    const res = await mut.applyWalletToBill(d1, tenantId, patient ? patient.id : '', billId, {
+      amount: amt,
+      actorName: actor.name || 'Doctor',
+      notes: sec.clampString(body.notes || '', 300)
+    }, env);
+    if (!res) return finish(sendJson({ ok: false, error: 'Invoice not found.' }, 404));
+    if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'PAYMENT_CREATE',
+      entityType: 'bill_payment',
+      entityId: res.paymentId || '',
+      entityLabel: (res.bill && res.bill.billNo) ? `Invoice ${res.bill.billNo}` : billId,
+      diff: { patientId: res.patientId || '', amount: res.appliedAmount, mode: 'Advance Wallet' }
+    });
+    const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
+    return finish(attachKpiHeader(sendJson({ ok: true, message: 'Advance wallet credit applied.', ...res, kpis }), kpis));
+  }
+
+  if (pathname === '/patient/schedules' && method === 'GET') {
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, {}));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    const schedules = await mut.getPaymentSchedulesForPatient(d1, tenantId, patient.id);
+    return finish(sendJson({ ok: true, patientId: patient.id, schedules }));
+  }
+  if (pathname === '/patient/schedule/save' && method === 'POST') {
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    const amtCheck = parseStrictMoney(body.totalAmount ?? body.total ?? body.amount, 'Schedule total', { allowZero: false });
+    if (!amtCheck.ok) return finish(sendJson({ ok: false, error: amtCheck.error }, 400));
+    const res = await mut.savePaymentSchedule(d1, tenantId, {
+      patientId: patient.id,
+      estimateId: sec.clampString(body.estimateId || '', 80),
+      billId: sec.clampString(body.billId || '', 80),
+      title: sec.clampString(body.title || 'Installment Plan', 160),
+      totalAmount: amtCheck.value,
+      count: Number(body.count || 3),
+      startDate: sec.clampString(body.startDate || '', 30),
+      installments: Array.isArray(body.installments) ? body.installments : null
+    }, env);
+    if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    return finish(sendJson({ ok: true, message: 'Installment schedule saved.', ...res }));
+  }
+  if (pathname === '/patient/schedule/pay' && method === 'POST') {
+    const body = await parseBody(request);
+    const scheduleId = sec.clampString(body.scheduleId || body.id || '', 80);
+    if (!scheduleId) return finish(sendJson({ ok: false, error: 'Schedule ID is required.' }, 400));
+    const res = await mut.payScheduleInstallment(d1, tenantId, scheduleId, Number(body.installmentIndex ?? body.index ?? -1), {
+      mode: sec.clampString(body.mode || 'UPI / GPay', 60),
+      date: sec.clampString(body.date || '', 30),
+      notes: sec.clampString(body.notes || '', 300)
+    }, env);
+    if (!res) return finish(sendJson({ ok: false, error: 'Installment schedule not found.' }, 404));
+    if (res.error) return finish(sendJson({ ok: false, error: res.error }, 400));
+    const kpis = await db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env));
+    return finish(attachKpiHeader(sendJson({ ok: true, message: 'Installment marked paid.', ...res, kpis }), kpis));
+  }
+
+  if (pathname === '/billing/eod' && method === 'GET') {
+    if (!canAccessFinanceReports(actor)) {
+      return finish(sendJson({ ok: false, error: 'Finance reports require doctor or clinic admin access.' }, 403));
+    }
+    const rawDate = sec.clampString(query.date || store.getClinicTodayDDMMYYYY(env), 30);
+    const normDate = store.normalizeDateDDMMYYYY(rawDate, env);
+    const summary = await mut.getEodCashDrawerSummary(d1, tenantId, normDate);
+    return finish(sendJson({ ok: true, ...summary }));
+  }
+  if (pathname === '/billing/eod/close' && method === 'POST') {
+    if (!canVoidOrDeleteBill(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may close the cash drawer.' }, 403));
+    }
+    const body = await parseBody(request);
+    const rawDate = sec.clampString(body.closingDate || body.date || store.getClinicTodayDDMMYYYY(env), 30);
+    const normDate = store.normalizeDateDDMMYYYY(rawDate, env);
+    const countedCheck = parseStrictMoney(body.countedCash, 'Counted cash', { allowZero: true, allowEmptyZero: true });
+    if (!countedCheck.ok) return finish(sendJson({ ok: false, error: countedCheck.error }, 400));
+    let openCash;
+    if (body.openingCash !== undefined && String(body.openingCash).trim() !== '') {
+      const oc = parseStrictMoney(body.openingCash, 'Opening cash', { allowZero: true });
+      if (!oc.ok) return finish(sendJson({ ok: false, error: oc.error }, 400));
+      openCash = oc.value;
+    }
+    const res = await mut.saveEodCashDrawerClosing(d1, tenantId, {
+      closingDate: normDate,
+      openingCash: openCash,
+      countedCash: countedCheck.value,
+      denominations: (body.denominations && typeof body.denominations === 'object') ? body.denominations : {},
+      notes: sec.clampString(body.notes || '', 400),
+      closedBy: actor.name || 'Doctor'
+    });
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'EOD_CLOSE',
+      entityType: 'cash_drawer_closing',
+      entityId: res.closing ? res.closing.id : normDate,
+      entityLabel: `EOD ${normDate}`,
+      diff: {
+        expectedCash: res.closing ? res.closing.expectedCash : 0,
+        countedCash: res.closing ? res.closing.countedCash : 0,
+        variance: res.closing ? res.closing.variance : 0
+      }
+    });
+    return finish(sendJson({ ok: true, message: 'Cash drawer closing saved.', ...res }));
+  }
+
+  if (pathname === '/billing/payouts' && method === 'GET') {
+    if (!canAccessFinanceReports(actor)) {
+      return finish(sendJson({ ok: false, error: 'Commission payout reports require doctor or clinic admin access.' }, 403));
+    }
+    const fromDt = query.from ? store.parseDDMMYYYY(store.normalizeDateDDMMYYYY(query.from, env)) : null;
+    const toDt = query.to ? store.parseDDMMYYYY(store.normalizeDateDDMMYYYY(query.to, env)) : null;
+    const fromMs = fromDt && !Number.isNaN(fromDt.getTime()) ? fromDt.getTime() : null;
+    const toMs = toDt && !Number.isNaN(toDt.getTime()) ? (toDt.getTime() + 86399999) : null;
+    const data = await mut.getDoctorCommissionPayouts(d1, tenantId, { fromMs, toMs });
+    return finish(sendJson({ ok: true, ...data }));
   }
 
   return null;

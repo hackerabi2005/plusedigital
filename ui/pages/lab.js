@@ -17,31 +17,108 @@
       var labTabsWrap = document.getElementById('labSectionTabs');
       var labOrdersCard = document.getElementById('labOrdersCard');
       var labPartnersCard = document.getElementById('labPartnersCard');
+      var labComplianceCard = document.getElementById('labComplianceCard');
       var addLabHeaderBtn = document.getElementById('openAddLabBtn');
       var addOrderHeaderBtn = document.getElementById('openAddOrderBtn');
+      var labMarginsByOrderId = {};
+      function loadComplianceLogs() {
+        var sw = document.getElementById('sterilLogsWrap');
+        var bw = document.getElementById('bmwLogsWrap');
+        if (!sw && !bw) return;
+        fetch('/compliance/logs', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (d) {
+            var stRows = Array.isArray(d.sterilizationLogs) ? d.sterilizationLogs : (Array.isArray(d.sterilization) ? d.sterilization : []);
+            var bmRows = Array.isArray(d.biomedicalWasteLogs) ? d.biomedicalWasteLogs : (Array.isArray(d.wasteLogs) ? d.wasteLogs : (Array.isArray(d.waste) ? d.waste : []));
+            if (sw) {
+              sw.innerHTML = stRows.length
+                ? '<table class="table table-sm table-bordered mb-0"><thead><tr><th>Date</th><th>Cycle</th><th>Temp/Time</th><th>BI</th><th>Action</th></tr></thead><tbody>' +
+                  stRows.slice(0, 20).map(function (x) {
+                    var ok = String(x.indicatorStatus || x.indicator_status || '').toLowerCase() === 'pass';
+                    return '<tr><td class="tabular-nums">' + esc(x.logDate || x.log_date || '') + '</td><td>' + esc(x.cycleNo || x.cycle_no || '') + '</td><td class="tabular-nums">' + esc(x.tempC || x.temp_c || '') + '&deg;C / ' + esc(x.durationMin || x.duration_min || '') + 'm</td><td><span class="ui-status ' + (ok ? 'ui-status-confirmed' : 'ui-status-waiting') + '">' + esc(x.indicatorStatus || x.indicator_status || '') + '</span></td><td><button type="button" class="btn btn-xs btn-outline-danger js-st-del" data-id="' + esc(x.id) + '">Del</button></td></tr>';
+                  }).join('') + '</tbody></table>'
+                : '<div class="small text-muted py-2">No sterilization cycles logged yet.</div>';
+            }
+            if (bw) {
+              bw.innerHTML = bmRows.length
+                ? '<table class="table table-sm table-bordered mb-0"><thead><tr><th>Date</th><th>Y/R/W/B kg</th><th>Agency</th><th>Action</th></tr></thead><tbody>' +
+                  bmRows.slice(0, 20).map(function (x) {
+                    return '<tr><td class="tabular-nums">' + esc(x.logDate || x.log_date || '') + '</td><td class="tabular-nums">' + esc(x.yellowKg ?? x.yellow_kg ?? 0) + ' / ' + esc(x.redKg ?? x.red_kg ?? 0) + ' / ' + esc(x.whiteKg ?? x.white_kg ?? 0) + ' / ' + esc(x.blueKg ?? x.blue_kg ?? 0) + '</td><td>' + esc(x.agencyName || x.agency_name || '—') + '</td><td><button type="button" class="btn btn-xs btn-outline-danger js-bmw-del" data-id="' + esc(x.id) + '">Del</button></td></tr>';
+                  }).join('') + '</tbody></table>'
+                : '<div class="small text-muted py-2">No biomedical waste entries logged yet.</div>';
+            }
+          }).catch(function (err) {
+            var msg = '<div class="small text-danger py-2">Could not load compliance logs (' + esc((err && err.message) || 'error') + ').</div>';
+            if (sw) sw.innerHTML = msg;
+            if (bw) bw.innerHTML = msg;
+          });
+      }
       function switchLabTab(tabKey) {
         var isPartners = tabKey === 'partners';
-        if (labOrdersCard) labOrdersCard.style.display = isPartners ? 'none' : 'block';
-        if (labPartnersCard) labPartnersCard.style.display = isPartners ? 'block' : 'none';
+        var isComp = tabKey === 'compliance';
+        if (labOrdersCard) labOrdersCard.classList.toggle('ui-d-none', isPartners || isComp);
+        if (labOrdersCard) labOrdersCard.style.display = (isPartners || isComp) ? 'none' : 'block';
+        if (labPartnersCard) { labPartnersCard.classList.toggle('ui-d-none', !isPartners); labPartnersCard.style.display = isPartners ? 'block' : 'none'; }
+        if (labComplianceCard) { labComplianceCard.classList.toggle('ui-d-none', !isComp); labComplianceCard.style.display = isComp ? 'block' : 'none'; }
         if (addLabHeaderBtn) {
           addLabHeaderBtn.classList.toggle('btn-primary', isPartners);
           addLabHeaderBtn.classList.toggle('btn-outline-secondary', !isPartners);
+          addLabHeaderBtn.style.display = isComp ? 'none' : '';
         }
         if (addOrderHeaderBtn) {
-          addOrderHeaderBtn.classList.toggle('btn-primary', !isPartners);
-          addOrderHeaderBtn.classList.toggle('btn-outline-secondary', isPartners);
-          addOrderHeaderBtn.style.display = isPartners ? 'none' : '';
+          addOrderHeaderBtn.classList.toggle('btn-primary', !isPartners && !isComp);
+          addOrderHeaderBtn.classList.toggle('btn-outline-secondary', isPartners || isComp);
+          addOrderHeaderBtn.style.display = (isPartners || isComp) ? 'none' : '';
         }
         if (labTabsWrap) {
           labTabsWrap.querySelectorAll('[data-lab-tab]').forEach(function (btn) {
-            var active = btn.getAttribute('data-lab-tab') === (isPartners ? 'partners' : 'orders');
+            var active = btn.getAttribute('data-lab-tab') === (isComp ? 'compliance' : (isPartners ? 'partners' : 'orders'));
             btn.classList.toggle('btn-primary', active);
             btn.classList.toggle('active', active);
             btn.classList.toggle('btn-outline-secondary', !active);
             btn.setAttribute('aria-selected', active ? 'true' : 'false');
           });
         }
+        if (isComp) loadComplianceLogs();
       }
+      var sterilForm = document.getElementById('sterilLogForm');
+      if (sterilForm) sterilForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        fetch('/compliance/sterilization/save', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            cycleNo: (document.getElementById('stCycleNo') || {}).value || '',
+            tempC: Number((document.getElementById('stTempC') || {}).value || 121),
+            durationMin: Number((document.getElementById('stDurMin') || {}).value || 20),
+            indicatorStatus: (document.getElementById('stIndicator') || {}).value || 'Pass',
+            operatorName: (document.getElementById('stOperator') || {}).value || ''
+          })
+        }).then(function (r) { if (r.ok) { sterilForm.reset(); loadComplianceLogs(); if (window.uiNotify) window.uiNotify('Sterilization cycle logged.', 'success'); } });
+      });
+      var bmwForm = document.getElementById('bmwLogForm');
+      if (bmwForm) bmwForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        fetch('/compliance/waste/save', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            yellowKg: Number((document.getElementById('bmwYellow') || {}).value || 0),
+            redKg: Number((document.getElementById('bmwRed') || {}).value || 0),
+            whiteKg: Number((document.getElementById('bmwWhite') || {}).value || 0),
+            blueKg: Number((document.getElementById('bmwBlue') || {}).value || 0),
+            agencyName: (document.getElementById('bmwAgency') || {}).value || '',
+            receiptNo: (document.getElementById('bmwReceipt') || {}).value || ''
+          })
+        }).then(function (r) { if (r.ok) { bmwForm.reset(); loadComplianceLogs(); if (window.uiNotify) window.uiNotify('Biomedical waste logged.', 'success'); } });
+      });
+      if (labComplianceCard) labComplianceCard.addEventListener('click', function (e) {
+        var stDel = e.target && e.target.closest ? e.target.closest('.js-st-del') : null;
+        if (stDel) fetch('/compliance/sterilization/delete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: stDel.getAttribute('data-id') }) }).then(loadComplianceLogs);
+        var bmDel = e.target && e.target.closest ? e.target.closest('.js-bmw-del') : null;
+        if (bmDel) fetch('/compliance/waste/delete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: bmDel.getAttribute('data-id') }) }).then(loadComplianceLogs);
+      });
       if (labTabsWrap) {
         labTabsWrap.addEventListener('click', function (e) {
           var btn = e.target && e.target.closest ? e.target.closest('[data-lab-tab]') : null;
@@ -444,8 +521,14 @@
         wrapEl.style.display = 'block';
 
         tbody.innerHTML = filtered.map(function (o) {
-          var costTxt = Number(o.cost || 0) > 0 ? ('Cost: ' + (window.dentagramCurrency ? window.dentagramCurrency.formatMoney(o.cost) : (window.uiFormatINR ? window.uiFormatINR(o.cost) : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '₹') + o.cost)))) : '';
-          var notesDisplay = [costTxt, o.message || ''].filter(Boolean).join(' · ') || '\u2014';
+          var fmtCur = function (v) {
+            return window.dentagramCurrency ? window.dentagramCurrency.formatMoney(v) : (window.uiFormatINR ? window.uiFormatINR(v) : (((document.documentElement && document.documentElement.dataset && document.documentElement.dataset.currencySymbol) || '₹') + v));
+          };
+          var costTxt = Number(o.cost || 0) > 0 ? ('Cost: ' + fmtCur(o.cost)) : '';
+          var mRec = labMarginsByOrderId[String(o.id)];
+          var marginTxt = (mRec && mRec.patientFee > 0) ? ('Margin: ' + fmtCur(mRec.margin) + ' (Fee ' + fmtCur(mRec.patientFee) + ' - Lab ' + fmtCur(mRec.labCost) + ')') : '';
+          var remakeTxt = (o.remakeReason || o.remake_reason) ? ('Remake: ' + (o.remakeReason || o.remake_reason)) : '';
+          var notesDisplay = [costTxt, marginTxt, remakeTxt, o.message || ''].filter(Boolean).join(' · ') || '\u2014';
           var dispDate = window.uiFormatDisplayDate ? window.uiFormatDisplayDate(o.date) : o.date;
           var dispDue = o.dueDate ? (window.uiFormatDisplayDate ? window.uiFormatDisplayDate(o.dueDate) : o.dueDate) : '\u2014';
           var overdueBadge = isOrderOverdue(o) ? ' <button type="button" class="badge badge-danger ml-1 border-0 js-lab-filter-overdue" title="Filter overdue orders">Overdue</button>' : '';
@@ -489,17 +572,23 @@
                 return '<a href="https://wa.me/' + encodeURIComponent(pwa) + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success mr-1" title="Notify patient on WhatsApp that lab work is ready"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Notify</a>';
               })()
             : '';
+          var labPartnerRec = (labPartners || []).find(function (lb) { return String(lb.name || '').toLowerCase() === String(o.labName || '').toLowerCase(); });
+          var labDigits = String((labPartnerRec && labPartnerRec.phone) || '').replace(/\D/g, '');
+          var labWa = labDigits.length === 10 ? (getDialCode() + labDigits) : labDigits;
+          var waSlipBtn = labWa.length >= 10
+            ? '<a href="https://wa.me/' + encodeURIComponent(labWa) + '?text=' + encodeURIComponent('Lab Slip — ' + (o.title || 'Work') + (o.material ? (' (' + o.material + ')') : '') + (o.tooth ? (' #' + o.tooth) : '') + (o.shade ? (' · Shade ' + o.shade) : '') + ' · Patient: ' + (o.patientName || '') + (o.dueDate ? (' · Due: ' + o.dueDate) : '') + (o.message ? (' · Notes: ' + o.message) : '')) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-secondary mr-1" title="Send WhatsApp lab slip to partner"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Slip</a>'
+            : '';
           return '<tr>' +
             '<td data-label="Date" class="tabular-nums ui-nowrap">' + esc(dispDate) + '</td>' +
             '<td data-label="Due Date" class="ui-nowrap">' + dueCell + '</td>' +
             '<td data-label="Patient">' + patientCell + '</td>' +
             '<td data-label="Lab Partner">' + esc(o.labName) + '</td>' +
-            '<td data-label="Work / Prosthesis">' + workCell + '</td>' +
+            '<td data-label="Work / Prosthesis">' + workCell + (o.material ? ' <span class="badge badge-light border">' + esc(o.material) + '</span>' : '') + (o.shade ? ' <span class="badge badge-light border">Shade ' + esc(o.shade) + '</span>' : '') + '</td>' +
             '<td data-label="X-Rays">' + xraysCell + '</td>' +
             '<td data-label="Notes" class="small text-muted">' + esc(notesDisplay) + '</td>' +
             '<td data-label="Status">' + stepperHtml + '</td>' +
             '<td data-label="Action" class="ui-nowrap">' +
-              waReadyBtn +
+              waReadyBtn + waSlipBtn +
               '<button type="button" class="btn btn-xs btn-outline-primary mr-1 js-order-allot" data-order-id="' + esc(o.id) + '">Allot X-Rays</button>' +
               '<button type="button" class="btn btn-xs btn-outline-secondary mr-1 js-order-edit" data-order-id="' + esc(o.id) + '">Edit</button>' +
               '<button type="button" class="btn btn-xs btn-outline-danger js-order-delete" data-order-id="' + esc(o.id) + '" data-order-title="' + esc(o.title) + '">Delete</button>' +
@@ -539,6 +628,17 @@
             labOrders = Array.isArray(d.orders) ? d.orders : [];
             labPartners = Array.isArray(d.partners) ? d.partners : [];
             patients = (Array.isArray(d.patients) ? d.patients : []).filter(function (x) { return x && x.active !== false; });
+          })
+          .then(function () {
+            return fetch('/lab/procedure-margin', { credentials: 'same-origin', cache: 'no-store' })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (md) {
+                labMarginsByOrderId = {};
+                if (md && Array.isArray(md.items)) {
+                  md.items.forEach(function (it) { labMarginsByOrderId[String(it.orderId)] = it; });
+                }
+              })
+              .catch(function () { labMarginsByOrderId = {}; });
           })
           .catch(function (err) {
             if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not load lab orders.', 'error');
@@ -705,6 +805,19 @@
         var toothEl = document.getElementById('orderToothInput');
         var dueEl = document.getElementById('orderDueDateInput');
         var notesEl = document.getElementById('orderNotesInput');
+        var matEl = document.getElementById('orderMaterialSelect');
+        var shadeEl = document.getElementById('orderShadeSelect');
+        var remakeEl = document.getElementById('orderRemakeReasonInput');
+        var remakeWrap = document.getElementById('orderRemakeReasonWrap');
+        var procIdEl = document.getElementById('orderProcedureId');
+        var syncRemakeWrap = function () {
+          if (!remakeWrap || !stSel) return;
+          remakeWrap.classList.toggle('ui-d-none', normalizeLabStage(stSel.value) !== 'remake');
+        };
+        if (stSel && !stSel.dataset.remakeBound) {
+          stSel.dataset.remakeBound = '1';
+          stSel.addEventListener('change', syncRemakeWrap);
+        }
 
         var targetPid = '';
         var preselectIds = [];
@@ -761,6 +874,11 @@
           if (toothEl) toothEl.value = orderToEdit.tooth || '';
           if (dueEl) dueEl.value = orderToEdit.dueDate || '';
           if (notesEl) notesEl.value = orderToEdit.message || '';
+          if (matEl) matEl.value = orderToEdit.material || '';
+          if (shadeEl) shadeEl.value = orderToEdit.shade || '';
+          if (remakeEl) remakeEl.value = orderToEdit.remakeReason || orderToEdit.remake_reason || '';
+          if (procIdEl) procIdEl.value = orderToEdit.procedureId || orderToEdit.procedure_id || '';
+          syncRemakeWrap();
           renderOrderHistory(orderToEdit.history || []);
           preselectIds = Array.isArray(orderToEdit.allottedFiles) ? orderToEdit.allottedFiles.map(function (af) { return af.id; }) : [];
         } else {
@@ -769,6 +887,11 @@
           submitBtn.textContent = 'Create Lab Order';
           if (costEl) costEl.value = '';
           if (stSel) stSel.value = 'Ordered';
+          if (matEl) matEl.value = '';
+          if (shadeEl) shadeEl.value = '';
+          if (remakeEl) remakeEl.value = '';
+          if (procIdEl) procIdEl.value = '';
+          syncRemakeWrap();
           applyTurnaroundSuggestion('', 7, true);
           targetPid = opts.patientId ? String(opts.patientId) : '';
           preselectIds = Array.isArray(opts.preselectFileIds) ? opts.preselectFileIds : [];
@@ -1382,6 +1505,10 @@
             cost: Number.isFinite(costVal) && costVal >= 0 ? costVal : 0,
             tooth: tooth,
             dueDate: (document.getElementById('orderDueDateInput') ? document.getElementById('orderDueDateInput').value.trim() : ''),
+            material: (document.getElementById('orderMaterialSelect') ? document.getElementById('orderMaterialSelect').value : ''),
+            shade: (document.getElementById('orderShadeSelect') ? document.getElementById('orderShadeSelect').value : ''),
+            remakeReason: (document.getElementById('orderRemakeReasonInput') ? document.getElementById('orderRemakeReasonInput').value.trim() : ''),
+            procedureId: (document.getElementById('orderProcedureId') ? document.getElementById('orderProcedureId').value.trim() : ''),
             Title: title,
             Message: document.getElementById('orderNotesInput').value.trim(),
             fileIds: checkedFileIds

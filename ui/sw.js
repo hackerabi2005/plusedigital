@@ -44,6 +44,7 @@ function isCacheableStaticAsset(request, url) {
   // Only cache content-hashed /ui/* bundles (requiring ?v=), immutable fonts, vendor CSS, tooth artwork, and favicon
   if (p.indexOf('/ui/') === 0) {
     if (p.indexOf('/ui/fonts/') === 0) return true;
+    if (p.indexOf('/ui/icons/') === 0) return true;
     if (p === '/ui/dentagram-logo.png') return true;
     return Boolean(url.searchParams.get('v'));
   }

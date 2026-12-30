@@ -46,7 +46,7 @@ export function hydrateDoctorContext(root) {
     } else if (mode === 'na') {
       var oNa = document.createElement('option');
       oNa.value = 'N/A';
-      oNa.textContent = 'All Locations';
+      oNa.textContent = 'All Clinic Branches';
       sel.appendChild(oNa);
     }
     locs.forEach(function (l, idx) {
@@ -188,7 +188,17 @@ export function wireRxAllergyCheck() {
         }
       });
     }
-    return { alerts: alerts, warn: warn };
+    var existingMeds = [];
+    if (container) {
+      container.querySelectorAll('table tbody td:first-child').forEach(function (td) {
+        var medTxt = String(td.textContent || '').trim();
+        if (medTxt && !/no prescriptions recorded/i.test(medTxt)) existingMeds.push(medTxt);
+      });
+    }
+    var curPatients = [window.__PD_CURRENT_PATIENT__, window.__DC_CURRENT_PATIENT__];
+    var isPregnant = curPatients.some(function (pt) { return Boolean(pt && (pt.isPregnant || pt.pregnant)); }) ||
+      alerts.some(function (a) { return /pregnan|lactat|breast\s*feed/i.test(String(a || '')); });
+    return { alerts: alerts, existingMeds: existingMeds, isPregnant: isPregnant, warn: warn };
   }
   function isMedicineInput(inp) {
     if (!inp || inp.nodeType !== 1) return false;
@@ -200,44 +210,57 @@ export function wireRxAllergyCheck() {
     if (!isMedicineInput(inp)) return { hits: [], kinds: [] };
     var ctx = collectAlertsForInput(inp);
     var alerts = ctx.alerts;
+    var existingMeds = ctx.existingMeds || [];
     var warn = ctx.warn;
     var v = String(inp.value || '').trim();
-    if (!v || !alerts.length) {
+    if (!v || (!alerts.length && !existingMeds.length)) {
       if (warn) {
         warn.classList.add('d-none');
         warn.textContent = '';
       }
       return { hits: [], kinds: [] };
     }
-    var vl = v.toLowerCase();
-    var alertLower = alerts.map(function (a) { return String(a || '').toLowerCase(); });
     var hits = [];
     var kinds = [];
-    var hitSeen = Object.create(null);
-    function addHit(msg, kind) {
-      if (!msg || hitSeen[msg]) return;
-      hitSeen[msg] = true;
-      hits.push(msg);
-      if (kind && kinds.indexOf(kind) === -1) kinds.push(kind);
-    }
-    CLASSES.forEach(function (c) {
-      if (alertLower.some(function (a) { return c.allergy.test(a); }) && c.drugs.test(vl)) {
-        addHit(c.label, c.kind);
-      }
-    });
-    alerts.forEach(function (a) {
-      var toks = String(a).toLowerCase().split(/[^a-z0-9]+/).filter(function (t) {
-        return t.length >= 4 && !/^(allergy|allergies|history|none|mild|high|severe|therapy|disorder|bleeding)$/.test(t);
+    if (window.DentagramIndiaData && typeof window.DentagramIndiaData.evaluateRxSafety === 'function') {
+      var res = window.DentagramIndiaData.evaluateRxSafety({
+        med: v,
+        existingMeds: existingMeds,
+        medicalHistory: alerts,
+        allergies: alerts,
+        isPregnant: ctx.isPregnant
       });
-      if (toks.some(function (t) { return vl.indexOf(t) !== -1; })) {
-        var inferredKind = /pregnan|lactat|breast\s*feed/i.test(a)
-          ? 'pregnancy'
-          : (/warfarin|clopidogrel|apixaban|rivaroxaban|heparin|anticoagulant|interaction|diabet|hypertens/i.test(a)
-            ? 'interaction'
-            : (kinds.length ? kinds[0] : 'allergy'));
-        addHit('Matches recorded alert: ' + a, inferredKind);
+      hits = Array.isArray(res && res.labels) ? res.labels : [];
+      kinds = Array.isArray(res && res.kinds) ? res.kinds : [];
+    } else {
+      var vl = v.toLowerCase();
+      var alertLower = alerts.map(function (a) { return String(a || '').toLowerCase(); });
+      var hitSeen = Object.create(null);
+      function addHit(msg, kind) {
+        if (!msg || hitSeen[msg]) return;
+        hitSeen[msg] = true;
+        hits.push(msg);
+        if (kind && kinds.indexOf(kind) === -1) kinds.push(kind);
       }
-    });
+      CLASSES.forEach(function (c) {
+        if (alertLower.some(function (a) { return c.allergy.test(a); }) && c.drugs.test(vl)) {
+          addHit(c.label, c.kind);
+        }
+      });
+      alerts.forEach(function (a) {
+        var toks = String(a).toLowerCase().split(/[^a-z0-9]+/).filter(function (t) {
+          return t.length >= 4 && !/^(allergy|allergies|history|none|mild|high|severe|therapy|disorder|bleeding)$/.test(t);
+        });
+        if (toks.some(function (t) { return vl.indexOf(t) !== -1; })) {
+          var inferredKind = /pregnan|lactat|breast\s*feed/i.test(a)
+            ? 'pregnancy'
+            : (/warfarin|clopidogrel|apixaban|rivaroxaban|heparin|anticoagulant|interaction|diabet|hypertens/i.test(a)
+              ? 'interaction'
+              : (kinds.length ? kinds[0] : 'allergy'));
+          addHit('Matches recorded alert: ' + a, inferredKind);
+        }
+      });
+    }
     if (hits.length) {
       if (warn) {
         warn.textContent = 'Safety Warning: ' + hits.join(' \u00B7 ') + '. Verify before prescribing.';
@@ -259,6 +282,7 @@ export function wireRxAllergyCheck() {
     if (Array.isArray(kinds) && kinds.length === 1) {
       if (kinds[0] === 'pregnancy') return 'Pregnancy Contraindication';
       if (kinds[0] === 'allergy') return 'Drug Allergy Warning';
+      if (kinds[0] === 'condition') return 'Medical Condition Warning';
       if (kinds[0] === 'interaction') return 'Drug Interaction Warning';
     }
     return 'Clinical Drug Safety Warning';
@@ -668,6 +692,64 @@ export function wireUnifiedClinicalWorkspaces() {
     }
   }
 
+  function bindHideOnErrorImages(targetDoc) {
+    var d = targetDoc || document;
+    if (!d || d._uiHideErrBound || typeof d.addEventListener !== 'function') return;
+    d._uiHideErrBound = true;
+    d.addEventListener('error', function (ev) {
+      var el = ev && ev.target;
+      if (el && el.nodeType === 1 && el.getAttribute && el.getAttribute('data-ui-hide-on-error') === '1') {
+        el.classList.add('ui-d-none');
+      }
+    }, true);
+  }
+  bindHideOnErrorImages(document);
+
+  function hydrateQrContainers(root) {
+    var scope = root || document;
+    if (!scope || typeof scope.querySelectorAll !== 'function') return;
+    if (typeof window.uiRenderQrSvg !== 'function') return;
+    scope.querySelectorAll('[data-ui-qr-text]').forEach(function (host) {
+      if (host.getAttribute('data-ui-qr-rendered') === '1') return;
+      var text = String(host.getAttribute('data-ui-qr-text') || '').trim();
+      var size = parseInt(host.getAttribute('data-ui-qr-size') || '112', 10) || 112;
+      if (!text) return;
+      try {
+        var svg = window.uiRenderQrSvg(text, size);
+        if (svg) {
+          host.textContent = '';
+          host.appendChild(svg);
+          var lbl = String(host.getAttribute('data-ui-qr-label') || '').trim();
+          if (lbl) {
+            var lblEl = (host.ownerDocument || document).createElement('div');
+            lblEl.className = 'ui-invoice-qr-label';
+            lblEl.textContent = lbl;
+            host.appendChild(lblEl);
+          }
+          host.setAttribute('data-ui-qr-rendered', '1');
+        }
+      } catch (qrErr) {
+        recordUiWarning('qr.render', qrErr);
+      }
+    });
+  }
+  window.uiHydrateQrContainers = hydrateQrContainers;
+
+  function buildDoctorSignatureHtml(doc, nameOverride, metaOverride) {
+    var d = doc || window.__DENTAGRAM_DOCTOR__ || {};
+    var sigUrl = String(d.clinicSignatureUrl || (d.hasClinicSignature ? '/api/clinic-signature' : '')).trim();
+    var imgHtml = sigUrl
+      ? '<img src="' + escHtml(sigUrl) + '" alt="Authorized signature" class="ui-invoice-sig-img" data-ui-hide-on-error="1">'
+      : '';
+    return '<div class="ui-invoice-sig">' +
+      imgHtml +
+      '<div class="ui-invoice-sig-line"></div>' +
+      (nameOverride ? '<div class="small font-weight-bold">' + escHtml(nameOverride) + '</div>' : '') +
+      (metaOverride ? '<div class="small text-muted">' + escHtml(metaOverride) + '</div>' : '') +
+      '<div class="small text-muted">Authorized Signature</div>' +
+    '</div>';
+  }
+
   function buildPrintLetterheadHtml() {
     var doc = window.__DENTAGRAM_DOCTOR__ || {};
     var clinicName = doc.clinicName || 'Dentagram Dental Clinic';
@@ -864,6 +946,16 @@ export function wireUnifiedClinicalWorkspaces() {
           (bankText ? '<div><span class="ui-invoice-meta-label">Bank Details:</span> ' + escHtml(bankText) + '</div>' : '') +
         '</div>'
       : '';
+    var qrAmt = balAmt > 0 ? balAmt : (totalAmt > 0 ? totalAmt : 0);
+    var upiQrUrl = (upiText && qrAmt > 0 && typeof window.uiBuildUpiUrl === 'function' && typeof window.uiRenderQrSvg === 'function')
+      ? window.uiBuildUpiUrl({ pa: upiText, pn: clinicName, am: qrAmt, tn: inv.billNo || inv.title || 'Dental Bill' })
+      : '';
+    var paySectionHtml = upiQrUrl
+      ? '<div class="ui-invoice-pay-grid">' +
+          payInfoHtml +
+          '<div class="ui-invoice-qr" data-ui-qr-text="' + escHtml(upiQrUrl) + '" data-ui-qr-size="112" data-ui-qr-label="Scan to pay via UPI" aria-label="Scan to pay via UPI"></div>' +
+        '</div>'
+      : payInfoHtml;
     var termsHtml = termsText
       ? '<div class="ui-invoice-terms"><span class="ui-invoice-meta-label">Terms:</span> ' + escHtml(termsText) + '</div>'
       : '';
@@ -896,16 +988,12 @@ export function wireUnifiedClinicalWorkspaces() {
       totalsHtml +
       wordsHtml +
       paymentsHtml +
-      payInfoHtml +
+      paySectionHtml +
       termsHtml +
       (inv.notes ? '<div class="small text-muted mb-3"><strong>Notes:</strong> ' + escHtml(inv.notes) + '</div>' : '') +
       '<div class="ui-invoice-footer">' +
         '<div class="small text-muted">Thank you for visiting ' + escHtml(clinicName) + '.</div>' +
-        '<div class="ui-invoice-sig">' +
-          '<div class="ui-invoice-sig-line"></div>' +
-          '<div class="small font-weight-bold">' + escHtml(attendingDoc) + '</div>' +
-          '<div class="small text-muted">Authorized Signature</div>' +
-        '</div>' +
+        buildDoctorSignatureHtml(doc, attendingDoc, '') +
       '</div>' +
     '</div>';
   }
@@ -923,7 +1011,7 @@ export function wireUnifiedClinicalWorkspaces() {
     var inner = rawSheet
       ? bodyHtml
       : ('<div class="ui-invoice-sheet">' + buildPrintLetterheadHtml() + bodyHtml +
-          '<div class="ui-invoice-footer"><span class="small text-muted">Generated via Dentagram</span><div class="ui-invoice-sig"><div class="ui-invoice-sig-line"></div><div class="small text-muted">Authorized Signature</div></div></div></div>');
+          '<div class="ui-invoice-footer"><span class="small text-muted">Generated via Dentagram</span>' + buildDoctorSignatureHtml(window.__DENTAGRAM_DOCTOR__, '', '') + '</div></div>');
     w.document.open();
     w.document.write(
       '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + escHtml(title) + '</title>' +
@@ -934,6 +1022,10 @@ export function wireUnifiedClinicalWorkspaces() {
       '</body></html>'
     );
     w.document.close();
+    try {
+      bindHideOnErrorImages(w.document);
+      hydrateQrContainers(w.document);
+    } catch (_hydErr) { recordUiWarning('print.hydrate', _hydErr); }
     var _didPrint = false;
     function _triggerPrint() {
       if (_didPrint) return;
@@ -1256,6 +1348,7 @@ export function wireUnifiedClinicalWorkspaces() {
             '</div>' +
           '</div>';
         uiSwapHtml(bodyNode, wrapHtml);
+        hydrateQrContainers(bodyNode);
         if (typeof window.uiOpenModal === 'function') window.uiOpenModal(modalSel, triggerEl);
         return;
       }
@@ -1662,18 +1755,35 @@ export function wireUnifiedClinicalWorkspaces() {
         if (selTeethRx.length) toothRx = selTeethRx.join(', ');
       }
 
+      var rxLangEl = rxWs.querySelector('#rxPrintLang, .js-rx-print-lang') || document.getElementById('rxPrintLang');
+      var printLang = String(printRxBtn.getAttribute('data-lang') || (rxLangEl && rxLangEl.value) || 'en').trim().toLowerCase();
       var rowsHtml = '';
       var rowIdx = 0;
       rxWs.querySelectorAll('table tbody tr').forEach(function (tr) {
         var tds = tr.querySelectorAll('td');
         if (tds.length >= 4) {
           rowIdx += 1;
+          var medCellTxt = tds[0].textContent.trim();
+          var doseCellTxt = tds[1].textContent.trim();
+          var durCellTxt = tds[2].textContent.trim();
+          var instCellTxt = tds[3].textContent.trim();
+          var regionalLine = '';
+          if (printLang && printLang !== 'en' && window.DentagramIndiaData && typeof window.DentagramIndiaData.formatDosageTranslation === 'function') {
+            var trTxt = window.DentagramIndiaData.formatDosageTranslation({
+              medicine: medCellTxt,
+              dosage: doseCellTxt,
+              duration: durCellTxt,
+              food: instCellTxt,
+              lang: printLang
+            });
+            if (trTxt) regionalLine = '<div class="small text-muted">' + escHtml(trTxt) + '</div>';
+          }
           rowsHtml += '<tr>' +
             '<td class="tabular-nums">' + rowIdx + '</td>' +
-            '<td><strong>' + escHtml(tds[0].textContent.trim()) + '</strong></td>' +
-            '<td class="tabular-nums">' + escHtml(tds[1].textContent.trim()) + '</td>' +
-            '<td class="tabular-nums">' + escHtml(tds[2].textContent.trim()) + '</td>' +
-            '<td>' + escHtml(tds[3].textContent.trim()) + '</td>' +
+            '<td><strong>' + escHtml(medCellTxt) + '</strong></td>' +
+            '<td class="tabular-nums">' + escHtml(doseCellTxt) + '</td>' +
+            '<td class="tabular-nums">' + escHtml(durCellTxt) + '</td>' +
+            '<td>' + escHtml(instCellTxt) + regionalLine + '</td>' +
           '</tr>';
         }
       });
@@ -1714,12 +1824,7 @@ export function wireUnifiedClinicalWorkspaces() {
           '</table></div>' +
           '<div class="ui-invoice-footer">' +
             '<div class="small text-muted">Take medicines strictly as directed. Contact clinic if symptoms persist.</div>' +
-            '<div class="ui-invoice-sig">' +
-              '<div class="ui-invoice-sig-line"></div>' +
-              '<div class="small font-weight-bold">' + escHtml(docNameRx) + '</div>' +
-              (docMetaRx ? '<div class="small text-muted">' + escHtml(docMetaRx) + '</div>' : '') +
-              '<div class="small text-muted">Authorized Signature</div>' +
-            '</div>' +
+            buildDoctorSignatureHtml(docRx, docNameRx, docMetaRx) +
           '</div>' +
         '</div>';
         openPrintWindow('Prescription \u2014 ' + pNameRx, rxSheetHtml, { rawSheet: true });
@@ -2059,7 +2164,170 @@ export function wireUnifiedClinicalWorkspaces() {
 
   wireBillingPaymentModeSync(document);
   document.body.addEventListener('htmx:afterSwap', function (ev) {
-    if (ev && ev.target) wireBillingPaymentModeSync(ev.target);
+    if (ev && ev.target) {
+      wireBillingPaymentModeSync(ev.target);
+      hydrateQrContainers(ev.target);
+    }
   });
+  hydrateQrContainers(document);
+
+  window.uiBuildPostOpSheetHtml = function (key, lang, patient) {
+    var dataApi = window.DentagramIndiaData;
+    var enGuide = (dataApi && typeof dataApi.getPostOpGuide === 'function')
+      ? dataApi.getPostOpGuide(key, 'en')
+      : { title: 'Post-Care Instructions', items: ['Follow your dentist\'s instructions and contact the clinic if symptoms worsen.'] };
+    var langCode = String(lang || 'en').toLowerCase();
+    var regGuide = (langCode !== 'en' && dataApi && typeof dataApi.getPostOpGuide === 'function')
+      ? dataApi.getPostOpGuide(key, langCode)
+      : null;
+    var doc = window.__DENTAGRAM_DOCTOR__ || {};
+    var p = patient || window.__DC_CURRENT_PATIENT__ || window.__PD_CURRENT_PATIENT__ || {};
+    var pName = p.fullName || 'Patient';
+    var pFile = p.fileNumber || '';
+    var enHtml = '<section class="ui-postop-section"><h2 class="ui-postop-heading">' + escHtml(enGuide.title) + '</h2>' +
+      '<ul class="ui-postop-list">' + enGuide.items.map(function (it) { return '<li>' + escHtml(it) + '</li>'; }).join('') + '</ul></section>';
+    var regHtml = (regGuide && regGuide !== enGuide)
+      ? '<section class="ui-postop-section"><h2 class="ui-postop-heading">' + escHtml(regGuide.title) + '</h2>' +
+        '<ul class="ui-postop-list">' + regGuide.items.map(function (it) { return '<li>' + escHtml(it) + '</li>'; }).join('') + '</ul></section>'
+      : '';
+    return '<div class="ui-invoice-sheet">' +
+      buildPrintLetterheadHtml() +
+      '<div class="ui-invoice-badge-bar">POST-OP CARE INSTRUCTIONS</div>' +
+      '<div class="ui-invoice-meta-grid">' +
+        '<div class="ui-invoice-meta-col"><div><span class="ui-invoice-meta-label">Patient:</span> <strong>' + escHtml(pName) + '</strong></div>' +
+        (pFile ? '<div class="tabular-nums"><span class="ui-invoice-meta-label">File #:</span> ' + escHtml(pFile) + '</div>' : '') + '</div>' +
+        '<div class="ui-invoice-meta-col ui-invoice-meta-col-right"><div class="tabular-nums"><span class="ui-invoice-meta-label">Date:</span> ' + escHtml(new Date().toLocaleDateString('en-IN')) + '</div></div>' +
+      '</div>' +
+      enHtml + regHtml +
+      '<div class="ui-invoice-footer">' +
+        '<div class="small text-muted">Contact ' + escHtml(doc.clinicName || 'our clinic') + (doc.phone ? (' at ' + escHtml(doc.phone)) : '') + ' for any urgent concern.</div>' +
+        buildDoctorSignatureHtml(doc, doc.name ? formatDoctorDisplayName(doc.name) : '', '') +
+      '</div>' +
+    '</div>';
+  };
+
+  window.uiFormatWhatsAppPostOp = function (opts) {
+    var cfg = opts || {};
+    var dataApi = window.DentagramIndiaData;
+    var doc = window.__DENTAGRAM_DOCTOR__ || {};
+    var clinicName = cfg.clinicName || doc.clinicName || 'our clinic';
+    var pName = cfg.patientName || 'Patient';
+    var langCode = String(cfg.lang || 'en').toLowerCase();
+    var enGuide = (dataApi && typeof dataApi.getPostOpGuide === 'function')
+      ? dataApi.getPostOpGuide(cfg.key || 'extraction', 'en')
+      : { title: 'Post-Care Instructions', items: [] };
+    var regGuide = (langCode !== 'en' && dataApi && typeof dataApi.getPostOpGuide === 'function')
+      ? dataApi.getPostOpGuide(cfg.key || 'extraction', langCode)
+      : null;
+    var lines = ['Hi ' + pName + ', here are your ' + enGuide.title + ' from ' + clinicName + ':'];
+    enGuide.items.forEach(function (it, i) { lines.push((i + 1) + '. ' + it); });
+    if (regGuide && regGuide !== enGuide) {
+      lines.push('');
+      lines.push(regGuide.title + ':');
+      regGuide.items.forEach(function (it, i) { lines.push((i + 1) + '. ' + it); });
+    }
+    var phone = cfg.phone || doc.phone || '';
+    if (phone) lines.push('', 'Clinic Contact: ' + phone);
+    var msg = lines.join('\n');
+    var waUrl = cfg.mobile ? uiBuildWaUrl(cfg.mobile, msg) : '';
+    return { text: msg, url: waUrl };
+  };
+
+  window.uiShareRxPdf = function (opts) {
+    var cfg = opts || {};
+    if (typeof window.uiBuildDocumentPdfBlob !== 'function' || typeof window.uiShareOrDownloadPdf !== 'function') {
+      showToast('PDF sharing is still loading. Please try again in a moment.', 'error');
+      return Promise.resolve(false);
+    }
+    var doc = window.__DENTAGRAM_DOCTOR__ || {};
+    var pName = cfg.patientName || 'Patient';
+    var langCode = String(cfg.lang || 'en').toLowerCase();
+    var rows = Array.isArray(cfg.rows) ? cfg.rows : [];
+    var lines = [
+      'Patient: ' + pName + (cfg.fileNumber ? ('  |  File #: ' + cfg.fileNumber) : ''),
+      'Date: ' + (cfg.date || new Date().toLocaleDateString('en-IN'))
+    ];
+    if (cfg.diagnosis) lines.push('Diagnosis: ' + cfg.diagnosis);
+    if (cfg.followUpDate) lines.push('Follow-Up Date: ' + cfg.followUpDate);
+    lines.push('');
+    rows.forEach(function (r, idx) {
+      var med = r.medicine || r.drugName || '';
+      var dose = r.dosage || '';
+      var dur = r.duration || '';
+      var inst = r.instruction || r.instructions || '';
+      lines.push((idx + 1) + '. ' + med + ' — ' + [dose, dur, inst].filter(Boolean).join(' · '));
+      if (langCode !== 'en' && window.DentagramIndiaData && typeof window.DentagramIndiaData.formatDosageTranslation === 'function') {
+        var tr = window.DentagramIndiaData.formatDosageTranslation({ medicine: med, dosage: dose, duration: dur, food: inst, lang: langCode });
+        if (tr) lines.push('   ' + tr);
+      }
+    });
+    var safeName = String(pName).replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'patient';
+    var sigUrl = String(doc.clinicSignatureUrl || (doc.hasClinicSignature ? '/api/clinic-signature' : '')).trim();
+    return window.uiBuildDocumentPdfBlob({
+      title: 'PRESCRIPTION',
+      subtitle: pName,
+      clinic: doc,
+      lines: lines,
+      logoUrl: String(doc.clinicLogoUrl || '').trim(),
+      signatureUrl: sigUrl
+    }).then(function (blob) {
+      return window.uiShareOrDownloadPdf(blob, 'Prescription_' + safeName + '.pdf', 'Prescription from ' + (doc.clinicName || 'our clinic') + ' for ' + pName);
+    }).catch(function (err) {
+      showToast(formatFriendlyError(err, 'Could not generate prescription PDF.'), 'error');
+      return false;
+    });
+  };
+
+  window.uiShareInvoicePdf = function (opts) {
+    var cfg = opts || {};
+    if (typeof window.uiBuildDocumentPdfBlob !== 'function' || typeof window.uiShareOrDownloadPdf !== 'function') {
+      showToast('PDF sharing is still loading. Please try again in a moment.', 'error');
+      return Promise.resolve(false);
+    }
+    var inv = cfg.invoice || cfg;
+    var doc = window.__DENTAGRAM_DOCTOR__ || {};
+    var pName = inv.patientName || 'Patient';
+    var totalAmt = Number(inv.amount || 0);
+    var paidAmt = inv.paid !== undefined && inv.paid !== null && inv.paid !== '' ? Number(inv.paid || 0) : 0;
+    var balAmt = (inv.balance !== undefined && inv.balance !== null && inv.balance !== '') ? Number(inv.balance || 0) : Math.max(0, totalAmt - paidAmt);
+    var lines = [
+      'Patient: ' + pName + (inv.patientFile ? ('  |  File #: ' + inv.patientFile) : ''),
+      'Invoice #: ' + (inv.billNo || '—') + '  |  Date: ' + (inv.date || new Date().toLocaleDateString('en-IN'))
+    ];
+    if (inv.gstin) lines.push('GSTIN: ' + inv.gstin);
+    lines.push('');
+    var items = Array.isArray(inv.items) ? inv.items : [];
+    if (items.length) {
+      items.forEach(function (it, idx) {
+        var net = Number(it.total != null ? it.total : Math.max(0, Number(it.cost || 0) - Number(it.discount || 0)));
+        lines.push((idx + 1) + '. ' + (it.name || 'Procedure') + (it.teeth ? (' (#' + it.teeth + ')') : '') + ' — ' + formatMoney(net));
+      });
+    } else {
+      lines.push('1. ' + (inv.title || 'Dental Treatment') + ' — ' + formatMoney(totalAmt));
+    }
+    lines.push('', 'Total: ' + formatMoney(totalAmt), 'Paid: ' + formatMoney(paidAmt), 'Balance Due: ' + formatMoney(balAmt));
+    var upiId = String(inv.upiId || '').trim();
+    var qrAmt = balAmt > 0 ? balAmt : (totalAmt > 0 ? totalAmt : 0);
+    var qrText = (upiId && qrAmt > 0 && typeof window.uiBuildUpiUrl === 'function')
+      ? window.uiBuildUpiUrl({ pa: upiId, pn: doc.clinicName || 'Dental Clinic', am: qrAmt, tn: inv.billNo || 'Dental Bill' })
+      : '';
+    if (upiId) lines.push('UPI ID: ' + upiId);
+    var safeNo = String(inv.billNo || pName).replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'invoice';
+    var sigUrl = String(doc.clinicSignatureUrl || (doc.hasClinicSignature ? '/api/clinic-signature' : '')).trim();
+    return window.uiBuildDocumentPdfBlob({
+      title: inv.docType || 'CLINIC INVOICE',
+      subtitle: (inv.billNo ? ('#' + inv.billNo + ' · ') : '') + pName,
+      clinic: doc,
+      lines: lines,
+      qrText: qrText,
+      logoUrl: String(doc.clinicLogoUrl || '').trim(),
+      signatureUrl: sigUrl
+    }).then(function (blob) {
+      return window.uiShareOrDownloadPdf(blob, 'Invoice_' + safeNo + '.pdf', 'Invoice from ' + (doc.clinicName || 'our clinic') + ' for ' + pName);
+    }).catch(function (err) {
+      showToast(formatFriendlyError(err, 'Could not generate invoice PDF.'), 'error');
+      return false;
+    });
+  };
 }
 

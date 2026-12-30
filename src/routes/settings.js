@@ -12,13 +12,22 @@ const {
   sendPartialHtml,
   sendJson,
   parseBody,
-  methodNotAllowed
+  methodNotAllowed,
+  getActorMeta,
+  canModifyCatalogOrLogo,
+  canBulkExport
 } = require('./shared');
+const auth = require('../auth');
 const mut = require('../mutations');
 const { logAuditEvent } = require('../data/audit');
+const { isPriceOverrideAuthorized } = require('./dental');
 
 const MAX_CLINIC_LOGO_BYTES = 250 * 1024;
 const MAX_CLINIC_LOGO_REQ_BYTES = 450 * 1024;
+const MAX_CLINIC_LOGO_DIM = 2048;
+const MAX_CLINIC_LOGO_PIXELS = MAX_CLINIC_LOGO_DIM * MAX_CLINIC_LOGO_DIM;
+const ALLOWED_STAFF_ROLES = new Set(['doctor', 'associate', 'receptionist', 'admin']);
+const ALLOWED_BILLING_UNITS = new Set(['tooth', 'quadrant', 'arch', 'visit', 'package']);
 
 function bytesToBase64(bytes) {
   let binary = '';
@@ -51,6 +60,49 @@ async function computeLogoEtag(bytes) {
   return hex.slice(0, 16);
 }
 
+function parseImageDimensions(bytes, mime) {
+  if (!(bytes instanceof Uint8Array)) return null;
+  const len = bytes.byteLength;
+  if (mime === 'image/png') {
+    if (len < 33) return null;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, len);
+    const chunkLen = view.getUint32(8, false);
+    if (
+      chunkLen !== 13 ||
+      bytes[12] !== 0x49 || bytes[13] !== 0x48 || bytes[14] !== 0x44 || bytes[15] !== 0x52
+    ) {
+      return null;
+    }
+    const width = view.getUint32(16, false);
+    const height = view.getUint32(20, false);
+    return (width > 0 && height > 0) ? { width, height } : null;
+  }
+  if (mime === 'image/jpeg') {
+    if (len < 11 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+    let i = 2;
+    while (i < len) {
+      if (bytes[i] !== 0xff) return null;
+      while (i < len && bytes[i] === 0xff) i++;
+      if (i >= len) return null;
+      const marker = bytes[i++];
+      if (marker === 0xd9 || marker === 0xda) return null;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (marker === 0x00 || i + 2 > len) return null;
+      const segLen = (bytes[i] << 8) | bytes[i + 1];
+      if (segLen < 2 || i + segLen > len) return null;
+      if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+        if (segLen < 7) return null;
+        const height = (bytes[i + 3] << 8) | bytes[i + 4];
+        const width = (bytes[i + 5] << 8) | bytes[i + 6];
+        return (width > 0 && height > 0) ? { width, height } : null;
+      }
+      i += segLen;
+    }
+    return null;
+  }
+  return null;
+}
+
 function validateClinicLogoBytes(bytes, declaredMime = '', fileName = '') {
   if (!bytes || bytes.byteLength <= 0) {
     return { ok: false, error: 'Please select a non-empty PNG or JPG clinic logo.' };
@@ -64,6 +116,17 @@ function validateClinicLogoBytes(bytes, declaredMime = '', fileName = '') {
   }
   if (fmt.mime !== 'image/png' && fmt.mime !== 'image/jpeg') {
     return { ok: false, error: 'Only PNG and JPG/JPEG clinic logos are supported.' };
+  }
+  const dims = parseImageDimensions(bytes, fmt.mime);
+  if (!dims || dims.width <= 0 || dims.height <= 0) {
+    return { ok: false, error: 'Invalid or unreadable PNG/JPEG image header.' };
+  }
+  if (
+    dims.width > MAX_CLINIC_LOGO_DIM ||
+    dims.height > MAX_CLINIC_LOGO_DIM ||
+    dims.width * dims.height > MAX_CLINIC_LOGO_PIXELS
+  ) {
+    return { ok: false, error: `Clinic logo dimensions must be ${MAX_CLINIC_LOGO_DIM}x${MAX_CLINIC_LOGO_DIM} pixels or smaller.` };
   }
   return { ok: true, mime: fmt.mime };
 }
@@ -137,13 +200,13 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
   }
   if (pathname === '/api/clinic-logo' || pathname === '/api/clinic-logo/delete') {
     if (pathname === '/api/clinic-logo' && (method === 'GET' || method === 'HEAD')) {
-      const row = await d1.prepare(
-        `SELECT mime_type, data, etag, updated_at FROM clinic_logos WHERE tenant_id = ? LIMIT 1`
+      const meta = await d1.prepare(
+        `SELECT mime_type, etag, updated_at FROM clinic_logos WHERE tenant_id = ? LIMIT 1`
       ).bind(tenantId).first();
-      if (!row || !row.data) {
+      if (!meta || !meta.etag) {
         return finish(sendJson({ ok: false, error: 'Clinic logo not found' }, 404));
       }
-      const rawEtag = String(row.etag || '').trim();
+      const rawEtag = String(meta.etag || '').trim();
       const etagHeader = `"${rawEtag}"`;
       const cacheHeaders = {
         'Cache-Control': 'private, max-age=3600, must-revalidate',
@@ -153,12 +216,20 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       if (matchesIfNoneMatch(request.headers.get('If-None-Match'), rawEtag)) {
         return finish(new Response(null, { status: 304, headers: cacheHeaders }), { isHtml: false, noStore: false });
       }
+      const row = await d1.prepare(
+        `SELECT mime_type, data, etag FROM clinic_logos WHERE tenant_id = ? LIMIT 1`
+      ).bind(tenantId).first();
+      if (!row || !row.data) {
+        return finish(sendJson({ ok: false, error: 'Clinic logo not found' }, 404));
+      }
       const bytes = storedLogoToBytes(row.data);
-      const mime = String(row.mime_type || 'image/png');
+      const mime = String(row.mime_type || meta.mime_type || 'image/png');
+      const freshEtag = String(row.etag || rawEtag).trim();
       const resp = new Response(method === 'HEAD' ? null : bytes, {
         status: 200,
         headers: {
           ...cacheHeaders,
+          'ETag': `"${freshEtag}"`,
           'Content-Type': mime,
           'Content-Length': String(bytes.byteLength)
         }
@@ -170,6 +241,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       (pathname === '/api/clinic-logo' && method === 'DELETE') ||
       (pathname === '/api/clinic-logo/delete' && method === 'POST')
     ) {
+      if (!isPriceOverrideAuthorized(doctorAccount && doctorAccount.role)) {
+        return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may modify the clinic logo.' }, 403));
+      }
       await d1.prepare(`DELETE FROM clinic_logos WHERE tenant_id = ?`).bind(tenantId).run();
       await logAuditEvent(d1, tenantId, {
         actorId: doctorMeta.userId || tenantId,
@@ -184,6 +258,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
     }
 
     if (pathname === '/api/clinic-logo' && method === 'POST') {
+      if (!isPriceOverrideAuthorized(doctorAccount && doctorAccount.role)) {
+        return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may modify the clinic logo.' }, 403));
+      }
       const cl = parseInt(request.headers.get('content-length') || '0', 10);
       if (Number.isFinite(cl) && cl > MAX_CLINIC_LOGO_REQ_BYTES) {
         return finish(sendJson({ ok: false, error: 'Clinic logo must be 250 KB or smaller.' }, 400));
@@ -272,6 +349,278 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
     }
 
     return finish(methodNotAllowed('GET, HEAD, POST, DELETE'));
+  }
+
+  // Doctor signature / clinic seal API (separate from clinic_logos, keyed by doctor_key)
+  if (pathname === '/api/clinic-signature' || pathname === '/api/clinic-signature/delete') {
+    const rawKey = sec.clampString(query.doctorKey || query.doctor_key || 'default', 80).replace(/[^a-zA-Z0-9._-]/g, '') || 'default';
+    if (pathname === '/api/clinic-signature' && (method === 'GET' || method === 'HEAD')) {
+      const meta = await d1.prepare(
+        `SELECT mime_type, etag, updated_at FROM clinic_signatures WHERE tenant_id = ? AND doctor_key = ? LIMIT 1`
+      ).bind(tenantId, rawKey).first();
+      if (!meta || !meta.etag) {
+        return finish(sendJson({ ok: false, error: 'Clinic signature not found' }, 404));
+      }
+      const rawEtag = String(meta.etag || '').trim();
+      const cacheHeaders = {
+        'Cache-Control': 'private, max-age=3600, must-revalidate',
+        'Vary': 'Cookie',
+        'ETag': `"${rawEtag}"`
+      };
+      if (matchesIfNoneMatch(request.headers.get('If-None-Match'), rawEtag)) {
+        return finish(new Response(null, { status: 304, headers: cacheHeaders }), { isHtml: false, noStore: false });
+      }
+      const row = await d1.prepare(
+        `SELECT mime_type, data, etag FROM clinic_signatures WHERE tenant_id = ? AND doctor_key = ? LIMIT 1`
+      ).bind(tenantId, rawKey).first();
+      if (!row || !row.data) {
+        return finish(sendJson({ ok: false, error: 'Clinic signature not found' }, 404));
+      }
+      const bytes = storedLogoToBytes(row.data);
+      const mime = String(row.mime_type || meta.mime_type || 'image/png');
+      return finish(new Response(method === 'HEAD' ? null : bytes, {
+        status: 200,
+        headers: {
+          ...cacheHeaders,
+          'ETag': `"${String(row.etag || rawEtag).trim()}"`,
+          'Content-Type': mime,
+          'Content-Length': String(bytes.byteLength)
+        }
+      }), { isHtml: false, noStore: false });
+    }
+
+    const actor = getActorMeta(doctorAccount);
+    if (!canModifyCatalogOrLogo(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may modify the clinic signature.' }, 403));
+    }
+
+    if (
+      (pathname === '/api/clinic-signature' && method === 'DELETE') ||
+      (pathname === '/api/clinic-signature/delete' && method === 'POST')
+    ) {
+      let delKey = rawKey;
+      if (method === 'POST') {
+        const b = await parseBody(request).catch(() => ({}));
+        if (b && (b.doctorKey || b.doctor_key)) {
+          delKey = sec.clampString(b.doctorKey || b.doctor_key, 80).replace(/[^a-zA-Z0-9._-]/g, '') || 'default';
+        }
+      }
+      await d1.prepare(`DELETE FROM clinic_signatures WHERE tenant_id = ? AND doctor_key = ?`).bind(tenantId, delKey).run();
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'CLINIC_SIGNATURE_DELETE',
+        entityType: 'clinic_signature',
+        entityId: `${tenantId}:${delKey}`,
+        entityLabel: delKey,
+        diff: { hasSignature: false, doctorKey: delKey }
+      });
+      return finish(sendJson({ ok: true, hasSignature: false, doctorKey: delKey, clinicSignatureUrl: '' }));
+    }
+
+    if (pathname === '/api/clinic-signature' && method === 'POST') {
+      const cl = parseInt(request.headers.get('content-length') || '0', 10);
+      if (Number.isFinite(cl) && cl > MAX_CLINIC_LOGO_REQ_BYTES) {
+        return finish(sendJson({ ok: false, error: 'Signature image must be 250 KB or smaller.' }, 400));
+      }
+      const ct = String(request.headers.get('content-type') || '').toLowerCase();
+      let bytes = null;
+      let declaredMime = '';
+      let fileName = '';
+      let doctorKey = rawKey;
+      if (ct.includes('multipart/form-data')) {
+        let fd;
+        try { fd = await request.formData(); } catch { return finish(sendJson({ ok: false, error: 'Invalid multipart upload.' }, 400)); }
+        const fk = fd.get('doctorKey') || fd.get('doctor_key');
+        if (fk) doctorKey = sec.clampString(fk, 80).replace(/[^a-zA-Z0-9._-]/g, '') || 'default';
+        const entry = fd.get('signature') || fd.get('logo') || fd.get('file');
+        if (!entry || typeof entry === 'string' || typeof entry.arrayBuffer !== 'function') {
+          return finish(sendJson({ ok: false, error: 'Please select a PNG or JPG signature image.' }, 400));
+        }
+        if (entry.size > MAX_CLINIC_LOGO_BYTES) {
+          return finish(sendJson({ ok: false, error: 'Signature image must be 250 KB or smaller.' }, 400));
+        }
+        bytes = new Uint8Array(await entry.arrayBuffer());
+        declaredMime = String(entry.type || '');
+        fileName = String(entry.name || '');
+      } else if (ct.includes('application/json')) {
+        const body = await parseBody(request, MAX_CLINIC_LOGO_REQ_BYTES);
+        if (body.doctorKey || body.doctor_key) {
+          doctorKey = sec.clampString(body.doctorKey || body.doctor_key, 80).replace(/[^a-zA-Z0-9._-]/g, '') || 'default';
+        }
+        const rawB64 = String(body.dataBase64 || body.data || '').trim();
+        if (!rawB64) return finish(sendJson({ ok: false, error: 'Missing signature image data.' }, 400));
+        const stripped = rawB64.replace(/^data:[^;]+;base64,/i, '');
+        try { bytes = storedLogoToBytes(stripped); } catch { return finish(sendJson({ ok: false, error: 'Invalid base64 signature payload.' }, 400)); }
+        declaredMime = String(body.mimeType || body.contentType || '');
+        fileName = String(body.fileName || '');
+      } else {
+        bytes = new Uint8Array(await request.arrayBuffer());
+        declaredMime = ct.split(';')[0].trim();
+        fileName = String(request.headers.get('x-file-name') || '');
+      }
+      const check = validateClinicLogoBytes(bytes, declaredMime, fileName);
+      if (!check.ok) return finish(sendJson({ ok: false, error: check.error }, 400));
+      const etag = await computeLogoEtag(bytes);
+      const now = new Date().toISOString();
+      await d1.prepare(
+        `INSERT INTO clinic_signatures (tenant_id, doctor_key, mime_type, data, etag, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(tenant_id, doctor_key) DO UPDATE SET
+           mime_type = excluded.mime_type,
+           data = excluded.data,
+           etag = excluded.etag,
+           updated_at = excluded.updated_at`
+      ).bind(tenantId, doctorKey, check.mime, bytesToBase64(bytes), etag, now).run();
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'CLINIC_SIGNATURE_UPDATE',
+        entityType: 'clinic_signature',
+        entityId: `${tenantId}:${doctorKey}`,
+        entityLabel: doctorKey,
+        diff: { hasSignature: true, doctorKey, etag, mimeType: check.mime, sizeBytes: bytes.byteLength }
+      });
+      return finish(sendJson({
+        ok: true,
+        hasSignature: true,
+        doctorKey,
+        etag,
+        mimeType: check.mime,
+        sizeBytes: bytes.byteLength,
+        clinicSignatureUrl: `/api/clinic-signature?doctorKey=${encodeURIComponent(doctorKey)}&v=${encodeURIComponent(etag)}`
+      }));
+    }
+
+    return finish(methodNotAllowed('GET, HEAD, POST, DELETE'));
+  }
+
+  // Tenant staff login accounts CRUD (Owner / Admin only; never exposes password hashes/salts)
+  if (pathname === '/api/staff' || pathname === '/api/staff/save' || pathname === '/api/staff/toggle' || pathname === '/api/staff/delete') {
+    const actor = getActorMeta(doctorAccount);
+    if (!canBulkExport(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only the clinic owner or admin may manage staff login accounts.' }, 403));
+    }
+    if (pathname === '/api/staff' && method === 'GET') {
+      const res = await d1.prepare(
+        `SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at
+         FROM staff_accounts WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC`
+      ).bind(tenantId).all();
+      const staff = (res.results || []).map(db.rowToStaffAccount);
+      return finish(sendJson({ ok: true, count: staff.length, staff }));
+    }
+    if (pathname === '/api/staff/save' && method === 'POST') {
+      const body = await parseBody(request);
+      const id = sec.clampString(body.id || '', 80);
+      const email = sec.clampString(body.email || '', 120).toLowerCase();
+      const fullName = sec.clampString(body.fullName || body.name || '', 120);
+      const rawRole = String(body.role || 'receptionist').trim().toLowerCase();
+      const role = ALLOWED_STAFF_ROLES.has(rawRole) ? rawRole : '';
+      const pctNum = Number(body.commissionPct ?? body.commission_pct ?? 0);
+      const commissionPct = Number.isFinite(pctNum) ? Math.min(100, Math.max(0, Math.round(pctNum * 100) / 100)) : 0;
+      const password = String(body.password || '');
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return finish(sendJson({ ok: false, error: 'Valid staff email address is required.' }, 400));
+      }
+      if (!fullName) return finish(sendJson({ ok: false, error: 'Staff full name is required.' }, 400));
+      if (!role) return finish(sendJson({ ok: false, error: 'Role must be doctor, associate, receptionist, or admin.' }, 400));
+      if (id) {
+        const existing = await d1.prepare(`SELECT id, email, token_version FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+        if (!existing) return finish(sendJson({ ok: false, error: 'Staff account not found.' }, 404));
+        const dup = await d1.prepare(`SELECT id FROM staff_accounts WHERE tenant_id = ? AND lower(email) = lower(?) AND id != ? LIMIT 1`).bind(tenantId, email, id).first();
+        if (dup) return finish(sendJson({ ok: false, error: 'Another staff account already uses that email.' }, 409));
+        if (password) {
+          if (password.length < 8 || password.length > 128) {
+            return finish(sendJson({ ok: false, error: 'Password must be between 8 and 128 characters.' }, 400));
+          }
+          const hash = await auth.hashPassword(password);
+          await d1.prepare(
+            `UPDATE staff_accounts SET email = ?, full_name = ?, role = ?, commission_pct = ?, password_hash = ?, password_salt = '', token_version = token_version + 1 WHERE tenant_id = ? AND id = ?`
+          ).bind(email, fullName, role, commissionPct, hash, tenantId, id).run();
+        } else {
+          await d1.prepare(
+            `UPDATE staff_accounts SET email = ?, full_name = ?, role = ?, commission_pct = ? WHERE tenant_id = ? AND id = ?`
+          ).bind(email, fullName, role, commissionPct, tenantId, id).run();
+        }
+        const saved = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+        await logAuditEvent(d1, tenantId, {
+          actorId: actor.id || tenantId,
+          actorName: actor.name || 'Doctor',
+          action: 'STAFF_UPDATE',
+          entityType: 'staff_account',
+          entityId: id,
+          entityLabel: `${fullName} (${role})`,
+          diff: { email, role, commissionPct, passwordReset: Boolean(password) }
+        });
+        return finish(sendJson({ ok: true, staff: db.rowToStaffAccount(saved) }));
+      }
+      if (password.length < 8 || password.length > 128) {
+        return finish(sendJson({ ok: false, error: 'Password must be between 8 and 128 characters for a new staff login.' }, 400));
+      }
+      const dup = await d1.prepare(`SELECT id FROM staff_accounts WHERE tenant_id = ? AND lower(email) = lower(?) LIMIT 1`).bind(tenantId, email).first();
+      if (dup) return finish(sendJson({ ok: false, error: 'A staff account with that email already exists.' }, 409));
+      const staffId = `stf_${db.newId()}`;
+      const hash = await auth.hashPassword(password);
+      const now = new Date().toISOString();
+      await d1.prepare(
+        `INSERT INTO staff_accounts (tenant_id, id, email, full_name, role, password_hash, password_salt, commission_pct, is_active, token_version, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, '', ?, 1, 1, ?)`
+      ).bind(tenantId, staffId, email, fullName, role, hash, commissionPct, now).run();
+      const created = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, staffId).first();
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'STAFF_CREATE',
+        entityType: 'staff_account',
+        entityId: staffId,
+        entityLabel: `${fullName} (${role})`,
+        diff: { email, role, commissionPct }
+      });
+      return finish(sendJson({ ok: true, staff: db.rowToStaffAccount(created) }, 201));
+    }
+    if (pathname === '/api/staff/toggle' && method === 'POST') {
+      const body = await parseBody(request);
+      const id = sec.clampString(body.id || '', 80);
+      if (!id) return finish(sendJson({ ok: false, error: 'Staff ID is required.' }, 400));
+      const existing = await d1.prepare(`SELECT id, full_name, role, is_active FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+      if (!existing) return finish(sendJson({ ok: false, error: 'Staff account not found.' }, 404));
+      const nextActive = body.isActive !== undefined
+        ? (store.parseBool(body.isActive, true) ? 1 : 0)
+        : (Number(existing.is_active) === 0 ? 1 : 0);
+      await d1.prepare(
+        `UPDATE staff_accounts SET is_active = ?, token_version = token_version + ? WHERE tenant_id = ? AND id = ?`
+      ).bind(nextActive, nextActive === 0 ? 1 : 0, tenantId, id).run();
+      const updated = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'STAFF_STATUS',
+        entityType: 'staff_account',
+        entityId: id,
+        entityLabel: `${existing.full_name} (${existing.role})`,
+        diff: { isActive: Boolean(nextActive) }
+      });
+      return finish(sendJson({ ok: true, staff: db.rowToStaffAccount(updated) }));
+    }
+    if (pathname === '/api/staff/delete' && method === 'POST') {
+      const body = await parseBody(request);
+      const id = sec.clampString(body.id || '', 80);
+      if (!id) return finish(sendJson({ ok: false, error: 'Staff ID is required.' }, 400));
+      const existing = await d1.prepare(`SELECT id, full_name, email FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+      if (!existing) return finish(sendJson({ ok: false, error: 'Staff account not found.' }, 404));
+      await d1.prepare(`DELETE FROM staff_accounts WHERE tenant_id = ? AND id = ?`).bind(tenantId, id).run();
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'STAFF_DELETE',
+        entityType: 'staff_account',
+        entityId: id,
+        entityLabel: String(existing.full_name || existing.email || id),
+        diff: { deletedId: id }
+      });
+      return finish(sendJson({ ok: true, deletedId: id }));
+    }
+    return finish(methodNotAllowed('GET, POST'));
   }
 
   if (pathname === '/api/settings/counts' && method === 'GET') {
@@ -480,6 +829,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
   const settingsMatch = pathname.match(/^\/settings\/([a-z]+)\/(add|update|delete)$/);
   if (settingsMatch && method === 'POST') {
     const [, key, action] = settingsMatch;
+    if (!canModifyCatalogOrLogo(getActorMeta(doctorAccount))) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may modify clinic settings.' }, 403));
+    }
     const schema = SETTINGS_SCHEMAS[key];
     if (!schema) return finish(sendJson({ error: 'Unknown settings catalog' }, 404));
     const body = await parseBody(request);
@@ -578,6 +930,17 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         }
         entry[moneyField] = store.formatMoney(store.roundForCurrency(num, doctorMeta.currencyCode), doctorMeta.currencyCode);
       }
+      if (key === 'procedures') {
+        const rawUnit = String(body.billingUnit ?? body.billing_unit ?? 'tooth').trim().toLowerCase();
+        entry.billingUnit = ALLOWED_BILLING_UNITS.has(rawUnit) ? rawUnit : 'tooth';
+        if (body.hsnSac !== undefined || body.hsn_sac !== undefined) {
+          entry.hsnSac = sec.clampString(body.hsnSac ?? body.hsn_sac ?? '', 20);
+        }
+        if (body.gstRate !== undefined || body.gst_rate !== undefined) {
+          const g = Number(body.gstRate ?? body.gst_rate);
+          entry.gstRate = (String(body.gstRate ?? body.gst_rate ?? '').trim() !== '' && Number.isFinite(g) && g >= 0 && g <= 28) ? g : null;
+        }
+      }
       if (!entry.status && schema.cols.some(([, f]) => f === 'status')) entry.status = 'Active';
       list = await mut.saveSettingsEntry(d1, tenantId, catalog, entry, true);
     } else if (action === 'update') {
@@ -602,7 +965,27 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
           body[moneyField] = store.formatMoney(store.roundForCurrency(num, doctorMeta.currencyCode), doctorMeta.currencyCode);
         }
       }
-      const res = await mut.updateSettingsEntry(d1, tenantId, catalog, targetId, schema.cols, body, true);
+      if (key === 'procedures' && (body.billingUnit !== undefined || body.billing_unit !== undefined)) {
+        const rawUnit = String(body.billingUnit ?? body.billing_unit ?? '').trim().toLowerCase();
+        body.billingUnit = ALLOWED_BILLING_UNITS.has(rawUnit) ? rawUnit : 'tooth';
+      }
+      if (key === 'procedures' && (body.hsnSac !== undefined || body.hsn_sac !== undefined)) {
+        body.hsnSac = sec.clampString(body.hsnSac ?? body.hsn_sac ?? '', 20);
+      }
+      if (key === 'procedures' && (body.gstRate !== undefined || body.gst_rate !== undefined)) {
+        const gRaw = String(body.gstRate ?? body.gst_rate ?? '').trim();
+        const g = Number(gRaw);
+        body.gstRate = (gRaw !== '' && Number.isFinite(g) && g >= 0 && g <= 28) ? g : null;
+      }
+      const procCols = key === 'procedures'
+        ? [
+            ...schema.cols,
+            ...(body.billingUnit !== undefined && !schema.cols.some(([, f]) => f === 'billingUnit') ? [['Billing Unit', 'billingUnit']] : []),
+            ...(body.hsnSac !== undefined && !schema.cols.some(([, f]) => f === 'hsnSac') ? [['HSN/SAC', 'hsnSac']] : []),
+            ...(body.gstRate !== undefined && !schema.cols.some(([, f]) => f === 'gstRate') ? [['GST %', 'gstRate']] : [])
+          ]
+        : schema.cols;
+      const res = await mut.updateSettingsEntry(d1, tenantId, catalog, targetId, procCols, body, true);
       list = res.list;
       if (res.updated) {
         const updatedItem = list.find((it) => String(it.id) === targetId);

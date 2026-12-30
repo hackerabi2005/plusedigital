@@ -150,9 +150,53 @@
             amt = window.pulseWasm.pendingBalance(d.bills);
           }
           pendingEl.textContent = formatINR(amt || 0);
+          var billsArr = Array.isArray(d.bills) ? d.bills : [];
+          var billedTot = billsArr.reduce(function (s, b) {
+            return s + ((b && String(b.status || '').toLowerCase() !== 'voided') ? (Number(b.amount || b.total || 0) || 0) : 0);
+          }, 0);
+          var paidTot = billsArr.reduce(function (s, b) {
+            return s + ((b && String(b.status || '').toLowerCase() !== 'voided') ? (Number(b.paid || 0) || 0) : 0);
+          }, 0);
+          var planTot = Number(d.planTotal || billedTot || 0);
+          var fPlan = document.getElementById('pdFinPlan');
+          var fBill = document.getElementById('pdFinBilled');
+          var fPaid = document.getElementById('pdFinPaid');
+          var fPend = document.getElementById('pdFinPending');
+          if (fPlan) fPlan.textContent = formatINR(planTot);
+          if (fBill) fBill.textContent = formatINR(billedTot);
+          if (fPaid) fPaid.textContent = formatINR(paidTot);
+          if (fPend) fPend.textContent = formatINR(amt || 0);
         }).catch(function (err) {
           console.warn('Pending balance load failed:', err);
         });
+
+        fetch('/patient/addpatientvitals1?patientID=' + encodeURIComponent(pid) + '&format=json', {
+          headers: { 'Accept': 'application/json' }, credentials: 'same-origin', cache: 'no-store'
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (vd) {
+          var vBar = document.getElementById('pdHeaderVitalsBar');
+          if (!vBar || !vd) return;
+          var listV = Array.isArray(vd.vitals) ? vd.vitals : (Array.isArray(vd) ? vd : []);
+          var lat = listV[0];
+          if (!lat) return;
+          var chips = [];
+          if (lat.bp) {
+            var bm = String(lat.bp).match(/(\d+)\s*\/\s*(\d+)/);
+            var bpAlert = Boolean(bm && (Number(bm[1]) > 140 || Number(bm[2]) > 90));
+            chips.push('<span class="ui-dc-vital-chip tabular-nums' + (bpAlert ? ' is-alert' : '') + '">BP ' + esc(lat.bp) + '</span>');
+          }
+          if (lat.rbs) {
+            var rbsNum = Number(String(lat.rbs).replace(/[^\d.]/g, ''));
+            var rbsAlert = Number.isFinite(rbsNum) && rbsNum > 200;
+            chips.push('<span class="ui-dc-vital-chip tabular-nums' + (rbsAlert ? ' is-alert' : '') + '">RBS ' + esc(lat.rbs) + ' mg/dL</span>');
+          }
+          if (lat.spo2) chips.push('<span class="ui-dc-vital-chip tabular-nums">SpO2 ' + esc(lat.spo2) + '%</span>');
+          if (lat.pulse) chips.push('<span class="ui-dc-vital-chip tabular-nums">Pulse ' + esc(lat.pulse) + '</span>');
+          if (lat.weight) chips.push('<span class="ui-dc-vital-chip tabular-nums">' + esc(lat.weight) + ' kg</span>');
+          if (chips.length) {
+            vBar.innerHTML = chips.join('');
+            vBar.classList.remove('d-none');
+          }
+        }).catch(function () { /* vitals optional */ });
 
         fetch('/patient/getmedicalconditionlist?patientID=' + encodeURIComponent(pid), { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : []; })
@@ -2106,7 +2150,15 @@
                   '<dt class="col-5 text-muted">Address</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="address" data-label="Address" data-value="' + esc(p.address || '') + '" title="Click to edit">' + esc(p.address || 'Add address') + ' <i class="fas fa-pencil-alt fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
                   '<dt class="col-5 text-muted">Allergies</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="allergies" data-label="Allergies" data-value="' + esc(p.allergies || '') + '" title="Click to edit">' + esc(p.allergies || 'None recorded') + ' <i class="fas fa-pencil-alt fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
                   '<dt class="col-5 text-muted">Notes</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="notes" data-label="Notes" data-value="' + esc(p.notes || '') + '" title="Click to edit">' + esc(p.notes || 'Add notes') + ' <i class="fas fa-pencil-alt fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
+                  '<dt class="col-5 text-muted">Referred By</dt><dd class="col-7"><button type="button" class="btn btn-link btn-sm p-0 text-left js-pd-inline-field" data-field="referredBy" data-label="Referred By" data-value="' + esc(p.referredBy || '') + '" title="Click to edit">' + esc(p.referredBy || 'Add referral source') + ' <i class="fas fa-pencil-alt fa-xs text-muted ml-1" aria-hidden="true"></i></button></dd>' +
                 '</dl>' +
+                '<div id="pdFamilyCardWrap" class="border rounded p-2 mb-3 ui-bg-subtle">' +
+                  '<div class="d-flex flex-wrap align-items-center justify-content-between mb-1 ui-gap-1">' +
+                    '<strong class="small"><i class="fas fa-users mr-1 text-info" aria-hidden="true"></i>Family / Household</strong>' +
+                    '<button type="button" class="btn btn-xs btn-outline-primary js-pd-link-family">Link Member</button>' +
+                  '</div>' +
+                  '<div id="pdFamilyMembersList" class="small text-muted">No linked household members yet.</div>' +
+                '</div>' +
                 '<div class="d-flex flex-wrap ui-pd-gap-sm pt-2 border-top">' +
                   '<button type="button" class="btn btn-xs btn-outline-secondary" data-pd-quick="vitals"><i class="fas fa-heartbeat mr-1" aria-hidden="true"></i>Vitals</button>' +
                   '<button type="button" class="btn btn-xs btn-outline-secondary" data-pd-quick="notes"><i class="far fa-sticky-note mr-1" aria-hidden="true"></i>Clinical Notes</button>' +
@@ -2133,6 +2185,52 @@
         if (alBtn) alBtn.addEventListener('click', function (ev) { openMedicalAlertModal(ev.currentTarget); });
         var repBtn = pane.querySelector('.js-pd-open-reports');
         if (repBtn) repBtn.addEventListener('click', function (ev) { openPanelAction('Diagnostic Reports', '/patient/addpatientreport', ev.currentTarget); });
+        var famWrap = pane.querySelector('#pdFamilyMembersList');
+        var famLinkBtn = pane.querySelector('.js-pd-link-family');
+        var loadFamily = function () {
+          if (!famWrap) return;
+          fetch('/api/patients?q=' + encodeURIComponent(p.mobile || '') + '&limit=15', { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : { patients: [] }; })
+            .then(function (d) {
+              var all = Array.isArray(d.patients) ? d.patients : [];
+              var linked = all.filter(function (x) {
+                if (String(x.id) === String(pid)) return false;
+                if (p.householdId && x.householdId && String(x.householdId) === String(p.householdId)) return true;
+                return Boolean(p.mobile && x.mobile && String(x.mobile).replace(/\D/g, '').slice(-10) === String(p.mobile).replace(/\D/g, '').slice(-10));
+              });
+              if (!linked.length) {
+                famWrap.innerHTML = 'No linked household members yet.';
+                return;
+              }
+              famWrap.innerHTML = linked.map(function (m) {
+                return '<div class="d-flex align-items-center justify-content-between py-1"><a href="/patient/detail?patientid=' + encodeURIComponent(m.id) + '">' + esc(m.fullName || 'Member') + '</a><span class="tabular-nums text-muted">' + esc(m.mobile || '') + '</span></div>';
+              }).join('');
+            }).catch(function () { /* ignore */ });
+        };
+        loadFamily();
+        if (famLinkBtn) famLinkBtn.addEventListener('click', function () {
+          var ask = typeof window.uiConfirm === 'function'
+            ? window.uiConfirm({ title: 'Link Family Member', message: 'Enter the other patient File # or ID to link into this household:', confirmLabel: 'Link', inputLabel: 'Patient ID or File #', inputPlaceholder: 'e.g. PF-102 or ID' })
+            : Promise.resolve(false);
+          ask.then(function (res) {
+            var targetId = res && typeof res === 'object' ? String(res.value || '').trim() : '';
+            if (!targetId) return;
+            fetch('/api/patients/family/link', {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ patientId: pid, linkPatientId: targetId })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) {
+                if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not link family member.');
+                if (window.uiNotify) window.uiNotify('Household member linked.', 'success');
+                if (d.householdId && currentPatient) currentPatient.householdId = d.householdId;
+                loadFamily();
+              });
+            }).catch(function (err) {
+              if (window.uiNotify) window.uiNotify((err && err.message) || 'Could not link.', 'error');
+            });
+          });
+        });
         qsa('.js-pd-inline-field', pane).forEach(function (fieldBtn) {
           fieldBtn.addEventListener('click', function () {
             var dd = fieldBtn.closest('dd');

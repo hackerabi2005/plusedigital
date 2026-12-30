@@ -389,8 +389,98 @@
         if (pvRemoveLogoBtn) pvRemoveLogoBtn.classList.toggle('ui-d-none', !hasLogo);
       }
 
+      function autoResizeImageForUpload(file, maxDim, maxBytes) {
+        return new Promise(function (resolve, reject) {
+          var t = String(file.type || '').toLowerCase();
+          var isPng = t === 'image/png' || /\.png$/i.test(file.name || '');
+          var isJpg = t === 'image/jpeg' || t === 'image/jpg' || /\.jpe?g$/i.test(file.name || '');
+          if (!isPng && !isJpg) {
+            return reject(new Error('Only PNG and JPG/JPEG images are supported.'));
+          }
+          var img = new Image();
+          var objUrl = URL.createObjectURL(file);
+          img.onload = function () {
+            URL.revokeObjectURL(objUrl);
+            var w = img.naturalWidth || img.width || 1;
+            var h = img.naturalHeight || img.height || 1;
+            if (file.size <= maxBytes && w <= maxDim && h <= maxDim) {
+              return resolve(file);
+            }
+            var scale = Math.min(1, maxDim / Math.max(w, h));
+            var tw = Math.max(1, Math.round(w * scale));
+            var th = Math.max(1, Math.round(h * scale));
+            var canvas = document.createElement('canvas');
+            canvas.width = tw;
+            canvas.height = th;
+            var ctx = canvas.getContext('2d');
+            if (!ctx) return resolve(file);
+            if (!isPng) {
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, tw, th);
+            }
+            ctx.drawImage(img, 0, 0, tw, th);
+            var outMime = isPng ? 'image/png' : 'image/jpeg';
+            var qualities = isPng ? [undefined, 0.85, 0.72] : [0.88, 0.76, 0.62, 0.5];
+            function tryEncode(idx) {
+              var q = qualities[idx];
+              var mime = (isPng && idx > 0) ? 'image/jpeg' : outMime;
+              if (mime === 'image/jpeg' && isPng) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, tw, th);
+                ctx.drawImage(img, 0, 0, tw, th);
+              }
+              canvas.toBlob(function (blob) {
+                if (!blob) return reject(new Error('Could not process image.'));
+                if (blob.size <= maxBytes || idx >= qualities.length - 1) {
+                  var ext = mime === 'image/png' ? '.png' : '.jpg';
+                  return resolve(new File([blob], (file.name || 'image').replace(/\.[^.]+$/, '') + ext, { type: mime }));
+                }
+                tryEncode(idx + 1);
+              }, mime, q);
+            }
+            tryEncode(0);
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(objUrl);
+            reject(new Error('Could not read the selected image file.'));
+          };
+          img.src = objUrl;
+        });
+      }
+
+      function updateLetterheadPreview() {
+        var doc = window.__DENTAGRAM_DOCTOR__ || {};
+        var clEl = document.getElementById('pvLhClinic');
+        var metaEl = document.getElementById('pvLhMeta');
+        var docEl = document.getElementById('pvLhDoctor');
+        var lhLogo = document.getElementById('pvLhLogo');
+        var lhSig = document.getElementById('pvLhSig');
+        if (clEl) clEl.textContent = doc.clinicName || 'Dental Clinic';
+        if (metaEl) metaEl.textContent = [doc.name, doc.qualification, doc.phone, doc.city].filter(Boolean).join(' · ') || 'Doctor · Address · Phone';
+        if (docEl) docEl.textContent = doc.name || 'Authorized Signature';
+        if (lhLogo) {
+          if (doc.hasClinicLogo && doc.clinicLogoUrl) {
+            lhLogo.setAttribute('src', doc.clinicLogoUrl);
+            lhLogo.classList.remove('ui-d-none');
+          } else {
+            lhLogo.removeAttribute('src');
+            lhLogo.classList.add('ui-d-none');
+          }
+        }
+        if (lhSig) {
+          if (doc.hasClinicSignature && doc.clinicSignatureUrl) {
+            lhSig.setAttribute('src', doc.clinicSignatureUrl);
+            lhSig.classList.remove('ui-d-none');
+          } else {
+            lhSig.removeAttribute('src');
+            lhSig.classList.add('ui-d-none');
+          }
+        }
+      }
+
       var initDoc = window.__DENTAGRAM_DOCTOR__ || {};
       applyLogoState(Boolean(initDoc.hasClinicLogo), initDoc.clinicLogoUrl || '', initDoc.clinicLogoEtag || '');
+      updateLetterheadPreview();
 
       if (pvUploadLogoBtn && pvLogoInput) {
         pvUploadLogoBtn.addEventListener('click', function () {
@@ -400,24 +490,18 @@
           var file = e.target.files && e.target.files[0];
           e.target.value = '';
           if (!file) return;
-          if (file.size > 250 * 1024) {
-            showLogoFeedback('Clinic logo must be 250 KB or smaller.', true);
-            return;
-          }
-          var t = String(file.type || '').toLowerCase();
-          if (t && t !== 'image/png' && t !== 'image/jpeg' && t !== 'image/jpg') {
-            showLogoFeedback('Only PNG and JPG/JPEG clinic logos are supported.', true);
-            return;
-          }
           pvUploadLogoBtn.disabled = true;
-          var fd = new FormData();
-          fd.append('logo', file, file.name || 'clinic-logo.png');
-          fetch('/api/clinic-logo', {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            body: fd
-          })
+          autoResizeImageForUpload(file, 1024, 240 * 1024)
+            .then(function (readyFile) {
+              var fd = new FormData();
+              fd.append('logo', readyFile, readyFile.name || 'clinic-logo.png');
+              return fetch('/api/clinic-logo', {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                body: fd
+              });
+            })
             .then(function (r) {
               return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
             })
@@ -426,7 +510,8 @@
                 throw new Error((wrap.data && wrap.data.error) || 'Could not upload clinic logo.');
               }
               applyLogoState(true, wrap.data.clinicLogoUrl, wrap.data.etag);
-              showLogoFeedback('Clinic logo updated. It will appear on Prescriptions, Invoices, Receipts, and Case Papers.', false);
+              updateLetterheadPreview();
+              showLogoFeedback('Clinic logo updated (auto-optimized if needed). It will appear on Prescriptions, Invoices, Receipts, and Case Papers.', false);
               if (window.uiNotify) window.uiNotify('Clinic logo uploaded.', 'success');
             })
             .catch(function (err) {
@@ -455,6 +540,7 @@
                 throw new Error((wrap.data && wrap.data.error) || 'Could not remove clinic logo.');
               }
               applyLogoState(false, '', '');
+              updateLetterheadPreview();
               showLogoFeedback('Clinic logo removed. Text letterhead will be used.', false);
               if (window.uiNotify) window.uiNotify('Clinic logo removed.', 'success');
             })
@@ -464,6 +550,97 @@
             .finally(function () {
               pvRemoveLogoBtn.disabled = false;
             });
+        });
+      }
+
+      // Doctor Signature / Clinic Seal upload
+      var pvSigImg = document.getElementById('pvClinicSigImg');
+      var pvSigEmpty = document.getElementById('pvClinicSigEmpty');
+      var pvSigInput = document.getElementById('pvClinicSigInput');
+      var pvUploadSigBtn = document.getElementById('pvUploadSigBtn');
+      var pvRemoveSigBtn = document.getElementById('pvRemoveSigBtn');
+      var pvSigFb = document.getElementById('pvSigFeedback');
+
+      function showSigFeedback(text, isError) {
+        if (!pvSigFb) return;
+        pvSigFb.className = isError ? 'ui-error-banner mt-2 mb-0' : 'ui-alert ui-alert-success mt-2 mb-0';
+        pvSigFb.setAttribute('role', isError ? 'alert' : 'status');
+        pvSigFb.textContent = text;
+        pvSigFb.classList.remove('ui-d-none');
+      }
+
+      function applySigState(hasSig, sigUrl) {
+        if (window.__DENTAGRAM_DOCTOR__ && typeof window.__DENTAGRAM_DOCTOR__ === 'object') {
+          window.__DENTAGRAM_DOCTOR__.hasClinicSignature = Boolean(hasSig);
+          window.__DENTAGRAM_DOCTOR__.clinicSignatureUrl = hasSig ? String(sigUrl || '/api/clinic-signature') : '';
+        }
+        if (pvSigImg) {
+          if (hasSig && sigUrl) {
+            pvSigImg.setAttribute('src', sigUrl);
+            pvSigImg.classList.remove('ui-d-none');
+          } else {
+            pvSigImg.removeAttribute('src');
+            pvSigImg.classList.add('ui-d-none');
+          }
+        }
+        if (pvSigEmpty) pvSigEmpty.classList.toggle('ui-d-none', Boolean(hasSig));
+        if (pvRemoveSigBtn) pvRemoveSigBtn.classList.toggle('ui-d-none', !hasSig);
+        updateLetterheadPreview();
+      }
+
+      fetch('/api/clinic-signature', { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { if (r.ok) applySigState(true, '/api/clinic-signature?v=' + Date.now()); })
+        .catch(function () { /* no signature uploaded yet */ });
+
+      if (pvUploadSigBtn && pvSigInput) {
+        pvUploadSigBtn.addEventListener('click', function () { pvSigInput.click(); });
+        pvSigInput.addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          pvUploadSigBtn.disabled = true;
+          autoResizeImageForUpload(file, 800, 200 * 1024)
+            .then(function (readyFile) {
+              var fd = new FormData();
+              fd.append('signature', readyFile, readyFile.name || 'signature.png');
+              return fetch('/api/clinic-signature', { method: 'POST', credentials: 'same-origin', cache: 'no-store', body: fd });
+            })
+            .then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (wrap) {
+              if (!wrap.ok || !wrap.data || !wrap.data.ok) {
+                throw new Error((wrap.data && wrap.data.error) || 'Could not upload signature.');
+              }
+              applySigState(true, (wrap.data.url || '/api/clinic-signature') + (wrap.data.etag ? ('?v=' + encodeURIComponent(wrap.data.etag)) : ('?v=' + Date.now())));
+              showSigFeedback('Doctor signature uploaded. It will appear on printed prescriptions, invoices, and consents.', false);
+              if (window.uiNotify) window.uiNotify('Signature uploaded.', 'success');
+            })
+            .catch(function (err) {
+              showSigFeedback((err && err.message) || 'Could not upload signature.', true);
+            })
+            .finally(function () { pvUploadSigBtn.disabled = false; });
+        });
+      }
+
+      if (pvRemoveSigBtn) {
+        pvRemoveSigBtn.addEventListener('click', function () {
+          pvRemoveSigBtn.disabled = true;
+          fetch('/api/clinic-signature', { method: 'DELETE', headers: { 'Accept': 'application/json' }, credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (wrap) {
+              if (!wrap.ok || !wrap.data || !wrap.data.ok) {
+                throw new Error((wrap.data && wrap.data.error) || 'Could not remove signature.');
+              }
+              applySigState(false, '');
+              showSigFeedback('Doctor signature removed.', false);
+            })
+            .catch(function (err) {
+              showSigFeedback((err && err.message) || 'Could not remove signature.', true);
+            })
+            .finally(function () { pvRemoveSigBtn.disabled = false; });
         });
       }
 

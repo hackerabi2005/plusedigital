@@ -457,11 +457,13 @@ body.ui-page-admin-login {
   .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth .ui-dc-tooth-art.lower img { transform: translateY(-28px); }
   .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-num { font-size: var(--ui-text-xs); }
 }
-@media (max-width: 768px) {
+@media (max-width: 1024px), (pointer: coarse) {
   .login-input,
   .admin-input {
     font-size: 16px;
   }
+}
+@media (max-width: 768px) {
   .teethchartContainer.ui-dc-quadrant-mode .ui-dc-tooth-row .tooth {
     min-height: 88px;
   }

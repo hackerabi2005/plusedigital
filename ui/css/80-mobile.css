@@ -687,6 +687,78 @@
   }
 }
 
+/* Tablet & mobile touch targets (T2): >=44px hit areas on fine-pointer <=1024px & coarse devices */
+@media (pointer: coarse), (max-width: 1024px) {
+  /* T1 override: beat 40-calendar.css main-scoped rules (loaded after 30-consultation.css) */
+  main .ui-cal-branch select.form-control-sm,
+  main #LnameC,
+  main #calDoctorFilter,
+  main #txtGotodate {
+    font-size: 16px;
+  }
+  .ui-cal-toggle-cancelled {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 var(--ui-s2);
+  }
+  .ui-cal-toggle-cancelled input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    flex-shrink: 0;
+  }
+  .ui-shortcuts-pref {
+    min-height: var(--ui-tap);
+    max-width: 100%;
+    white-space: normal;
+  }
+  .ui-shortcuts-pref .custom-control.custom-switch {
+    min-height: var(--ui-tap);
+    display: flex;
+    align-items: center;
+    padding-left: 48px;
+  }
+  #settingsSingleKeyShortcutsToggle.custom-control-input {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: var(--ui-tap);
+    height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    min-height: var(--ui-tap);
+    margin: 0;
+  }
+  .ui-shortcuts-pref .custom-control.custom-switch .custom-control-label {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .ui-shortcuts-pref .custom-control.custom-switch .custom-control-label::before,
+  .ui-shortcuts-pref .custom-control.custom-switch .custom-control-label::after {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .ui-shortcuts-pref .custom-control.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+    transform: translate(16px, -50%);
+  }
+  a.recentPatientName,
+  .ui-recent-meta a.recentPatientName,
+  #recentActivityTable a.recentPatientName {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ui-tap);
+    max-width: 100%;
+  }
+}
+
 /* v45: Reduced motion & reduced transparency fallbacks */
 @media (prefers-reduced-motion: reduce) {
   .ui-dc-header-card,

@@ -90,7 +90,7 @@
         if (!locSel) return;
         var doc = window.__DENTAGRAM_DOCTOR__ || {};
         var locs = Array.isArray(doc.locations) ? doc.locations : [];
-        locSel.innerHTML = '<option value="all">All Locations</option>';
+        locSel.innerHTML = '<option value="all">All Clinic Branches</option>';
         locs.forEach(function (l) {
           var o = document.createElement('option');
           o.value = String(l.id);
@@ -100,13 +100,49 @@
       }
       populateClinicLocations();
 
+      var todayRemindersOnly = false;
+
       function applyLanguageStyling(lang) {
-        msgInput.setAttribute('lang', 'en');
-        previewEl.setAttribute('lang', 'en');
+        var code = String(lang || 'en').toLowerCase();
+        msgInput.setAttribute('lang', code);
+        previewEl.setAttribute('lang', code);
+      }
+
+      function getIndiaLangTemplates(lang) {
+        var code = String(lang || 'en').toLowerCase();
+        var data = window.DentagramIndiaData;
+        if (code !== 'en' && data && typeof data.getPostOpGuide === 'function') {
+          var langInfo = (data.LANGUAGES && data.LANGUAGES[code]) || { label: code.toUpperCase(), nativeLabel: code.toUpperCase() };
+          var lbl = langInfo.nativeLabel || langInfo.label || code.toUpperCase();
+          var scaling = data.getPostOpGuide('scaling', code);
+          var rct = data.getPostOpGuide('rct', code);
+          var ext = data.getPostOpGuide('extraction', code);
+          var dosSample = (typeof data.formatDosageTranslation === 'function')
+            ? data.formatDosageTranslation({ lang: code, dosage: '1-0-1', food: 'After Food', durationDays: 5 })
+            : '';
+          var out = [];
+          if (scaling && scaling.title && Array.isArray(scaling.items) && scaling.items.length) {
+            out.push({ id: 'scaling-' + code, lang: code, title: 'Scaling Care (' + lbl + ')', text: '{Patient Name} — ' + scaling.title + ' ({Clinic Name}): ' + scaling.items.join(' ') });
+          }
+          if (rct && rct.title && Array.isArray(rct.items) && rct.items.length) {
+            out.push({ id: 'rct-' + code, lang: code, title: 'RCT Care (' + lbl + ')', text: '{Patient Name} — ' + rct.title + ' ({Clinic Name}): ' + rct.items.join(' ') });
+          }
+          if (ext && ext.title && Array.isArray(ext.items) && ext.items.length) {
+            out.push({ id: 'ext-' + code, lang: code, title: 'Extraction Care (' + lbl + ')', text: '{Patient Name} — ' + ext.title + ' ({Clinic Name}): ' + ext.items.join(' ') });
+          }
+          if (dosSample) {
+            out.push({ id: 'rx-' + code, lang: code, title: 'Dosage Guide (' + lbl + ')', text: '{Patient Name} ({Clinic Name}): ' + dosSample });
+          }
+          return out;
+        }
+        return [];
       }
 
       function renderPresetChips(lang) {
-        var filtered = activePresets.filter(function (pr) { return !pr.lang || pr.lang === 'en'; });
+        var code = String(lang || 'en').toLowerCase();
+        var filtered = code === 'en'
+          ? activePresets.filter(function (pr) { return !pr.lang || pr.lang === 'en'; })
+          : getIndiaLangTemplates(code);
         if (!filtered.length) filtered = BUILTIN_PRESETS;
         presetChipsEl.innerHTML = filtered.map(function (pr) {
           return '<button type="button" class="pc-chip-btn js-pc-preset" data-preset-id="' + esc(pr.id) + '" data-template-text="' + esc(pr.text) + '">' + esc(pr.title) + '</button>';
@@ -165,19 +201,28 @@
 
       function renderRecallQueue(rawTpl) {
         var qEl = document.getElementById('pcRecallQueue');
+        var queueRows = matchingPatients;
+        if (todayRemindersOnly) {
+          var sixMonthsAgo = Date.now() - 180 * 86400000;
+          queueRows = matchingPatients.filter(function (pt) {
+            if (pt.dueRecall || pt.followupDue || pt.recallDue) return true;
+            var lastMs = parseDateMs(pt.lastVisitDate || pt.lastScalingDate || pt.addedDate);
+            return Boolean(lastMs && lastMs <= sixMonthsAgo);
+          });
+        }
         var sumEl = document.getElementById('pcQueueSummary');
         if (!qEl) return;
         var skippedText = (skippedNoticeEl && skippedNoticeEl.textContent) ? skippedNoticeEl.textContent : '';
         if (sumEl) {
-          sumEl.textContent = matchingPatients.length + ' ready' + (skippedText ? (' · ' + skippedText) : '');
+          sumEl.textContent = queueRows.length + (todayRemindersOnly ? ' due / 6m+ recall' : ' ready') + (skippedText ? (' · ' + skippedText) : '');
         }
-        if (!matchingPatients.length) {
-          qEl.innerHTML = '<div class="small text-muted py-2">No matching patients with a valid phone number.' + (skippedText ? (' (' + esc(skippedText) + ')') : '') + '</div>';
+        if (!queueRows.length) {
+          qEl.innerHTML = '<div class="small text-muted py-2">No matching patients' + (todayRemindersOnly ? ' due for today\'s reminder or 6-month scaling recall.' : ' with a valid phone number.') + (skippedText ? (' (' + esc(skippedText) + ')') : '') + '</div>';
           return;
         }
-        var curId = window.__pcSelectedRecallPatient ? String(window.__pcSelectedRecallPatient.id) : String(matchingPatients[0].id);
+        var curId = window.__pcSelectedRecallPatient ? String(window.__pcSelectedRecallPatient.id) : String(queueRows[0].id);
         var dial = getDialCode();
-        qEl.innerHTML = matchingPatients.slice(0, 50).map(function (pt) {
+        qEl.innerHTML = queueRows.slice(0, 50).map(function (pt) {
           var rawMob = String(pt.mobile || pt.phone || '').replace(/\D/g, '');
           var waPhone = rawMob.length === 10 ? (dial + rawMob) : rawMob;
           var msgText = String(rawTpl || msgInput.value || '')
@@ -223,12 +268,24 @@
         msgInput.focus();
       });
 
+      var todayQueueBtn = document.getElementById('pcQueueTodayRemindersBtn');
+      if (todayQueueBtn) {
+        todayQueueBtn.addEventListener('click', function () {
+          todayRemindersOnly = !todayRemindersOnly;
+          todayQueueBtn.setAttribute('aria-pressed', todayRemindersOnly ? 'true' : 'false');
+          todayQueueBtn.classList.toggle('btn-primary', todayRemindersOnly);
+          todayQueueBtn.classList.toggle('btn-outline-primary', !todayRemindersOnly);
+          renderRecallQueue(msgInput.value || '');
+        });
+      }
+
       langSelect.addEventListener('change', function () {
-        var lang = 'en';
+        var lang = String(langSelect.value || 'en').toLowerCase();
         applyLanguageStyling(lang);
         renderPresetChips(lang);
-        if (isKnownPresetText(msgInput.value)) {
-          var first = activePresets.find(function (pr) { return !pr.lang || pr.lang === 'en'; }) || BUILTIN_PRESETS[0];
+        if (isKnownPresetText(msgInput.value) || lang !== 'en') {
+          var langList = lang === 'en' ? activePresets.filter(function (pr) { return !pr.lang || pr.lang === 'en'; }) : getIndiaLangTemplates(lang);
+          var first = (langList && langList[0]) || BUILTIN_PRESETS[0];
           if (first) msgInput.value = first.text;
         }
         updatePreview();

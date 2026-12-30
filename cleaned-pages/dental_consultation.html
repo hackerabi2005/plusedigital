@@ -64,6 +64,19 @@
             </div>
             <a id="dcBackToChart" href="/patient/detail" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Back to Patient Chart</a>
           </div>
+          <div id="dcVitalsBar" class="ui-dc-vitals-bar mt-2" aria-label="Latest chairside vitals">
+            <span class="ui-dc-vital-chip text-muted" id="dcVitalBp">BP: —</span>
+            <span class="ui-dc-vital-chip text-muted" id="dcVitalRbs">RBS: —</span>
+            <span class="ui-dc-vital-chip text-muted" id="dcVitalSpo2">SpO2: —</span>
+            <span class="ui-dc-vital-chip text-muted" id="dcVitalPulse">Pulse: —</span>
+            <span class="ui-dc-vital-chip text-muted" id="dcVitalWeight">Wt: —</span>
+          </div>
+          <div id="dcFinStrip" class="ui-dc-fin-strip mt-2" aria-label="Patient financial summary">
+            <div class="ui-dc-fin-cell"><span class="ui-dc-fin-label">Plan Total</span><strong id="dcFinPlanTotal" class="ui-dc-fin-value tabular-nums">—</strong></div>
+            <div class="ui-dc-fin-cell"><span class="ui-dc-fin-label">Billed</span><strong id="dcFinBilled" class="ui-dc-fin-value tabular-nums">—</strong></div>
+            <div class="ui-dc-fin-cell"><span class="ui-dc-fin-label">Paid</span><strong id="dcFinPaid" class="ui-dc-fin-value tabular-nums">—</strong></div>
+            <div class="ui-dc-fin-cell is-pending"><span class="ui-dc-fin-label">Pending</span><strong id="dcFinPending" class="ui-dc-fin-value tabular-nums">—</strong></div>
+          </div>
         </div>
 
         <div class="card ui-dc-workspace-card">
@@ -90,6 +103,13 @@
                   <option value="filling">Filling</option>
                 </select>
                 <button type="button" id="dcPostOpPrintBtn" class="btn btn-xs btn-outline-secondary"><i class="fas fa-file-medical mr-1" aria-hidden="true"></i>Post-Op Care</button>
+                <button type="button" id="dcPostOpWaBtn" class="btn btn-xs btn-outline-success"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>Post-Op WA</button>
+              </span>
+              <span class="d-inline-flex align-items-center ui-gap-1" role="group" aria-label="Quick follow-up booking">
+                <button type="button" class="btn btn-xs btn-outline-secondary js-dc-peak-recall" data-recall-days="3">+3d</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary js-dc-peak-recall" data-recall-days="5">+5d</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary js-dc-peak-recall" data-recall-days="7">+7d</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary js-dc-peak-recall" data-recall-days="14">+14d</button>
               </span>
               <button type="button" id="dcPeakBookRecall" class="btn btn-xs btn-outline-secondary"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Book 1w Recall</button>
               <a id="dcPeakWhatsApp" href="#" aria-disabled="true" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success disabled"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WhatsApp</a>
@@ -98,9 +118,9 @@
             </div>
           </div>
 
-          <div class="tab-content ui-dc-split" id="dcSplitLayout">
+          <div class="tab-content ui-dc-split is-full-mode" id="dcSplitLayout">
             <div id="section1" role="tabpanel" aria-labelledby="tab1" class="tab-pane active p-3 ui-dc-split-chart"></div>
-            <aside id="dcVisitRail" class="ui-dc-split-rail" aria-label="Live Visit Cart">
+            <aside id="dcVisitRail" class="ui-dc-split-rail d-none" aria-label="Live Visit Cart" aria-hidden="true" inert>
               <div class="ui-rail-head">
                 <span class="ui-rail-title"><i class="fas fa-clipboard-list mr-1" aria-hidden="true"></i>Visit Cart</span>
                 <button type="button" id="dcRailCloseBtn" class="ui-modal-close" aria-label="Close Visit Cart">&times;</button>
@@ -161,7 +181,7 @@
           </div>
         </div>
       </div>
-      <div id="dcPeekSheet" class="ui-dc-peek-sheet d-none" role="region" aria-label="Current visit procedures and totals">
+      <div id="dcPeekSheet" class="ui-dc-peek-sheet d-none" role="region" aria-label="Current visit procedures and totals" aria-hidden="true" inert>
         <div class="ui-dc-peek-head">
           <strong class="small"><i class="fas fa-list-ul mr-1 text-info" aria-hidden="true"></i>Visit Procedures &amp; Totals</strong>
           <button type="button" id="dcPeekCloseBtn" class="ui-modal-close" aria-label="Close summary peek">&times;</button>
@@ -172,7 +192,7 @@
       <div id="dcStickySummaryBar" class="ui-dc-sticky-bar" role="region" aria-label="Visit summary and completion bar">
         <button type="button" id="dcStickyPeekBtn" class="ui-dc-sticky-peek-btn" aria-expanded="false" aria-controls="dcPeekSheet">
           <i class="fas fa-chevron-up ui-dc-peek-caret" aria-hidden="true"></i>
-          <span id="dcStickySummaryText" class="tabular-nums">0 procedures · Ready to bill</span>
+          <span id="dcStickySummaryText" class="tabular-nums" aria-live="polite" aria-atomic="true">0 procedures · Ready to bill</span>
         </button>
         <div class="ui-dc-sticky-actions">
           <button type="button" id="dcStickyBillingBtn" class="btn btn-sm btn-outline-secondary">Billing</button>

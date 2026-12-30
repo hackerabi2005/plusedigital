@@ -592,7 +592,11 @@ const KNOWN_PROTECTED_PATHS = new Set([
   '/patient/getannotations', '/patient/saveannotations', '/patient/saveconsent',
   '/api/waitlist', '/waitlist/add', '/waitlist/update', '/waitlist/delete',
   '/api/inventory', '/inventory/meta', '/api/lab/orders',
-  '/api/audit-logs', '/api/audit-logs/export.csv', '/api/import/csv'
+  '/api/audit-logs', '/api/audit-logs/export.csv', '/api/import/csv',
+  '/patient/wallet', '/patient/wallet/add', '/patient/wallet/apply',
+  '/patient/schedules', '/patient/schedule/save', '/patient/schedule/pay',
+  '/patient/creditnote', '/patient/estimate/approve-to-procedures',
+  '/billing/eod', '/billing/eod/close', '/billing/payouts'
 ]);
 
 function isKnownProtectedRoute(pathname) {
@@ -669,6 +673,90 @@ const CITIES_JSON = JSON.stringify([{ CityID: 1, CityName: 'Chennai' }, { CityID
 const INSTAFEES_JSON = JSON.stringify('0-0');
 const ENABLE_PAYMENT_JSON = JSON.stringify('false');
 
+const OWNER_ROLES = new Set(['owner', 'admin', 'clinic_admin', 'doctor / clinic admin']);
+const DOCTOR_ROLES = new Set(['doctor', 'owner', 'admin', 'clinic_admin', 'associate', 'specialist', 'doctor / clinic admin']);
+const RECEPTIONIST_ROLES = new Set(['receptionist', 'front_desk', 'frontdesk', 'staff', 'assistant']);
+
+function normalizeRoleKey(role) {
+  return String(role || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function getActorMeta(doctorAccount, doctorMeta = null) {
+  const acct = doctorAccount && typeof doctorAccount === 'object' ? doctorAccount : {};
+  const meta = doctorMeta && typeof doctorMeta === 'object' ? doctorMeta : {};
+  const staffId = String(acct.staffId || meta.staffId || '').trim();
+  const rawRole = String(acct.role || meta.role || (staffId ? 'receptionist' : 'owner')).trim();
+  const roleKey = normalizeRoleKey(rawRole);
+  const isStaff = Boolean(staffId);
+  const isReceptionist = RECEPTIONIST_ROLES.has(roleKey);
+  const isOwner = !isStaff && (!roleKey || OWNER_ROLES.has(roleKey) || roleKey === 'doctor');
+  const isAdmin = OWNER_ROLES.has(roleKey) || isOwner;
+  const isDoctor = !isReceptionist && (DOCTOR_ROLES.has(roleKey) || isOwner);
+  const name = String(acct.staffName || meta.staffName || meta.name || acct.doctorName || acct.loginId || 'Doctor').trim();
+  const id = staffId || String(meta.userId || acct.id || '').trim();
+  return {
+    id,
+    name,
+    role: rawRole || (isOwner ? 'owner' : 'receptionist'),
+    roleKey,
+    staffId,
+    isStaff,
+    isOwner,
+    isAdmin,
+    isDoctor,
+    isReceptionist
+  };
+}
+
+function canAccessFinanceReports(actor) {
+  const a = actor && typeof actor === 'object' && 'isReceptionist' in actor ? actor : getActorMeta(actor);
+  return !a.isReceptionist;
+}
+
+function canModifyCatalogOrLogo(actor) {
+  const a = actor && typeof actor === 'object' && 'isAdmin' in actor ? actor : getActorMeta(actor);
+  return Boolean(a.isOwner || a.isAdmin || a.isDoctor);
+}
+
+function canVoidOrDeleteBill(actor) {
+  const a = actor && typeof actor === 'object' && 'isAdmin' in actor ? actor : getActorMeta(actor);
+  return Boolean(a.isOwner || a.isAdmin || a.isDoctor);
+}
+
+function canBulkExport(actor) {
+  const a = actor && typeof actor === 'object' && 'isAdmin' in actor ? actor : getActorMeta(actor);
+  return Boolean(a.isOwner || a.isAdmin);
+}
+
+function canEditClinicalNotes(actor) {
+  const a = actor && typeof actor === 'object' && 'isDoctor' in actor ? actor : getActorMeta(actor);
+  return Boolean(a.isDoctor);
+}
+
+async function getOwnerAlertCount(d1, tenantId, days = 7) {
+  const tid = String(tenantId || '').trim();
+  if (!d1 || !tid) return 0;
+  const cutoffIso = new Date(Date.now() - Math.max(1, Number(days || 7)) * 86400000).toISOString();
+  try {
+    const [audRes, ovrRes] = await d1.batch([
+      d1.prepare(
+        `SELECT COUNT(*) AS cnt FROM audit_logs
+         WHERE tenant_id = ? AND created_at >= ?
+           AND action IN ('BILL_VOID', 'PAYMENT_REFUND', 'CREDIT_NOTE_CREATE', 'PRICE_OVERRIDE', 'BILL_DELETE', 'PAYMENT_DELETE')`
+      ).bind(tid, cutoffIso),
+      d1.prepare(
+        `SELECT COUNT(*) AS cnt FROM dental_procedures
+         WHERE tenant_id = ? AND trim(COALESCE(price_override_reason, '')) != ''`
+      ).bind(tid)
+    ]);
+    const aCnt = Number((audRes.results && audRes.results[0] && audRes.results[0].cnt) || 0);
+    const oCnt = Number((ovrRes.results && ovrRes.results[0] && ovrRes.results[0].cnt) || 0);
+    return aCnt + oCnt;
+  } catch {
+    return 0;
+  }
+}
+
 module.exports = {
   TOKENS_CSS,
   UI_ASSET_HASH,
@@ -728,5 +816,12 @@ module.exports = {
   attachBookmarkCookie,
   buildDashboardKpiStripHtml,
   isKnownProtectedRoute,
-  handleStaticAssets
+  handleStaticAssets,
+  getActorMeta,
+  canAccessFinanceReports,
+  canModifyCatalogOrLogo,
+  canVoidOrDeleteBill,
+  canBulkExport,
+  canEditClinicalNotes,
+  getOwnerAlertCount
 };

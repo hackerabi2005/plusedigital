@@ -50,6 +50,11 @@ function appendLabHistory(rawHistory, fromStatus, toStatus) {
 function enrichLabOrderRow(r, mapped) {
   const out = mapped || rowToLabOrder(r);
   out.dueDate = String((r && r.due_date) || out.dueDate || '');
+  out.shade = String((r && r.shade) || out.shade || '');
+  out.material = String((r && r.material) || out.material || '');
+  out.procedureId = String((r && r.procedure_id) || out.procedureId || '');
+  out.remakeReason = String((r && r.remake_reason) || out.remakeReason || '');
+  out.remakeCount = Number((r && r.remake_count) ?? out.remakeCount ?? 0);
   out.history = parseLabHistory(r && r.history_json);
   return out;
 }
@@ -318,16 +323,21 @@ async function saveLabOrder(d1, tenantId, order, returnMode = null) {
   const id = order.id ? String(order.id) : await nextSeq(d1, tid, 'lab_order_id', 100);
   const initStatus = String(order.status || 'Ordered').trim() || 'Ordered';
   const initHistory = appendLabHistory([], '', initStatus);
-  const rec = { ...order, id, status: initStatus, history: initHistory, allottedFiles: Array.isArray(order.allottedFiles) ? order.allottedFiles : [] };
+  const shade = String(order.shade || '').trim().slice(0, 40);
+  const material = String(order.material || '').trim().slice(0, 60);
+  const procedureId = String(order.procedureId || '').trim().slice(0, 80);
+  const remakeReason = String(order.remakeReason || '').trim().slice(0, 240);
+  const remakeCount = initStatus.toLowerCase() === 'remake' ? Math.max(1, Number(order.remakeCount || 1)) : Math.max(0, Number(order.remakeCount || 0));
+  const rec = { ...order, id, status: initStatus, shade, material, procedureId, remakeReason, remakeCount, history: initHistory, allottedFiles: Array.isArray(order.allottedFiles) ? order.allottedFiles : [] };
   const stmts = [
     d1.prepare(
-      `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message, history_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message, history_json, shade, material, procedure_id, remake_reason, remake_count)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       tid, rec.id, String(rec.labId || '1'), String(rec.labName || ''), String(rec.date || ''),
       String(rec.patientId || ''), String(rec.patientName || ''), String(rec.title || ''),
       String(rec.tooth || ''), Number(rec.cost || 0), initStatus, String(rec.message || ''),
-      JSON.stringify(initHistory)
+      JSON.stringify(initHistory), shade, material, procedureId, remakeReason, remakeCount
     ),
     touchSavedAtStmt(d1, tid)
   ];
@@ -362,6 +372,7 @@ async function updateLabOrder(d1, tenantId, orderId, fields) {
   const title = fields.title !== undefined ? String(fields.title).trim() : String(existing.title);
   const prevStatus = String(existing.status || 'Ordered').trim();
   const status = fields.status !== undefined ? String(fields.status).trim() : prevStatus;
+  const transitionedToRemake = status.toLowerCase() === 'remake' && prevStatus.toLowerCase() !== 'remake';
   const nextHistory = status.toLowerCase() !== prevStatus.toLowerCase()
     ? appendLabHistory(existing.history_json, prevStatus, status)
     : parseLabHistory(existing.history_json);
@@ -369,9 +380,15 @@ async function updateLabOrder(d1, tenantId, orderId, fields) {
   const tooth = fields.tooth !== undefined ? String(fields.tooth).trim() : String(existing.tooth || '');
   const cost = fields.cost !== undefined ? store.roundCurrency(Math.max(0, Number(fields.cost) || 0)) : Number(existing.cost || 0);
   const date = fields.date !== undefined ? store.normalizeDateDDMMYYYY(fields.date) : String(existing.date);
+  const shade = fields.shade !== undefined ? String(fields.shade || '').trim().slice(0, 40) : String(existing.shade || '');
+  const material = fields.material !== undefined ? String(fields.material || '').trim().slice(0, 60) : String(existing.material || '');
+  const procedureId = fields.procedureId !== undefined ? String(fields.procedureId || '').trim().slice(0, 80) : String(existing.procedure_id || '');
+  const remakeReason = fields.remakeReason !== undefined ? String(fields.remakeReason || '').trim().slice(0, 240) : String(existing.remake_reason || '');
+  const remakeCount = Number(existing.remake_count || 0) + (transitionedToRemake ? 1 : 0);
   const res = await d1.batch([
-    d1.prepare(`UPDATE lab_orders SET lab_id = ?, lab_name = ?, patient_id = ?, patient_name = ?, title = ?, tooth = ?, cost = ?, status = ?, message = ?, date = ?, history_json = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(
-      labId, labName, patientId, patientName, title, tooth, cost, status, message, date, JSON.stringify(nextHistory), tid, String(orderId)
+    d1.prepare(`UPDATE lab_orders SET lab_id = ?, lab_name = ?, patient_id = ?, patient_name = ?, title = ?, tooth = ?, cost = ?, status = ?, message = ?, date = ?, history_json = ?, shade = ?, material = ?, procedure_id = ?, remake_reason = ?, remake_count = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(
+      labId, labName, patientId, patientName, title, tooth, cost, status, message, date, JSON.stringify(nextHistory),
+      shade, material, procedureId, remakeReason, remakeCount, tid, String(orderId)
     ),
     touchSavedAtStmt(d1, tid)
   ]);
@@ -382,17 +399,20 @@ async function updateLabOrder(d1, tenantId, orderId, fields) {
   return mapped;
 }
 
-async function updateLabOrderStatus(d1, tenantId, orderId, newStatus) {
+async function updateLabOrderStatus(d1, tenantId, orderId, newStatus, remakeReason = undefined) {
   const tid = requireTenantId(tenantId);
-  const existing = await d1.prepare(`SELECT id, status, history_json FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(orderId)).first();
+  const existing = await d1.prepare(`SELECT id, status, history_json, remake_reason, remake_count FROM lab_orders WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, String(orderId)).first();
   if (!existing) return null;
   const prevStatus = String(existing.status || 'Ordered').trim();
   const cleanStatus = String(newStatus || 'Ordered').trim() || 'Ordered';
+  const transitionedToRemake = cleanStatus.toLowerCase() === 'remake' && prevStatus.toLowerCase() !== 'remake';
+  const nextReason = remakeReason !== undefined ? String(remakeReason || '').trim().slice(0, 240) : String(existing.remake_reason || '');
+  const nextCount = Number(existing.remake_count || 0) + (transitionedToRemake ? 1 : 0);
   const nextHistory = cleanStatus.toLowerCase() !== prevStatus.toLowerCase()
     ? appendLabHistory(existing.history_json, prevStatus, cleanStatus)
     : parseLabHistory(existing.history_json);
   const res = await d1.batch([
-    d1.prepare(`UPDATE lab_orders SET status = ?, history_json = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(cleanStatus, JSON.stringify(nextHistory), tid, String(orderId)),
+    d1.prepare(`UPDATE lab_orders SET status = ?, history_json = ?, remake_reason = ?, remake_count = ? WHERE tenant_id = ? AND id = ? RETURNING *`).bind(cleanStatus, JSON.stringify(nextHistory), nextReason, nextCount, tid, String(orderId)),
     touchSavedAtStmt(d1, tid)
   ]);
   const row = res[0].results && res[0].results[0];

@@ -25,7 +25,7 @@
           </div>
           <div class="ui-cal-toolbar-actions">
             <button type="button" id="btnBlockTimeCal" class="btn btn-sm btn-outline-secondary">Block Slot</button>
-            <button type="button" id="btnBookApptCal" class="btn btn-sm btn-primary" title="Book Appointment" aria-label="Book Appointment" data-ui-event="book_slot">+ Book</button>
+            <button type="button" id="btnBookApptCal" class="btn btn-sm btn-primary" title="Book Appointment" data-ui-event="book_slot">+ Book</button>
           </div>
         </div>
         <div class="ui-cal-toolbar-row ui-cal-toolbar-filters">
@@ -75,8 +75,8 @@
             <button type="button" class="btn btn-outline-secondary js-cal-view" data-view="day">Day</button>
           </div>
         </div>
-        <div id="calendar" class="ui-cal-host" aria-label="Clinic appointment calendar"></div>
-        <div id="calStatusLegend" class="ui-cal-legend mt-3" aria-label="Appointment status legend">
+        <div id="calendar" class="ui-cal-host" role="region" aria-label="Clinic appointment calendar"></div>
+        <div id="calStatusLegend" class="ui-cal-legend mt-3" role="group" aria-label="Appointment status legend">
           <div class="ui-cal-legend-items">
             <span class="ui-cal-legend-item is-confirmed"><i class="far fa-calendar-check" aria-hidden="true"></i><span>Confirmed</span></span>
             <span class="ui-cal-legend-item is-checked-in"><i class="far fa-clock" aria-hidden="true"></i><span>Checked In</span></span>

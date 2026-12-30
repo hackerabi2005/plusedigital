@@ -60,6 +60,13 @@
               <button type="button" role="tab" id="pdTabProfile" class="ui-pd-tab nav-link" data-pd-tab="profile" aria-selected="false" aria-controls="pdInlineSection">Profile &amp; Consents</button>
               <button type="button" role="tab" id="pdTabFiles" class="ui-pd-tab nav-link" data-pd-tab="files" aria-selected="false" aria-controls="pdInlineSection">X-Rays &amp; Files <span id="pdFilesTabCount" class="badge ui-badge ui-badge-teal ml-1 tabular-nums d-none">0</span></button>
             </nav>
+            <div class="ui-dc-fin-strip mt-1" id="pdFinStrip" role="region" aria-label="Patient financial summary">
+              <div class="ui-dc-fin-cell"><span class="ui-dc-fin-label">Plan Total</span><strong class="ui-dc-fin-value tabular-nums" id="pdFinPlan">--</strong></div>
+              <div class="ui-dc-fin-cell"><span class="ui-dc-fin-label">Billed</span><strong class="ui-dc-fin-value tabular-nums" id="pdFinBilled">--</strong></div>
+              <div class="ui-dc-fin-cell"><span class="ui-dc-fin-label">Paid</span><strong class="ui-dc-fin-value tabular-nums" id="pdFinPaid">--</strong></div>
+              <div class="ui-dc-fin-cell is-pending"><span class="ui-dc-fin-label">Pending</span><strong class="ui-dc-fin-value tabular-nums" id="pdFinPending">0</strong></div>
+            </div>
+            <div class="ui-dc-vitals-bar mt-1 d-none" id="pdHeaderVitalsBar" role="status" aria-label="Latest patient vitals"></div>
           </div>
 
           <div id="pdTimelineSection" role="tabpanel" aria-labelledby="pdTabTimeline">

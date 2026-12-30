@@ -1126,3 +1126,281 @@ body.ui-print-popup-centered {
     background: transparent !important;
   }
 }
+
+/* v61 Wave 0: UPI QR invoice layout, doctor signature, EOD closing sheet, Patient Presentation Mode, payout summary */
+.ui-invoice-pay-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-s3) var(--ui-s4);
+  margin: 0 0 var(--ui-s3);
+  padding: var(--ui-s2) 0;
+  border-top: 1px dashed var(--ui-line);
+  break-inside: avoid;
+}
+.ui-invoice-qr {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-s1);
+  width: 120px;
+  min-width: 120px;
+  padding: 6px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface);
+  flex-shrink: 0;
+  break-inside: avoid;
+}
+.ui-invoice-qr svg {
+  width: 106px;
+  height: 106px;
+  display: block;
+  shape-rendering: crispEdges;
+}
+.ui-invoice-qr-label {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-ink-secondary);
+  text-align: center;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ui-invoice-sig-img {
+  display: block;
+  max-height: 44px;
+  max-width: 160px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto 2px;
+}
+
+.ui-eod-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3);
+  color: var(--ui-ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ui-eod-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface-subtle);
+  overflow: hidden;
+}
+.ui-eod-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--ui-s2) var(--ui-s3);
+  border-right: 1px solid var(--ui-line);
+  border-bottom: 1px solid var(--ui-line);
+}
+.ui-eod-kpi-label {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ui-eod-kpi-val {
+  font-size: var(--ui-fs-lg);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ui-eod-variance.is-balanced {
+  color: var(--ui-ok-dark);
+}
+.ui-eod-variance.is-over {
+  color: var(--ui-teal-dark);
+}
+.ui-eod-variance.is-short {
+  color: var(--ui-danger-dark);
+}
+.ui-eod-denom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-s2) var(--ui-s4);
+  padding: var(--ui-s3);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface);
+}
+.ui-eod-denom-row {
+  display: grid;
+  grid-template-columns: 72px minmax(64px, 96px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-s2);
+  font-size: var(--ui-text-sm);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ui-eod-signoff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-s5);
+  margin-top: var(--ui-s4);
+  padding-top: var(--ui-s3);
+  border-top: 1px dashed var(--ui-line-strong);
+  break-inside: avoid;
+}
+
+.ui-present-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-s4);
+  align-items: stretch;
+}
+.ui-present-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3);
+  padding: var(--ui-s5);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-r-card);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  break-inside: avoid;
+}
+.ui-present-card.is-recommended {
+  border: 2px solid var(--ui-teal);
+  box-shadow: var(--ui-shadow-1);
+}
+.ui-present-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+}
+.ui-present-title {
+  margin: 0;
+  font-size: var(--ui-fs-lg);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-ink);
+}
+.ui-present-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s1);
+  padding: 3px 10px;
+  border-radius: var(--ui-r-pill);
+  background: var(--ui-teal);
+  color: var(--ui-on-accent);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-bold);
+}
+.ui-present-price {
+  font-size: var(--ui-fs-xl);
+  font-weight: var(--ui-weight-bold);
+  color: var(--ui-teal-dark);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ui-present-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s2) var(--ui-s4);
+  font-size: var(--ui-text-sm);
+  color: var(--ui-ink-secondary);
+}
+.ui-present-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ui-line);
+}
+.ui-present-items li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) 0;
+  border-bottom: 1px solid var(--ui-line);
+  font-size: var(--ui-text-sm);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ui-present-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+}
+
+.ui-payout-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-r-control);
+  background: var(--ui-surface-subtle);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ui-payout-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--ui-s2) var(--ui-s3);
+  border-right: 1px solid var(--ui-line);
+}
+.ui-payout-cell:last-child {
+  border-right: 0;
+}
+
+@media (max-width: 768px) {
+  .ui-eod-kpis,
+  .ui-payout-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ui-eod-denom-grid,
+  .ui-present-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-present-actions .btn {
+    min-height: var(--ui-tap);
+  }
+}
+@media (max-width: 575.98px) {
+  .ui-invoice-pay-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ui-invoice-qr {
+    margin: 0 auto;
+  }
+  .ui-eod-signoff {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-s4);
+  }
+}
+@media print {
+  .ui-invoice-qr {
+    width: 112px;
+    min-width: 112px;
+    border-color: var(--ui-print-ink);
+  }
+  .ui-invoice-qr svg {
+    width: 98px;
+    height: 98px;
+  }
+  .ui-eod-kpis,
+  .ui-eod-denom-grid,
+  .ui-present-card,
+  .ui-payout-summary {
+    background: transparent !important;
+    border-color: var(--ui-print-ink) !important;
+    box-shadow: none !important;
+  }
+  .ui-present-badge {
+    background: transparent !important;
+    color: var(--ui-print-ink) !important;
+    border: 1px solid var(--ui-print-ink) !important;
+  }
+}

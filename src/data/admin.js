@@ -1,4 +1,5 @@
 const store = require('../../lib/store');
+const sec = require('../security');
 const {
   ALL_CATALOGS,
   PATIENT_TABLES,
@@ -426,10 +427,31 @@ function validateBackupPayload(incoming) {
     ['expensesList', (x) => x.id, ['amount']],
     ['inventoryList', (x) => x.id, ['stock', 'reorderLevel']],
     ['videos', (x) => x.id, []],
-    ['doctorRxKits', (x) => x.id, []]
+    ['doctorRxKits', (x) => x.id, []],
+    ['waitlist', (x) => x.id, []],
+    ['clinicalNoteAddendums', (x) => x.id, []],
+    ['perioCharts', (x) => x.id, []],
+    ['procedureInventoryLinks', (x) => x.id, ['qtyPerUse']],
+    ['sterilizationLogs', (x) => x.id, []],
+    ['biomedicalWasteLogs', (x) => x.id, ['yellowKg', 'redKg', 'whiteKg', 'blueKg']],
+    ['patientWalletTx', (x) => x.id, ['amount']],
+    ['paymentSchedules', (x) => x.id, ['totalAmount']],
+    ['cashDrawerClosings', (x) => x.id, ['openingCash', 'countedCash', 'expectedCash', 'variance']],
+    ['fileBlobs', (x) => x.fileId || x.file_id, ['sizeBytes']],
+    ['clinicSignatures', (x) => x.doctorKey || x.doctor_key || 'default', []]
   ];
   for (const [key, idFn, numFields] of optionalArraySpecs) {
     if (incoming[key] !== undefined) validateUniqueArrayTable(incoming[key], key, idFn, numFields);
+  }
+  if (incoming.clinicLogos !== undefined) {
+    if (!Array.isArray(incoming.clinicLogos)) {
+      throw backupValidationError('Invalid backup field "clinicLogos": expected an array.');
+    }
+    for (let i = 0; i < incoming.clinicLogos.length; i++) {
+      if (!isPlainObject(incoming.clinicLogos[i])) {
+        throw backupValidationError(`Invalid entry at clinicLogos[${i}]: expected an object.`);
+      }
+    }
   }
 
   if (incoming.checkins !== undefined) {
@@ -554,6 +576,24 @@ function validateBackupPayload(incoming) {
   }
 }
 
+const MAX_RESTORE_BLOB_BYTES = 1024 * 1024;
+const MAX_RESTORE_THUMB_BYTES = 200 * 1024;
+const MAX_RESTORE_IMAGE_BYTES = 250 * 1024;
+
+function decodeBase64Strict(raw) {
+  const cleaned = String(raw || '').trim().replace(/^data:[^;]+;base64,/i, '');
+  if (!cleaned) return null;
+  const bin = atob(cleaned);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return { bytes: out, b64: cleaned };
+}
+
+async function computeSha256Hex(bytes) {
+  const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 function resolveRestoredFileStorage(existingFilesById, fileId) {
   const existing = existingFilesById.get(String(fileId));
   if (!existing) {
@@ -636,12 +676,17 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   }
 
   const patientsAsc = [...(merged.patients || [])].reverse();
-  for (const p of patientsAsc) stmts.push(buildInsertPatientStmt(db, tid, p));
+  for (const p of patientsAsc) {
+    stmts.push(buildInsertPatientStmt(db, tid, p));
+    if (p.householdId || p.household_id) {
+      stmts.push(db.prepare(`UPDATE patients SET household_id = ? WHERE tenant_id = ? AND id = ?`).bind(String(p.householdId || p.household_id), tid, String(p.id)));
+    }
+  }
   for (const [leg, pid] of Object.entries(merged.legacyPatientIdMap || {})) {
     stmts.push(db.prepare(`INSERT INTO legacy_patient_id_map (tenant_id, legacy_id, patient_id) VALUES (?, ?, ?)`).bind(tid, String(leg), String(pid)));
   }
   for (const a of merged.appointments || []) {
-    stmts.push(db.prepare(`INSERT INTO appointments (tenant_id, id, patient_id, title, mobile, doctor_id, doctor_name, location_id, location_name, date, time, duration, status, treatment, consultation_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(a.id), String(a.patientId), String(a.title || ''), String(a.mobile || ''), String(a.doctorId || tid), String(a.doctorName || ''), String(a.locationId || 'loc-1'), String(a.locationName || ''), String(a.date || ''), String(a.time || ''), Number(a.duration || 15), String(a.status || 'Confirmed'), String(a.treatment || 'Consultation'), String(a.consultationCode || 'dental')));
+    stmts.push(db.prepare(`INSERT INTO appointments (tenant_id, id, patient_id, title, mobile, doctor_id, doctor_name, location_id, location_name, date, time, duration, status, treatment, consultation_code, appointment_type, chair_label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(a.id), String(a.patientId), String(a.title || ''), String(a.mobile || ''), String(a.doctorId || tid), String(a.doctorName || ''), String(a.locationId || 'loc-1'), String(a.locationName || ''), String(a.date || ''), String(a.time || ''), Number(a.duration || 15), String(a.status || 'Confirmed'), String(a.treatment || 'Consultation'), String(a.consultationCode || 'dental'), String(a.appointmentType || a.appointment_type || ''), String(a.chairLabel || a.chair_label || '')));
   }
   for (const c of merged.checkins || []) {
     stmts.push(db.prepare(`INSERT INTO checkins (tenant_id, check_in_id, appointment_id, patient_id, patient_name, mobile, doctor_id, doctor_name, time, checkin_date, consultation_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(c.checkInId), String(c.appointmentId || ''), String(c.patientId), String(c.patientName || ''), String(c.mobile || ''), String(c.doctorId || tid), String(c.doctorName || ''), String(c.time || ''), String(c.checkinDate || ''), String(c.consultationCode || 'dental')));
@@ -655,22 +700,29 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   for (const pr of [...(merged.dentalProcedures || [])].reverse()) {
     const rawCatCost = pr.catalogCost !== undefined ? pr.catalogCost : pr.catalog_cost;
     const catCost = rawCatCost === undefined || rawCatCost === null || rawCatCost === '' ? null : Number(rawCatCost);
+    const rawGst = pr.gstRate !== undefined ? pr.gstRate : pr.gst_rate;
+    const gstRate = rawGst === undefined || rawGst === null || rawGst === '' ? null : Number(rawGst);
+    const stagesJson = typeof pr.stages_json === 'string' ? pr.stages_json : JSON.stringify(Array.isArray(pr.stages) ? pr.stages : []);
     stmts.push(db.prepare(
-      `INSERT INTO dental_procedures (tenant_id, id, patient_id, teeth, name, cost, discount, total, notes, catalog_cost, price_override_reason, price_override_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO dental_procedures (tenant_id, id, patient_id, teeth, name, cost, discount, total, notes, catalog_cost, price_override_reason, price_override_by, source_condition_id, billing_unit, stages_json, doctor_id, hsn_sac, gst_rate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       tid, String(pr.id), String(pr.patientId || ''), String(pr.teeth || '16'), String(pr.name || ''),
       Number(pr.cost || 0), Number(pr.discount || 0), Number(pr.total || 0), String(pr.notes || ''),
-      catCost, String(pr.priceOverrideReason || pr.price_override_reason || ''), String(pr.priceOverrideBy || pr.price_override_by || '')
+      catCost, String(pr.priceOverrideReason || pr.price_override_reason || ''), String(pr.priceOverrideBy || pr.price_override_by || ''),
+      String(pr.sourceConditionId || pr.source_condition_id || ''), String(pr.billingUnit || pr.billing_unit || 'tooth'),
+      stagesJson, String(pr.doctorId || pr.doctor_id || ''), String(pr.hsnSac || pr.hsn_sac || ''), gstRate
     ));
   }
   for (const rx of [...(merged.prescriptions || [])].reverse()) {
-    stmts.push(db.prepare(`INSERT INTO prescriptions (tenant_id, id, patient_id, medicine, dosage, duration, instruction, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(rx.id), String(rx.patientId || ''), String(rx.medicine || ''), String(rx.dosage || ''), String(rx.duration || ''), String(rx.instruction || ''), String(rx.date || '')));
+    const rawDurDays = rx.durationDays !== undefined ? rx.durationDays : rx.duration_days;
+    const durDays = rawDurDays === undefined || rawDurDays === null || rawDurDays === '' ? null : Number(rawDurDays);
+    stmts.push(db.prepare(`INSERT INTO prescriptions (tenant_id, id, patient_id, medicine, dosage, duration, instruction, date, qty, m_a_n, food_timing, duration_days) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(rx.id), String(rx.patientId || ''), String(rx.medicine || ''), String(rx.dosage || ''), String(rx.duration || ''), String(rx.instruction || ''), String(rx.date || ''), String(rx.qty || ''), String(rx.mAN || rx.m_a_n || ''), String(rx.foodTiming || rx.food_timing || ''), durDays));
   }
   for (const n of [...(merged.notes || [])].reverse()) {
     stmts.push(db.prepare(`INSERT INTO notes (tenant_id, id, patient_id, consultation_id, arch, teeth, title, note, date, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(n.id), String(n.patientId || ''), String(n.consultationId || ''), String(n.arch || 'General'), String(n.teeth || ''), String(n.title || ''), String(n.note || ''), String(n.date || ''), String(n.createdAt || '')));
   }
   for (const ex of [...(merged.clinicalExams || [])].reverse()) {
-    stmts.push(db.prepare(`INSERT INTO clinical_exams (tenant_id, id, patient_id, date, chief_complaint, oral_exam, diagnosis, treatment_plan, notes, bp, pulse, temp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(ex.id), String(ex.patientId || ''), String(ex.date || ''), String(ex.chiefComplaint || ''), String(ex.oralExam || ''), String(ex.diagnosis || ''), String(ex.treatmentPlan || ''), String(ex.notes || ''), String(ex.bp || ''), String(ex.pulse || ''), String(ex.temp || '')));
+    stmts.push(db.prepare(`INSERT INTO clinical_exams (tenant_id, id, patient_id, date, chief_complaint, oral_exam, diagnosis, treatment_plan, notes, bp, pulse, temp, locked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(ex.id), String(ex.patientId || ''), String(ex.date || ''), String(ex.chiefComplaint || ''), String(ex.oralExam || ''), String(ex.diagnosis || ''), String(ex.treatmentPlan || ''), String(ex.notes || ''), String(ex.bp || ''), String(ex.pulse || ''), String(ex.temp || ''), String(ex.lockedAt || ex.locked_at || '')));
   }
   for (const co of [...(merged.consultations || [])].reverse()) {
     stmts.push(db.prepare(`INSERT INTO consultations (tenant_id, id, patient_id, patient_name, date, followup_date, select_chart, status, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(co.id), String(co.patientId || ''), String(co.patientName || ''), String(co.date || ''), String(co.followupDate || ''), String(co.selectChart || 'adult'), String(co.status || 'Completed'), String(co.completedAt || '')));
@@ -679,11 +731,13 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   const labOrderFileRows = [];
   for (const lo of [...(merged.labOrders || [])].reverse()) {
     stmts.push(db.prepare(
-      `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message, due_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO lab_orders (tenant_id, id, lab_id, lab_name, date, patient_id, patient_name, title, tooth, cost, status, message, due_date, shade, material, procedure_id, remake_reason, remake_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       tid, String(lo.id), String(lo.labId || '1'), String(lo.labName || ''), String(lo.date || ''),
       String(lo.patientId || ''), String(lo.patientName || ''), String(lo.title || ''), String(lo.tooth || ''),
-      Number(lo.cost || 0), String(lo.status || 'New'), String(lo.message || ''), String(lo.dueDate || lo.due_date || '')
+      Number(lo.cost || 0), String(lo.status || 'New'), String(lo.message || ''), String(lo.dueDate || lo.due_date || ''),
+      String(lo.shade || ''), String(lo.material || ''), String(lo.procedureId || lo.procedure_id || ''),
+      String(lo.remakeReason || lo.remake_reason || ''), Number(lo.remakeCount || lo.remake_count || 0)
     ));
     for (const af of lo.allottedFiles || []) {
       const fid = String(af.id || af.fileId || af.file_id || '').trim();
@@ -741,13 +795,17 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   const billPaymentRows = [];
   for (const [pid, list] of Object.entries(merged.patientBills || {})) {
     for (const b of [...(list || [])].reverse()) {
+      const lineItemsJson = typeof b.line_items_json === 'string' ? b.line_items_json : JSON.stringify(Array.isArray(b.lineItems) ? b.lineItems : []);
       stmts.push(db.prepare(
-        `INSERT INTO patient_bills (tenant_id, id, patient_id, bill_no, date, title, description, amount, paid, balance, mode, notes, invoice_type, status, void_reason, voided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO patient_bills (tenant_id, id, patient_id, bill_no, date, title, description, amount, paid, balance, mode, notes, invoice_type, status, void_reason, voided_at, fy_label, line_items_json, credit_note_no, credit_note_amount, credit_note_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         tid, String(b.id), String(pid), String(b.billNo || ''), String(b.date || ''), String(b.title || ''),
         String(b.description || b.title || ''), Number(b.amount || 0), Number(b.paid || 0), Number(b.balance || 0),
         String(b.mode || ''), String(b.notes || ''), String(b.invoiceType || 'op'), String(b.status || 'Pending'),
-        String(b.voidReason || b.void_reason || ''), String(b.voidedAt || b.voided_at || '')
+        String(b.voidReason || b.void_reason || ''), String(b.voidedAt || b.voided_at || ''),
+        String(b.fyLabel || b.fy_label || ''), lineItemsJson,
+        String(b.creditNoteNo || b.credit_note_no || ''), Number(b.creditNoteAmount || b.credit_note_amount || 0),
+        String(b.creditNoteReason || b.credit_note_reason || '')
       ));
       for (const pay of [...(b.payments || [])].reverse()) {
         const payId = String(pay.id || '').trim();
@@ -825,25 +883,83 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
       stmts.push(db.prepare(`INSERT OR IGNORE INTO patient_conditions (tenant_id, patient_id, condition_id, name, alert_level, flag) VALUES (?, ?, ?, ?, ?, ?)`).bind(tid, String(pid), String(c.id || ''), String(c.name || ''), String(c.alertLevel || 'Medium'), String(c.flag || '')));
     }
   }
+  // Index optional incoming fileBlobs for safe restore onto a fresh tenant (magic-byte validated, never trusts r2_key)
+  const incomingBlobsById = new Map();
+  if (Array.isArray(incoming.fileBlobs)) {
+    for (const b of incoming.fileBlobs) {
+      const fid = String(b.fileId || b.file_id || '').trim();
+      const rawData = b.dataBase64 !== undefined ? b.dataBase64 : b.data_b64;
+      if (fid && rawData) incomingBlobsById.set(fid, b);
+    }
+  }
   for (const [pid, list] of Object.entries(merged.patientFiles || {})) {
     for (const f of [...(list || [])].reverse()) {
+      const fid = String(f.id);
+      const incBlob = incomingBlobsById.get(fid);
+      if (incBlob) {
+        let decoded;
+        try {
+          decoded = decodeBase64Strict(incBlob.dataBase64 !== undefined ? incBlob.dataBase64 : incBlob.data_b64);
+        } catch {
+          throw backupValidationError(`Invalid base64 binary data for file "${fid}".`);
+        }
+        if (!decoded || decoded.bytes.byteLength <= 0 || decoded.bytes.byteLength > MAX_RESTORE_BLOB_BYTES) {
+          throw backupValidationError(`Restored file "${fid}" exceeds the 1 MB D1 blob limit or is empty.`);
+        }
+        const fmt = sec.detectSafeFileFormat(decoded.bytes, incBlob.mimeType || incBlob.mime_type || f.mimeType || '', f.fileName || '');
+        if (!fmt.ok) {
+          throw backupValidationError(`Restored file "${fid}" rejected: ${fmt.error}`);
+        }
+        const sha256 = await computeSha256Hex(decoded.bytes);
+        let thumbMime = '';
+        let thumbB64 = '';
+        let thumbR2Key = '';
+        const rawThumb = incBlob.thumbBase64 !== undefined ? incBlob.thumbBase64 : incBlob.thumb_b64;
+        if (rawThumb) {
+          let decThumb;
+          try { decThumb = decodeBase64Strict(rawThumb); } catch { decThumb = null; }
+          if (decThumb && decThumb.bytes.byteLength > 0 && decThumb.bytes.byteLength <= MAX_RESTORE_THUMB_BYTES) {
+            const tf = sec.detectSafeFileFormat(decThumb.bytes, incBlob.thumbMimeType || incBlob.thumb_mime_type || 'image/webp', 'thumb.webp');
+            if (tf.ok && tf.isImage) {
+              thumbMime = tf.mime;
+              thumbB64 = decThumb.b64;
+              thumbR2Key = `d1-thumb:${fid}`;
+            }
+          }
+        }
+        stmts.push(db.prepare(
+          `INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at, r2_key, thumb_r2_key, size_bytes, sha256, category, tooth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(
+          tid, fid, String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''),
+          String(f.fileName || ''), String(f.notes || ''), fmt.mime,
+          String(f.uploadedAt || ''), `d1:${fid}`, thumbR2Key, decoded.bytes.byteLength, sha256,
+          String(f.category || ''), String(f.tooth || '')
+        ));
+        stmts.push(db.prepare(
+          `INSERT INTO patient_file_blobs (tenant_id, file_id, patient_id, mime_type, data_b64, thumb_mime_type, thumb_b64, size_bytes, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(
+          tid, fid, String(pid), fmt.mime, decoded.b64, thumbMime, thumbB64,
+          decoded.bytes.byteLength, String(incBlob.updatedAt || incBlob.updated_at || new Date().toISOString())
+        ));
+        continue;
+      }
       const storage = resolveRestoredFileStorage(existingFilesById, f.id);
       if (storage.r2Key && !storage.r2Key.startsWith('d1:')) preservedR2Keys.add(storage.r2Key);
       if (storage.thumbR2Key && !storage.thumbR2Key.startsWith('d1-thumb:')) preservedR2Keys.add(storage.thumbR2Key);
       stmts.push(db.prepare(
         `INSERT INTO patient_files (tenant_id, id, patient_id, kind, date, title, file_name, notes, mime_type, uploaded_at, r2_key, thumb_r2_key, size_bytes, sha256, category, tooth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
-        tid, String(f.id), String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''),
+        tid, fid, String(pid), String(f.kind || 'file'), String(f.date || ''), String(f.title || ''),
         String(f.fileName || ''), String(f.notes || ''), String(f.mimeType || 'application/octet-stream'),
         String(f.uploadedAt || ''), storage.r2Key, storage.thumbR2Key, storage.sizeBytes, storage.sha256,
         String(f.category || ''), String(f.tooth || '')
       ));
-      const existingBlob = existingBlobsById.get(String(f.id));
+      const existingBlob = existingBlobsById.get(fid);
       if (existingBlob) {
         stmts.push(db.prepare(
           `INSERT INTO patient_file_blobs (tenant_id, file_id, patient_id, mime_type, data_b64, thumb_mime_type, thumb_b64, size_bytes, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
         ).bind(
-          tid, String(f.id), String(pid), String(existingBlob.mime_type || ''), String(existingBlob.data_b64 || ''),
+          tid, fid, String(pid), String(existingBlob.mime_type || ''), String(existingBlob.data_b64 || ''),
           String(existingBlob.thumb_mime_type || ''), String(existingBlob.thumb_b64 || ''),
           Number(existingBlob.size_bytes || 0), String(existingBlob.updated_at || '')
         ));
@@ -870,12 +986,91 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
   }
   for (const [pid, list] of Object.entries(merged.patientEstimates || {})) {
     for (const est of [...(list || [])].reverse()) {
-      stmts.push(db.prepare(`INSERT INTO patient_estimates (tenant_id, id, patient_id, name, total, active, items_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(est.id), String(pid), String(est.name || ''), Number(est.total || 0), est.active === false ? 0 : 1, JSON.stringify(est.items || []), String(est.createdAt || '')));
+      stmts.push(db.prepare(`INSERT INTO patient_estimates (tenant_id, id, patient_id, name, total, active, items_json, created_at, option_group, option_label, is_recommended, warranty_text, timeline_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(est.id), String(pid), String(est.name || ''), Number(est.total || 0), est.active === false ? 0 : 1, JSON.stringify(est.items || []), String(est.createdAt || ''), String(est.optionGroup || est.option_group || ''), String(est.optionLabel || est.option_label || ''), est.isRecommended || est.is_recommended ? 1 : 0, String(est.warrantyText || est.warranty_text || ''), String(est.timelineText || est.timeline_text || '')));
     }
   }
   for (const [pid, list] of Object.entries(merged.patientVitals || {})) {
     for (const v of [...(list || [])].reverse()) {
-      stmts.push(db.prepare(`INSERT INTO patient_vitals (tenant_id, id, patient_id, date, bp, pulse, temp, spo2, weight, height, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(v.id), String(pid), String(v.date || ''), String(v.bp || ''), String(v.pulse || ''), String(v.temp || ''), String(v.spo2 || ''), String(v.weight || ''), String(v.height || ''), String(v.recordedAt || '')));
+      stmts.push(db.prepare(`INSERT INTO patient_vitals (tenant_id, id, patient_id, date, bp, pulse, temp, spo2, weight, height, recorded_at, rbs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(v.id), String(pid), String(v.date || ''), String(v.bp || ''), String(v.pulse || ''), String(v.temp || ''), String(v.spo2 || ''), String(v.weight || ''), String(v.height || ''), String(v.recordedAt || ''), String(v.rbs || '')));
+    }
+  }
+  // Restore optional v61 operational/compliance tables when present in backup
+  if (Array.isArray(incoming.waitlist)) {
+    for (const w of incoming.waitlist) {
+      stmts.push(db.prepare(`INSERT INTO waitlist (tenant_id, id, patient_id, patient_name, mobile, doctor_id, doctor_name, preferred_days, preferred_window, reason, notes, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(w.id), String(w.patientId || w.patient_id || ''), String(w.patientName || w.patient_name || ''), String(w.mobile || ''), String(w.doctorId || w.doctor_id || ''), String(w.doctorName || w.doctor_name || ''), String(w.preferredDays || w.preferred_days || ''), String(w.preferredWindow || w.preferred_window || 'Any'), String(w.reason || ''), String(w.notes || ''), String(w.status || 'Waiting'), String(w.createdAt || w.created_at || '')));
+    }
+  }
+  if (Array.isArray(incoming.clinicalNoteAddendums)) {
+    for (const ad of incoming.clinicalNoteAddendums) {
+      stmts.push(db.prepare(`INSERT INTO clinical_note_addendums (tenant_id, id, exam_id, patient_id, note_text, author_id, author_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(ad.id), String(ad.examId || ad.exam_id || ''), String(ad.patientId || ad.patient_id || ''), String(ad.noteText || ad.note_text || ''), String(ad.authorId || ad.author_id || ''), String(ad.authorName || ad.author_name || ''), String(ad.createdAt || ad.created_at || '')));
+    }
+  }
+  if (Array.isArray(incoming.perioCharts)) {
+    for (const pc of incoming.perioCharts) {
+      const dataJson = typeof pc.data_json === 'string' ? pc.data_json : JSON.stringify(pc.data || {});
+      stmts.push(db.prepare(`INSERT INTO perio_charts (tenant_id, id, patient_id, chart_date, data_json, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(pc.id), String(pc.patientId || pc.patient_id || ''), String(pc.chartDate || pc.chart_date || ''), dataJson, String(pc.notes || ''), String(pc.createdAt || pc.created_at || '')));
+    }
+  }
+  if (Array.isArray(incoming.procedureInventoryLinks)) {
+    stmts.push(db.prepare(`DELETE FROM procedure_inventory_links WHERE tenant_id = ?`).bind(tid));
+    for (const ln of incoming.procedureInventoryLinks) {
+      stmts.push(db.prepare(`INSERT INTO procedure_inventory_links (tenant_id, id, procedure_name, inventory_id, qty_per_use) VALUES (?, ?, ?, ?, ?)`).bind(tid, String(ln.id), String(ln.procedureName || ln.procedure_name || ''), String(ln.inventoryId || ln.inventory_id || ''), Number(ln.qtyPerUse ?? ln.qty_per_use ?? 1)));
+    }
+  }
+  if (Array.isArray(incoming.sterilizationLogs)) {
+    stmts.push(db.prepare(`DELETE FROM sterilization_logs WHERE tenant_id = ?`).bind(tid));
+    for (const sl of incoming.sterilizationLogs) {
+      stmts.push(db.prepare(`INSERT INTO sterilization_logs (tenant_id, id, log_date, cycle_no, temp_c, duration_min, pressure_psi, indicator_status, operator_name, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(sl.id), String(sl.logDate || sl.log_date || ''), String(sl.cycleNo || sl.cycle_no || ''), String(sl.tempC || sl.temp_c || ''), String(sl.durationMin || sl.duration_min || ''), String(sl.pressurePsi || sl.pressure_psi || ''), String(sl.indicatorStatus || sl.indicator_status || 'Pass'), String(sl.operatorName || sl.operator_name || ''), String(sl.notes || ''), String(sl.createdAt || sl.created_at || '')));
+    }
+  }
+  if (Array.isArray(incoming.biomedicalWasteLogs)) {
+    stmts.push(db.prepare(`DELETE FROM biomedical_waste_logs WHERE tenant_id = ?`).bind(tid));
+    for (const wl of incoming.biomedicalWasteLogs) {
+      stmts.push(db.prepare(`INSERT INTO biomedical_waste_logs (tenant_id, id, log_date, yellow_kg, red_kg, white_kg, blue_kg, agency_name, receipt_no, staff_name, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(wl.id), String(wl.logDate || wl.log_date || ''), Number(wl.yellowKg ?? wl.yellow_kg ?? 0), Number(wl.redKg ?? wl.red_kg ?? 0), Number(wl.whiteKg ?? wl.white_kg ?? 0), Number(wl.blueKg ?? wl.blue_kg ?? 0), String(wl.agencyName || wl.agency_name || ''), String(wl.receiptNo || wl.receipt_no || ''), String(wl.staffName || wl.staff_name || ''), String(wl.notes || ''), String(wl.createdAt || wl.created_at || '')));
+    }
+  }
+  if (Array.isArray(incoming.patientWalletTx)) {
+    for (const tx of incoming.patientWalletTx) {
+      stmts.push(db.prepare(`INSERT INTO patient_wallet_tx (tenant_id, id, patient_id, tx_type, amount, mode, reference, bill_id, notes, actor_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(tx.id), String(tx.patientId || tx.patient_id || ''), String(tx.txType || tx.tx_type || 'credit'), Number(tx.amount || 0), String(tx.mode || 'Cash'), String(tx.reference || ''), String(tx.billId || tx.bill_id || ''), String(tx.notes || ''), String(tx.actorName || tx.actor_name || ''), String(tx.createdAt || tx.created_at || '')));
+    }
+  }
+  if (Array.isArray(incoming.paymentSchedules)) {
+    for (const ps of incoming.paymentSchedules) {
+      const instJson = typeof ps.installments_json === 'string' ? ps.installments_json : JSON.stringify(Array.isArray(ps.installments) ? ps.installments : []);
+      stmts.push(db.prepare(`INSERT INTO payment_schedules (tenant_id, id, patient_id, estimate_id, bill_id, title, total_amount, installments_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(ps.id), String(ps.patientId || ps.patient_id || ''), String(ps.estimateId || ps.estimate_id || ''), String(ps.billId || ps.bill_id || ''), String(ps.title || ''), Number(ps.totalAmount ?? ps.total_amount ?? 0), instJson, String(ps.status || 'Active'), String(ps.createdAt || ps.created_at || '')));
+    }
+  }
+  if (Array.isArray(incoming.cashDrawerClosings)) {
+    stmts.push(db.prepare(`DELETE FROM cash_drawer_closings WHERE tenant_id = ?`).bind(tid));
+    for (const cd of incoming.cashDrawerClosings) {
+      const denJson = typeof cd.denominations_json === 'string' ? cd.denominations_json : JSON.stringify(cd.denominations || {});
+      stmts.push(db.prepare(`INSERT INTO cash_drawer_closings (tenant_id, id, closing_date, opening_cash, cash_in, upi_in, card_in, bank_in, cash_expenses, expected_cash, counted_cash, variance, denominations_json, notes, closed_by, closed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(cd.id), String(cd.closingDate || cd.closing_date || ''), Number(cd.openingCash ?? cd.opening_cash ?? 0), Number(cd.cashIn ?? cd.cash_in ?? 0), Number(cd.upiIn ?? cd.upi_in ?? 0), Number(cd.cardIn ?? cd.card_in ?? 0), Number(cd.bankIn ?? cd.bank_in ?? 0), Number(cd.cashExpenses ?? cd.cash_expenses ?? 0), Number(cd.expectedCash ?? cd.expected_cash ?? 0), Number(cd.countedCash ?? cd.counted_cash ?? 0), Number(cd.variance || 0), denJson, String(cd.notes || ''), String(cd.closedBy || cd.closed_by || ''), String(cd.closedAt || cd.closed_at || '')));
+    }
+  }
+  if (Array.isArray(incoming.clinicLogos) && incoming.clinicLogos.length) {
+    const logo = incoming.clinicLogos[0];
+    let decLogo = null;
+    try { decLogo = decodeBase64Strict(logo.dataBase64 !== undefined ? logo.dataBase64 : logo.data); } catch {}
+    if (decLogo && decLogo.bytes.byteLength > 0 && decLogo.bytes.byteLength <= MAX_RESTORE_IMAGE_BYTES) {
+      const fmt = sec.detectSafeFileFormat(decLogo.bytes, logo.mimeType || logo.mime_type || '', 'logo.png');
+      if (fmt.ok && (fmt.mime === 'image/png' || fmt.mime === 'image/jpeg')) {
+        const etag = (await computeSha256Hex(decLogo.bytes)).slice(0, 16);
+        stmts.push(db.prepare(`INSERT INTO clinic_logos (tenant_id, mime_type, data, etag, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(tenant_id) DO UPDATE SET mime_type = excluded.mime_type, data = excluded.data, etag = excluded.etag, updated_at = excluded.updated_at`).bind(tid, fmt.mime, decLogo.b64, etag, String(logo.updatedAt || logo.updated_at || new Date().toISOString())));
+      }
+    }
+  }
+  if (Array.isArray(incoming.clinicSignatures) && incoming.clinicSignatures.length) {
+    for (const sig of incoming.clinicSignatures) {
+      let decSig = null;
+      try { decSig = decodeBase64Strict(sig.dataBase64 !== undefined ? sig.dataBase64 : sig.data); } catch {}
+      if (decSig && decSig.bytes.byteLength > 0 && decSig.bytes.byteLength <= MAX_RESTORE_IMAGE_BYTES) {
+        const fmt = sec.detectSafeFileFormat(decSig.bytes, sig.mimeType || sig.mime_type || '', 'signature.png');
+        if (fmt.ok && (fmt.mime === 'image/png' || fmt.mime === 'image/jpeg')) {
+          const etag = (await computeSha256Hex(decSig.bytes)).slice(0, 16);
+          const dk = String(sig.doctorKey || sig.doctor_key || 'default').trim().slice(0, 80) || 'default';
+          stmts.push(db.prepare(`INSERT INTO clinic_signatures (tenant_id, doctor_key, mime_type, data, etag, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(tenant_id, doctor_key) DO UPDATE SET mime_type = excluded.mime_type, data = excluded.data, etag = excluded.etag, updated_at = excluded.updated_at`).bind(tid, dk, fmt.mime, decSig.b64, etag, String(sig.updatedAt || sig.updated_at || new Date().toISOString())));
+        }
+      }
     }
   }
 

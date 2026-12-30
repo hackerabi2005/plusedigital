@@ -275,8 +275,8 @@
 
     function getWaitMeta(mins) {
       if (mins === null || !Number.isFinite(mins)) return null;
-      if (mins >= 30) return { cls: 'ui-badge-error', icon: 'fas fa-exclamation-triangle', label: mins + 'm wait' };
-      if (mins >= 15) return { cls: 'ui-badge-warning', icon: 'far fa-clock', label: mins + 'm wait' };
+      if (mins >= 35) return { cls: 'ui-badge-error', icon: 'fas fa-exclamation-triangle', label: mins + 'm wait' };
+      if (mins >= 20) return { cls: 'ui-badge-warning', icon: 'far fa-clock', label: mins + 'm wait' };
       return { cls: 'ui-badge-neutral', icon: 'far fa-clock', label: mins === 0 ? 'Just in' : (mins + 'm') };
     }
 
@@ -371,6 +371,7 @@
               if (sCnt !== null) qsa('.todaysSchedule').forEach(function (el) { el.textContent = String(sCnt); });
             }
             syncTodayQueueBreakdown();
+            if (window.uiOfflineSchedule && typeof window.uiOfflineSchedule.syncFromDom === 'function') window.uiOfflineSchedule.syncFromDom();
           }
         }).catch(function () {
           if (seq !== branchReqSeq) return;
@@ -657,6 +658,39 @@
               time: nextSlot || undefined,
               autoNext: nextSlot ? undefined : '1',
               anchorEl: nextEl || bookNextBtn
+            });
+          }
+        });
+      }
+
+      var walkInBtn = document.getElementById('homeWalkInBtn');
+      if (walkInBtn) {
+        walkInBtn.addEventListener('click', function (e) {
+          var opener = e.currentTarget;
+          if (typeof window.openUnifiedAddPatientModal === 'function') {
+            window.openUnifiedAddPatientModal({
+              mode: 'walkin',
+              opener: opener,
+              onSuccess: function (newPt) {
+                var pid = newPt && (newPt.id || newPt.patientId);
+                if (!pid) {
+                  refreshDashboardSchedule();
+                  GetRecentActivity();
+                  return;
+                }
+                fetch('/home/patientcheckin?patientID=' + encodeURIComponent(pid), {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  cache: 'no-store'
+                }).finally(function () {
+                  if (window.uiNotify) window.uiNotify('Walk-in patient registered & checked into queue.', 'success');
+                  refreshDashboardSchedule();
+                  GetRecentActivity();
+                  refreshDashboardCounts();
+                  var chkTab = document.getElementById('tabTodayCheckin');
+                  if (chkTab && !chkTab.classList.contains('active')) chkTab.click();
+                });
+              }
             });
           }
         });
@@ -1020,13 +1054,20 @@
         return;
       }
       if (!strip) {
-        var anchor = document.getElementById('dentagramDashboardKpis') || document.getElementById('divalertApptNotification');
-        if (!anchor || !anchor.parentNode) return;
+        var chartAnchor = document.getElementById('dailyCount');
+        var chartRow = chartAnchor && chartAnchor.closest ? chartAnchor.closest('.row') : null;
+        var hostParent = (chartRow && chartRow.parentNode) || null;
         strip = document.createElement('section');
         strip.id = 'homeTriageStrip';
         strip.className = 'card mb-3 px-3 py-2';
         strip.setAttribute('aria-label', 'Clinic triage alerts');
-        anchor.parentNode.insertBefore(strip, anchor.nextSibling);
+        if (hostParent && chartRow) {
+          hostParent.insertBefore(strip, chartRow);
+        } else {
+          var anchor = document.getElementById('dentagramDashboardKpis') || document.getElementById('divalertApptNotification');
+          if (!anchor || !anchor.parentNode) return;
+          anchor.parentNode.insertBefore(strip, anchor.nextSibling);
+        }
       }
       strip.classList.remove('d-none');
       strip.innerHTML =

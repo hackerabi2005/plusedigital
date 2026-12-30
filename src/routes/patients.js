@@ -27,7 +27,9 @@ const {
   validateVitalsInput,
   attachKpiHeader,
   normalizeGenderCode,
-  defaultTitleForGender
+  defaultTitleForGender,
+  getActorMeta,
+  canBulkExport
 } = require('./shared');
 const { handleMultipartPatientFileUpload } = require('./ops');
 
@@ -203,7 +205,45 @@ function applyPatientFieldEdit(patient, fieldName, rawVal, state, doctorMeta = n
   if (patient.firstName) patient.avatar = patient.firstName[0].toUpperCase();
 }
 
-async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, hasFileStorage, parsedUrl, pathname, query, method, activeKey, finish }) {
+async function handlePatientRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, hasFileStorage, parsedUrl, pathname, query, method, activeKey, finish }) {
+  const actor = getActorMeta(doctorAccount);
+  if (pathname === '/api/patients/family/link' && method === 'POST') {
+    const body = await parseBody(request);
+    const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
+    if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
+    const unlink = store.parseBool(body.unlink, false);
+    if (unlink) {
+      await d1.prepare(`UPDATE patients SET household_id = '' WHERE tenant_id = ? AND id = ?`).bind(tenantId, patient.id).run();
+      return finish(sendJson({ ok: true, patientId: patient.id, householdId: '', family: [] }));
+    }
+    const rawTargetId = db.cleanRawPid(body.linkPatientId || body.familyPatientId || body.targetPatientId || '');
+    const explicitHousehold = sec.clampString(body.householdId || body.household_id || '', 80);
+    let hhId = explicitHousehold;
+    if (rawTargetId) {
+      const target = await db.getPatientRowByRawId(d1, tenantId, rawTargetId);
+      if (!target) return finish(sendJson({ ok: false, error: 'Target family member not found.' }, 404));
+      const pRow = await d1.prepare(`SELECT household_id FROM patients WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, patient.id).first();
+      const tRow = await d1.prepare(`SELECT household_id FROM patients WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, target.id).first();
+      hhId = String((pRow && pRow.household_id) || (tRow && tRow.household_id) || hhId || `hh_${db.newId()}`);
+      await d1.batch([
+        d1.prepare(`UPDATE patients SET household_id = ? WHERE tenant_id = ? AND id = ?`).bind(hhId, tenantId, patient.id),
+        d1.prepare(`UPDATE patients SET household_id = ? WHERE tenant_id = ? AND id = ?`).bind(hhId, tenantId, target.id)
+      ]);
+    } else if (hhId) {
+      await d1.prepare(`UPDATE patients SET household_id = ? WHERE tenant_id = ? AND id = ?`).bind(hhId, tenantId, patient.id).run();
+    } else {
+      return finish(sendJson({ ok: false, error: 'Select a patient or household ID to link.' }, 400));
+    }
+    const famRes = await d1.prepare(
+      `SELECT id, full_name, mobile, file_number, age, gender FROM patients WHERE tenant_id = ? AND household_id = ? AND active = 1 ORDER BY rowid ASC`
+    ).bind(tenantId, hhId).all();
+    const family = (famRes.results || []).map((r) => ({
+      id: String(r.id), fullName: String(r.full_name || ''), mobile: String(r.mobile || ''),
+      fileNumber: String(r.file_number || ''), age: r.age === null ? undefined : Number(r.age), gender: String(r.gender || '1')
+    }));
+    return finish(sendJson({ ok: true, patientId: patient.id, householdId: hhId, family }));
+  }
+
   if (pathname === '/api/patients') {
     const q = String(query.q || query.term || '').trim().toLowerCase();
     const activeParam = String(query.active || '').trim().toLowerCase();
@@ -416,8 +456,27 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
       group: sec.clampString(body.group || body.Group || body.patientGroup || 'Regular Patients', 80) || 'Regular Patients',
       patientGroup: sec.clampString(body.patientGroup || body.group || body.Group || 'Regular Patients', 80) || 'Regular Patients',
       allergies, medicalHistory, emergencyContact,
-      note: '', referredBy: ''
+      note: '', referredBy: sec.clampString(body.referredBy || body.referred_by || '', 120)
     });
+    const autoCheckIn = store.parseBool(body.autoCheckIn || body.walkInCheckIn, false);
+    if (autoCheckIn) {
+      const todayStr = store.getClinicTodayDDMMYYYY(env);
+      const nowTime = store.getClinicTime12h();
+      const apptId = await db.nextSeq(d1, tenantId, 'appointment_id', 900100);
+      await db.insertAppointment(d1, tenantId, {
+        id: apptId, patientId: created.id, title: created.fullName, mobile: created.mobile,
+        doctorId: doctorMeta.userId || tenantId, doctorName: doctorMeta.name || 'Doctor',
+        locationId: locId, locationName: locName, date: todayStr, time: nowTime,
+        duration: 15, status: 'Checked In', treatment: sec.clampString(body.treatment || 'Walk-In Consultation', 120),
+        consultationCode: 'dental'
+      });
+      await db.insertCheckin(d1, tenantId, {
+        checkInId: db.newId(), appointmentId: apptId, patientId: created.id,
+        patientName: created.fullName, mobile: created.mobile,
+        doctorId: doctorMeta.userId || tenantId, doctorName: doctorMeta.name || 'Doctor',
+        time: nowTime, checkinDate: todayStr, consultationCode: 'dental'
+      }, null, todayStr);
+    }
     const kpiLoc = db.normalizeBranchFilter(body.DashboardLocationId || query.dashboardLocationId || '');
     const [kpis, seqRow] = await Promise.all([
       db.loadDashboardKpisOnly(d1, tenantId, store.getClinicTodayDDMMYYYY(env), kpiLoc || 'all'),
@@ -572,6 +631,9 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
     return finish(sendJson(true));
   }
   if (pathname === '/patient/delete' && method === 'POST') {
+    if (!canBulkExport(actor)) {
+      return finish(sendJson({ ok: false, error: 'Only the clinic owner or admin may permanently delete patient records.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
@@ -764,6 +826,7 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorMeta, has
         spo2: vCheck.values.spo2,
         weight: vCheck.values.weight,
         height: vCheck.values.height,
+        rbs: sec.clampString(body.rbs || body.bloodSugar || '', 30),
         recordedAt: new Date().toISOString()
       };
       const items = await mut.saveVital(d1, tenantId, patient.id, entry, true);

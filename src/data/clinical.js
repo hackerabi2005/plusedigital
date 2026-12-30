@@ -13,6 +13,150 @@ const {
   rowToNote
 } = require('./mappers');
 
+const BILLING_UNITS = ['tooth', 'quadrant', 'arch', 'visit', 'package'];
+
+function normalizeBillingUnit(raw) {
+  const s = String(raw || '').trim().toLowerCase().replace(/^per[_\s-]+/, '');
+  if (s === 'quad' || s === 'quadrant') return 'quadrant';
+  if (s === 'arch') return 'arch';
+  if (s === 'visit' || s === 'session') return 'visit';
+  if (s === 'package' || s === 'flat' || s === 'flatpackage') return 'package';
+  return 'tooth';
+}
+
+function calcProcedureTotal(unitCost, billingUnit, toothCount) {
+  const u = Number(unitCost);
+  if (!Number.isFinite(u) || u < 0) return 0;
+  const unit = normalizeBillingUnit(billingUnit);
+  const count = Math.max(1, Math.floor(Number(toothCount) || 1));
+  return store.roundCurrency(unit === 'tooth' ? u * count : u);
+}
+
+function parseStagesJson(raw) {
+  const arr = Array.isArray(raw) ? raw : safeJsonParse(raw, []);
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  for (const s of arr.slice(0, 20)) {
+    if (!s || typeof s !== 'object') continue;
+    const label = String(s.label || s.name || '').trim().slice(0, 120);
+    if (!label) continue;
+    const item = {
+      key: String(s.key || label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || `step_${out.length + 1}`).slice(0, 60),
+      label,
+      done: Boolean(s.done),
+      date: String(s.date || '').trim().slice(0, 30),
+      note: String(s.note || '').trim().slice(0, 240)
+    };
+    if (Array.isArray(s.canals) && s.canals.length) {
+      item.canals = s.canals.slice(0, 8).map((c) => ({
+        name: String((c && c.name) || '').trim().slice(0, 16),
+        wl: String((c && c.wl) || '').trim().slice(0, 20),
+        cone: String((c && c.cone) || '').trim().slice(0, 24)
+      })).filter((c) => c.name);
+    }
+    out.push(item);
+  }
+  return out;
+}
+
+function enrichProcedureRow(r) {
+  const base = rowToDentalProcedure(r);
+  const gstRaw = r.gst_rate;
+  const gstRate = (gstRaw === null || gstRaw === undefined || gstRaw === '')
+    ? null
+    : (Number.isFinite(Number(gstRaw)) ? Number(gstRaw) : null);
+  return {
+    ...base,
+    sourceConditionId: String(r.source_condition_id || ''),
+    billingUnit: normalizeBillingUnit(r.billing_unit || 'tooth'),
+    stages: parseStagesJson(r.stages_json || '[]'),
+    doctorId: String(r.doctor_id || ''),
+    hsnSac: String(r.hsn_sac || ''),
+    gstRate
+  };
+}
+
+function enrichPrescriptionRow(r) {
+  const base = rowToPrescription(r);
+  const durRaw = r.duration_days;
+  const durationDays = (durRaw === null || durRaw === undefined || durRaw === '')
+    ? null
+    : (Number.isFinite(Number(durRaw)) && Number(durRaw) > 0 ? Math.floor(Number(durRaw)) : null);
+  return {
+    ...base,
+    qty: String(r.qty || ''),
+    mAN: String(r.m_a_n || ''),
+    foodTiming: String(r.food_timing || ''),
+    durationDays
+  };
+}
+
+function parseDateToIstMidnightMs(rawDate) {
+  const s = String(rawDate || '').trim();
+  if (!s) return Number.NaN;
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmy) {
+    const d = Number(dmy[1]), m = Number(dmy[2]), y = Number(dmy[3]);
+    return Date.UTC(y, m - 1, d, 0, 0, 0) - 5.5 * 3600 * 1000;
+  }
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) {
+    const y = Number(iso[1]), m = Number(iso[2]), d = Number(iso[3]);
+    return Date.UTC(y, m - 1, d, 0, 0, 0) - 5.5 * 3600 * 1000;
+  }
+  const monMap = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const dmon = s.match(/^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})$/);
+  if (dmon && monMap[dmon[2].toLowerCase()] !== undefined) {
+    return Date.UTC(Number(dmon[3]), monMap[dmon[2].toLowerCase()], Number(dmon[1]), 0, 0, 0) - 5.5 * 3600 * 1000;
+  }
+  return Number.NaN;
+}
+
+function getExamLockInfo(row, nowMs = Date.now()) {
+  if (!row) return { locked: false, reason: '', lockedAt: '' };
+  const manualLockedAt = String(row.locked_at || row.lockedAt || '').trim();
+  if (manualLockedAt) return { locked: true, reason: 'manual', lockedAt: manualLockedAt };
+  const examStartMs = parseDateToIstMidnightMs(row.date || '');
+  if (Number.isFinite(examStartMs) && nowMs - examStartMs >= 48 * 3600 * 1000) {
+    return { locked: true, reason: 'age_48h', lockedAt: new Date(examStartMs + 48 * 3600 * 1000).toISOString() };
+  }
+  return { locked: false, reason: '', lockedAt: '' };
+}
+
+function enrichExamRow(r) {
+  const base = rowToExam(r);
+  const lockInfo = getExamLockInfo(r);
+  return {
+    ...base,
+    lockedAt: String(r.locked_at || ''),
+    isLocked: lockInfo.locked,
+    lockReason: lockInfo.reason
+  };
+}
+
+function rowToAddendum(r) {
+  return {
+    id: String(r.id),
+    examId: String(r.exam_id || ''),
+    patientId: String(r.patient_id || ''),
+    noteText: String(r.note_text || ''),
+    authorId: String(r.author_id || ''),
+    authorName: String(r.author_name || ''),
+    createdAt: String(r.created_at || '')
+  };
+}
+
+function rowToPerioChart(r) {
+  return {
+    id: String(r.id),
+    patientId: String(r.patient_id || ''),
+    chartDate: String(r.chart_date || ''),
+    data: safeJsonParse(r.data_json, {}),
+    notes: String(r.notes || ''),
+    createdAt: String(r.created_at || '')
+  };
+}
+
 async function saveClinicalExam(d1, tenantId, exam, returnList = false) {
   const tid = requireTenantId(tenantId);
   const pid = String(exam.patientId);
@@ -20,8 +164,14 @@ async function saveClinicalExam(d1, tenantId, exam, returnList = false) {
   let existing = null;
   if (targetId) {
     existing = await d1.prepare(
-      `SELECT id, date, notes, bp, pulse, temp FROM clinical_exams WHERE tenant_id = ? AND patient_id = ? AND id = ? LIMIT 1`
+      `SELECT id, date, notes, bp, pulse, temp, locked_at, chief_complaint, oral_exam, diagnosis, treatment_plan FROM clinical_exams WHERE tenant_id = ? AND patient_id = ? AND id = ? LIMIT 1`
     ).bind(tid, pid, targetId).first();
+    if (existing) {
+      const lockInfo = getExamLockInfo(existing);
+      if (lockInfo.locked) {
+        return { locked: true, lockReason: lockInfo.reason, lockedAt: lockInfo.lockedAt, exam: enrichExamRow(existing) };
+      }
+    }
   }
   const resolvedId = existing ? String(existing.id) : String(exam.id || newId());
   const resolvedDate = existing ? String(existing.date || exam.date || '') : String(exam.date || '');
@@ -42,8 +192,8 @@ async function saveClinicalExam(d1, tenantId, exam, returnList = false) {
         tid, pid, resolvedId
       )
     : d1.prepare(
-        `INSERT INTO clinical_exams (tenant_id, id, patient_id, date, chief_complaint, oral_exam, diagnosis, treatment_plan, notes, bp, pulse, temp)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO clinical_exams (tenant_id, id, patient_id, date, chief_complaint, oral_exam, diagnosis, treatment_plan, notes, bp, pulse, temp, locked_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')`
       ).bind(
         tid, resolvedId, pid, resolvedDate, String(exam.chiefComplaint || ''), String(exam.oralExam || ''),
         String(exam.diagnosis || ''), String(exam.treatmentPlan || ''),
@@ -58,7 +208,7 @@ async function saveClinicalExam(d1, tenantId, exam, returnList = false) {
   }
   const res = await d1.batch(stmts);
   if (wantsDetail) {
-    const items = (res[2].results || []).map(rowToExam);
+    const items = (res[2].results || []).map(enrichExamRow);
     const savedExam = items.find((item) => item.id === resolvedId) || {
       id: resolvedId,
       patientId: pid,
@@ -70,11 +220,98 @@ async function saveClinicalExam(d1, tenantId, exam, returnList = false) {
       notes: resolvedNotes,
       bp: resolvedBp,
       pulse: resolvedPulse,
-      temp: resolvedTemp
+      temp: resolvedTemp,
+      lockedAt: '',
+      isLocked: false,
+      lockReason: ''
     };
-    return { id: resolvedId, updated: Boolean(existing), exam: savedExam, items };
+    return { id: resolvedId, updated: Boolean(existing), locked: false, exam: savedExam, items };
   }
-  return returnList ? (res[2].results || []).map(rowToExam) : null;
+  return returnList ? (res[2].results || []).map(enrichExamRow) : null;
+}
+
+async function lockClinicalExam(d1, tenantId, examId, patientId = '') {
+  const tid = requireTenantId(tenantId);
+  const idStr = String(examId || '').trim();
+  if (!idStr) return null;
+  const pid = String(patientId || '').trim();
+  const nowIso = new Date().toISOString();
+  const stmt = pid
+    ? d1.prepare(`UPDATE clinical_exams SET locked_at = CASE WHEN locked_at = '' THEN ? ELSE locked_at END WHERE tenant_id = ? AND id = ? AND patient_id = ?`).bind(nowIso, tid, idStr, pid)
+    : d1.prepare(`UPDATE clinical_exams SET locked_at = CASE WHEN locked_at = '' THEN ? ELSE locked_at END WHERE tenant_id = ? AND id = ?`).bind(nowIso, tid, idStr);
+  const res = await d1.batch([
+    stmt,
+    touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT * FROM clinical_exams WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
+  ]);
+  const row = res[2] && res[2].results && res[2].results[0];
+  return row ? enrichExamRow(row) : null;
+}
+
+async function listClinicalAddendums(d1, tenantId, patientId) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(patientId || '').trim();
+  if (!pid) return [];
+  const res = await d1.prepare(
+    `SELECT * FROM clinical_note_addendums WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid ASC`
+  ).bind(tid, pid).all();
+  return (res.results || []).map(rowToAddendum);
+}
+
+async function saveClinicalAddendum(d1, tenantId, rec) {
+  const tid = requireTenantId(tenantId);
+  const id = String(rec.id || newId());
+  const createdAt = String(rec.createdAt || new Date().toISOString());
+  const res = await d1.batch([
+    d1.prepare(
+      `INSERT INTO clinical_note_addendums (tenant_id, id, exam_id, patient_id, note_text, author_id, author_name, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      tid, id, String(rec.examId || ''), String(rec.patientId || ''), String(rec.noteText || ''),
+      String(rec.authorId || ''), String(rec.authorName || 'Doctor'), createdAt
+    ),
+    touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT * FROM clinical_note_addendums WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid ASC`).bind(tid, String(rec.patientId || ''))
+  ]);
+  const items = (res[2].results || []).map(rowToAddendum);
+  const saved = items.find((a) => a.id === id) || {
+    id, examId: String(rec.examId || ''), patientId: String(rec.patientId || ''),
+    noteText: String(rec.noteText || ''), authorId: String(rec.authorId || ''),
+    authorName: String(rec.authorName || 'Doctor'), createdAt
+  };
+  return { addendum: saved, items };
+}
+
+async function listPerioCharts(d1, tenantId, patientId) {
+  const tid = requireTenantId(tenantId);
+  const pid = String(patientId || '').trim();
+  if (!pid) return [];
+  const res = await d1.prepare(
+    `SELECT * FROM perio_charts WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`
+  ).bind(tid, pid).all();
+  return (res.results || []).map(rowToPerioChart);
+}
+
+async function savePerioChart(d1, tenantId, rec) {
+  const tid = requireTenantId(tenantId);
+  const id = String(rec.id || newId());
+  const createdAt = String(rec.createdAt || new Date().toISOString());
+  const dataJson = typeof rec.data === 'string' ? rec.data : JSON.stringify(rec.data || {});
+  const res = await d1.batch([
+    d1.prepare(
+      `INSERT INTO perio_charts (tenant_id, id, patient_id, chart_date, data_json, notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(tenant_id, id) DO UPDATE SET
+         chart_date = excluded.chart_date,
+         data_json = excluded.data_json,
+         notes = excluded.notes`
+    ).bind(tid, id, String(rec.patientId || ''), String(rec.chartDate || ''), dataJson, String(rec.notes || ''), createdAt),
+    touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT * FROM perio_charts WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(rec.patientId || ''))
+  ]);
+  const items = (res[2].results || []).map(rowToPerioChart);
+  const saved = items.find((c) => c.id === id) || items[0] || null;
+  return { chart: saved, items };
 }
 
 async function saveProcedure(d1, tenantId, proc, returnMode = null) {
@@ -84,20 +321,33 @@ async function saveProcedure(d1, tenantId, proc, returnMode = null) {
     : null;
   const overrideReason = String(proc.priceOverrideReason || '');
   const overrideBy = String(proc.priceOverrideBy || '');
+  const sourceConditionId = String(proc.sourceConditionId || '');
+  const billingUnit = normalizeBillingUnit(proc.billingUnit || 'tooth');
+  const stagesJson = JSON.stringify(parseStagesJson(proc.stages || []));
+  const doctorId = String(proc.doctorId || '');
+  const hsnSac = String(proc.hsnSac || '').trim();
+  const gstRate = (proc.gstRate !== undefined && proc.gstRate !== null && proc.gstRate !== '' && Number.isFinite(Number(proc.gstRate)))
+    ? Math.max(0, Math.min(28, Number(proc.gstRate)))
+    : null;
   const stmts = [
     d1.prepare(
-      `INSERT INTO dental_procedures (tenant_id, id, patient_id, teeth, name, cost, discount, total, notes, catalog_cost, price_override_reason, price_override_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO dental_procedures (
+         tenant_id, id, patient_id, teeth, name, cost, discount, total, notes,
+         catalog_cost, price_override_reason, price_override_by,
+         source_condition_id, billing_unit, stages_json, doctor_id, hsn_sac, gst_rate
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       tid, String(proc.id), String(proc.patientId), String(proc.teeth), String(proc.name),
       Number(proc.cost || 0), Number(proc.discount || 0), Number(proc.total || 0), String(proc.notes || ''),
-      catalogCostVal, overrideReason, overrideBy
+      catalogCostVal, overrideReason, overrideBy,
+      sourceConditionId, billingUnit, stagesJson, doctorId, hsnSac, gstRate
     ),
     touchSavedAtStmt(d1, tid)
   ];
   if (returnMode === 'list') stmts.push(d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(proc.patientId)));
   else if (returnMode === 'count') stmts.push(d1.prepare(`SELECT COUNT(*) AS cnt FROM dental_procedures WHERE tenant_id = ? AND patient_id = ?`).bind(tid, String(proc.patientId)));
   const res = await d1.batch(stmts);
-  if (returnMode === 'list') return (res[2].results || []).map(rowToDentalProcedure);
+  if (returnMode === 'list') return (res[2].results || []).map(enrichProcedureRow);
   if (returnMode === 'count') return Number((res[2].results && res[2].results[0] && res[2].results[0].cnt) || 0);
   return null;
 }
@@ -120,15 +370,54 @@ async function updateProcedure(d1, tenantId, procId, fields = {}) {
     : (ex.catalog_cost === null || ex.catalog_cost === undefined ? null : store.roundCurrency(ex.catalog_cost));
   const overrideReason = fields.priceOverrideReason !== undefined ? String(fields.priceOverrideReason || '') : String(ex.price_override_reason || '');
   const overrideBy = fields.priceOverrideBy !== undefined ? String(fields.priceOverrideBy || '') : String(ex.price_override_by || '');
+  const billingUnit = fields.billingUnit !== undefined ? normalizeBillingUnit(fields.billingUnit) : normalizeBillingUnit(ex.billing_unit || 'tooth');
+  const stagesJson = fields.stages !== undefined ? JSON.stringify(parseStagesJson(fields.stages)) : String(ex.stages_json || '[]');
+  const doctorId = fields.doctorId !== undefined ? String(fields.doctorId || '') : String(ex.doctor_id || '');
+  const hsnSac = fields.hsnSac !== undefined ? String(fields.hsnSac || '').trim() : String(ex.hsn_sac || '');
+  const gstRate = fields.gstRate !== undefined
+    ? (fields.gstRate === null || fields.gstRate === '' || !Number.isFinite(Number(fields.gstRate)) ? null : Math.max(0, Math.min(28, Number(fields.gstRate))))
+    : (ex.gst_rate === null || ex.gst_rate === undefined || ex.gst_rate === '' ? null : Number(ex.gst_rate));
   const res = await d1.batch([
-    d1.prepare(`UPDATE dental_procedures SET teeth = ?, name = ?, cost = ?, discount = ?, total = ?, notes = ?, catalog_cost = ?, price_override_reason = ?, price_override_by = ? WHERE tenant_id = ? AND id = ?`).bind(
-      teeth, name, cost, discount, total, notes, catalogCostVal, overrideReason, overrideBy, tid, idStr
+    d1.prepare(`UPDATE dental_procedures SET teeth = ?, name = ?, cost = ?, discount = ?, total = ?, notes = ?, catalog_cost = ?, price_override_reason = ?, price_override_by = ?, billing_unit = ?, stages_json = ?, doctor_id = ?, hsn_sac = ?, gst_rate = ? WHERE tenant_id = ? AND id = ?`).bind(
+      teeth, name, cost, discount, total, notes, catalogCostVal, overrideReason, overrideBy, billingUnit, stagesJson, doctorId, hsnSac, gstRate, tid, idStr
     ),
     touchSavedAtStmt(d1, tid),
     d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
   ]);
   const updated = res[2] && res[2].results && res[2].results[0];
-  return updated ? rowToDentalProcedure(updated) : null;
+  return updated ? enrichProcedureRow(updated) : null;
+}
+
+async function updateProcedureStages(d1, tenantId, procId, stages) {
+  const tid = requireTenantId(tenantId);
+  const idStr = String(procId || '').trim();
+  if (!idStr) return null;
+  const ex = await d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr).first();
+  if (!ex) return null;
+  const cleanStages = parseStagesJson(stages);
+  const res = await d1.batch([
+    d1.prepare(`UPDATE dental_procedures SET stages_json = ? WHERE tenant_id = ? AND id = ?`).bind(JSON.stringify(cleanStages), tid, idStr),
+    touchSavedAtStmt(d1, tid),
+    d1.prepare(`SELECT * FROM dental_procedures WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
+  ]);
+  const updated = res[2] && res[2].results && res[2].results[0];
+  return updated ? enrichProcedureRow(updated) : null;
+}
+
+async function getLinkedProceduresForCondition(d1, tenantId, condId, patientId = '') {
+  const tid = requireTenantId(tenantId);
+  const idStr = String(condId || '').trim();
+  if (!idStr) return [];
+  const pid = String(patientId || '').trim();
+  const res = pid
+    ? await d1.prepare(`SELECT id, teeth, name, total FROM dental_procedures WHERE tenant_id = ? AND source_condition_id = ? AND patient_id = ?`).bind(tid, idStr, pid).all()
+    : await d1.prepare(`SELECT id, teeth, name, total FROM dental_procedures WHERE tenant_id = ? AND source_condition_id = ?`).bind(tid, idStr).all();
+  return (res.results || []).map((r) => ({
+    id: String(r.id),
+    teeth: String(r.teeth || ''),
+    name: String(r.name || ''),
+    total: store.roundCurrency(r.total || 0)
+  }));
 }
 
 async function deleteProcedure(d1, tenantId, procId, patientId = '') {
@@ -143,20 +432,43 @@ async function deleteProcedure(d1, tenantId, procId, patientId = '') {
   return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
 }
 
+function computeRxQty(mAN, durationDays, explicitQty) {
+  const qRaw = String(explicitQty !== undefined && explicitQty !== null ? explicitQty : '').trim();
+  if (qRaw) return qRaw.slice(0, 40);
+  const man = String(mAN || '').trim();
+  const days = Number(durationDays);
+  if (man && /^\d+(\.\d+)?-\d+(\.\d+)?-\d+(\.\d+)?$/.test(man) && Number.isFinite(days) && days > 0) {
+    const perDay = man.split('-').reduce((sum, part) => sum + Number(part || 0), 0);
+    if (perDay > 0) {
+      const total = Math.round(perDay * days * 10) / 10;
+      return String(total);
+    }
+  }
+  return '';
+}
+
 async function savePrescription(d1, tenantId, rx, returnMode = null) {
   const tid = requireTenantId(tenantId);
+  const mAN = String(rx.mAN || '').trim().slice(0, 24);
+  const foodTiming = String(rx.foodTiming || '').trim().slice(0, 60);
+  const durDaysNum = (rx.durationDays !== undefined && rx.durationDays !== null && rx.durationDays !== '' && Number.isFinite(Number(rx.durationDays)))
+    ? Math.max(1, Math.min(365, Math.floor(Number(rx.durationDays))))
+    : null;
+  const qty = computeRxQty(mAN || rx.dosage, durDaysNum, rx.qty);
   const stmts = [
     d1.prepare(
-      `INSERT INTO prescriptions (tenant_id, id, patient_id, medicine, dosage, duration, instruction, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO prescriptions (tenant_id, id, patient_id, medicine, dosage, duration, instruction, date, qty, m_a_n, food_timing, duration_days)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
-      tid, String(rx.id), String(rx.patientId), String(rx.medicine), String(rx.dosage), String(rx.duration), String(rx.instruction), String(rx.date || '')
+      tid, String(rx.id), String(rx.patientId), String(rx.medicine), String(rx.dosage), String(rx.duration),
+      String(rx.instruction), String(rx.date || ''), qty, mAN, foodTiming, durDaysNum
     ),
     touchSavedAtStmt(d1, tid)
   ];
   if (returnMode === 'list') stmts.push(d1.prepare(`SELECT * FROM prescriptions WHERE tenant_id = ? AND patient_id = ? ORDER BY rowid DESC`).bind(tid, String(rx.patientId)));
   else if (returnMode === 'count') stmts.push(d1.prepare(`SELECT COUNT(*) AS cnt FROM prescriptions WHERE tenant_id = ? AND patient_id = ?`).bind(tid, String(rx.patientId)));
   const res = await d1.batch(stmts);
-  if (returnMode === 'list') return (res[2].results || []).map(rowToPrescription);
+  if (returnMode === 'list') return (res[2].results || []).map(enrichPrescriptionRow);
   if (returnMode === 'count') return Number((res[2].results && res[2].results[0] && res[2].results[0].cnt) || 0);
   return null;
 }
@@ -172,15 +484,21 @@ async function updatePrescription(d1, tenantId, rxId, fields = {}) {
   const dosage = String(fields.dosage !== undefined ? fields.dosage : ex.dosage || '1-0-1');
   const duration = String(fields.duration !== undefined ? fields.duration : ex.duration || '5 Days');
   const instruction = String(fields.instruction !== undefined ? fields.instruction : ex.instruction || 'After Food');
+  const mAN = fields.mAN !== undefined ? String(fields.mAN || '').trim().slice(0, 24) : String(ex.m_a_n || '');
+  const foodTiming = fields.foodTiming !== undefined ? String(fields.foodTiming || '').trim().slice(0, 60) : String(ex.food_timing || '');
+  const durationDays = fields.durationDays !== undefined
+    ? (fields.durationDays === null || fields.durationDays === '' || !Number.isFinite(Number(fields.durationDays)) ? null : Math.max(1, Math.min(365, Math.floor(Number(fields.durationDays)))))
+    : (ex.duration_days === null || ex.duration_days === undefined ? null : Number(ex.duration_days));
+  const qty = fields.qty !== undefined ? computeRxQty(mAN || dosage, durationDays, fields.qty) : String(ex.qty || computeRxQty(mAN || dosage, durationDays, ''));
   const res = await d1.batch([
-    d1.prepare(`UPDATE prescriptions SET medicine = ?, dosage = ?, duration = ?, instruction = ? WHERE tenant_id = ? AND id = ?`).bind(
-      medicine, dosage, duration, instruction, tid, idStr
+    d1.prepare(`UPDATE prescriptions SET medicine = ?, dosage = ?, duration = ?, instruction = ?, qty = ?, m_a_n = ?, food_timing = ?, duration_days = ? WHERE tenant_id = ? AND id = ?`).bind(
+      medicine, dosage, duration, instruction, qty, mAN, foodTiming, durationDays, tid, idStr
     ),
     touchSavedAtStmt(d1, tid),
     d1.prepare(`SELECT * FROM prescriptions WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tid, idStr)
   ]);
   const updated = res[2] && res[2].results && res[2].results[0];
-  return updated ? rowToPrescription(updated) : null;
+  return updated ? enrichPrescriptionRow(updated) : null;
 }
 
 async function deletePrescription(d1, tenantId, rxId, patientId = '') {
@@ -360,16 +678,29 @@ async function updateDentalCondition(d1, tenantId, condId, fields = {}) {
   return updated ? { ...rowToDentalCondition(updated), surfaces: normalizeSurfaces(updated.surfaces || '') } : null;
 }
 
-async function deleteDentalCondition(d1, tenantId, condId, patientId = '') {
+async function deleteDentalCondition(d1, tenantId, condId, patientId = '', opts = {}) {
   const tid = requireTenantId(tenantId);
   const idStr = String(condId || '').trim();
-  if (!idStr) return false;
+  if (!idStr) return opts && opts.returnDetails ? { deleted: false, deletedLinkedProcedures: 0 } : false;
   const pid = String(patientId || '').trim();
   const delStmt = pid
     ? d1.prepare(`DELETE FROM dental_conditions WHERE tenant_id = ? AND id = ? AND patient_id = ?`).bind(tid, idStr, pid)
     : d1.prepare(`DELETE FROM dental_conditions WHERE tenant_id = ? AND id = ?`).bind(tid, idStr);
-  const res = await d1.batch([delStmt, touchSavedAtStmt(d1, tid)]);
-  return Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
+  const stmts = [delStmt];
+  const delLinked = Boolean(opts && opts.deleteLinkedProcedures);
+  if (delLinked) {
+    stmts.push(
+      pid
+        ? d1.prepare(`DELETE FROM dental_procedures WHERE tenant_id = ? AND source_condition_id = ? AND patient_id = ?`).bind(tid, idStr, pid)
+        : d1.prepare(`DELETE FROM dental_procedures WHERE tenant_id = ? AND source_condition_id = ?`).bind(tid, idStr)
+    );
+  }
+  stmts.push(touchSavedAtStmt(d1, tid));
+  const res = await d1.batch(stmts);
+  const deleted = Number((res[0] && res[0].meta && res[0].meta.changes) || 0) > 0;
+  const deletedLinkedProcedures = delLinked ? Number((res[1] && res[1].meta && res[1].meta.changes) || 0) : 0;
+  if (opts && opts.returnDetails) return { deleted, deletedLinkedProcedures };
+  return deleted;
 }
 
 async function completeConsultation(d1, tenantId, rec, targetApptId, pid, env = null) {
@@ -641,9 +972,24 @@ async function deleteDoctorRxKit(d1, tenantId, kitId, doctorId) {
 }
 
 module.exports = {
+  BILLING_UNITS,
+  normalizeBillingUnit,
+  calcProcedureTotal,
+  parseStagesJson,
+  enrichProcedureRow,
+  enrichPrescriptionRow,
+  getExamLockInfo,
+  enrichExamRow,
   saveClinicalExam,
+  lockClinicalExam,
+  listClinicalAddendums,
+  saveClinicalAddendum,
+  listPerioCharts,
+  savePerioChart,
   saveProcedure,
   updateProcedure,
+  updateProcedureStages,
+  getLinkedProceduresForCondition,
   deleteProcedure,
   savePrescription,
   updatePrescription,

@@ -229,7 +229,301 @@
         audit: { mod: 'audit', file: 'clinic-audit-log.csv' }
       };
       var exportCsvLink = document.getElementById('reportExportCsvLink');
+      var exportCaCsvLink = document.getElementById('reportExportCaCsvLink');
       var auditState = { action: 'all', entityType: 'all', q: '', offset: 0, limit: 50, total: 0, actions: [], entityTypes: [] };
+
+      function getCssToken(name, fallback) {
+        try {
+          var v = window.getComputedStyle(document.documentElement).getPropertyValue(name);
+          return (v && v.trim()) ? v.trim() : fallback;
+        } catch (_e) {
+          return fallback;
+        }
+      }
+
+      function formatIstTodayDmy() {
+        var iso = getClinicTodayISO();
+        var p = iso.split('-');
+        return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
+      }
+
+      function loadOwnerInsights() {
+        swapHtml(otherSection, '<div class="card p-4 text-center text-muted" role="status">Loading owner insights&hellip;</div>');
+        fetch('/api/owner-insights', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not load owner insights.');
+              return d;
+            });
+          })
+          .then(function (d) {
+            var revRows = Array.isArray(d.monthlyRevenue) ? d.monthlyRevenue : [];
+            var maxRev = Math.max(1, revRows.reduce(function (m, x) { return Math.max(m, Number(x.collected || 0)); }, 0));
+            var barColor = getCssToken('--ui-teal', 'rgb(11, 100, 102)');
+            var gridColor = getCssToken('--ui-line', 'rgb(227, 234, 233)');
+            var inkColor = getCssToken('--ui-ink-secondary', 'rgb(62, 80, 77)');
+            var w = 640, h = 210, pl = 56, pr = 16, pt = 18, pb = 34;
+            var pw = w - pl - pr, ph = h - pt - pb;
+            var step = revRows.length ? (pw / revRows.length) : pw;
+            var barW = Math.min(54, Math.max(20, step * 0.56));
+            var svgParts = ['<svg class="ui-svg-chart w-100" viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="210" role="img" aria-label="6-month revenue bar chart">'];
+            [0, 0.5, 1].forEach(function (frac) {
+              var gy = pt + ph - frac * ph;
+              svgParts.push('<line x1="' + pl + '" y1="' + gy.toFixed(1) + '" x2="' + (w - pr) + '" y2="' + gy.toFixed(1) + '" stroke="' + esc(gridColor) + '" stroke-width="1"/>');
+              svgParts.push('<text x="' + (pl - 6) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="' + esc(inkColor) + '" font-size="11">' + esc(formatShortMoney(Math.round(maxRev * frac))) + '</text>');
+            });
+            revRows.forEach(function (m, idx) {
+              var val = Math.max(0, Number(m.collected || 0));
+              var bh = Math.max(0, (val / maxRev) * ph);
+              var bx = pl + idx * step + (step - barW) / 2;
+              var by = pt + ph - bh;
+              svgParts.push('<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="3" fill="' + esc(barColor) + '"><title>' + esc(m.label + ': ' + formatShortMoney(val)) + '</title></rect>');
+              svgParts.push('<text x="' + (bx + barW / 2).toFixed(1) + '" y="' + (h - 12) + '" text-anchor="middle" fill="' + esc(inkColor) + '" font-size="11">' + esc(m.label) + '</text>');
+            });
+            svgParts.push('</svg>');
+
+            var topProcs = Array.isArray(d.topProcedures) ? d.topProcedures : [];
+            var procRows = topProcs.length
+              ? topProcs.map(function (p) {
+                  return '<tr><td data-label="Procedure"><strong>' + esc(p.name) + '</strong></td><td class="text-right tabular-nums" data-label="Count">' + esc(p.count) + '</td><td class="text-right tabular-nums font-weight-bold" data-label="Revenue">' + esc(formatShortMoney(p.revenue || 0)) + '</td></tr>';
+                }).join('')
+              : '<tr><td colspan="3" class="text-center text-muted py-2">No procedures recorded yet.</td></tr>';
+
+            var evList = Array.isArray(d.uiEvents) ? d.uiEvents : [];
+            var evRows = evList.length
+              ? evList.map(function (ev) {
+                  return '<tr><td data-label="Event">' + esc(formatAuditLabel(ev.eventName)) + '</td><td class="text-right tabular-nums" data-label="Count">' + esc(ev.count) + '</td></tr>';
+                }).join('')
+              : '<tr><td colspan="2" class="text-center text-muted py-2">No usage events tracked yet.</td></tr>';
+
+            var alertCount = Number(d.ownerAlertCount || 0);
+            var alertBadge = alertCount > 0
+              ? ' <span class="ui-badge ui-badge-warning ui-text-xs tabular-nums">' + alertCount + ' alert' + (alertCount === 1 ? '' : 's') + '</span>'
+              : ' <span class="ui-badge ui-badge-neutral ui-text-xs">All clear</span>';
+
+            var html = '<div class="card p-3" id="ownerInsightsCard">' +
+              '<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-2">' +
+                '<div><h2 class="h5 m-0 ui-fw-700">Owner Insights' + alertBadge + '</h2><p class="small text-muted m-0">6-month collections, overdue dues, acceptance &amp; recall conversion, and clinic activity.</p></div>' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary ui-print-hide" data-ui-action="print-page">Print</button>' +
+              '</div>' +
+              '<div class="row mb-3 tabular-nums">' +
+                '<div class="col-6 col-md-4 col-lg-2 mb-2"><div class="ui-billing-metric-tile h-100"><div class="small text-muted">Pending &gt;30d</div><div class="h6 m-0 ui-fw-700 ui-billing-balance-due">' + esc(formatShortMoney(d.pendingOver30 || 0)) + '</div><div class="small text-muted">' + esc(d.pendingOver30Count || 0) + ' bills</div></div></div>' +
+                '<div class="col-6 col-md-4 col-lg-2 mb-2"><div class="ui-billing-metric-tile h-100"><div class="small text-muted">No-Show Rate</div><div class="h6 m-0 ui-fw-700">' + esc(d.noShowRate || 0) + '%</div><div class="small text-muted">' + esc(d.noShowCount || 0) + ' / ' + esc(d.totalAppointments || 0) + ' appts</div></div></div>' +
+                '<div class="col-6 col-md-4 col-lg-2 mb-2"><div class="ui-billing-metric-tile h-100"><div class="small text-muted">Case Acceptance</div><div class="h6 m-0 ui-fw-700">' + esc(d.caseAcceptanceRate || 0) + '%</div><div class="small text-muted">' + esc(d.acceptedEstimates || 0) + ' / ' + esc(d.totalEstimates || 0) + ' plans</div></div></div>' +
+                '<div class="col-6 col-md-4 col-lg-2 mb-2"><div class="ui-billing-metric-tile h-100"><div class="small text-muted">Recall Conversion</div><div class="h6 m-0 ui-fw-700">' + esc(d.recallConversionRate || 0) + '%</div><div class="small text-muted">' + esc(d.recallConverted || 0) + ' / ' + esc(d.recallTotal || 0) + ' due</div></div></div>' +
+                '<div class="col-6 col-md-4 col-lg-2 mb-2"><div class="ui-billing-metric-tile h-100"><div class="small text-muted">After-Hours Overrides</div><div class="h6 m-0 ui-fw-700">' + esc(d.afterHoursOverrides || 0) + '</div><div class="small text-muted">bookings</div></div></div>' +
+                '<div class="col-6 col-md-4 col-lg-2 mb-2"><div class="ui-billing-metric-tile h-100"><div class="small text-muted">Owner Alerts</div><div class="h6 m-0 ui-fw-700">' + esc(alertCount) + '</div><div class="small text-muted">7-day review</div></div></div>' +
+              '</div>' +
+              '<div class="mb-3"><h3 class="h6 ui-fw-700 mb-2">6-Month Collections</h3>' + svgParts.join('') + '</div>' +
+              '<div class="row">' +
+                '<div class="col-12 col-lg-7 mb-3"><h3 class="h6 ui-fw-700 mb-2">Top 5 Procedures</h3><div class="table-responsive"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Procedure</th><th class="text-right">Count</th><th class="text-right">Revenue</th></tr></thead><tbody>' + procRows + '</tbody></table></div></div>' +
+                '<div class="col-12 col-lg-5 mb-3"><h3 class="h6 ui-fw-700 mb-2">Staff Activity Events</h3><div class="table-responsive"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Action</th><th class="text-right">Count</th></tr></thead><tbody>' + evRows + '</tbody></table></div></div>' +
+              '</div>' +
+            '</div>';
+            swapHtml(otherSection, html);
+          })
+          .catch(function (err) {
+            swapHtml(otherSection, '<div class="ui-error-banner" role="alert">' + esc((err && err.message) || 'Could not load owner insights.') + '</div>');
+          });
+      }
+
+      var eodActiveDate = '';
+      var EOD_DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
+      function loadEodDrawer(dateStr) {
+        var targetDate = String(dateStr || eodActiveDate || formatIstTodayDmy()).trim();
+        eodActiveDate = targetDate;
+        swapHtml(otherSection, '<div class="card p-4 text-center text-muted" role="status">Loading EOD cash drawer&hellip;</div>');
+        fetch('/billing/eod?date=' + encodeURIComponent(targetDate), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not load cash drawer.');
+              return d;
+            });
+          })
+          .then(function (d) {
+            var ex = d.existingClosing || null;
+            var savedDenoms = (ex && ex.denominations) || {};
+            var openingVal = Number(d.openingCash || 0);
+            var expectedVal = Number(d.expectedCash || 0);
+            var denomRows = EOD_DENOMS.map(function (den) {
+              var qty = Number(savedDenoms[String(den)] || 0);
+              return '<div class="ui-eod-denom-row">' +
+                '<label for="eodDenom_' + den + '" class="small font-weight-bold mb-0 tabular-nums">&#8377;' + den + ' &times;</label>' +
+                '<input id="eodDenom_' + den + '" type="number" min="0" step="1" class="form-control form-control-sm tabular-nums js-eod-denom" data-denom="' + den + '" value="' + (qty > 0 ? qty : '') + '" placeholder="0">' +
+                '<span class="small text-muted tabular-nums text-right js-eod-denom-sub" data-denom="' + den + '">' + esc(formatShortMoney(den * qty)) + '</span>' +
+              '</div>';
+            }).join('');
+            var recentRows = Array.isArray(d.recentClosings) && d.recentClosings.length
+              ? d.recentClosings.map(function (c) {
+                  var v = Number(c.variance || 0);
+                  var vCls = v === 0 ? 'ui-status-confirmed' : (v > 0 ? 'ui-status-waiting' : 'ui-status-cancelled');
+                  return '<tr><td class="tabular-nums" data-label="Date">' + esc(c.closingDate) + '</td><td class="text-right tabular-nums" data-label="Expected">' + esc(formatShortMoney(c.expectedCash || 0)) + '</td><td class="text-right tabular-nums" data-label="Counted">' + esc(formatShortMoney(c.countedCash || 0)) + '</td><td class="text-right tabular-nums" data-label="Variance"><span class="ui-status ' + vCls + '">' + esc(formatShortMoney(v)) + '</span></td><td data-label="By">' + esc(c.closedBy || '—') + '</td></tr>';
+                }).join('')
+              : '<tr><td colspan="5" class="text-center text-muted py-2">No previous drawer closings yet.</td></tr>';
+            var html = '<div class="card p-3 ui-eod-sheet" id="eodDrawerCard">' +
+              '<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-2">' +
+                '<div><h2 class="h5 m-0 ui-fw-700">EOD Cash Drawer Reconciliation</h2><p class="small text-muted m-0">Date: <strong class="tabular-nums">' + esc(d.closingDate || targetDate) + '</strong>' + (ex ? ' &middot; <span class="ui-status ui-status-confirmed">Closed</span>' : ' &middot; <span class="ui-status ui-status-waiting">Open</span>') + '</p></div>' +
+                '<div class="d-flex flex-wrap align-items-center ui-gap-2 ui-print-hide">' +
+                  '<input id="eodDateInput" type="text" class="form-control form-control-sm tabular-nums ui-w-120" value="' + esc(d.closingDate || targetDate) + '" aria-label="Closing date DD/MM/YYYY" placeholder="DD/MM/YYYY">' +
+                  '<button type="button" id="eodLoadDateBtn" class="btn btn-sm btn-outline-primary">Load</button>' +
+                  '<button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="print-page">Print</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ui-eod-kpis mb-3">' +
+                '<div class="ui-eod-kpi"><span class="ui-eod-kpi-label">Opening Cash</span><strong class="ui-eod-kpi-val tabular-nums">' + esc(formatShortMoney(openingVal)) + '</strong></div>' +
+                '<div class="ui-eod-kpi"><span class="ui-eod-kpi-label">Cash In</span><strong class="ui-eod-kpi-val tabular-nums">' + esc(formatShortMoney(d.cashIn || 0)) + '</strong></div>' +
+                '<div class="ui-eod-kpi"><span class="ui-eod-kpi-label">UPI / Card / Bank</span><strong class="ui-eod-kpi-val tabular-nums">' + esc(formatShortMoney((Number(d.upiIn || 0) + Number(d.cardIn || 0) + Number(d.bankIn || 0)))) + '</strong></div>' +
+                '<div class="ui-eod-kpi"><span class="ui-eod-kpi-label">Cash Expenses</span><strong class="ui-eod-kpi-val tabular-nums">' + esc(formatShortMoney(d.cashExpenses || 0)) + '</strong></div>' +
+                '<div class="ui-eod-kpi"><span class="ui-eod-kpi-label">Expected Cash</span><strong id="eodExpectedVal" class="ui-eod-kpi-val tabular-nums" data-expected="' + esc(String(expectedVal)) + '">' + esc(formatShortMoney(expectedVal)) + '</strong></div>' +
+              '</div>' +
+              '<form id="eodCloseForm" novalidate>' +
+                '<div class="form-row align-items-end mb-2">' +
+                  '<div class="col-6 col-md-3 mb-2"><label for="eodOpeningCash" class="small font-weight-bold mb-1">Opening Float</label><input id="eodOpeningCash" type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums" value="' + esc(String(openingVal)) + '" data-cash-in="' + esc(String(Number(d.cashIn || 0))) + '" data-cash-exp="' + esc(String(Number(d.cashExpenses || 0))) + '"></div>' +
+                  '<div class="col-6 col-md-3 mb-2"><label for="eodCountedCash" class="small font-weight-bold mb-1">Counted Cash</label><input id="eodCountedCash" type="number" min="0" step="0.01" class="form-control form-control-sm tabular-nums" value="' + esc(String(ex ? ex.countedCash : '')) + '" placeholder="Auto from notes"></div>' +
+                  '<div class="col-6 col-md-3 mb-2"><div class="small font-weight-bold mb-1">Variance</div><div id="eodVarianceBox" class="ui-eod-variance is-balanced tabular-nums">' + esc(formatShortMoney(ex ? ex.variance : 0)) + '</div></div>' +
+                  '<div class="col-6 col-md-3 mb-2"><button type="submit" id="eodCloseDayBtn" class="btn btn-sm btn-primary btn-block ui-print-hide">Close Day</button></div>' +
+                '</div>' +
+                '<div class="ui-eod-denom-grid mb-3">' + denomRows + '</div>' +
+                '<div class="form-group mb-2"><label for="eodNotes" class="small font-weight-bold mb-1">Remarks</label><input id="eodNotes" type="text" class="form-control form-control-sm" maxlength="300" value="' + esc((ex && ex.notes) || '') + '" placeholder="Cash handover or variance notes"></div>' +
+                '<div id="eodFeedback" class="small mb-2 ui-d-none" role="status"></div>' +
+              '</form>' +
+              '<div class="ui-eod-signoff mt-3 mb-3">' +
+                '<div><div class="border-top pt-1 small text-muted">Prepared By (Reception)</div></div>' +
+                '<div><div class="border-top pt-1 small text-muted">Verified By (Clinic Owner / Doctor)</div></div>' +
+              '</div>' +
+              '<h3 class="h6 ui-fw-700 mb-2">Recent Closings</h3>' +
+              '<div class="table-responsive"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Date</th><th class="text-right">Expected</th><th class="text-right">Counted</th><th class="text-right">Variance</th><th>Closed By</th></tr></thead><tbody>' + recentRows + '</tbody></table></div>' +
+            '</div>';
+            swapHtml(otherSection, html);
+
+            var openInp = document.getElementById('eodOpeningCash');
+            var countInp = document.getElementById('eodCountedCash');
+            var expEl = document.getElementById('eodExpectedVal');
+            var varEl = document.getElementById('eodVarianceBox');
+            function recalcEod(fromDenoms) {
+              var openV = Number((openInp && openInp.value) || 0) || 0;
+              var cashInV = Number(openInp && openInp.getAttribute('data-cash-in')) || 0;
+              var cashExpV = Number(openInp && openInp.getAttribute('data-cash-exp')) || 0;
+              var expV = Math.round((openV + cashInV - cashExpV) * 100) / 100;
+              if (expEl) { expEl.textContent = formatShortMoney(expV); expEl.setAttribute('data-expected', String(expV)); }
+              if (fromDenoms) {
+                var sum = 0;
+                otherSection.querySelectorAll('.js-eod-denom').forEach(function (inp) {
+                  var den = Number(inp.getAttribute('data-denom') || 0);
+                  var q = Math.max(0, Math.floor(Number(inp.value || 0) || 0));
+                  sum += den * q;
+                  var sub = otherSection.querySelector('.js-eod-denom-sub[data-denom="' + den + '"]');
+                  if (sub) sub.textContent = formatShortMoney(den * q);
+                });
+                if (countInp) countInp.value = String(sum);
+              }
+              var countedV = Number((countInp && countInp.value) || 0) || 0;
+              var diff = Math.round((countedV - expV) * 100) / 100;
+              if (varEl) {
+                varEl.textContent = (diff > 0 ? '+' : '') + formatShortMoney(diff) + (diff === 0 ? ' (Balanced)' : (diff > 0 ? ' (Over)' : ' (Short)'));
+                varEl.className = 'ui-eod-variance tabular-nums ' + (diff === 0 ? 'is-balanced' : (diff > 0 ? 'is-over' : 'is-short'));
+              }
+            }
+            otherSection.querySelectorAll('.js-eod-denom').forEach(function (inp) {
+              inp.addEventListener('input', function () { recalcEod(true); });
+            });
+            if (openInp) openInp.addEventListener('input', function () { recalcEod(false); });
+            if (countInp) countInp.addEventListener('input', function () { recalcEod(false); });
+            var loadBtn = document.getElementById('eodLoadDateBtn');
+            var dtInp = document.getElementById('eodDateInput');
+            if (loadBtn && dtInp) loadBtn.addEventListener('click', function () { loadEodDrawer(dtInp.value.trim()); });
+            var eodForm = document.getElementById('eodCloseForm');
+            if (eodForm) eodForm.addEventListener('submit', function (ev) {
+              ev.preventDefault();
+              var fb = document.getElementById('eodFeedback');
+              var btn = document.getElementById('eodCloseDayBtn');
+              var denoms = {};
+              otherSection.querySelectorAll('.js-eod-denom').forEach(function (inp) {
+                var q = Math.max(0, Math.floor(Number(inp.value || 0) || 0));
+                if (q > 0) denoms[String(inp.getAttribute('data-denom'))] = q;
+              });
+              if (btn) btn.disabled = true;
+              fetch('/billing/eod/close', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                  closingDate: d.closingDate || targetDate,
+                  openingCash: Number((openInp && openInp.value) || 0) || 0,
+                  countedCash: Number((countInp && countInp.value) || 0) || 0,
+                  denominations: denoms,
+                  notes: (document.getElementById('eodNotes') || {}).value || ''
+                })
+              }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (res) {
+                  if (!r.ok || res.ok === false) throw new Error((res && res.error) || 'Could not close cash drawer.');
+                  return res;
+                });
+              }).then(function () {
+                if (window.uiNotify) window.uiNotify('Cash drawer closed.', 'success');
+                loadEodDrawer(d.closingDate || targetDate);
+              }).catch(function (err) {
+                if (fb) {
+                  fb.className = 'small mb-2 text-danger';
+                  fb.setAttribute('role', 'alert');
+                  fb.textContent = (err && err.message) || 'Could not close cash drawer.';
+                  fb.classList.remove('ui-d-none');
+                }
+                if (btn) btn.disabled = false;
+              });
+            });
+          })
+          .catch(function (err) {
+            swapHtml(otherSection, '<div class="ui-error-banner" role="alert">' + esc((err && err.message) || 'Could not load cash drawer.') + '</div>');
+          });
+      }
+
+      function loadPayoutsReport() {
+        var qp = [];
+        if (modFromEl && modFromEl.value.trim()) qp.push('from=' + encodeURIComponent(modFromEl.value.trim()));
+        if (modToEl && modToEl.value.trim()) qp.push('to=' + encodeURIComponent(modToEl.value.trim()));
+        swapHtml(otherSection, '<div class="card p-4 text-center text-muted" role="status">Loading associate payouts&hellip;</div>');
+        fetch('/billing/payouts' + (qp.length ? ('?' + qp.join('&')) : ''), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not load payouts.');
+              return d;
+            });
+          })
+          .then(function (d) {
+            var rows = Array.isArray(d.rows) ? d.rows : [];
+            var tableRows = rows.length
+              ? rows.map(function (r) {
+                  return '<tr>' +
+                    '<td data-label="Doctor"><strong>' + esc(r.doctorName || r.doctorId) + '</strong></td>' +
+                    '<td class="text-right tabular-nums" data-label="Procedures">' + esc(r.procedureCount || 0) + '</td>' +
+                    '<td class="text-right tabular-nums" data-label="Gross Fee">' + esc(formatShortMoney(r.grossFee || 0)) + '</td>' +
+                    '<td class="text-right tabular-nums" data-label="Lab Deduction">' + esc(formatShortMoney(r.labCost || 0)) + '</td>' +
+                    '<td class="text-right tabular-nums" data-label="Net Base">' + esc(formatShortMoney(r.netBase || 0)) + '</td>' +
+                    '<td class="text-right tabular-nums" data-label="Share %">' + esc(r.commissionPct || 0) + '%</td>' +
+                    '<td class="text-right tabular-nums font-weight-bold" data-label="Payout">' + esc(formatShortMoney(r.payoutAmount || 0)) + '</td>' +
+                  '</tr>';
+                }).join('')
+              : '<tr><td colspan="7" class="text-center text-muted py-3">No procedure commission rows for this period.</td></tr>';
+            var html = '<div class="card p-3" id="associatePayoutsCard">' +
+              '<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 ui-gap-2">' +
+                '<div><h2 class="h5 m-0 ui-fw-700">Associate &amp; Specialist Payouts</h2><p class="small text-muted m-0">Commission calculated after linked lab cost deduction.</p></div>' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary ui-print-hide" data-ui-action="print-page">Print</button>' +
+              '</div>' +
+              '<div class="ui-payout-summary mb-3">' +
+                '<div class="ui-payout-cell"><span class="small text-muted">Gross Fees</span><strong class="tabular-nums">' + esc(formatShortMoney(d.totalGross || 0)) + '</strong></div>' +
+                '<div class="ui-payout-cell"><span class="small text-muted">Lab Deductions</span><strong class="tabular-nums">' + esc(formatShortMoney(d.totalLabCost || 0)) + '</strong></div>' +
+                '<div class="ui-payout-cell"><span class="small text-muted">Net Commission Base</span><strong class="tabular-nums">' + esc(formatShortMoney(d.totalNetBase || 0)) + '</strong></div>' +
+                '<div class="ui-payout-cell"><span class="small text-muted">Total Payout Due</span><strong class="tabular-nums ui-text-teal">' + esc(formatShortMoney(d.totalPayout || 0)) + '</strong></div>' +
+              '</div>' +
+              '<div class="table-responsive"><table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Doctor</th><th class="text-right">Procedures</th><th class="text-right">Gross Fee</th><th class="text-right">Lab Cost</th><th class="text-right">Net Base</th><th class="text-right">Rate %</th><th class="text-right">Payout</th></tr></thead><tbody>' + tableRows + '</tbody></table></div>' +
+            '</div>';
+            swapHtml(otherSection, html);
+          })
+          .catch(function (err) {
+            swapHtml(otherSection, '<div class="ui-error-banner" role="alert">' + esc((err && err.message) || 'Could not load payouts.') + '</div>');
+          });
+      }
 
       function formatAuditLabel(s) {
         return String(s || '').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
@@ -393,8 +687,22 @@
       }
 
       function syncExportCsvLink() {
+        if (exportCaCsvLink) {
+          var caQp = ['type=ca'];
+          if (modFromEl && modFromEl.value.trim()) caQp.push('fromDate=' + encodeURIComponent(modFromEl.value.trim()));
+          if (modToEl && modToEl.value.trim()) caQp.push('toDate=' + encodeURIComponent(modToEl.value.trim()));
+          exportCaCsvLink.href = '/report/export.csv?' + caQp.join('&');
+        }
         if (!exportCsvLink) return;
         var mod = activeModule || 'patient';
+        if (mod === 'insights' || mod === 'eod' || mod === 'payouts') {
+          var fQp = ['type=ca'];
+          if (modFromEl && modFromEl.value.trim()) fQp.push('fromDate=' + encodeURIComponent(modFromEl.value.trim()));
+          if (modToEl && modToEl.value.trim()) fQp.push('toDate=' + encodeURIComponent(modToEl.value.trim()));
+          exportCsvLink.href = '/report/export.csv?' + fQp.join('&');
+          exportCsvLink.setAttribute('download', 'ca-gst-summary.csv');
+          return;
+        }
         if (mod === 'audit') {
           var aQs = buildAuditQueryString(false);
           exportCsvLink.href = '/api/audit-logs/export.csv' + (aQs ? ('?' + aQs) : '');
@@ -473,12 +781,25 @@
 
       function syncReportChrome(mod) {
         var pageHeading = document.getElementById('reportsPageHeading');
-        if (pageHeading) pageHeading.textContent = mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Clinic Reports');
-        document.title = (mod === 'billing' ? 'Billing & Ledger' : (mod === 'audit' ? 'Clinic Audit Log' : 'Reports')) + ' — Dentagram';
+        var titles = {
+          billing: 'Billing & Ledger',
+          audit: 'Clinic Audit Log',
+          insights: 'Owner Insights',
+          eod: 'EOD Cash Drawer',
+          payouts: 'Associate Payouts'
+        };
+        if (pageHeading) pageHeading.textContent = titles[mod] || 'Clinic Reports';
+        document.title = (titles[mod] || 'Reports') + ' — Dentagram';
         if (reportSubtitleEl) {
           reportSubtitleEl.textContent = mod === 'billing'
             ? 'Invoices, collections, and pending dues.'
-            : 'Filter clinic records and export reports to CSV.';
+            : (mod === 'insights'
+                ? '6-month clinic performance, conversion & owner review alerts.'
+                : (mod === 'eod'
+                    ? 'Count denominations, reconcile expected cash, and close the day.'
+                    : (mod === 'payouts'
+                        ? 'Doctor commission totals net of linked lab deductions.'
+                        : 'Filter clinic records and export reports to CSV.')));
         }
         if (presetsBarEl) presetsBarEl.setAttribute('data-active-module', mod);
         if (overdueLabPresetEl) overdueLabPresetEl.classList.toggle('is-demphasized', mod === 'billing');
@@ -661,7 +982,7 @@
         var mod = activeModule || 'patient';
         syncReportChrome(mod);
         var supportsBranch = (mod === 'appointment' || mod === 'billing' || mod === 'followups');
-        var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups' || mod === 'audit');
+        var supportsDateRange = (mod === 'appointment' || mod === 'billing' || mod === 'lab' || mod === 'expense' || mod === 'followups' || mod === 'audit' || mod === 'payouts');
         var branchOptCount = branchSel
           ? Array.prototype.filter.call(branchSel.options, function (o) { return o.value && o.value !== 'all' && o.value !== 'N/A'; }).length
           : 0;
@@ -703,6 +1024,18 @@
         if (mod === 'audit') {
           auditState.offset = 0;
           loadAuditLogs();
+          return;
+        }
+        if (mod === 'insights') {
+          loadOwnerInsights();
+          return;
+        }
+        if (mod === 'eod') {
+          loadEodDrawer(modFromEl && modFromEl.value.trim() ? modFromEl.value.trim() : '');
+          return;
+        }
+        if (mod === 'payouts') {
+          loadPayoutsReport();
           return;
         }
         swapHtml(otherSection, '<div class="card p-4 text-center text-muted" role="status">Loading module report&hellip;</div>');
@@ -1430,7 +1763,10 @@
         expense: 'expense', expenses: 'expense',
         inventory: 'inventory', stock: 'inventory',
         followup: 'followups', followups: 'followups',
-        audit: 'audit', auditlog: 'audit', 'audit-log': 'audit'
+        audit: 'audit', auditlog: 'audit', 'audit-log': 'audit',
+        insights: 'insights', 'owner-insights': 'insights', owner: 'insights',
+        eod: 'eod', 'cash-drawer': 'eod', cashdrawer: 'eod',
+        payouts: 'payouts', payout: 'payouts', commissions: 'payouts'
       };
       activeModule = urlModAlias[urlModRaw] || 'patient';
 

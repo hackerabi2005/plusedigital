@@ -534,7 +534,7 @@ async function runVerification() {
         record(
           'Stage 1: Auth Enforcement',
           'Unknown routes return HTTP 404 (page & API)',
-          notFoundRes.statusCode === 404 && apiNotFound.statusCode === 401 || apiNotFound.statusCode === 404,
+          notFoundRes.statusCode === 404 && (apiNotFound.statusCode === 401 || apiNotFound.statusCode === 404),
           `page=${notFoundRes.statusCode} api=${apiNotFound.statusCode}`
         );
       } catch (e) {
@@ -579,7 +579,9 @@ async function runVerification() {
         const out = execSync('cargo test --manifest-path wasm/pulse-compute/Cargo.toml --offline', { encoding: 'utf8' });
         cargoOk = out.includes('test result: ok');
       } catch (e) {
-        cargoMsg = e.message;
+        cargoMsg = e && (e.code === 'ENOENT' || /not recognized|not found/i.test(String(e.message || '')))
+          ? `cargo not installed or not on PATH (${e.message})`
+          : String((e && e.message) || e);
       }
       record('Stage 3: Assets & WASM', 'Rust crate cargo test --offline passes', cargoOk, cargoMsg);
 
@@ -590,7 +592,7 @@ async function runVerification() {
         const hasWorker = fs.existsSync(path.join(process.cwd(), 'src', 'worker.js'));
         const hasDb = fs.existsSync(path.join(process.cwd(), 'src', 'db.js'));
         const hasAuth = fs.existsSync(path.join(process.cwd(), 'src', 'auth.js'));
-        const hasMigrations = fs.existsSync(path.join(process.cwd(), 'migrations', '0001_initial.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0002_seed.sql'));
+        const hasMigrations = fs.existsSync(path.join(process.cwd(), 'migrations', '0001_initial.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0002_seed.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0015_indian_dental_clinic_upgrades.sql'));
         cfReady = wranglerRaw.includes('"d1_databases"') && wranglerRaw.includes('"assets"') && hasWorker && hasDb && hasAuth && hasMigrations;
       } catch (e) {
         cfErr = e.message;
@@ -657,7 +659,9 @@ async function runVerification() {
   console.log('=====================================================');
   console.log(`SUMMARY: ${results.passed}/${results.total} Passed (${results.failed} Failures)`);
   console.log('=====================================================');
-  process.exit(results.failed > 0 ? 1 : 0);
+  const exitCode = results.failed > 0 ? 1 : 0;
+  process.exitCode = exitCode;
+  process.exit(exitCode);
 }
 
 runVerification().catch((err) => {

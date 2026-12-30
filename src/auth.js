@@ -142,12 +142,44 @@ async function verifySignedPayload(token, secret, domain) {
   }
 }
 
-async function createSessionToken(account, secret) {
+const OWNER_ROLES = new Set(['owner', 'admin', 'clinic_admin', 'doctor / clinic admin']);
+const DOCTOR_ROLES = new Set(['doctor', 'owner', 'admin', 'clinic_admin', 'doctor / clinic admin', 'associate', 'specialist']);
+
+function getActorMeta(doctorAccount, session = null) {
+  const acc = doctorAccount || {};
+  const isStaff = Boolean((session && session.staffId) || acc.staffId || acc.isStaff);
+  const staffId = isStaff ? String((session && session.staffId) || acc.staffId || '') : '';
+  const rawRole = isStaff
+    ? String((session && session.role) || acc.staffRole || acc.role || 'receptionist')
+    : String((session && session.role) || acc.role || 'doctor');
+  const normRole = rawRole.trim().toLowerCase().replace(/\s+/g, ' ');
+  const isOwner = !isStaff && (normRole === 'doctor' || OWNER_ROLES.has(normRole));
+  const isDoctor = DOCTOR_ROLES.has(normRole);
+  const isReceptionist = normRole === 'receptionist' || normRole === 'frontdesk' || normRole === 'front desk' || normRole === 'staff' || normRole === 'assistant';
+  const id = isStaff ? staffId : String(acc.id || acc.userId || (session && session.tid) || '');
+  const name = isStaff
+    ? String((session && (session.staffName || session.name)) || acc.staffName || acc.name || 'Staff')
+    : String(acc.doctorName || acc.doctor_name || acc.name || acc.loginId || acc.login_id || 'Doctor');
+  return { id, name, role: rawRole, isOwner, isDoctor, isReceptionist, staffId, isStaff };
+}
+
+async function createSessionToken(account, secret, extra = null) {
+  const tid = String((extra && extra.tenantId) || account.id);
+  const isStaff = Boolean(extra && extra.staffId);
+  const staffId = isStaff ? String(extra.staffId) : '';
+  const staffName = isStaff ? String(extra.staffName || extra.name || '') : '';
+  const name = isStaff
+    ? (staffName || 'Staff')
+    : String((extra && extra.name) || account.doctorName || account.doctor_name || account.loginId || account.login_id || 'Doctor');
   const payload = {
-    tid: String(account.id),
+    tid,
+    tenantId: tid,
+    userId: isStaff ? staffId : String((extra && extra.userId) || account.id),
+    name,
     loginId: String(account.loginId || account.login_id || ''),
-    role: String(account.role || 'doctor'),
-    tv: Number(account.tokenVersion ?? account.token_version ?? 1),
+    role: String((extra && extra.role) || account.role || (isStaff ? 'receptionist' : 'doctor')),
+    ...(isStaff ? { staffId, staffName } : {}),
+    tv: Number((extra && extra.tv !== undefined) ? extra.tv : (account.tokenVersion ?? account.token_version ?? 1)),
     exp: Math.floor(Date.now() / 1000) + DOCTOR_SESSION_TTL
   };
   return signPayload(payload, secret, 'doctor');
@@ -264,6 +296,100 @@ async function verifyDoctorCredentials(d1, loginInput, password, env) {
     return { ok: false, suspended: true };
   }
   return { ok: true, account: row };
+}
+
+async function verifyStaffCredentials(d1, loginInput, password, env, clinicLoginId = '') {
+  if (!env || !env.AUTH_SECRET) {
+    return { ok: false, misconfigured: true };
+  }
+  const rawIdent = String(loginInput || '').trim();
+  const pw = String(password || '');
+  if (!rawIdent || !pw) return { ok: false };
+
+  let explicitClinic = String(clinicLoginId || '').trim();
+  let staffEmail = rawIdent;
+  const colonIdx = rawIdent.indexOf(':');
+  if (colonIdx > 0 && colonIdx < rawIdent.length - 1) {
+    explicitClinic = explicitClinic || rawIdent.slice(0, colonIdx).trim();
+    staffEmail = rawIdent.slice(colonIdx + 1).trim();
+  }
+  if (!staffEmail || !staffEmail.includes('@')) {
+    await verifyPassword(pw, DUMMY_PBKDF2_HASH);
+    return { ok: false };
+  }
+
+  let rows = [];
+  if (explicitClinic) {
+    const res = await d1.prepare(
+      `SELECT s.*, da.id AS parent_id, da.login_id AS parent_login_id, da.status AS parent_status, da.doctor_name AS parent_doctor_name
+       FROM staff_accounts s
+       JOIN doctor_accounts da ON da.id = s.tenant_id
+       WHERE lower(da.login_id) = lower(?) AND lower(s.email) = lower(?)
+       LIMIT 2`
+    ).bind(explicitClinic, staffEmail).all();
+    rows = res.results || [];
+  } else {
+    const res = await d1.prepare(
+      `SELECT s.*, da.id AS parent_id, da.login_id AS parent_login_id, da.status AS parent_status, da.doctor_name AS parent_doctor_name
+       FROM staff_accounts s
+       JOIN doctor_accounts da ON da.id = s.tenant_id
+       WHERE lower(s.email) = lower(?)
+       LIMIT 2`
+    ).bind(staffEmail).all();
+    rows = res.results || [];
+  }
+
+  // Require clinicCode:email if the same staff email exists in multiple clinics
+  if (rows.length !== 1) {
+    await verifyPassword(pw, DUMMY_PBKDF2_HASH);
+    return { ok: false };
+  }
+  const row = rows[0];
+  const valid = await verifyPassword(pw, row.password_hash);
+  if (!valid) return { ok: false };
+  if (Number(row.is_active) === 0 || String(row.parent_status || 'Active').toLowerCase() !== 'active') {
+    return { ok: false, suspended: true };
+  }
+  return {
+    ok: true,
+    isStaff: true,
+    account: {
+      id: String(row.tenant_id),
+      login_id: String(row.parent_login_id || ''),
+      loginId: String(row.parent_login_id || ''),
+      doctor_name: String(row.parent_doctor_name || ''),
+      status: String(row.parent_status || 'Active'),
+      profile_completed: 1
+    },
+    staff: {
+      id: String(row.id),
+      tenantId: String(row.tenant_id),
+      email: String(row.email || ''),
+      fullName: String(row.full_name || ''),
+      role: String(row.role || 'receptionist'),
+      commissionPct: Number(row.commission_pct || 0),
+      isActive: true,
+      tokenVersion: Number(row.token_version || 1)
+    }
+  };
+}
+
+async function verifyActiveStaffSession(d1, session) {
+  if (!d1 || !session || !session.tid || !session.staffId) return null;
+  const row = await d1.prepare(
+    `SELECT id, email, full_name, role, commission_pct, is_active, token_version
+     FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`
+  ).bind(String(session.tid), String(session.staffId)).first();
+  if (!row || Number(row.is_active) === 0) return null;
+  if (Number(row.token_version || 1) !== Number(session.tv || 0)) return null;
+  return {
+    id: String(row.id),
+    email: String(row.email || ''),
+    fullName: String(row.full_name || ''),
+    role: String(row.role || 'receptionist'),
+    commissionPct: Number(row.commission_pct || 0),
+    tokenVersion: Number(row.token_version || 1)
+  };
 }
 
 async function checkRateLimit(d1, keys) {
@@ -453,6 +579,9 @@ module.exports = {
   getAuthenticatedAdmin,
   verifyAdminPassword,
   verifyDoctorCredentials,
+  verifyStaffCredentials,
+  verifyActiveStaffSession,
+  getActorMeta,
   checkRateLimit,
   recordFailedLogin,
   consumeRateLimit,

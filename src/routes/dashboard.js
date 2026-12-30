@@ -79,24 +79,34 @@ function replaceSkeletonInside(html, containerId, replacement) {
 async function loadTenantRecalls(d1, tenantId, env, { days = 30, limit = 50, locFilter = '' } = {}) {
   const todayStr = store.getClinicTodayDDMMYYYY(env);
   const todayDt = store.parseDDMMYYYY(todayStr);
-  const res = locFilter
-    ? await d1.prepare(
-        `SELECT c.id AS consultation_id, c.patient_id, COALESCE(NULLIF(p.full_name, ''), c.patient_name) AS patient_name,
-                p.mobile, p.file_number, p.location_id, p.location_name, c.followup_date
-         FROM consultations c
-         JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
-         WHERE c.tenant_id = ? AND c.followup_date != '' AND p.active = 1 AND p.location_id = ?
-         ORDER BY c.rowid DESC`
-      ).bind(tenantId, locFilter).all()
-    : await d1.prepare(
-        `SELECT c.id AS consultation_id, c.patient_id, COALESCE(NULLIF(p.full_name, ''), c.patient_name) AS patient_name,
-                p.mobile, p.file_number, p.location_id, p.location_name, c.followup_date
-         FROM consultations c
-         JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
-         WHERE c.tenant_id = ? AND c.followup_date != '' AND p.active = 1
-         ORDER BY c.rowid DESC`
-      ).bind(tenantId).all();
+  const [res, procRes] = await Promise.all([
+    locFilter
+      ? d1.prepare(
+          `SELECT c.id AS consultation_id, c.patient_id, COALESCE(NULLIF(p.full_name, ''), c.patient_name) AS patient_name,
+                  p.mobile, p.file_number, p.location_id, p.location_name, c.followup_date
+           FROM consultations c
+           JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
+           WHERE c.tenant_id = ? AND c.followup_date != '' AND p.active = 1 AND p.location_id = ?
+           ORDER BY c.rowid DESC`
+        ).bind(tenantId, locFilter).all()
+      : d1.prepare(
+          `SELECT c.id AS consultation_id, c.patient_id, COALESCE(NULLIF(p.full_name, ''), c.patient_name) AS patient_name,
+                  p.mobile, p.file_number, p.location_id, p.location_name, c.followup_date
+           FROM consultations c
+           JOIN patients p ON p.tenant_id = c.tenant_id AND p.id = c.patient_id
+           WHERE c.tenant_id = ? AND c.followup_date != '' AND p.active = 1
+           ORDER BY c.rowid DESC`
+        ).bind(tenantId).all(),
+    d1.prepare(
+      `SELECT dp.id, dp.patient_id, dp.name, dp.notes, p.full_name, p.mobile, p.file_number, p.location_id, p.location_name, p.last_visit_date
+       FROM dental_procedures dp
+       JOIN patients p ON p.tenant_id = dp.tenant_id AND p.id = dp.patient_id
+       WHERE dp.tenant_id = ? AND p.active = 1${locFilter ? ' AND p.location_id = ?' : ''}
+       ORDER BY dp.rowid DESC LIMIT 500`
+    ).bind(...(locFilter ? [tenantId, locFilter] : [tenantId])).all()
+  ]);
   const seen = new Set();
+  const seenKey = new Set();
   const list = [];
   for (const r of (res.results || [])) {
     const pid = String(r.patient_id || '');
@@ -107,6 +117,7 @@ async function loadTenantRecalls(d1, tenantId, env, { days = 30, limit = 50, loc
     const daysDelta = Math.round((fuDt.getTime() - todayDt.getTime()) / 86400000);
     if (daysDelta > days) continue;
     seen.add(pid);
+    seenKey.add(`${pid}:followup`);
     list.push({
       patientId: pid,
       patientName: String(r.patient_name || 'Patient'),
@@ -116,13 +127,81 @@ async function loadTenantRecalls(d1, tenantId, env, { days = 30, limit = 50, loc
       followupDisplay: store.formatDisplayDate(fuStr),
       daysDelta,
       status: daysDelta < 0 ? 'overdue' : (daysDelta === 0 ? 'today' : 'upcoming'),
+      source: 'consultation',
+      recallType: 'Follow-Up',
       consultationId: String(r.consultation_id || ''),
       locationId: String(r.location_id || 'loc-1'),
       locationName: String(r.location_name || '')
     });
   }
+  const AUTO_RULES = [
+    { re: /extract/i, type: 'Post-Extraction Review', key: 'extraction', offsetDays: 7 },
+    { re: /scaling|prophylax|cleaning/i, type: '6-Mo Scaling Recall', key: 'scaling', offsetDays: 180 },
+    { re: /ortho|braces|aligner/i, type: 'Ortho Adjustment', key: 'ortho', offsetDays: 28 },
+    { re: /implant/i, type: 'Implant Check', key: 'implant', offsetDays: 90 }
+  ];
+  for (const pr of (procRes.results || [])) {
+    const pid = String(pr.patient_id || '');
+    const pName = String(pr.name || '');
+    const rule = AUTO_RULES.find((ru) => ru.re.test(pName));
+    if (!pid || !rule || seenKey.has(`${pid}:${rule.key}`)) continue;
+    const noteDateMatch = String(pr.notes || '').match(/\b(\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})\b/);
+    const baseStr = noteDateMatch ? store.normalizeDateDDMMYYYY(noteDateMatch[1], env) : store.normalizeDateDDMMYYYY(pr.last_visit_date || '', env);
+    const baseDt = baseStr ? store.parseDDMMYYYY(baseStr) : null;
+    if (!baseDt || Number.isNaN(baseDt.getTime()) || !todayDt) continue;
+    const dueDt = new Date(baseDt.getFullYear(), baseDt.getMonth(), baseDt.getDate() + rule.offsetDays);
+    const daysDelta = Math.round((dueDt.getTime() - todayDt.getTime()) / 86400000);
+    if (daysDelta > days) continue;
+    const fuStr = `${String(dueDt.getDate()).padStart(2, '0')}/${String(dueDt.getMonth() + 1).padStart(2, '0')}/${dueDt.getFullYear()}`;
+    seenKey.add(`${pid}:${rule.key}`);
+    list.push({
+      patientId: pid,
+      patientName: String(pr.full_name || 'Patient'),
+      mobile: String(pr.mobile || ''),
+      fileNumber: String(pr.file_number || ''),
+      followupDate: fuStr,
+      followupDisplay: store.formatDisplayDate(fuStr),
+      daysDelta,
+      status: daysDelta < 0 ? 'overdue' : (daysDelta === 0 ? 'today' : 'upcoming'),
+      source: 'auto',
+      recallType: rule.type,
+      consultationId: '',
+      locationId: String(pr.location_id || 'loc-1'),
+      locationName: String(pr.location_name || '')
+    });
+  }
   list.sort((a, b) => a.daysDelta - b.daysDelta);
   return { today: todayStr, total: list.length, recalls: list.slice(0, limit) };
+}
+
+async function enrichQueueWithLabAndNoShow(d1, tenantId, state) {
+  if (!state) return state;
+  const [labRes, nsRes] = await d1.batch([
+    d1.prepare(`SELECT patient_id, title, status FROM lab_orders WHERE tenant_id = ?`).bind(tenantId),
+    d1.prepare(`SELECT patient_id, COUNT(*) AS cnt FROM appointments WHERE tenant_id = ? AND lower(status) IN ('no-show', 'no show') GROUP BY patient_id`).bind(tenantId)
+  ]);
+  const unreadyByPid = new Map();
+  for (const r of labRes.results || []) {
+    const pid = String(r.patient_id || '');
+    const st = String(r.status || '').toLowerCase();
+    if (!pid || st === 'ready' || st === 'fitted' || st === 'delivered' || st === 'received' || st === 'completed' || st === 'cancelled') continue;
+    unreadyByPid.set(pid, String(r.title || 'Lab work'));
+  }
+  const nsByPid = new Map((nsRes.results || []).map((r) => [String(r.patient_id), Number(r.cnt || 0)]));
+  const crownRe = /crown|bridge|fit|cement|denture|prosthe|try-?in/i;
+  const apply = (row) => {
+    if (!row) return;
+    const pid = String(row.patientId || '');
+    const ns = nsByPid.get(pid) || 0;
+    row.noShowCount = ns;
+    const treat = String(row.treatment || '');
+    if (crownRe.test(treat) && unreadyByPid.has(pid)) {
+      row.labWarning = `Lab not ready: ${unreadyByPid.get(pid)}`;
+    }
+  };
+  (state.appointments || []).forEach(apply);
+  (state.checkins || []).forEach(apply);
+  return state;
 }
 
 async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, hasFileStorage, pathname, query, method, activeKey, finish }) {
@@ -152,6 +231,26 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       kpiHtml
     ].join('\n');
     return { oob, kpis: homeData.kpis, count: homeData.state.checkins.length };
+  }
+
+  if (pathname === '/api/offline-schedule' && method === 'GET') {
+    const todayStr = store.getClinicTodayDDMMYYYY(env);
+    const res = await d1.prepare(
+      `SELECT id, time, title, mobile, status, doctor_name, chair_label, treatment, date
+       FROM appointments WHERE tenant_id = ? AND date = ? AND lower(status) != 'cancelled'
+       ORDER BY rowid ASC`
+    ).bind(tenantId, todayStr).all();
+    const appointments = (res.results || []).map((r) => ({
+      id: String(r.id || ''),
+      time: String(r.time || ''),
+      patientName: String(r.title || ''),
+      mobile: String(r.mobile || ''),
+      status: String(r.status || 'Confirmed'),
+      doctorName: String(r.doctor_name || ''),
+      chairLabel: String(r.chair_label || ''),
+      title: String(r.treatment || 'Consultation')
+    }));
+    return finish(sendJson({ ok: true, tenantId, date: todayStr, appointments }));
   }
 
   if (pathname === '/api/dashboard/activity') {
@@ -297,6 +396,7 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
     const dayStats = await loadDayStripStats(d1, tenantId, 0, locFilter, env, timingsList, allBlocked);
     state.appointmentTimingsList = timingsList;
     state.blockedSlots = getBlockedSlotsForDate(allBlocked, anchorDate, locFilter);
+    await enrichQueueWithLabAndNoShow(d1, tenantId, state);
     const views = createViews(state, TOKENS_CSS, env);
     const rawLocs = Array.isArray(doctorMeta.locations) && doctorMeta.locations.length
       ? doctorMeta.locations
@@ -490,6 +590,7 @@ async function handleDashboardRoutes({ request, env, d1, tenantId, doctorMeta, h
       (checkedInApptRes.results || []).map(db.rowToAppointment)
     );
     await db.loadSchedulePatientsAndConditions(d1, tenantId, state);
+    await enrichQueueWithLabAndNoShow(d1, tenantId, state);
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildTodayAppointmentsHtml(readPartial, normFilter || undefined)));
   }
   if (pathname === '/home/todaycheckins') {

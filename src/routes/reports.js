@@ -16,7 +16,11 @@ const {
   parseBody,
   parseReportDateFilter,
   inDateRange,
-  formatGenderLabel
+  formatGenderLabel,
+  getActorMeta,
+  canAccessFinanceReports,
+  canBulkExport,
+  getOwnerAlertCount
 } = require('./shared');
 const { hydrateLabDueDates } = require('./lab');
 
@@ -159,9 +163,129 @@ function summarizeAuditDiffPlain(diff) {
   return parts.join('; ');
 }
 
-async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, pathname, query, method, activeKey, finish }) {
+async function handleReportRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, pathname, query, method, activeKey, finish }) {
+  const actor = getActorMeta(doctorAccount);
+  // Owner Insights API (ui_events + 6-mo revenue + dues >30d + no-show + top 5 procs + conversion + alerts)
+  if (pathname === '/api/owner-insights' && method === 'GET') {
+    if (!canAccessFinanceReports(actor)) {
+      return finish(sendJson({ ok: false, error: 'Owner, doctor, or admin access required for clinic insights.' }, 403));
+    }
+    const todayStr = store.getClinicTodayDDMMYYYY(env);
+    const todayDt = store.parseDDMMYYYY(todayStr) || new Date();
+    const todayUtc = Date.UTC(todayDt.getFullYear(), todayDt.getMonth(), todayDt.getDate());
+    const [evRes, payRes, billRes, apptRes, procRes, estRes, consRes, alertCount] = await Promise.all([
+      d1.prepare(`SELECT event_name, SUM(count) AS total FROM ui_events WHERE tenant_id = ? GROUP BY event_name ORDER BY total DESC LIMIT 20`).bind(tenantId).all(),
+      d1.prepare(`SELECT bp.date, bp.amount, COALESCE(bp.refund_amount, 0) AS refund_amount FROM bill_payments bp JOIN patient_bills b ON b.tenant_id = bp.tenant_id AND b.id = bp.bill_id AND lower(b.status) != 'voided' WHERE bp.tenant_id = ?`).bind(tenantId).all(),
+      d1.prepare(`SELECT id, date, due_date, balance, status FROM patient_bills WHERE tenant_id = ? AND lower(status) != 'voided' AND balance > 0`).bind(tenantId).all(),
+      d1.prepare(`SELECT status, date FROM appointments WHERE tenant_id = ?`).bind(tenantId).all(),
+      d1.prepare(`SELECT name, total FROM dental_procedures WHERE tenant_id = ?`).bind(tenantId).all(),
+      d1.prepare(`SELECT status FROM patient_estimates WHERE tenant_id = ?`).bind(tenantId).all(),
+      d1.prepare(`SELECT c.patient_id, c.followup_date FROM consultations c WHERE c.tenant_id = ? AND trim(COALESCE(c.followup_date, '')) != ''`).bind(tenantId).all(),
+      getOwnerAlertCount(d1, tenantId, 7)
+    ]);
+    const monthBuckets = [];
+    const monthMap = new Map();
+    for (let m = 5; m >= 0; m--) {
+      const dt = new Date(todayDt.getFullYear(), todayDt.getMonth() - m, 1);
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      const label = dt.toLocaleString('en-US', { month: 'short', year: '2-digit' });
+      const entry = { month: key, label, collected: 0 };
+      monthBuckets.push(entry);
+      monthMap.set(key, entry);
+    }
+    for (const r of payRes.results || []) {
+      const dStr = store.normalizeDateDDMMYYYY(r.date || '', env);
+      const parts = dStr.split('/');
+      if (parts.length !== 3) continue;
+      const key = `${parts[2]}-${parts[1]}`;
+      if (monthMap.has(key)) {
+        const net = Math.max(0, Number(r.amount || 0) - Number(r.refund_amount || 0));
+        monthMap.get(key).collected = store.roundCurrency(monthMap.get(key).collected + net);
+      }
+    }
+    let pendingOver30 = 0;
+    let pendingOver30Count = 0;
+    for (const b of billRes.results || []) {
+      const dRef = store.parseDDMMYYYY(store.normalizeDateDDMMYYYY(b.due_date || b.date || '', env));
+      if (!dRef || Number.isNaN(dRef.getTime())) continue;
+      const ageDays = Math.floor((todayUtc - Date.UTC(dRef.getFullYear(), dRef.getMonth(), dRef.getDate())) / 86400000);
+      if (ageDays > 30) {
+        pendingOver30 = store.roundCurrency(pendingOver30 + Math.max(0, Number(b.balance || 0)));
+        pendingOver30Count += 1;
+      }
+    }
+    const appts = apptRes.results || [];
+    const totalAppts = appts.length;
+    const noShowCount = appts.filter((a) => String(a.status || '').toLowerCase().includes('no-show') || String(a.status || '').toLowerCase().includes('no show')).length;
+    const noShowRate = totalAppts > 0 ? Math.round((noShowCount / totalAppts) * 1000) / 10 : 0;
+    const procTotals = new Map();
+    for (const p of procRes.results || []) {
+      const n = String(p.name || 'Procedure').trim();
+      const k = n.toLowerCase();
+      if (!procTotals.has(k)) procTotals.set(k, { name: n, count: 0, revenue: 0 });
+      const cur = procTotals.get(k);
+      cur.count += 1;
+      cur.revenue = store.roundCurrency(cur.revenue + Math.max(0, Number(p.total || 0)));
+    }
+    const topProcedures = Array.from(procTotals.values()).sort((a, b) => b.revenue - a.revenue || b.count - a.count).slice(0, 5);
+    const ests = estRes.results || [];
+    const acceptedEsts = ests.filter((e) => /^(accepted|in progress|completed)$/i.test(String(e.status || '').trim())).length;
+    const caseAcceptanceRate = ests.length > 0 ? Math.round((acceptedEsts / ests.length) * 1000) / 10 : 0;
+    const recallPids = new Set((consRes.results || []).map((c) => String(c.patient_id || '')).filter(Boolean));
+    let returnedRecallPids = 0;
+    if (recallPids.size > 0) {
+      const seenReturned = new Set();
+      const apptByPid = new Map();
+      const ar = await d1.prepare(`SELECT patient_id, date FROM appointments WHERE tenant_id = ? AND lower(status) IN ('completed', 'checked in', 'in chair', 'confirmed')`).bind(tenantId).all();
+      for (const a of ar.results || []) {
+        const pid = String(a.patient_id || '');
+        if (!recallPids.has(pid)) continue;
+        const dt = store.parseDDMMYYYY(store.normalizeDateDDMMYYYY(a.date || '', env));
+        if (!dt || Number.isNaN(dt.getTime())) continue;
+        if (!apptByPid.has(pid)) apptByPid.set(pid, []);
+        apptByPid.get(pid).push(dt.getTime());
+      }
+      for (const c of consRes.results || []) {
+        const pid = String(c.patient_id || '');
+        if (seenReturned.has(pid)) continue;
+        const fuDt = store.parseDDMMYYYY(store.normalizeDateDDMMYYYY(c.followup_date || '', env));
+        if (!fuDt || Number.isNaN(fuDt.getTime())) continue;
+        const times = apptByPid.get(pid) || [];
+        if (times.some((t) => t >= fuDt.getTime() - 7 * 86400000)) {
+          seenReturned.add(pid);
+          returnedRecallPids += 1;
+        }
+      }
+    }
+    const recallConversionRate = recallPids.size > 0 ? Math.round((returnedRecallPids / recallPids.size) * 1000) / 10 : 0;
+    const uiEvents = (evRes.results || []).map((r) => ({ eventName: String(r.event_name || ''), count: Number(r.total || 0) }));
+    const afterHoursOverrides = (uiEvents.find((e) => e.eventName === 'after_hours_booking_override') || { count: 0 }).count;
+    return finish(sendJson({
+      ok: true,
+      monthlyRevenue: monthBuckets,
+      pendingOver30,
+      pendingOver30Count,
+      totalAppointments: totalAppts,
+      noShowCount,
+      noShowRate,
+      topProcedures,
+      totalEstimates: ests.length,
+      acceptedEstimates: acceptedEsts,
+      caseAcceptanceRate,
+      recallTotal: recallPids.size,
+      recallConverted: returnedRecallPids,
+      recallConversionRate,
+      afterHoursOverrides,
+      ownerAlertCount: alertCount,
+      uiEvents
+    }));
+  }
+
   // Append-only masked clinic audit log API & CSV export (tenant-scoped)
   if (pathname === '/api/audit-logs' && method === 'GET') {
+    if (!canAccessFinanceReports(actor)) {
+      return finish(sendJson({ ok: false, error: 'Owner, doctor, or admin access required for audit logs.' }, 403));
+    }
     const range = parseReportDateFilter(query);
     if (range.invalid) {
       return finish(sendJson({ ok: false, error: 'Start date cannot be after end date.' }, 400));
@@ -179,6 +303,9 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
   }
 
   if (pathname === '/api/audit-logs/export.csv' && method === 'GET') {
+    if (!canBulkExport(actor)) {
+      return finish(sendPlain('Owner or admin access required to export audit logs.', 403));
+    }
     const range = parseReportDateFilter(query);
     if (range.invalid) {
       return finish(sendPlain('Start date cannot be after end date.', 400));
@@ -218,6 +345,9 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
   if ((pathname === '/report/reports' || pathname === '/reports') && method === 'GET') {
     const rawMod = String(query.module || '').trim().toLowerCase();
     if (rawMod === 'audit' || rawMod === 'auditlog' || rawMod === 'audit-log') {
+      if (!canAccessFinanceReports(actor)) {
+        return finish(sendPlain('Owner, doctor, or admin access required for audit logs.', 403));
+      }
       const auditData = await listAuditLogs(d1, tenantId, { limit: 50, offset: 0 });
       const state = db.createBlankStateSkeleton(doctorMeta);
       state.auditLogsData = auditData;
@@ -233,6 +363,9 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
       return finish(sendHtml(pageHtml, 200, activeKey || 'reports', doctorMeta));
     }
     if (rawMod === 'billing' || rawMod === 'financial' || rawMod === 'payment') {
+      if (!canAccessFinanceReports(actor)) {
+        return finish(sendPlain('Owner, doctor, or admin access required for billing reports.', 403));
+      }
       const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
       const range = parseReportDateFilter(query);
       const pendingOnly = query.pendingOnly === '1' || String(query.pendingOnly || '').toLowerCase() === 'true';
@@ -263,6 +396,9 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
     }
   }
   if (pathname === '/report/patientreportresult' || pathname === '/report/patientreportresult1') {
+    if (!canAccessFinanceReports(actor)) {
+      return finish(sendJson({ ok: false, error: 'Unauthorized to access bulk patient reports.' }, 403));
+    }
     const params = method === 'POST' ? await parseBody(request) : query;
     const draw = parseInt(params.draw || '1', 10) || 1;
     const start = Math.max(0, parseInt(params.start || '0', 10) || 0);
@@ -333,6 +469,50 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
   }
 
   if (pathname === '/report/export.csv') {
+    if (String(query.type || '').toLowerCase() === 'ca') {
+      if (!canBulkExport(actor)) {
+        return finish(sendPlain('Owner or admin access required to export CA GST summary.', 403));
+      }
+      const rangeCa = parseReportDateFilter(query);
+      if (rangeCa.invalid) return finish(sendPlain('Start date cannot be after end date.', 400));
+      const [billsCaRes, bsCa] = await Promise.all([
+        d1.prepare(
+          `SELECT b.*, COALESCE(p.full_name, b.patient_id) AS patient_name
+           FROM patient_bills b LEFT JOIN patients p ON p.tenant_id = b.tenant_id AND p.id = b.patient_id
+           WHERE b.tenant_id = ? ORDER BY b.rowid ASC`
+        ).bind(tenantId).all(),
+        getBillingSettings(d1, tenantId)
+      ]);
+      const gstin = String((bsCa && bsCa.gstin) || '');
+      const caRows = (billsCaRes.results || []).filter((b) => inDateRange(b.date, rangeCa));
+      const caLines = [
+        ['FY', 'BillNo', 'Date', 'Patient', 'ClinicGSTIN', 'HSN/SAC', 'Subtotal', 'Discount', 'TaxableValue', 'TaxRate%', 'CGST', 'SGST', 'IGST', 'Total', 'Paid', 'Balance', 'Mode', 'Status', 'CreditNoteNo', 'CreditNoteAmt'].join(','),
+        ...caRows.map((b) => {
+          const isVoid = String(b.status || '').toLowerCase() === 'voided';
+          const tc = db.safeJsonParse(b.tax_components_json, {}) || {};
+          const items = db.safeJsonParse(b.line_items_json, []);
+          const hsn = Array.isArray(items) && items.length ? items.map((x) => x.hsnSac || '999312').filter(Boolean).join('|') : '999312';
+          const sub = b.subtotal !== null && b.subtotal !== undefined ? Number(b.subtotal) : Number(b.amount || 0);
+          const disc = Number(b.discount_amount || 0);
+          const taxable = isVoid ? 0 : Math.max(0, store.roundCurrency(sub - disc));
+          return [
+            b.fy_label || '', b.bill_no || '', store.formatDisplayDate(b.date), b.patient_name || '',
+            gstin, hsn, isVoid ? 0 : sub, isVoid ? 0 : disc, taxable, Number(b.tax_rate || 0),
+            isVoid ? 0 : Number(tc.cgst || 0), isVoid ? 0 : Number(tc.sgst || 0), isVoid ? 0 : Number(tc.igst || 0),
+            isVoid ? 0 : Number(b.amount || 0), isVoid ? 0 : Number(b.paid || 0), isVoid ? 0 : Number(b.balance || 0),
+            isVoid ? 'Voided' : (b.mode || ''), b.status || '', b.credit_note_no || '', Number(b.credit_note_amount || 0)
+          ].map(sec.safeCsvCell).join(',');
+        })
+      ];
+      return finish(new Response('\uFEFF' + caLines.join('\r\n'), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="ca-gst-summary.csv"',
+          'Cache-Control': 'no-store'
+        }
+      }), { isHtml: false });
+    }
     const rawMod = String(query.module || 'patients').toLowerCase().replace(/[^a-z]/g, '') || 'patients';
     const modAlias = {
       patient: 'patients',
@@ -353,6 +533,9 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
     };
     const mod = modAlias[rawMod];
     if (!mod) return finish(sendPlain(`Unsupported report module: ${rawMod}.`, 400));
+    if ((mod === 'patients' || mod === 'billing' || mod === 'expense') && !canBulkExport(actor)) {
+      return finish(sendPlain('Owner or admin access required to export this report.', 403));
+    }
     const range = parseReportDateFilter(query);
     if (range.invalid) return finish(sendPlain('Start date cannot be after end date.', 400));
     const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
@@ -474,6 +657,9 @@ async function handleReportRoutes({ request, env, d1, tenantId, doctorMeta, path
 
   if (REPORT_MODULE_ROUTES[pathname]) {
     const mod = REPORT_MODULE_ROUTES[pathname];
+    if ((mod === 'billing' || mod === 'financial' || mod === 'payment' || mod === 'expense' || mod === 'patient') && !canAccessFinanceReports(actor)) {
+      return finish(sendPartialHtml(`<div class="ui-alert ui-alert-error m-3" role="alert">Owner, doctor, or admin access required for this report.</div>`, 403));
+    }
     const locFilter = db.normalizeBranchFilter(query.locationId || query.location || '');
     const range = parseReportDateFilter(query);
     if (range.invalid) {

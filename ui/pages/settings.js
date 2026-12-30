@@ -545,8 +545,125 @@
     });
   }
 
+  function escStaff(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function loadStaffLogins() {
+    var wrap = document.getElementById('staffAccountsTableWrap');
+    if (!wrap) return;
+    fetch('/api/staff', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Staff accounts unavailable.');
+          return d;
+        });
+      })
+      .then(function (d) {
+        var list = Array.isArray(d.staff) ? d.staff : (Array.isArray(d.items) ? d.items : []);
+        if (!list.length) {
+          wrap.innerHTML = '<div class="small text-muted py-2">No separate staff logins configured yet.</div>';
+          return;
+        }
+        var rows = list.map(function (st) {
+          var active = st.isActive !== false && st.is_active !== 0;
+          var pct = Number(st.commissionPct !== undefined ? st.commissionPct : (st.commission_pct || 0));
+          return '<tr>' +
+            '<td data-label="Name"><strong>' + escStaff(st.fullName || st.full_name || st.name) + '</strong></td>' +
+            '<td data-label="Email">' + escStaff(st.email) + '</td>' +
+            '<td data-label="Role"><span class="badge ui-badge ui-badge-teal">' + escStaff(st.role) + '</span></td>' +
+            '<td data-label="Commission" class="tabular-nums">' + escStaff(pct) + '%</td>' +
+            '<td data-label="Status"><span class="ui-status ' + (active ? 'ui-status-confirmed' : 'ui-status-cancelled') + '">' + (active ? 'Active' : 'Disabled') + '</span></td>' +
+            '<td data-label="Action" class="ui-nowrap"><div class="d-inline-flex ui-gap-1">' +
+              '<button type="button" class="btn btn-xs btn-outline-secondary js-staff-toggle" data-staff-id="' + escStaff(st.id) + '" data-next-active="' + (active ? '0' : '1') + '">' + (active ? 'Disable' : 'Enable') + '</button>' +
+              '<button type="button" class="btn btn-xs btn-outline-danger js-staff-delete" data-staff-id="' + escStaff(st.id) + '">Delete</button>' +
+            '</div></td></tr>';
+        }).join('');
+        wrap.innerHTML = '<table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Commission</th><th>Status</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      })
+      .catch(function (err) {
+        wrap.innerHTML = '<div class="small text-muted py-2">' + escStaff((err && err.message) || 'Could not load staff logins.') + '</div>';
+      });
+  }
+
+  function showStaffFeedback(msg, isErr) {
+    var fb = document.getElementById('staffFeedback');
+    if (!fb) return;
+    fb.className = 'small mb-2 ' + (isErr ? 'text-danger' : 'text-success');
+    fb.setAttribute('role', isErr ? 'alert' : 'status');
+    fb.textContent = msg;
+    fb.classList.remove('ui-d-none');
+  }
+
+  if (panel) {
+    panel.addEventListener('htmx:afterSwap', function () {
+      if (document.getElementById('staffAccountsTableWrap')) loadStaffLogins();
+    });
+    panel.addEventListener('submit', function (e) {
+      var sf = e.target && e.target.closest ? e.target.closest('#staffAccountForm') : null;
+      if (!sf) return;
+      e.preventDefault();
+      var btn = document.getElementById('staffSaveBtn');
+      if (btn) btn.disabled = true;
+      var payload = {
+        fullName: (document.getElementById('staffFullName') || {}).value || '',
+        email: (document.getElementById('staffEmail') || {}).value || '',
+        role: (document.getElementById('staffRole') || {}).value || 'receptionist',
+        commissionPct: Number((document.getElementById('staffCommPct') || {}).value || 0),
+        password: (document.getElementById('staffPassword') || {}).value || ''
+      };
+      fetch('/api/staff/save', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not create staff login.');
+          return d;
+        });
+      }).then(function () {
+        sf.reset();
+        showStaffFeedback('Staff login created.', false);
+        loadStaffLogins();
+      }).catch(function (err) {
+        showStaffFeedback((err && err.message) || 'Could not create staff login.', true);
+      }).finally(function () { if (btn) btn.disabled = false; });
+    });
+    panel.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#staffRefreshBtn')) {
+        loadStaffLogins();
+        return;
+      }
+      var tog = e.target && e.target.closest ? e.target.closest('.js-staff-toggle') : null;
+      if (tog) {
+        fetch('/api/staff/toggle', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ id: tog.getAttribute('data-staff-id'), isActive: tog.getAttribute('data-next-active') === '1' })
+        }).then(function (r) { if (!r.ok) throw new Error('Could not update status.'); loadStaffLogins(); })
+          .catch(function (err) { showStaffFeedback((err && err.message) || 'Failed.', true); });
+        return;
+      }
+      var del = e.target && e.target.closest ? e.target.closest('.js-staff-delete') : null;
+      if (del) {
+        fetch('/api/staff/delete', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ id: del.getAttribute('data-staff-id') })
+        }).then(function (r) { if (!r.ok) throw new Error('Could not delete staff login.'); loadStaffLogins(); })
+          .catch(function (err) { showStaffFeedback((err && err.message) || 'Failed.', true); });
+      }
+    });
+  }
+
   syncTabFromUrl(false);
   wireShortcutsPreferenceToggle();
+  if (document.getElementById('staffAccountsTableWrap')) loadStaffLogins();
   window.addEventListener('popstate', function () {
     syncTabFromUrl(true);
   });

@@ -19,7 +19,9 @@ const {
   getRawPatientId,
   parseStrictMoney,
   normalizeGenderCode,
-  defaultTitleForGender
+  defaultTitleForGender,
+  getActorMeta,
+  canModifyCatalogOrLogo
 } = require('./shared');
 const { handleMultipartPatientFileUpload } = require('./ops');
 
@@ -56,6 +58,7 @@ async function hydrateLabDueDates(d1, tenantId, orders) {
 
 function computeInventorySummary(items, todayDt) {
   let lowStockCount = 0;
+  let expiring30Count = 0;
   let expiringSoonCount = 0;
   let expiredCount = 0;
   let totalStockValue = 0;
@@ -77,6 +80,7 @@ function computeInventorySummary(items, todayDt) {
       if (expDt && !Number.isNaN(expDt.getTime())) {
         const diffDays = Math.floor((new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate()).getTime() - baseMs) / 86400000);
         if (diffDays < 0) expiredCount += 1;
+        else if (diffDays <= 30) { expiring30Count += 1; expiringSoonCount += 1; }
         else if (diffDays <= 60) expiringSoonCount += 1;
       }
     }
@@ -84,6 +88,7 @@ function computeInventorySummary(items, todayDt) {
   return {
     totalItems: (items || []).length,
     lowStockCount,
+    expiring30Count,
     expiringSoonCount,
     expiredCount,
     expiringTotalCount: expiringSoonCount + expiredCount,
@@ -91,15 +96,131 @@ function computeInventorySummary(items, todayDt) {
   };
 }
 
-async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFileStorage, pathname, query, method, activeKey, finish }) {
+async function handleLabRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, hasFileStorage, pathname, query, method, activeKey, finish }) {
   if (pathname === '/api/inventory' && method === 'GET') {
-    const items = await listInventory(d1, tenantId);
+    const [items, supRes, linkRes] = await Promise.all([
+      listInventory(d1, tenantId),
+      d1.prepare(`SELECT id, data_json FROM settings_items WHERE tenant_id = ? AND catalog = 'suppliersList'`).bind(tenantId).all(),
+      d1.prepare(`SELECT * FROM procedure_inventory_links WHERE tenant_id = ? ORDER BY procedure_name ASC, rowid ASC`).bind(tenantId).all()
+    ]);
+    const supPhoneByName = new Map();
+    for (const r of supRes.results || []) {
+      const s = db.safeJsonParse(r.data_json, {});
+      const k = String(s.name || '').trim().toLowerCase();
+      if (k && s.phone) supPhoneByName.set(k, String(s.phone).trim());
+    }
+    const enrichedItems = items.map((it) => ({
+      ...it,
+      supplierPhone: supPhoneByName.get(String(it.supplierName || '').trim().toLowerCase()) || ''
+    }));
     const todayDt = store.parseDDMMYYYY(store.getClinicTodayDDMMYYYY(env));
-    const summary = computeInventorySummary(items, todayDt);
+    const summary = computeInventorySummary(enrichedItems, todayDt);
+    const links = (linkRes.results || []).map(db.rowToProcedureInventoryLink);
     const state = db.createBlankStateSkeleton(doctorMeta);
-    state.inventoryList = items;
+    state.inventoryList = enrichedItems;
     const html = createViews(state, TOKENS_CSS, env).buildInventoryTableHtml();
-    return finish(sendJson({ ok: true, items, summary, html }));
+    return finish(sendJson({ ok: true, items: enrichedItems, summary, links, html }));
+  }
+
+  if (pathname === '/inventory/link/save' && method === 'POST') {
+    if (!canModifyCatalogOrLogo(getActorMeta(doctorAccount))) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may link inventory to procedures.' }, 403));
+    }
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || '', 80) || db.newId();
+    const procedureName = sec.clampString(body.procedureName || body.procedure_name || '', 160);
+    const inventoryId = sec.clampString(body.inventoryId || body.inventory_id || '', 80);
+    const qtyNum = Number(body.qtyPerUse ?? body.qty_per_use ?? 1);
+    const qtyPerUse = Number.isFinite(qtyNum) && qtyNum > 0 ? Math.min(1000, qtyNum) : 1;
+    if (!procedureName || !inventoryId) {
+      return finish(sendJson({ ok: false, error: 'Procedure name and inventory item are required.' }, 400));
+    }
+    const invExists = await d1.prepare(`SELECT id FROM inventory WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, inventoryId).first();
+    if (!invExists) return finish(sendJson({ ok: false, error: 'Inventory item not found.' }, 404));
+    await d1.prepare(
+      `INSERT INTO procedure_inventory_links (tenant_id, id, procedure_name, inventory_id, qty_per_use)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(tenant_id, id) DO UPDATE SET procedure_name = excluded.procedure_name, inventory_id = excluded.inventory_id, qty_per_use = excluded.qty_per_use`
+    ).bind(tenantId, id, procedureName, inventoryId, qtyPerUse).run();
+    const linksRes = await d1.prepare(`SELECT * FROM procedure_inventory_links WHERE tenant_id = ? ORDER BY procedure_name ASC, rowid ASC`).bind(tenantId).all();
+    return finish(sendJson({ ok: true, id, links: (linksRes.results || []).map(db.rowToProcedureInventoryLink) }));
+  }
+
+  if (pathname === '/inventory/link/delete' && method === 'POST') {
+    if (!canModifyCatalogOrLogo(getActorMeta(doctorAccount))) {
+      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may remove inventory links.' }, 403));
+    }
+    const body = await parseBody(request);
+    const id = sec.clampString(body.id || '', 80);
+    if (!id) return finish(sendJson({ ok: false, error: 'Link ID is required.' }, 400));
+    await d1.prepare(`DELETE FROM procedure_inventory_links WHERE tenant_id = ? AND id = ?`).bind(tenantId, id).run();
+    return finish(sendJson({ ok: true, deletedId: id }));
+  }
+
+  if (pathname === '/inventory/deduct' && method === 'POST') {
+    const body = await parseBody(request);
+    const procName = sec.clampString(body.procedureName || body.procedure_name || '', 160);
+    const qtyMult = Math.max(1, Math.min(100, Number(body.multiplier || body.qty || 1) || 1));
+    const singleInvId = sec.clampString(body.inventoryId || body.inventory_id || '', 80);
+    let deductions = [];
+    if (singleInvId) {
+      deductions = [{ inventoryId: singleInvId, qty: qtyMult }];
+    } else if (procName) {
+      const linkRes = await d1.prepare(
+        `SELECT inventory_id, qty_per_use FROM procedure_inventory_links WHERE tenant_id = ? AND lower(procedure_name) = lower(?)`
+      ).bind(tenantId, procName).all();
+      deductions = (linkRes.results || []).map((r) => ({ inventoryId: String(r.inventory_id), qty: Math.max(0.01, Number(r.qty_per_use || 1) * qtyMult) }));
+    }
+    if (!deductions.length) {
+      return finish(sendJson({ ok: false, error: 'No consumables linked to this procedure yet.' }, 404));
+    }
+    const stmts = deductions.map((d) =>
+      d1.prepare(
+        `UPDATE inventory
+         SET stock = MAX(0, stock - ?),
+             status = CASE WHEN MAX(0, stock - ?) <= 0 THEN 'Out of Stock' WHEN MAX(0, stock - ?) <= reorder_level THEN 'Low Stock' ELSE 'In Stock' END
+         WHERE tenant_id = ? AND id = ?
+         RETURNING id, name, stock, unit, status`
+      ).bind(d.qty, d.qty, d.qty, tenantId, d.inventoryId)
+    );
+    stmts.push(db.touchSavedAtStmt(d1, tenantId));
+    const res = await d1.batch(stmts);
+    const updated = [];
+    for (let i = 0; i < deductions.length; i++) {
+      const row = res[i] && res[i].results && res[i].results[0];
+      if (row) updated.push({ id: String(row.id), name: String(row.name), stock: Number(row.stock || 0), unit: String(row.unit || ''), status: String(row.status || ''), deducted: deductions[i].qty });
+    }
+    return finish(sendJson({ ok: true, deductedCount: updated.length, updated }));
+  }
+
+  if (pathname === '/lab/procedure-margin' && method === 'GET') {
+    const [ordRes, procRes] = await d1.batch([
+      d1.prepare(`SELECT id, patient_id, patient_name, title, tooth, lab_name, cost, status, material, shade, procedure_id, remake_count FROM lab_orders WHERE tenant_id = ? AND trim(COALESCE(procedure_id, '')) != '' ORDER BY rowid DESC`).bind(tenantId),
+      d1.prepare(`SELECT id, patient_id, name, teeth, total FROM dental_procedures WHERE tenant_id = ?`).bind(tenantId)
+    ]);
+    const procById = new Map((procRes.results || []).map((p) => [String(p.id), p]));
+    const items = (ordRes.results || []).map((o) => {
+      const pr = procById.get(String(o.procedure_id));
+      const patientFee = store.roundCurrency(pr ? Number(pr.total || 0) : 0);
+      const labCost = store.roundCurrency(Number(o.cost || 0));
+      return {
+        orderId: String(o.id),
+        procedureId: String(o.procedure_id || ''),
+        patientName: String(o.patient_name || ''),
+        title: String(o.title || ''),
+        labName: String(o.lab_name || ''),
+        material: String(o.material || ''),
+        shade: String(o.shade || ''),
+        status: String(o.status || ''),
+        remakeCount: Number(o.remake_count || 0),
+        patientFee,
+        labCost,
+        margin: store.roundCurrency(patientFee - labCost)
+      };
+    });
+    const totalFee = store.roundCurrency(items.reduce((s, x) => s + x.patientFee, 0));
+    const totalCost = store.roundCurrency(items.reduce((s, x) => s + x.labCost, 0));
+    return finish(sendJson({ ok: true, count: items.length, totalFee, totalCost, totalMargin: store.roundCurrency(totalFee - totalCost), items }));
   }
 
   if (pathname === '/inventory/meta' && method === 'POST') {
@@ -183,7 +304,11 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
         tooth: sec.clampString(params.tooth || '', 40),
         cost: costCheck.value,
         status: sec.clampString(params.status || params.OrderStatus || 'Ordered', 40),
-        message: sec.clampString(params.notes || params.message || params.Message || '', 500)
+        message: sec.clampString(params.notes || params.message || params.Message || '', 500),
+        shade: sec.clampString(params.shade || params.Shade || '', 40),
+        material: sec.clampString(params.material || params.Material || '', 60),
+        procedureId: sec.clampString(params.procedureId || params.procedure_id || '', 80),
+        remakeReason: sec.clampString(params.remakeReason || params.remake_reason || '', 240)
       }, wantsHtml ? null : (patient ? 'patient' : 'all'));
       saved.order.dueDate = normDue;
       if (normDue) {
@@ -436,7 +561,11 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
       tooth: sec.clampString(body.tooth || body.Tooth || '', 40),
       cost: costCheck.value,
       status: sec.clampString(body.OrderStatus || body.status || 'Ordered', 40),
-      message: sec.clampString(body.Message || body.message || body.notes || '', 500)
+      message: sec.clampString(body.Message || body.message || body.notes || '', 500),
+      shade: sec.clampString(body.shade || body.Shade || '', 40),
+      material: sec.clampString(body.material || body.Material || '', 60),
+      procedureId: sec.clampString(body.procedureId || body.procedure_id || '', 80),
+      remakeReason: sec.clampString(body.remakeReason || body.remake_reason || '', 240)
     });
     const rawDue = sec.clampString(body.dueDate || body.due_date || body.DueDate || body.expectedDeliveryDate || '', 40);
     const normDue = rawDue ? store.normalizeDateDDMMYYYY(rawDue, env) : '';
@@ -503,7 +632,11 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
       tooth: (body.tooth !== undefined || body.Tooth !== undefined) ? sec.clampString(body.tooth ?? body.Tooth ?? '', 40) : undefined,
       status: body.OrderStatus !== undefined || body.status !== undefined ? sec.clampString(body.OrderStatus ?? body.status ?? '', 40) : undefined,
       message: (body.Message !== undefined || body.message !== undefined || body.notes !== undefined) ? sec.clampString(body.Message ?? body.message ?? body.notes ?? '', 500) : undefined,
-      cost: nextCost
+      cost: nextCost,
+      shade: (body.shade !== undefined || body.Shade !== undefined) ? sec.clampString(body.shade ?? body.Shade ?? '', 40) : undefined,
+      material: (body.material !== undefined || body.Material !== undefined) ? sec.clampString(body.material ?? body.Material ?? '', 60) : undefined,
+      procedureId: (body.procedureId !== undefined || body.procedure_id !== undefined) ? sec.clampString(body.procedureId ?? body.procedure_id ?? '', 80) : undefined,
+      remakeReason: (body.remakeReason !== undefined || body.remake_reason !== undefined) ? sec.clampString(body.remakeReason ?? body.remake_reason ?? '', 240) : undefined
     });
     if (!order) return finish(sendJson({ ok: false, error: 'Lab order not found' }, 404));
     if (order.error) return finish(sendJson({ ok: false, error: order.error }, 400));
@@ -547,7 +680,10 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorMeta, hasFile
     const body = await parseBody(request);
     const orderId = sec.clampString(body.id || body.orderId || body.OrderID || '', 80);
     const newStatus = sec.clampString(body.status || body.OrderStatus || 'Ordered', 40);
-    const order = await mut.updateLabOrderStatus(d1, tenantId, orderId, newStatus);
+    const remakeReason = (body.remakeReason !== undefined || body.remake_reason !== undefined)
+      ? sec.clampString(body.remakeReason ?? body.remake_reason ?? '', 240)
+      : undefined;
+    const order = await mut.updateLabOrderStatus(d1, tenantId, orderId, newStatus, remakeReason);
     if (!order) return finish(sendJson({ error: 'Lab order not found' }, 404));
     return finish(sendJson({ ok: true, order }));
   }

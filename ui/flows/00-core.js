@@ -167,6 +167,112 @@ function getScopedLocalStoreKey() {
   return tid ? (LOCAL_STORE_KEY_PREFIX + ':' + tid) : LOCAL_STORE_KEY_PREFIX;
 }
 
+export var OFFLINE_SCHED_KEY_PREFIX = 'dentagram_offline_sched_';
+
+function getTodayIstIsoDate() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  } catch (_e) {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+}
+
+export function getOfflineScheduleKey() {
+  var tid = getCurrentTenantId();
+  return tid ? (OFFLINE_SCHED_KEY_PREFIX + tid) : '';
+}
+
+export function clearOfflineSchedules(keepKey) {
+  try {
+    if (!window.localStorage) return;
+    var toRemove = [];
+    for (var i = 0; i < window.localStorage.length; i++) {
+      var k = window.localStorage.key(i);
+      if (k && k.indexOf(OFFLINE_SCHED_KEY_PREFIX) === 0 && k !== keepKey) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach(function (k) { window.localStorage.removeItem(k); });
+  } catch (e) { recordUiWarning('clearOfflineSchedules', e); }
+}
+
+export function saveOfflineSchedule(rows) {
+  if (isPublicAuthPage() || !window.localStorage) return false;
+  var key = getOfflineScheduleKey();
+  var tid = getCurrentTenantId();
+  if (!key || !tid) return false;
+  var safeRows = (Array.isArray(rows) ? rows : []).slice(0, 60).map(function (r) {
+    return {
+      time: String((r && r.time) || '').slice(0, 24),
+      patientName: String((r && (r.patientName || r.title)) || '').slice(0, 80),
+      mobile: String((r && r.mobile) || '').slice(0, 24),
+      status: String((r && r.status) || '').slice(0, 24),
+      title: String((r && (r.treatment || r.title)) || '').slice(0, 80),
+      doctorName: String((r && r.doctorName) || '').slice(0, 60)
+    };
+  });
+  var payload = {
+    tenantId: tid,
+    date: getTodayIstIsoDate(),
+    savedAt: new Date().toISOString(),
+    appointments: safeRows
+  };
+  try {
+    var serialized = JSON.stringify(payload);
+    if (serialized.length > 48 * 1024) return false;
+    clearOfflineSchedules(key);
+    window.localStorage.setItem(key, serialized);
+    return true;
+  } catch (e) {
+    recordUiWarning('saveOfflineSchedule', e);
+    return false;
+  }
+}
+
+export function loadOfflineSchedule() {
+  if (isPublicAuthPage() || !window.localStorage) return null;
+  var key = getOfflineScheduleKey();
+  var tid = getCurrentTenantId();
+  if (!key || !tid) return null;
+  try {
+    var raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    if (!parsed || String(parsed.tenantId || '') !== tid || parsed.date !== getTodayIstIsoDate()) {
+      window.localStorage.removeItem(key);
+      return null;
+    }
+    return parsed;
+  } catch (_e) {
+    try { window.localStorage.removeItem(key); } catch (_e2) { /* noop */ }
+    return null;
+  }
+}
+
+export function wipeAllClientCachesOnSignOut() {
+  clearAllTenantStorageOnSignOut();
+  try {
+    if (window.sessionStorage) window.sessionStorage.clear();
+  } catch (e) { recordUiWarning('wipeSession', e); }
+  try {
+    if (window.caches && typeof window.caches.keys === 'function') {
+      window.caches.keys().then(function (keys) {
+        return Promise.all(
+          keys
+            .filter(function (k) { return k.indexOf('dentagram-') === 0 || k.indexOf('pulse-') === 0; })
+            .map(function (k) { return window.caches.delete(k); })
+        );
+      }).catch(function () { /* noop */ });
+    }
+  } catch (e) { recordUiWarning('wipeCaches', e); }
+}
+
 export function clearStaleTenantSnapshots() {
   try {
     if (!window.localStorage) return;
@@ -181,6 +287,7 @@ export function clearStaleTenantSnapshots() {
       }
     }
     toRemove.forEach(function (k) { window.localStorage.removeItem(k); });
+    clearOfflineSchedules(onPublicAuth ? '' : getOfflineScheduleKey());
     if (onPublicAuth) {
       window.localStorage.removeItem(SYNC_PULSE_KEY);
       window.localStorage.removeItem(LAST_PATIENT_KEY);
@@ -217,6 +324,7 @@ export function clearAllTenantStorageOnSignOut() {
       }
     }
     toRemove.forEach(function (k) { window.localStorage.removeItem(k); });
+    clearOfflineSchedules('');
   } catch (e) { recordUiWarning('clearAllTenantStorageOnSignOut', e); }
 }
 

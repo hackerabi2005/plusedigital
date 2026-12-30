@@ -528,3 +528,78 @@ main #txtGotodate {
   box-shadow: var(--ui-shadow-2);
   color: var(--ui-ink);
 }
+
+/* v61 Wave 0: Side-by-side Chair / Doctor resource columns & appointment-type accents */
+.ui-cal-timegrid.is-resource-cols {
+  grid-template-columns: 62px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(170px, 1fr);
+}
+.ui-cal-timegrid.is-resource-cols.is-cols-1 {
+  grid-template-columns: 62px minmax(220px, 1fr);
+  grid-auto-flow: row;
+}
+.ui-cal-timegrid.is-resource-cols.is-cols-2 {
+  grid-template-columns: 62px repeat(2, minmax(170px, 1fr));
+  grid-auto-flow: row;
+}
+.ui-cal-timegrid.is-resource-cols.is-cols-3 {
+  grid-template-columns: 62px repeat(3, minmax(170px, 1fr));
+  grid-auto-flow: row;
+}
+.ui-cal-timegrid.is-resource-cols.is-cols-4 {
+  grid-template-columns: 62px repeat(4, minmax(170px, 1fr));
+  grid-auto-flow: row;
+}
+.ui-cal-timegrid.is-resource-cols.is-cols-5 {
+  grid-template-columns: 62px repeat(5, minmax(170px, 1fr));
+  grid-auto-flow: row;
+}
+.ui-cal-timegrid.is-resource-cols.is-cols-6 {
+  grid-template-columns: 62px repeat(6, minmax(170px, 1fr));
+  grid-auto-flow: row;
+}
+@media (max-width: 768px) {
+  .ui-cal-timegrid.is-resource-cols {
+    grid-auto-columns: minmax(156px, 1fr);
+  }
+  .ui-cal-timegrid.is-resource-cols.is-cols-2 {
+    grid-template-columns: 56px repeat(2, minmax(156px, 1fr));
+  }
+  .ui-cal-timegrid.is-resource-cols.is-cols-3 {
+    grid-template-columns: 56px repeat(3, minmax(156px, 1fr));
+  }
+  .ui-cal-timegrid.is-resource-cols.is-cols-4 {
+    grid-template-columns: 56px repeat(4, minmax(156px, 1fr));
+  }
+  .ui-cal-timegrid.is-resource-cols.is-cols-5 {
+    grid-template-columns: 56px repeat(5, minmax(156px, 1fr));
+  }
+  .ui-cal-timegrid.is-resource-cols.is-cols-6 {
+    grid-template-columns: 56px repeat(6, minmax(156px, 1fr));
+  }
+}
+
+/* Appointment-type left accent bars (layered cleanly with status colors) */
+.ui-cal-ev.is-type-consult,
+.ui-cal-ev.is-type-rct,
+.ui-cal-ev.is-type-ortho,
+.ui-cal-ev.is-type-surgery,
+.ui-cal-ev.is-type-scaling {
+  border-left-width: 4px;
+}
+.ui-cal-ev.is-type-consult {
+  border-left-color: var(--ui-teal);
+}
+.ui-cal-ev.is-type-rct {
+  border-left-color: var(--ui-dental-fracture);
+}
+.ui-cal-ev.is-type-ortho {
+  border-left-color: var(--ui-dental-supraerupted);
+}
+.ui-cal-ev.is-type-surgery {
+  border-left-color: var(--ui-dental-abscess);
+}
+.ui-cal-ev.is-type-scaling {
+  border-left-color: var(--ui-dental-abrasion);
+}

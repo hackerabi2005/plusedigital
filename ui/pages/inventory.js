@@ -80,8 +80,206 @@
       .catch(function () {});
   }
 
+  /* Procedure-Consumable Links & 1-Click Deduct */
+  function escInv(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  var linksCard = document.getElementById('inventoryProcLinksCard');
+  if (!linksCard) {
+    linksCard = document.createElement('section');
+    linksCard.id = 'inventoryProcLinksCard';
+    linksCard.className = 'card p-3 mt-3';
+    linksCard.setAttribute('aria-labelledby', 'invProcLinksHeading');
+    linksCard.innerHTML =
+      '<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 ui-gap-2">' +
+        '<div>' +
+          '<h2 id="invProcLinksHeading" class="h6 m-0 ui-fw-700"><i class="fas fa-link mr-1 ui-text-teal" aria-hidden="true"></i>Procedure Consumable Links &amp; 1-Click Deduct</h2>' +
+          '<p class="small text-muted m-0">Map consumables per procedure and deduct stock in one tap after chairside visits.</p>' +
+        '</div>' +
+      '</div>' +
+      '<div id="invLinkFeedback" class="small mb-2 ui-d-none" role="status"></div>' +
+      '<form id="invLinkForm" class="form-row align-items-end mb-2">' +
+        '<div class="col-12 col-md-4 mb-2"><label for="invLinkProcName" class="small text-muted mb-1">Procedure Name</label><input id="invLinkProcName" type="text" class="form-control form-control-sm" placeholder="e.g. Root Canal Treatment" maxlength="160" required></div>' +
+        '<div class="col-12 col-md-4 mb-2"><label for="invLinkItemId" class="small text-muted mb-1">Inventory Item</label><select id="invLinkItemId" class="form-control form-control-sm" required><option value="">Loading items&hellip;</option></select></div>' +
+        '<div class="col-6 col-md-2 mb-2"><label for="invLinkQty" class="small text-muted mb-1">Qty / Use</label><input id="invLinkQty" type="number" min="0.01" max="1000" step="0.01" class="form-control form-control-sm tabular-nums" value="1" required></div>' +
+        '<div class="col-6 col-md-2 mb-2"><button type="submit" id="invLinkSaveBtn" class="btn btn-sm btn-primary btn-block">Link</button></div>' +
+      '</form>' +
+      '<div id="invLinksWrap" class="table-responsive"><div class="small text-muted py-2">Loading links&hellip;</div></div>';
+    box.parentNode.insertBefore(linksCard, box.nextSibling);
+  }
+
+  var invItemsCache = [];
+  var invLinksCache = [];
+
+  function showLinkFeedback(msg, isErr) {
+    var fb = document.getElementById('invLinkFeedback');
+    if (!fb) return;
+    fb.className = 'small mb-2 ' + (isErr ? 'text-danger' : 'text-success');
+    fb.setAttribute('role', isErr ? 'alert' : 'status');
+    fb.textContent = msg;
+    fb.classList.remove('ui-d-none');
+  }
+
+  function renderProcLinks() {
+    var sel = document.getElementById('invLinkItemId');
+    if (sel) {
+      var prev = sel.value;
+      sel.innerHTML = invItemsCache.length
+        ? invItemsCache.map(function (it) {
+            return '<option value="' + escInv(it.id) + '">' + escInv(it.name) + ' (' + escInv(it.stock) + ' ' + escInv(it.unit || 'units') + ')</option>';
+          }).join('')
+        : '<option value="">Add an inventory item first</option>';
+      if (prev && Array.prototype.some.call(sel.options, function (o) { return o.value === prev; })) {
+        sel.value = prev;
+      }
+    }
+    var linksWrap = document.getElementById('invLinksWrap');
+    if (!linksWrap) return;
+    if (!invLinksCache.length) {
+      linksWrap.innerHTML = '<div class="small text-muted py-2">No consumables linked to procedures yet.</div>';
+      return;
+    }
+    var byId = {};
+    invItemsCache.forEach(function (it) { byId[String(it.id)] = it; });
+    var rows = invLinksCache.map(function (lk) {
+      var procName = lk.procedureName || lk.procedure_name || '';
+      var invId = String(lk.inventoryId || lk.inventory_id || '');
+      var qty = Number(lk.qtyPerUse !== undefined ? lk.qtyPerUse : (lk.qty_per_use || 1));
+      var item = byId[invId];
+      var itemLabel = item ? (item.name + ' (' + item.stock + ' ' + (item.unit || 'units') + ')') : ('Item #' + invId);
+      return '<tr>' +
+        '<td data-label="Procedure"><strong>' + escInv(procName) + '</strong></td>' +
+        '<td data-label="Consumable">' + escInv(itemLabel) + '</td>' +
+        '<td data-label="Qty / Use" class="tabular-nums">' + escInv(qty) + '</td>' +
+        '<td data-label="Action" class="ui-nowrap"><div class="d-inline-flex ui-gap-1">' +
+          '<button type="button" class="btn btn-xs btn-outline-primary js-inv-deduct-proc" data-proc="' + escInv(procName) + '">Deduct 1x</button>' +
+          '<button type="button" class="btn btn-xs btn-outline-danger js-inv-link-del" data-link-id="' + escInv(lk.id) + '">Remove</button>' +
+        '</div></td></tr>';
+    }).join('');
+    linksWrap.innerHTML = '<table class="table table-sm table-bordered mb-0 ui-responsive-cards"><thead><tr><th>Procedure</th><th>Consumable</th><th>Qty / Use</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function loadInventoryAndLinks(alsoSwapTable) {
+    fetch('/api/inventory?_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.ok) return;
+        invItemsCache = Array.isArray(d.items) ? d.items : [];
+        invLinksCache = Array.isArray(d.links) ? d.links : [];
+        if (alsoSwapTable && typeof d.html === 'string') {
+          swapInventoryHtml(d.html);
+        }
+        renderProcLinks();
+      })
+      .catch(function () {});
+  }
+
+  var linkForm = document.getElementById('invLinkForm');
+  if (linkForm) {
+    linkForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var procName = (document.getElementById('invLinkProcName').value || '').trim();
+      var invId = (document.getElementById('invLinkItemId').value || '').trim();
+      var qty = Number(document.getElementById('invLinkQty').value || 1);
+      if (!procName || !invId) return showLinkFeedback('Select an inventory item and enter a procedure name.', true);
+      var btn = document.getElementById('invLinkSaveBtn');
+      if (btn) btn.disabled = true;
+      fetch('/inventory/link/save', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ procedureName: procName, inventoryId: invId, qtyPerUse: qty })
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not link consumable.');
+            return d;
+          });
+        })
+        .then(function (d) {
+          if (Array.isArray(d.links)) {
+            invLinksCache = d.links;
+            renderProcLinks();
+          } else {
+            loadInventoryAndLinks(false);
+          }
+          linkForm.reset();
+          document.getElementById('invLinkQty').value = '1';
+          showLinkFeedback('Consumable linked to procedure.', false);
+          if (window.uiNotify) window.uiNotify('Consumable linked.', 'success');
+        })
+        .catch(function (err) {
+          showLinkFeedback((err && err.message) || 'Could not link consumable.', true);
+        })
+        .finally(function () { if (btn) btn.disabled = false; });
+    });
+  }
+
+  linksCard.addEventListener('click', function (e) {
+    var deductBtn = e.target.closest('.js-inv-deduct-proc');
+    if (deductBtn) {
+      var proc = deductBtn.getAttribute('data-proc') || '';
+      if (!proc) return;
+      deductBtn.disabled = true;
+      fetch('/inventory/deduct', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ procedureName: proc, multiplier: 1 })
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not deduct stock.');
+            return d;
+          });
+        })
+        .then(function (d) {
+          var cnt = Number(d.deductedCount || 0);
+          showLinkFeedback('Deducted ' + cnt + ' linked item' + (cnt === 1 ? '' : 's') + ' for ' + proc + '.', false);
+          if (window.uiNotify) window.uiNotify('Stock deducted for ' + proc + '.', 'success');
+          loadInventoryAndLinks(true);
+        })
+        .catch(function (err) {
+          showLinkFeedback((err && err.message) || 'Could not deduct stock.', true);
+        })
+        .finally(function () { if (document.contains(deductBtn)) deductBtn.disabled = false; });
+      return;
+    }
+    var delBtn = e.target.closest('.js-inv-link-del');
+    if (delBtn) {
+      var id = delBtn.getAttribute('data-link-id') || '';
+      if (!id) return;
+      delBtn.disabled = true;
+      fetch('/inventory/link/delete', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ id: id })
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not remove link.');
+            return d;
+          });
+        })
+        .then(function () {
+          invLinksCache = invLinksCache.filter(function (lk) { return String(lk.id) !== String(id); });
+          renderProcLinks();
+          showLinkFeedback('Link removed.', false);
+        })
+        .catch(function (err) {
+          showLinkFeedback((err && err.message) || 'Could not remove link.', true);
+        })
+        .finally(function () { if (document.contains(delBtn)) delBtn.disabled = false; });
+    }
+  });
+
   wrap.addEventListener('htmx:afterSwap', function () {
     applyInvFilter(activeFilter);
+    loadInventoryAndLinks(false);
   });
 
   wrap.addEventListener('click', function (e) {
@@ -225,4 +423,5 @@
   });
 
   hydrateIfNeeded();
+  loadInventoryAndLinks(false);
 })();
