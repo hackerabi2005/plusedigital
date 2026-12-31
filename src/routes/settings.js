@@ -554,6 +554,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         return finish(sendJson({ ok: false, error: 'Valid staff email address is required.' }, 400));
       }
       if (!fullName) return finish(sendJson({ ok: false, error: 'Staff full name is required.' }, 400));
+      if (actor.isStaff && (rawRole === 'owner' || rawRole === 'clinic_admin')) {
+        return finish(sendJson({ ok: false, error: 'Staff accounts cannot assign owner or clinic_admin roles.' }, 403));
+      }
       if (!role) return finish(sendJson({ ok: false, error: 'Role must be doctor, associate, receptionist, or admin.' }, 400));
       // Prevent non-owner privilege escalation via role defaults or explicit overrides
       if (actor.isStaff) {
@@ -659,6 +662,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       const nextActive = body.isActive !== undefined
         ? (store.parseBool(body.isActive, true) ? 1 : 0)
         : (Number(existing.is_active) === 0 ? 1 : 0);
+      if (actor.isStaff && id === actor.staffId && nextActive === 0) {
+        return finish(sendJson({ ok: false, error: 'You cannot disable your own staff account.' }, 403));
+      }
       await d1.prepare(
         `UPDATE staff_accounts SET is_active = ?, token_version = token_version + ? WHERE tenant_id = ? AND id = ?`
       ).bind(nextActive, nextActive === 0 ? 1 : 0, tenantId, id).run();

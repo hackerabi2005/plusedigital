@@ -805,7 +805,7 @@ function enhanceSelectCarets(root) {
     var caret = document.createElement('span');
     caret.className = 'ui-select-caret';
     caret.setAttribute('aria-hidden', 'true');
-    uiSwapHtml(caret, '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5l3 3 3-3"/></svg>');
+    caret.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5l3 3 3-3"/></svg>';
     wrap.appendChild(caret);
   });
 }

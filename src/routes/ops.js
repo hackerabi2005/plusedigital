@@ -955,7 +955,7 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
       entityType: 'clinic_backup',
       entityId: tenantId,
       entityLabel: doctorMeta.clinicName || doctorMeta.loginId || 'Clinic Backup',
-      diff: { patients: counts.patients, appointments: counts.appointments, labOrders: counts.labOrders, currentPassword: confirmPw }
+      diff: { patients: counts.patients, appointments: counts.appointments, labOrders: counts.labOrders }
     });
     return finish(sendJson({ ok: true, savedAt: lastSavedAt, counts }));
   }

@@ -70,8 +70,22 @@ function isSafeStaticResponse(response) {
   return true;
 }
 
-self.addEventListener('install', function () {
+var PRECACHE_LAZY_ASSETS = [
+  '/ui/qr-pdf-lite.js?v=__UI_ASSET_HASH__',
+  '/ui/rx-india-data.js?v=__UI_ASSET_HASH__'
+];
+
+self.addEventListener('install', function (event) {
   self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return Promise.all(
+        PRECACHE_LAZY_ASSETS.map(function (u) {
+          return cache.add(u).catch(function () {});
+        })
+      );
+    }).catch(function () {})
+  );
 });
 
 self.addEventListener('activate', function (event) {

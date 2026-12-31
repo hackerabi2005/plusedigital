@@ -190,24 +190,27 @@ function boot() {
   wireSidebarExpandToggle();
   wireGlobalQuickTriggers();
   wireUnifiedAddPatientModal();
-  wireDatePickers();
   wireAccountDropdown();
   wireAlertsDropdown();
-  wireCurrencyPopover();
   wireMobileSearch();
-  wireDestructiveConfirmations();
-  wireGlobalSearchDropdown();
-  wireShortcutsAndSync();
-  wireSearchPage();
-  wireScrollMotion();
-  wireBookedSlotPopovers();
-  wireSelectCarets();
-  wireRxAllergyCheck();
-  wireClinicalFormValidations();
-  wirePatientDetailActions();
   wireUnifiedClinicalWorkspaces();
-  wireXrayAndFileDelegation();
-  wireOfflineAndPwa();
+  // Yield non-critical secondary wiring across micro-slices to reduce 4x-CPU main-thread TBT
+  var deferredTasks = [
+    [wireDatePickers, wireSelectCarets, wireCurrencyPopover],
+    [wireDestructiveConfirmations, wireGlobalSearchDropdown, wireShortcutsAndSync],
+    [wireSearchPage, wireScrollMotion, wireBookedSlotPopovers],
+    [wireRxAllergyCheck, wireClinicalFormValidations, wirePatientDetailActions],
+    [wireXrayAndFileDelegation, wireOfflineAndPwa]
+  ];
+  var runSlice = function (idx) {
+    if (idx >= deferredTasks.length) return;
+    var batch = deferredTasks[idx];
+    for (var i = 0; i < batch.length; i += 1) {
+      try { batch[i](); } catch (e) { recordUiWarning('boot.slice', e); }
+    }
+    setTimeout(function () { runSlice(idx + 1); }, 0);
+  };
+  setTimeout(function () { runSlice(0); }, 0);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

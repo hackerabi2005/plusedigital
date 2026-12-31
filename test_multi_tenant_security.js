@@ -1845,11 +1845,34 @@ async function runTests() {
       commissionPct: 30,
       permissions: { staff_manage: true, files_delete: false, clinic_logo: false }
     });
+    assert.strictEqual((await assocClient.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'owner', permissions: {} })).status, 403, 'Non-owner staff must get 403 assigning role=owner');
+    assert.strictEqual((await assocClient.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'clinic_admin', permissions: {} })).status, 403, 'Non-owner staff must get 403 assigning role=clinic_admin');
     assert.strictEqual((await assocClient.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'admin', permissions: {} })).status, 403, 'Non-admin with staff_manage must get 403 assigning role=admin with empty permissions');
     assert.strictEqual((await assocClient.postJson('/api/staff/save', { id: adminStaffId, email: 'clinicadmin@pearlsmile.in', fullName: 'Hijacked', role: 'receptionist', password: 'HijackedPass#2026!' })).status, 403, 'Non-admin with staff_manage must get 403 editing/resetting admin staff account');
     assert.strictEqual((await assocClient.postJson('/api/staff/toggle', { id: adminStaffId, isActive: false })).status, 403, 'Non-admin with staff_manage must get 403 disabling admin staff account');
     assert.strictEqual((await assocClient.postJson('/api/staff/delete', { id: adminStaffId })).status, 403, 'Non-admin with staff_manage must get 403 deleting admin staff account');
+    assert.strictEqual((await assocClient.postJson('/api/staff/toggle', { id: assocId, isActive: false })).status, 403, 'Staff member must get 403 disabling their own account');
     assert.strictEqual((await assocClient.postJson('/api/staff/delete', { id: assocId })).status, 403, 'Staff member must get 403 deleting their own account');
+    // Quick Apply Rx Kits isolation: associate kit does not overwrite owner kit & audit logs record staff actorId/actorName (never currentPassword)
+    const ownerKitRes = await docA.postJson('/dental/rxkits/save', { name: 'Owner Kit Alpha', medicines: [{ medicine: 'Amoxicillin 500mg', dosage: '1-0-1', duration: '5 Days' }] });
+    assert.strictEqual(ownerKitRes.status, 200, `Owner rx kit save failed: ${ownerKitRes.status}`);
+    const assocKitRes = await assocClient.postJson('/dental/rxkits/save', { name: 'Assoc Kit Beta', medicines: [{ medicine: 'Paracetamol 650mg', dosage: '1-1-1', duration: '3 Days' }] });
+    assert.strictEqual(assocKitRes.status, 200, `Assoc rx kit save failed: ${assocKitRes.status}`);
+    const ownerKitsAfter = (await (await docA.req('/dental/rxkits')).json()).items || [];
+    const assocKitsAfter = (await (await assocClient.req('/dental/rxkits')).json()).items || [];
+    assert(ownerKitsAfter.some((k) => k.name === 'Owner Kit Alpha') && !ownerKitsAfter.some((k) => k.name === 'Assoc Kit Beta'), 'Owner Rx kits must stay isolated from associate Rx kits');
+    assert(assocKitsAfter.some((k) => k.name === 'Assoc Kit Beta') && !assocKitsAfter.some((k) => k.name === 'Owner Kit Alpha'), 'Associate Rx kits must stay isolated from owner Rx kits');
+    await assocClient.postJson('/dental/rxkits/delete', { id: assocKitsAfter.find((k) => k.name === 'Assoc Kit Beta').id });
+    await docA.postJson('/dental/rxkits/delete', { id: ownerKitsAfter.find((k) => k.name === 'Owner Kit Alpha').id });
+    // Audit log actor attribution (staff id/name, never owner id) + zero currentPassword leakage
+    await assocClient.postJson('/api/staff/save', { email: 'audittest@pearlsmile.in', fullName: 'Audit Check Staff', role: 'receptionist', password: 'AuditCheckPass#2026!' });
+    const audJson = await (await docA.req('/api/audit-logs?limit=50')).json();
+    const audLogs = audJson.items || audJson.logs || [];
+    const staffCreateLog = audLogs.find((l) => l.action === 'STAFF_CREATE' && String(l.entityLabel || '').includes('Audit Check Staff'));
+    assert(staffCreateLog && staffCreateLog.actorId === assocId && String(staffCreateLog.actorName || '').includes('Vikram'), `Expected staff actorId=${assocId} in audit log, got ${JSON.stringify(staffCreateLog)}`);
+    assert(!JSON.stringify(audLogs).toLowerCase().includes('currentpassword'), 'Audit logs must never contain currentPassword');
+    const createdAudStaff = ((await (await docA.req('/api/staff')).json()).staff || []).find((s) => s.email === 'audittest@pearlsmile.in');
+    if (createdAudStaff) await docA.postJson('/api/staff/delete', { id: createdAudStaff.id });
     await docA.postJson('/api/staff/delete', { id: adminStaffId });
 
     // Receptionist RBAC on lab/video/CSV-import/onboarding/currency + GET 405 checks
