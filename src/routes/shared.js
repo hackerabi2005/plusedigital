@@ -888,20 +888,12 @@ async function getOwnerAlertCount(d1, tenantId, days = 7) {
   if (!d1 || !tid) return 0;
   const cutoffIso = new Date(Date.now() - Math.max(1, Number(days || 7)) * 86400000).toISOString();
   try {
-    const [audRes, ovrRes] = await d1.batch([
-      d1.prepare(
-        `SELECT COUNT(*) AS cnt FROM audit_logs
-         WHERE tenant_id = ? AND created_at >= ?
-           AND action IN ('BILL_VOID', 'PAYMENT_REFUND', 'CREDIT_NOTE_CREATE', 'PRICE_OVERRIDE', 'BILL_DELETE', 'PAYMENT_DELETE')`
-      ).bind(tid, cutoffIso),
-      d1.prepare(
-        `SELECT COUNT(*) AS cnt FROM dental_procedures
-         WHERE tenant_id = ? AND trim(COALESCE(price_override_reason, '')) != ''`
-      ).bind(tid)
-    ]);
-    const aCnt = Number((audRes.results && audRes.results[0] && audRes.results[0].cnt) || 0);
-    const oCnt = Number((ovrRes.results && ovrRes.results[0] && ovrRes.results[0].cnt) || 0);
-    return aCnt + oCnt;
+    const audRes = await d1.prepare(
+      `SELECT COUNT(*) AS cnt FROM audit_logs
+       WHERE tenant_id = ? AND created_at >= ?
+         AND action IN ('BILL_VOID', 'PAYMENT_REFUND', 'CREDIT_NOTE_CREATE', 'PRICE_OVERRIDE', 'BILL_DELETE', 'PAYMENT_DELETE')`
+    ).bind(tid, cutoffIso).first();
+    return Number((audRes && audRes.cnt) || 0);
   } catch {
     return 0;
   }

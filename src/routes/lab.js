@@ -21,6 +21,7 @@ const {
   normalizeGenderCode,
   defaultTitleForGender,
   getActorMeta,
+  hasPermission,
   canModifyCatalogOrLogo
 } = require('./shared');
 const { handleMultipartPatientFileUpload } = require('./ops');
@@ -512,6 +513,10 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendJson({ ok: true, partner: nextEntry }));
   }
   if (pathname === '/lab/deletepartner' && method === 'POST') {
+    const actor = getActorMeta(doctorAccount);
+    if (!hasPermission(actor, 'catalog_edit') && !hasPermission(actor, 'inventory_manage')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete lab partners.' }, 403));
+    }
     const body = await parseBody(request);
     const partnerId = sec.clampString(body.id || body.partnerId || body.labId || body.LabID || '', 80);
     if (!partnerId) return finish(sendJson({ ok: false, error: 'Lab partner ID is required.' }, 400));
@@ -688,6 +693,10 @@ async function handleLabRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendJson({ ok: true, order }));
   }
   if (pathname === '/lab/deletelaborder' && method === 'POST') {
+    const actor = getActorMeta(doctorAccount);
+    if (!hasPermission(actor, 'clinical_delete') && !hasPermission(actor, 'inventory_manage')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete lab orders.' }, 403));
+    }
     const body = await parseBody(request);
     const orderId = sec.clampString(body.id || body.orderId || body.OrderID || '', 80);
     if (!orderId) return finish(sendJson({ ok: false, error: 'Order ID required' }, 400));

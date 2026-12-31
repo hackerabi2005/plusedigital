@@ -162,6 +162,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   const sigDoctorKey = actorMeta.isStaff && actorMeta.staffId ? actorMeta.staffId : 'default';
   let hasClinicSignature = false;
   let clinicSignatureEtag = '';
+  let resolvedSigKey = sigDoctorKey;
   try {
     const sigRow = await d1.prepare(
       `SELECT etag FROM clinic_signatures WHERE tenant_id = ? AND doctor_key = ? LIMIT 1`
@@ -169,6 +170,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     if (sigRow && sigRow.etag) {
       hasClinicSignature = true;
       clinicSignatureEtag = String(sigRow.etag).trim();
+      resolvedSigKey = sigDoctorKey;
     } else if (sigDoctorKey !== 'default') {
       const defSig = await d1.prepare(
         `SELECT etag FROM clinic_signatures WHERE tenant_id = ? AND doctor_key = 'default' LIMIT 1`
@@ -176,6 +178,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
       if (defSig && defSig.etag) {
         hasClinicSignature = true;
         clinicSignatureEtag = String(defSig.etag).trim();
+        resolvedSigKey = 'default';
       }
     }
   } catch {}
@@ -190,7 +193,7 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     hasClinicSignature,
     clinicSignatureEtag,
     clinicSignatureUrl: hasClinicSignature
-      ? `/api/clinic-signature?doctorKey=${encodeURIComponent(sigDoctorKey === 'default' || !actorMeta.isStaff ? 'default' : sigDoctorKey)}&v=${encodeURIComponent(clinicSignatureEtag)}`
+      ? `/api/clinic-signature?doctorKey=${encodeURIComponent(resolvedSigKey)}&v=${encodeURIComponent(clinicSignatureEtag)}`
       : '',
     r2Enabled: hasFileStorage,
     hasFileStorage,

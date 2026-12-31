@@ -1826,9 +1826,79 @@ async function runTests() {
     await assocClient.req('/api/clinic-logo', { method: 'DELETE' });
     // Non-owner cannot self-escalate via /api/staff/save
     assert.strictEqual((await assocClient.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'admin', permissions: { staff_manage: true } })).status, 403, 'Non-owner associate must get 403 trying to self-escalate via /api/staff/save');
+
+    // Audit fixes (3eb13b4): staff_manage holder cannot assign role='admin' with empty perms or hijack/toggle/delete an admin staff row or self
+    const adminStaffRes = await docA.postJson('/api/staff/save', {
+      email: 'clinicadmin@pearlsmile.in',
+      fullName: 'Clinic Admin',
+      role: 'admin',
+      password: 'AdminStaffPass#2026!',
+      commissionPct: 0
+    });
+    assert.strictEqual(adminStaffRes.status, 201, `Owner admin staff create failed: ${adminStaffRes.status}`);
+    const adminStaffId = (await adminStaffRes.json()).staff.id;
+    await docA.postJson('/api/staff/save', {
+      id: assocId,
+      email: 'assoc@pearlsmile.in',
+      fullName: 'Dr. Assoc Vikram',
+      role: 'associate',
+      commissionPct: 30,
+      permissions: { staff_manage: true, files_delete: false, clinic_logo: false }
+    });
+    assert.strictEqual((await assocClient.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'admin', permissions: {} })).status, 403, 'Non-admin with staff_manage must get 403 assigning role=admin with empty permissions');
+    assert.strictEqual((await assocClient.postJson('/api/staff/save', { id: adminStaffId, email: 'clinicadmin@pearlsmile.in', fullName: 'Hijacked', role: 'receptionist', password: 'HijackedPass#2026!' })).status, 403, 'Non-admin with staff_manage must get 403 editing/resetting admin staff account');
+    assert.strictEqual((await assocClient.postJson('/api/staff/toggle', { id: adminStaffId, isActive: false })).status, 403, 'Non-admin with staff_manage must get 403 disabling admin staff account');
+    assert.strictEqual((await assocClient.postJson('/api/staff/delete', { id: adminStaffId })).status, 403, 'Non-admin with staff_manage must get 403 deleting admin staff account');
+    assert.strictEqual((await assocClient.postJson('/api/staff/delete', { id: assocId })).status, 403, 'Staff member must get 403 deleting their own account');
+    await docA.postJson('/api/staff/delete', { id: adminStaffId });
+
+    // Receptionist RBAC on lab/video/CSV-import/onboarding/currency + GET 405 checks
+    for (const [label, fn] of [
+      ['POST /lab/deletepartner', () => staffClient.postJson('/lab/deletepartner', { id: 'lp-missing-check' })],
+      ['POST /lab/deletelaborder', () => staffClient.postJson('/lab/deletelaborder', { id: 'lo-missing-check' })],
+      ['POST /home/videos/delete', () => staffClient.postJson('/home/videos/delete', { id: 'vid-missing-check' })],
+      ['POST /api/import/csv (patients)', () => staffClient.postJson('/api/import/csv', { target: 'patients', csvText: 'First Name\nNope', dryRun: true })],
+      ['POST /api/import/csv (procedures)', () => staffClient.postJson('/api/import/csv', { target: 'procedures', csvText: 'Name,Cost\nNope,100', dryRun: true })],
+      ['POST /api/import/csv (inventory)', () => staffClient.postJson('/api/import/csv', { target: 'inventory', csvText: 'Name,Stock\nNope,1', dryRun: true })],
+      ['POST /onboarding/profile', () => staffClient.postJson('/onboarding/profile', { doctorName: 'Hijack', clinicName: 'Hijack Clinic' })],
+      ['POST /api/currency', () => staffClient.postJson('/api/currency', { currencyCode: 'USD' })]
+    ]) {
+      const r = await fn();
+      assert.strictEqual(r.status, 403, `Receptionist ${label} must return 403 (got ${r.status})`);
+    }
+    assert.strictEqual((await docA.req('/patient/payment')).status, 405, 'GET /patient/payment must return 405');
+    assert.strictEqual((await docA.req('/dental/editprescription')).status, 405, 'GET /dental/editprescription must return 405');
+
+    // Associate doctor default signature fallback must point to doctorKey=default (no 404)
+    const defSigUp = new FormData();
+    defSigUp.append('file', new Blob([tinyPngBytes], { type: 'image/png' }), 'def-sig.png');
+    defSigUp.append('doctorKey', 'default');
+    assert.strictEqual((await docA.req('/api/clinic-signature', { method: 'POST', body: defSigUp })).status, 200, 'Owner default signature upload failed');
+    const noSigRes = await docA.postJson('/api/staff/save', {
+      email: 'nosig@pearlsmile.in',
+      fullName: 'Dr. No Personal Sig',
+      role: 'associate',
+      password: 'NoSigPass#2026!',
+      commissionPct: 25
+    });
+    assert.strictEqual(noSigRes.status, 201, `NoSig associate create failed: ${noSigRes.status}`);
+    const noSigId = (await noSigRes.json()).staff.id;
+    const noSigClient = new CookieClient(BASE_URL);
+    const noSigLoginRes = await noSigClient.postForm('/account/login', { UserName: 'nosig@pearlsmile.in', Password: 'NoSigPass#2026!' });
+    assert.strictEqual(noSigLoginRes.status, 302, 'NoSig associate login must redirect 302');
+    const noSigHomeHtml = await (await noSigClient.req('/home/index')).text();
+    const ctxMatch = noSigHomeHtml.match(/id="dentagram-doctor-ctx"[^>]*>([\s\S]*?)<\/script>/);
+    assert(ctxMatch, 'Missing dentagram-doctor-ctx on associate dashboard');
+    const ctxJson = JSON.parse(ctxMatch[1]);
+    assert.strictEqual(ctxJson.hasClinicSignature, true, 'Associate should inherit hasClinicSignature=true from default');
+    assert(String(ctxJson.clinicSignatureUrl || '').includes('doctorKey=default'), `Expected default signature fallback URL, got ${ctxJson.clinicSignatureUrl}`);
+    assert.strictEqual((await noSigClient.req(ctxJson.clinicSignatureUrl)).status, 200, 'Associate fallback clinicSignatureUrl must return 200 (not 404)');
+    await docA.postJson('/api/staff/delete', { id: noSigId });
+    await docA.req('/api/clinic-signature?doctorKey=default', { method: 'DELETE' });
+
     // Revoke back so defaults stay clean
-    await docA.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'associate', commissionPct: 30, permissions: { files_delete: false, clinic_logo: false } });
-    ok('v61 D1 Permission Catalog: receptionist 403s + preserved records, associate defaults (own sig OK / 9 gates 403), owner toggle ON->200 & anti-escalation verified');
+    await docA.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'associate', commissionPct: 30, permissions: { staff_manage: false, files_delete: false, clinic_logo: false } });
+    ok('v61 D1 Permission Catalog & 3eb13b4 fixes: escalation/admin-hijack/self-delete 403, lab/video/CSV/onboarding/currency 403, GET 405, sig fallback 200 verified');
 
     // Closed-day ForceDoubleBook decoupling regression check
     const sunDt = store.parseDDMMYYYY(todayIst);

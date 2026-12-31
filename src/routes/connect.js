@@ -14,7 +14,9 @@ const {
   sendJson,
   methodNotAllowed,
   parseBody,
-  isJsonRequest
+  isJsonRequest,
+  getActorMeta,
+  hasPermission
 } = require('./shared');
 
 const SOCIAL_NICE_MAP = {
@@ -67,7 +69,7 @@ function handleSocialImageRoute({ parsedUrl, doctorMeta, pathname, query, finish
   }), { isHtml: false });
 }
 
-async function handleConnectRoutes({ request, env, d1, tenantId, doctorMeta, hasFileStorage, pathname, query, method, activeKey, finish }) {
+async function handleConnectRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, hasFileStorage, pathname, query, method, activeKey, finish }) {
   if (pathname === '/patientconnect' || pathname === '/patientconnect/index') {
     const pRows = await d1.prepare(`SELECT mobile FROM patients WHERE tenant_id = ? AND active = 1`).bind(tenantId).all();
     const activePts = (pRows.results || []).filter((r) => store.normalizePhone(r.mobile || '').length >= 7).length;
@@ -309,6 +311,10 @@ async function handleConnectRoutes({ request, env, d1, tenantId, doctorMeta, has
     return finish(sendJson({ ok: true, video: item, count }));
   }
   if (pathname === '/home/videos/delete' && method === 'POST') {
+    const actor = getActorMeta(doctorAccount || doctorMeta);
+    if (!hasPermission(actor, 'catalog_edit') && !hasPermission(actor, 'clinical_delete')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete clinic videos.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Video ID is required.' }, 400));

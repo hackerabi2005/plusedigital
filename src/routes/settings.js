@@ -550,23 +550,40 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       const cleanPerms = hasPermsInput
         ? sanitizePermissionsJson(body.permissions !== undefined ? body.permissions : body.permissionsJson)
         : null;
-      // Prevent non-owner privilege escalation: only owner can grant permissions they don't hold or set admin role
-      if (cleanPerms && actor.isStaff) {
-        const actorEffective = resolveStaffPermissions(actor);
-        for (const [k, v] of Object.entries(cleanPerms)) {
-          if (v === true && !actorEffective[k]) {
-            return finish(sendJson({ ok: false, error: `You cannot grant permission "${k}" that you do not hold.` }, 403));
-          }
-        }
-      }
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return finish(sendJson({ ok: false, error: 'Valid staff email address is required.' }, 400));
       }
       if (!fullName) return finish(sendJson({ ok: false, error: 'Staff full name is required.' }, 400));
       if (!role) return finish(sendJson({ ok: false, error: 'Role must be doctor, associate, receptionist, or admin.' }, 400));
+      // Prevent non-owner privilege escalation via role defaults or explicit overrides
+      if (actor.isStaff) {
+        const actorEffective = resolveStaffPermissions(actor);
+        if (!actor.isAdmin && role === 'admin') {
+          return finish(sendJson({ ok: false, error: 'Only the clinic owner or an admin may assign the admin role.' }, 403));
+        }
+        const targetEffective = resolveStaffPermissions({ isStaff: true, role, staffPermissions: cleanPerms || {} });
+        for (const [k, v] of Object.entries(targetEffective)) {
+          if (v === true && !actorEffective[k]) {
+            return finish(sendJson({ ok: false, error: `You cannot grant permission "${k}" that you do not hold.` }, 403));
+          }
+        }
+      }
       if (id) {
-        const existing = await d1.prepare(`SELECT id, email, token_version, permissions_json FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+        const existing = await d1.prepare(`SELECT id, email, role, token_version, permissions_json FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
         if (!existing) return finish(sendJson({ ok: false, error: 'Staff account not found.' }, 404));
+        if (actor.isStaff && !actor.isAdmin) {
+          const existingRole = String(existing.role || '').trim().toLowerCase();
+          if (existingRole === 'admin') {
+            return finish(sendJson({ ok: false, error: 'Only the clinic owner or an admin may modify an admin account.' }, 403));
+          }
+          const actorEffective = resolveStaffPermissions(actor);
+          const existingEffective = resolveStaffPermissions({ isStaff: true, role: existingRole, staffPermissions: db.safeJsonParse(existing.permissions_json, {}) });
+          for (const [k, v] of Object.entries(existingEffective)) {
+            if (v === true && !actorEffective[k]) {
+              return finish(sendJson({ ok: false, error: 'You cannot modify a staff account holding permissions you do not have.' }, 403));
+            }
+          }
+        }
         const dup = await d1.prepare(`SELECT id FROM staff_accounts WHERE tenant_id = ? AND lower(email) = lower(?) AND id != ? LIMIT 1`).bind(tenantId, email, id).first();
         if (dup) return finish(sendJson({ ok: false, error: 'Another staff account already uses that email.' }, 409));
         const nextPermsJson = cleanPerms !== null ? JSON.stringify(cleanPerms) : String(existing.permissions_json || '{}');
@@ -624,8 +641,21 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       const body = await parseBody(request);
       const id = sec.clampString(body.id || '', 80);
       if (!id) return finish(sendJson({ ok: false, error: 'Staff ID is required.' }, 400));
-      const existing = await d1.prepare(`SELECT id, full_name, role, is_active FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+      const existing = await d1.prepare(`SELECT id, full_name, role, permissions_json, is_active FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
       if (!existing) return finish(sendJson({ ok: false, error: 'Staff account not found.' }, 404));
+      if (actor.isStaff && !actor.isAdmin) {
+        const existingRole = String(existing.role || '').trim().toLowerCase();
+        if (existingRole === 'admin') {
+          return finish(sendJson({ ok: false, error: 'Only the clinic owner or an admin may enable or disable an admin account.' }, 403));
+        }
+        const actorEffective = resolveStaffPermissions(actor);
+        const existingEffective = resolveStaffPermissions({ isStaff: true, role: existingRole, staffPermissions: db.safeJsonParse(existing.permissions_json, {}) });
+        for (const [k, v] of Object.entries(existingEffective)) {
+          if (v === true && !actorEffective[k]) {
+            return finish(sendJson({ ok: false, error: 'You cannot modify a staff account holding permissions you do not have.' }, 403));
+          }
+        }
+      }
       const nextActive = body.isActive !== undefined
         ? (store.parseBool(body.isActive, true) ? 1 : 0)
         : (Number(existing.is_active) === 0 ? 1 : 0);
@@ -648,8 +678,24 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       const body = await parseBody(request);
       const id = sec.clampString(body.id || '', 80);
       if (!id) return finish(sendJson({ ok: false, error: 'Staff ID is required.' }, 400));
-      const existing = await d1.prepare(`SELECT id, full_name, email FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+      const existing = await d1.prepare(`SELECT id, full_name, email, role, permissions_json FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
       if (!existing) return finish(sendJson({ ok: false, error: 'Staff account not found.' }, 404));
+      if (actor.isStaff && id === actor.staffId) {
+        return finish(sendJson({ ok: false, error: 'You cannot delete your own staff account.' }, 403));
+      }
+      if (actor.isStaff && !actor.isAdmin) {
+        const existingRole = String(existing.role || '').trim().toLowerCase();
+        if (existingRole === 'admin') {
+          return finish(sendJson({ ok: false, error: 'Only the clinic owner or an admin may delete an admin account.' }, 403));
+        }
+        const actorEffective = resolveStaffPermissions(actor);
+        const existingEffective = resolveStaffPermissions({ isStaff: true, role: existingRole, staffPermissions: db.safeJsonParse(existing.permissions_json, {}) });
+        for (const [k, v] of Object.entries(existingEffective)) {
+          if (v === true && !actorEffective[k]) {
+            return finish(sendJson({ ok: false, error: 'You cannot delete a staff account holding permissions you do not have.' }, 403));
+          }
+        }
+      }
       await d1.prepare(`DELETE FROM staff_accounts WHERE tenant_id = ? AND id = ?`).bind(tenantId, id).run();
       await logAuditEvent(d1, tenantId, {
         actorId: actor.id || tenantId,
@@ -904,9 +950,10 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         });
         if (!saved) return sendKitErr('Could not save Quick Apply Kit for this doctor.');
         if (action === 'update') {
+          const act = getActorMeta(doctorAccount);
           await logAuditEvent(d1, tenantId, {
-            actorId: doctorMeta.userId || tenantId,
-            actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+            actorId: act.id || tenantId,
+            actorName: act.name || 'Doctor',
             action: 'SETTINGS_UPDATE',
             entityType: 'settings_packageremedies',
             entityId: saved.id || sec.clampString(body.id ?? '', 80),
@@ -918,9 +965,10 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         const targetId = sec.clampString(body.id ?? '', 80);
         const deleted = await mut.deleteDoctorRxKit(d1, tenantId, targetId, ctx.doctorId);
         if (deleted) {
+          const act = getActorMeta(doctorAccount);
           await logAuditEvent(d1, tenantId, {
-            actorId: doctorMeta.userId || tenantId,
-            actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+            actorId: act.id || tenantId,
+            actorName: act.name || 'Doctor',
             action: 'SETTINGS_DELETE',
             entityType: 'settings_packageremedies',
             entityId: targetId,
@@ -1035,9 +1083,10 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         for (const [, field] of schema.cols) {
           if (body[field] !== undefined) updatedFields[field] = body[field];
         }
+        const act = getActorMeta(doctorAccount);
         await logAuditEvent(d1, tenantId, {
-          actorId: doctorMeta.userId || tenantId,
-          actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+          actorId: act.id || tenantId,
+          actorName: act.name || 'Doctor',
           action: 'SETTINGS_UPDATE',
           entityType: `settings_${key}`,
           entityId: targetId,
@@ -1057,9 +1106,10 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       }
       list = res.list;
       if (res.deleted) {
+        const act = getActorMeta(doctorAccount);
         await logAuditEvent(d1, tenantId, {
-          actorId: doctorMeta.userId || tenantId,
-          actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+          actorId: act.id || tenantId,
+          actorName: act.name || 'Doctor',
           action: 'SETTINGS_DELETE',
           entityType: `settings_${key}`,
           entityId: targetId,

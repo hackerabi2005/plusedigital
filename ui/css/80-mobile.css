@@ -746,6 +746,16 @@
   .ui-shortcuts-pref .custom-control.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
     transform: translate(16px, -50%);
   }
+  #staffPermsGrid label,
+  .ui-staff-perms-grid label,
+  #settingsStaffLoginsCard label:has(input[type="checkbox"]) {
+    min-height: var(--ui-tap);
+    min-width: var(--ui-tap);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px 4px 0;
+  }
   a.recentPatientName,
   .ui-recent-meta a.recentPatientName,
   #recentActivityTable a.recentPatientName {

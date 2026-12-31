@@ -469,7 +469,7 @@ async function runBatchedStatements(d1, stmts, chunkSize = 40) {
   }
 }
 
-async function handleCatalogCsvImport({ d1, tenantId, doctorMeta, env, target, parsed, colMap, dryRun, fileName, getCell, finish }) {
+async function handleCatalogCsvImport({ d1, tenantId, actor, doctorMeta, env, target, parsed, colMap, dryRun, fileName, getCell, finish }) {
   const currencyCode = doctorMeta && doctorMeta.currencyCode;
 
   if (target === 'procedures') {
@@ -584,8 +584,8 @@ async function handleCatalogCsvImport({ d1, tenantId, doctorMeta, env, target, p
     }
 
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: (actor && actor.id) || tenantId,
+      actorName: (actor && actor.name) || 'Doctor',
       action: 'CSV_IMPORT',
       entityType: 'procedures',
       entityId: tenantId,
@@ -776,8 +776,8 @@ async function handleCatalogCsvImport({ d1, tenantId, doctorMeta, env, target, p
   }
 
   await logAuditEvent(d1, tenantId, {
-    actorId: doctorMeta.userId || tenantId,
-    actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+    actorId: (actor && actor.id) || tenantId,
+    actorName: (actor && actor.name) || 'Doctor',
     action: 'CSV_IMPORT',
     entityType: 'inventory',
     entityId: tenantId,
@@ -949,8 +949,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     }
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'BACKUP_IMPORT',
       entityType: 'clinic_backup',
       entityId: tenantId,
@@ -972,8 +972,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     await db.replaceFullState(d1, tenantId, store.createEmptyState(doctorMeta), doctorMeta, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'WORKSPACE_RESET',
       entityType: 'clinic_data',
       entityId: tenantId,
@@ -996,8 +996,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     await db.clearPatientsData(d1, tenantId, env && env.CLINIC_FILES);
     const { counts, lastSavedAt } = await db.getDbCountsAndSavedAt(d1, tenantId);
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'CLEAR_PATIENTS',
       entityType: 'patients',
       entityId: tenantId,
@@ -1214,6 +1214,10 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     if (!CSV_IMPORT_TARGETS.has(target)) {
       return finish(sendJson({ ok: false, error: 'Unsupported import target. Choose patients, procedures, or inventory.' }, 400));
     }
+    const importPerm = target === 'patients' ? 'bulk_export' : (target === 'procedures' ? 'catalog_edit' : 'inventory_manage');
+    if (!hasPermission(actor, importPerm)) {
+      return finish(sendJson({ ok: false, error: `You do not have permission to import ${target}.` }, 403));
+    }
 
     const csvByteLen = new TextEncoder().encode(csvText).byteLength;
     if (csvByteLen > MAX_CSV_IMPORT_BYTES) {
@@ -1231,7 +1235,7 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     };
 
     if (target !== 'patients') {
-      return handleCatalogCsvImport({ d1, tenantId, doctorMeta, env, target, parsed, colMap, dryRun, fileName, getCell, finish });
+      return handleCatalogCsvImport({ d1, tenantId, actor, doctorMeta, env, target, parsed, colMap, dryRun, fileName, getCell, finish });
     }
 
     if (!colMap.has('firstName') && !colMap.has('fullName')) {
@@ -1452,8 +1456,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     }
 
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'CSV_IMPORT',
       entityType: 'patients',
       entityId: tenantId,
@@ -1565,8 +1569,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     const id = sec.clampString(body.id || '', 80);
     const list = await mut.deleteExpense(d1, tenantId, id, true);
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'DELETE',
       entityType: 'expense',
       entityId: id,
@@ -1682,8 +1686,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     const id = sec.clampString(body.id || '', 80);
     const list = await mut.deleteInventory(d1, tenantId, id, true);
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'DELETE',
       entityType: 'inventory',
       entityId: id,

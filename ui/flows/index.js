@@ -29,13 +29,27 @@ function loadLazyUiChunk(filename, globalCheck) {
     if (typeof globalCheck === 'function' && globalCheck()) return Promise.resolve(true);
   } catch (_e) { /* fall through */ }
   if (_lazyChunkPromises[filename]) return _lazyChunkPromises[filename];
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    try { showToast('You appear to be offline — this tool needs an internet connection the first time it opens.', 'warning'); } catch (_e) { /* noop */ }
+    return Promise.reject(new Error('Offline — could not load ' + filename));
+  }
   _lazyChunkPromises[filename] = new Promise(function (resolve, reject) {
     var script = document.createElement('script');
     script.src = '/ui/' + filename + getUiAssetVersionQuery();
     script.async = true;
-    script.addEventListener('load', function () { resolve(true); });
-    script.addEventListener('error', function () {
+    var timer = setTimeout(function () {
       delete _lazyChunkPromises[filename];
+      try { showToast('Could not load ' + filename + ' — check your clinic Wi-Fi and try again.', 'warning'); } catch (_e) { /* noop */ }
+      reject(new Error('Timed out loading ' + filename));
+    }, 15000);
+    script.addEventListener('load', function () {
+      clearTimeout(timer);
+      resolve(true);
+    });
+    script.addEventListener('error', function () {
+      clearTimeout(timer);
+      delete _lazyChunkPromises[filename];
+      try { showToast('Could not load ' + filename + ' — check your clinic Wi-Fi and try again.', 'warning'); } catch (_e) { /* noop */ }
       reject(new Error('Could not load ' + filename));
     });
     (document.head || document.documentElement).appendChild(script);

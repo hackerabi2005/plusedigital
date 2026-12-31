@@ -304,6 +304,7 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson(store.roundCurrency(row ? row.pending : 0)));
   }
   if (pathname === '/patient/payment') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     if (!hasPermission(actor, 'billing_collect')) {
       return finish(sendJson({ ok: false, error: 'You do not have permission to collect payments.' }, 403));
     }

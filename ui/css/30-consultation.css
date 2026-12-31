@@ -671,10 +671,6 @@ body:not(.ui-ux-v2) #dcPeekSheet {
   display: none !important;
 }
 
-body.ui-ux-v2 #tabs1 .dc-tab-rail-dup,
-body.ui-ux-v2 .dc-tab-rail-dup {
-  display: inline-flex;
-}
 
 body.ui-ux-v2 #dcSplitLayout.ui-dc-split {
   display: block;

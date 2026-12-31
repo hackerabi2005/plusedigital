@@ -2204,14 +2204,10 @@ export function wireUnifiedClinicalWorkspaces() {
   hydrateQrContainers(document);
 
   var _pLow = String((window.location && window.location.pathname) || '').toLowerCase();
-  if (_pLow.indexOf('/dental/consultation') === 0 || _pLow.indexOf('/patientconnect') === 0) {
+  if (_pLow.indexOf('/patientconnect') === 0) {
     if (typeof window.uiEnsureRxData === 'function') window.uiEnsureRxData().catch(function () {});
   }
   if (_pLow.indexOf('/report/') === 0 || _pLow.indexOf('/home/profileview') === 0) {
-    if (typeof window.uiEnsureQrPdf === 'function') window.uiEnsureQrPdf().catch(function () {});
-  }
-  if (_pLow.indexOf('/patient/detail') === 0) {
-    if (typeof window.uiEnsureRxData === 'function') window.uiEnsureRxData().catch(function () {});
     if (typeof window.uiEnsureQrPdf === 'function') window.uiEnsureQrPdf().catch(function () {});
   }
   var _docInitSig = window.__DENTAGRAM_DOCTOR__;

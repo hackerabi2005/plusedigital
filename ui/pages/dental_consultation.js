@@ -1101,9 +1101,21 @@
         }
       });
 
-      if (typeof window.uiEnsureRxData === 'function') {
+      // Defer rx-india-data.js until Procedures/Prescriptions/Post-Op is opened (cuts Slow-4G TBT on mount)
+      var ensureRxDataLazy = function () {
+        if (typeof window.uiEnsureRxData !== 'function') return;
         window.uiEnsureRxData().then(function () { hydrateIndianDrugDatalist(); }).catch(function () {});
-      }
+      };
+      document.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('#tab2, #tab3, #dcPeakPostOpBtn, .js-dc-proc-stages, .js-rx-ped-dose-btn')) {
+          ensureRxDataLazy();
+        }
+      });
+      document.addEventListener('focusin', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('#section3, .js-unified-rx-form')) {
+          ensureRxDataLazy();
+        }
+      });
       // Mobile sticky compact patient header toggle
       var mobHdrToggle = document.getElementById('dcMobileHeaderToggle');
       var dcHdrCard = document.getElementById('dcHeaderCard');

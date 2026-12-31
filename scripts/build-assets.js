@@ -468,7 +468,8 @@ async function buildUiFlowsBundle(uiDir, uiAssetHash, esbuild, warnings) {
     if (!esbuild) {
       throw new Error('esbuild is required to bundle ui/flows/index.js (run npm ci)');
     }
-    const flowFiles = collectFilesSorted(flowsDir).filter((f) => f.rel.toLowerCase().endsWith('.js'));
+    const LAZY_CHUNKS = new Set(['qr-pdf-lite.js', 'rx-india-data.js']);
+    const flowFiles = collectFilesSorted(flowsDir).filter((f) => f.rel.toLowerCase().endsWith('.js') && !LAZY_CHUNKS.has(path.basename(f.rel)));
     const rawBytes = flowFiles.reduce((sum, f) => sum + fs.statSync(f.full).size, 0);
     const uiDirResolved = path.resolve(uiDir) + path.sep;
     const rewritePlugin = {
@@ -492,6 +493,7 @@ async function buildUiFlowsBundle(uiDir, uiAssetHash, esbuild, warnings) {
       write: false,
       format: 'iife',
       minify: true,
+      charset: 'utf8',
       target: ['es2020'],
       legalComments: 'none',
       platform: 'browser',
@@ -533,6 +535,7 @@ async function buildStandaloneFlowChunk(uiDir, filename, uiAssetHash, esbuild, w
     write: false,
     format: 'iife',
     minify: true,
+    charset: 'utf8',
     target: ['es2020'],
     legalComments: 'none',
     platform: 'browser',

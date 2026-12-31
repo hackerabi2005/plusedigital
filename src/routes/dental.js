@@ -3,6 +3,7 @@ const shell = require('../../lib/shell');
 const sec = require('../security');
 const db = require('../db');
 const mut = require('../mutations');
+const { logAuditEvent } = require('../data/audit');
 const {
   TOKENS_CSS,
   TENANT_FILE_QUOTA_BYTES,
@@ -101,7 +102,7 @@ const DENTAL_CONDITION_MAP = {
 };
 
 async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, doctorMeta, parsedUrl, pathname, query, method, activeKey, finish }) {
-  const activeDoctorId = String((doctorAccount && doctorAccount.id) || tenantId);
+  const activeDoctorId = String((doctorAccount && (doctorAccount.staffId || doctorAccount.id)) || tenantId);
   const activeDoctorName = String((doctorMeta && doctorMeta.name) || (doctorAccount && doctorAccount.doctorName) || '');
 
   if (pathname === '/dental/consultation') {
@@ -313,6 +314,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/patient/editprescription' || pathname === '/dental/editprescription') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
     if (!checkCanManageRx(doctorAccount)) {
       return finish(sendJson({ ok: false, error: 'You do not have permission to manage prescriptions.' }, 403));
     }
@@ -918,6 +920,17 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       hsnSac: sec.clampString(body.hsnSac || body.hsn_sac || (match && (match.hsnSac || match.hsn_sac)) || '999312', 20),
       gstRate: (gstRateRaw !== null && Number.isFinite(gstRateRaw)) ? Math.max(0, Math.min(28, gstRateRaw)) : null
     }, 'count');
+    if (isOverride) {
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'PRICE_OVERRIDE',
+        entityType: 'dental_procedure',
+        entityId: patient.id,
+        entityLabel: `${procName} (${teethStr})`,
+        diff: { catalogCost: pricing.matchedCatalogCost, expectedTotal: pricing.expectedCatalogTotal, chargedCost: cost, reason: sec.clampString(body.overrideReason || body.priceOverrideReason || 'Authorized override', 240) }
+      }).catch(() => {});
+    }
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, patient.id, { doctorMeta, catalogs: ['proceduresMasterList'], tables: ['dental_procedures'] });
       return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildProceduresHtml(pid)));
@@ -979,6 +992,17 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       ...overrideAuditFields
     });
     if (!updated) return finish(sendJson({ ok: false, error: 'Procedure not found.' }, 404));
+    if (isOverride) {
+      await logAuditEvent(d1, tenantId, {
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
+        action: 'PRICE_OVERRIDE',
+        entityType: 'dental_procedure',
+        entityId: id,
+        entityLabel: `${name} (${teethForPricing})`,
+        diff: { catalogCost: pricing.matchedCatalogCost, expectedTotal: pricing.expectedCatalogTotal, chargedCost: cost, reason: overrideAuditFields.priceOverrideReason }
+      }).catch(() => {});
+    }
     if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
       const { state, pid } = await db.loadPatientWithTables(d1, tenantId, updated.patientId, {
         doctorMeta,

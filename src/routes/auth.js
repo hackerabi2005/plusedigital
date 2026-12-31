@@ -16,7 +16,9 @@ const {
   parseBody,
   isJsonRequest,
   isApiOrAjaxRequest,
-  attachKpiHeader
+  attachKpiHeader,
+  getActorMeta,
+  hasPermission
 } = require('./shared');
 
 const CTRL_OR_BACKSLASH_RE = /[\u0000-\u001f\u007f\\]/;
@@ -398,6 +400,9 @@ async function handleDoctorLoginPost({ request, env, d1, pathname, query, method
 async function handleOnboardingRoutes({ request, env, d1, tenantId, doctorAccount, pathname, query, method, isHttps, finish, setCurrency }) {
   if (pathname === '/onboarding/profile') {
     if (method === 'POST') {
+      if (doctorAccount && doctorAccount.isStaff) {
+        return finish(sendJson({ ok: false, error: 'Staff accounts cannot modify clinic owner onboarding or profile.' }, 403));
+      }
       const body = await parseBody(request);
       const doctorName = sec.clampString(body.doctorName || '', 100);
       const clinicName = sec.clampString(body.clinicName || '', 120);
@@ -534,6 +539,10 @@ async function handleProfileRoutes({ request, env, d1, tenantId, doctorAccount, 
   }
   if (pathname === '/api/currency') {
     if (method === 'POST') {
+      const actor = getActorMeta(doctorAccount);
+      if (!hasPermission(actor, 'billing_settings')) {
+        return finish(sendJson({ ok: false, error: 'Only the clinic owner or authorized staff may change clinic currency settings.' }, 403));
+      }
       const body = await parseBody(request);
       const rawCode = String(body.currencyCode || body.code || '').trim().toUpperCase();
       if (!store.isSupportedCurrency(rawCode)) {

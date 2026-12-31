@@ -483,10 +483,22 @@
         ? window.DentagramIndiaData.SOAP_MACROS
         : [];
       if (!macros.length) {
-        host.classList.add('d-none');
-        if (!host.dataset.rxRequested && typeof window.uiEnsureRxData === 'function') {
-          host.dataset.rxRequested = '1';
-          window.uiEnsureRxData().then(function () { renderSoapMacros(); }).catch(function () {});
+        host.classList.remove('d-none');
+        host.innerHTML = '<button type="button" class="btn btn-xs btn-outline-secondary ui-soap-macro-chip js-dc-load-macros"><i class="fas fa-magic mr-1" aria-hidden="true"></i>SOAP Templates</button>';
+        if (!host.dataset.loadBound) {
+          host.dataset.loadBound = '1';
+          host.addEventListener('click', function (ev) {
+            var btn = ev.target && ev.target.closest ? ev.target.closest('.js-dc-load-macros') : null;
+            if (!btn || typeof window.uiEnsureRxData !== 'function') return;
+            btn.disabled = true;
+            btn.textContent = 'Loading…';
+            window.uiEnsureRxData()
+              .then(function () { renderSoapMacros(); })
+              .catch(function () {
+                btn.disabled = false;
+                btn.textContent = 'SOAP Templates';
+              });
+          });
         }
         return;
       }
