@@ -482,33 +482,44 @@
       var macros = (window.DentagramIndiaData && Array.isArray(window.DentagramIndiaData.SOAP_MACROS))
         ? window.DentagramIndiaData.SOAP_MACROS
         : [];
-      if (!macros.length) { host.classList.add('d-none'); return; }
+      if (!macros.length) {
+        host.classList.add('d-none');
+        if (!host.dataset.rxRequested && typeof window.uiEnsureRxData === 'function') {
+          host.dataset.rxRequested = '1';
+          window.uiEnsureRxData().then(function () { renderSoapMacros(); }).catch(function () {});
+        }
+        return;
+      }
       host.classList.remove('d-none');
       host.innerHTML = '<span class="small text-muted mr-1">Templates:</span>' + macros.map(function (m, idx) {
         return '<button type="button" class="btn btn-xs btn-outline-secondary ui-soap-macro-chip js-dc-soap-macro" data-macro-idx="' + idx + '">' + escHtml(m.label || m.name || 'Template') + '</button>';
       }).join('');
-      host.addEventListener('click', function (ev) {
-        var chip = ev.target && ev.target.closest ? ev.target.closest('.js-dc-soap-macro') : null;
-        if (!chip || activeExamLocked) return;
-        var m = macros[Number(chip.getAttribute('data-macro-idx'))];
-        if (!m) return;
-        var teeth = getSelectedTeeth();
-        var tTag = teeth.length ? (' #' + teeth.join(', #')) : '';
-        var fields = [
-          ['dcExamComplaint', m.chiefComplaint || m.complaint || m.s || ''],
-          ['dcExamFindings', m.oralExam || m.findings || m.o || ''],
-          ['dcExamDiagnosis', m.diagnosis || m.a || ''],
-          ['dcExamPlan', m.treatmentPlan || m.plan || m.p || '']
-        ];
-        fields.forEach(function (pair) {
-          var el = document.getElementById(pair[0]);
-          if (!el || !pair[1]) return;
-          el.value = String(pair[1]).replace(/\{tooth\}|\{teeth\}/gi, tTag.trim() || '#');
-          autoGrowExamTextarea(el);
+      if (!host.dataset.macrosBound) {
+        host.dataset.macrosBound = '1';
+        host.addEventListener('click', function (ev) {
+          var chip = ev.target && ev.target.closest ? ev.target.closest('.js-dc-soap-macro') : null;
+          if (!chip || activeExamLocked) return;
+          var list = (window.DentagramIndiaData && Array.isArray(window.DentagramIndiaData.SOAP_MACROS)) ? window.DentagramIndiaData.SOAP_MACROS : [];
+          var m = list[Number(chip.getAttribute('data-macro-idx'))];
+          if (!m) return;
+          var teeth = getSelectedTeeth();
+          var tTag = teeth.length ? (' #' + teeth.join(', #')) : '';
+          var fields = [
+            ['dcExamComplaint', m.chiefComplaint || m.complaint || m.s || ''],
+            ['dcExamFindings', m.oralExam || m.findings || m.o || ''],
+            ['dcExamDiagnosis', m.diagnosis || m.a || ''],
+            ['dcExamPlan', m.treatmentPlan || m.plan || m.p || '']
+          ];
+          fields.forEach(function (pair) {
+            var el = document.getElementById(pair[0]);
+            if (!el || !pair[1]) return;
+            el.value = String(pair[1]).replace(/\{tooth\}|\{teeth\}/gi, tTag.trim() || '#');
+            autoGrowExamTextarea(el);
+          });
+          examDirty = true;
+          saveExamNotesNow({ manual: true });
         });
-        examDirty = true;
-        saveExamNotesNow({ manual: true });
-      });
+      }
     }
 
     function formatSavedClock() {

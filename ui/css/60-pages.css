@@ -521,12 +521,12 @@
   color: var(--ui-muted) !important;
   border: 1px dashed var(--ui-line-strong) !important;
   cursor: not-allowed !important;
-  opacity: 0.78;
+  opacity: 1;
 }
 
 .AppointmentTime.is-past,
 .AppointmentTime[data-past="true"] {
-  opacity: 0.55;
+  opacity: 1;
 }
 
 .AppointmentTime:focus-visible {
@@ -1356,7 +1356,7 @@ button.ui-kpi-cell:hover {
 }
 
 .AppointmentTime.is-past {
-  opacity: 0.45;
+  opacity: 1;
   cursor: not-allowed !important;
   pointer-events: none;
   background: var(--ui-surface-subtle) !important;
@@ -2855,7 +2855,7 @@ a.ui-kpi-cell:hover .ui-kpi-arrow {
 
 /* De-emphasize Past Slots so Open Slots pop immediately (Von Restorff Effect) */
 #AppointmentTimingsdiv .AppointmentTime.is-past {
-  opacity: 0.55;
+  opacity: 1;
   border-style: solid !important;
   border-color: var(--ui-line) !important;
   background: var(--ui-surface-subtle) !important;

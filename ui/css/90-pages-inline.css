@@ -1303,13 +1303,6 @@ select.ui-srch-size { width: auto !important; min-width: 72px; min-height: 36px;
   }
 }
 
-@media (max-width: 768px) {
-  #dcRailToggleBtn.ui-rail-toggle-btn {
-    bottom: auto;
-    z-index: var(--ui-z-fab);
-  }
-}
-
 /* v57 lab: Remake dual-coded pill, work-type presets & status history timeline */
 .ui-status-remake {
   background: var(--ui-danger-soft);

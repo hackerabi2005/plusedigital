@@ -588,9 +588,16 @@
         updateLetterheadPreview();
       }
 
-      fetch('/api/clinic-signature', { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' })
-        .then(function (r) { if (r.ok) applySigState(true, '/api/clinic-signature?v=' + Date.now()); })
-        .catch(function () { /* no signature uploaded yet */ });
+      if (typeof window.uiEnsureQrPdf === 'function') window.uiEnsureQrPdf();
+      if (initDoc.hasClinicSignature === true) {
+        applySigState(true, initDoc.clinicSignatureUrl || '/api/clinic-signature');
+      } else if (initDoc.hasClinicSignature === false) {
+        applySigState(false, '');
+      } else {
+        fetch('/api/clinic-signature', { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { if (r.ok) applySigState(true, '/api/clinic-signature?v=' + Date.now()); })
+          .catch(function () { /* no signature uploaded yet */ });
+      }
 
       if (pvUploadSigBtn && pvSigInput) {
         pvUploadSigBtn.addEventListener('click', function () { pvSigInput.click(); });

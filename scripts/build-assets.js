@@ -403,10 +403,16 @@ function collectFilesSorted(dirPath, prefix = '') {
 
 function computeUiAssetHash(dirPath) {
   const hash = crypto.createHash('sha256');
+  const textExtRe = /\.(?:js|mjs|cjs|css|html|webmanifest|json|svg|txt)$/i;
   for (const { rel, full } of collectFilesSorted(dirPath)) {
     hash.update(rel);
     hash.update('\0');
-    hash.update(fs.readFileSync(full));
+    const raw = fs.readFileSync(full);
+    if (textExtRe.test(rel)) {
+      hash.update(raw.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
+    } else {
+      hash.update(raw);
+    }
     hash.update('\0');
   }
   return hash.digest('hex').slice(0, 8);
@@ -513,6 +519,29 @@ async function buildUiFlowsBundle(uiDir, uiAssetHash, esbuild, warnings) {
   throw new Error('Missing both ui/flows/index.js and ui/ui-flows.js');
 }
 
+async function buildStandaloneFlowChunk(uiDir, filename, uiAssetHash, esbuild, warnings) {
+  const srcPath = path.join(uiDir, 'flows', filename);
+  if (!fs.existsSync(srcPath)) return null;
+  const raw = fs.readFileSync(srcPath, 'utf8');
+  const rawBytes = Buffer.byteLength(raw, 'utf8');
+  if (!esbuild) {
+    return { code: rewriteAssetVersions(stripSourceMappingDirectives(raw), uiAssetHash), rawBytes };
+  }
+  const res = await esbuild.build({
+    entryPoints: [srcPath],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    minify: true,
+    target: ['es2020'],
+    legalComments: 'none',
+    platform: 'browser',
+    logLevel: 'silent'
+  });
+  recordWarnings(warnings, `ui/flows/${filename}`, res.warnings);
+  return { code: rewriteAssetVersions(res.outputFiles[0].text, uiAssetHash), rawBytes };
+}
+
 async function main() {
   fs.rmSync(PUBLIC_DIR, { recursive: true, force: true });
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
@@ -562,6 +591,21 @@ async function main() {
   stats.jsOutBytes += uiFlowsBuf.length;
   stats.jsHtmlOutBytes += uiFlowsBuf.length;
   uiCount++;
+
+  // Emit lazy-loaded standalone chunks (never statically imported into ui-flows.js)
+  const lazyChunks = ['qr-pdf-lite.js', 'rx-india-data.js'];
+  const lazyChunkMetrics = [];
+  for (const chunkName of lazyChunks) {
+    const built = await buildStandaloneFlowChunk(uiDir, chunkName, uiAssetHash, esbuild, warnings);
+    if (!built) continue;
+    const buf = Buffer.from(built.code, 'utf8');
+    fs.writeFileSync(path.join(publicUiDir, chunkName), buf);
+    stats.jsRawBytes += built.rawBytes;
+    stats.jsOutBytes += buf.length;
+    stats.jsHtmlOutBytes += buf.length;
+    lazyChunkMetrics.push({ name: chunkName, raw: built.rawBytes, out: buf.length, gz: zlib.gzipSync(buf).length });
+    uiCount++;
+  }
 
   // Minify ui/tokens.css once and reuse for both public/ui/tokens.css and templates.js
   const tokensCssPath = path.join(uiDir, 'tokens.css');
@@ -693,6 +737,9 @@ async function main() {
   console.log(`  public/ui/tokens.css     : ${formatKiB(tokensRawBytes)} -> ${formatKiB(tokensCssBuf.length)} (gzip ${formatKiB(zlib.gzipSync(tokensCssBuf).length)})`);
   console.log(`  public/ui/ui.css         : ${formatKiB(uiCssBundle.rawBytes)} -> ${formatKiB(uiCssBuf.length)} (gzip ${formatKiB(zlib.gzipSync(uiCssBuf).length)}, ${uiCssBundle.fileCount} file(s))`);
   console.log(`  public/ui/ui-flows.js    : ${formatKiB(uiFlowsBundle.rawBytes)} -> ${formatKiB(uiFlowsBuf.length)} (gzip ${formatKiB(zlib.gzipSync(uiFlowsBuf).length)}, ${uiFlowsBundle.mode})`);
+  for (const m of lazyChunkMetrics) {
+    console.log(`  public/ui/${m.name.padEnd(15)}: ${formatKiB(m.raw)} -> ${formatKiB(m.out)} (gzip ${formatKiB(m.gz)}, lazy iife)`);
+  }
   console.log(`  CSS minification savings : ${formatKiB(stats.cssRawBytes)} -> ${formatKiB(stats.cssOutBytes)} (-${formatKiB(cssSavedBytes)}, -${cssSavedPct}%)`);
   console.log(`  JS minification savings  : ${formatKiB(stats.jsRawBytes)} -> ${formatKiB(stats.jsOutBytes)} (-${formatKiB(jsSavedBytes)}, -${jsSavedPct}%)`);
   console.log(`  src/generated/templates  : ${formatKiB(templatesBytes)} (gzip ${formatKiB(zlib.gzipSync(bundleSource).length)})`);

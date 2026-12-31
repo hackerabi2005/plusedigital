@@ -23,9 +23,12 @@ const {
   toIsoDate,
   parseStrictMoney,
   getActorMeta,
+  hasPermission,
   canBulkExport,
   canAccessFinanceReports,
-  canModifyCatalogOrLogo
+  canManageInventory,
+  canManageExpenses,
+  canDeleteFiles
 } = require('./shared');
 
 function bytesToBase64(bytes) {
@@ -1039,6 +1042,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
       }));
     }
     if (method === 'POST') {
+      if (!hasPermission(actor, 'files_upload')) {
+        return finish(sendJson({ ok: false, error: 'You do not have permission to upload patient files.' }, 403));
+      }
       const ct = String(request.headers.get('content-type') || '').toLowerCase();
       if (!ct.includes('multipart/form-data')) {
         return finish(sendJson({ ok: false, error: 'Multipart form-data upload with a file is required.' }, 400));
@@ -1123,12 +1129,15 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
 
   const fileDeleteMatch = pathname.match(/^\/api\/files\/([^/]+)\/delete$/);
   if (fileDeleteMatch && method === 'POST') {
+    if (!canDeleteFiles(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete patient files.' }, 403));
+    }
     const fileId = sec.clampString(decodeURIComponent(fileDeleteMatch[1] || ''), 100);
     const delRes = await mut.deletePatientFile(d1, tenantId, fileId, env && env.CLINIC_FILES);
     if (!delRes.ok) return finish(sendJson({ ok: false, error: delRes.error }, delRes.status || 404));
     await logAuditEvent(d1, tenantId, {
-      actorId: doctorMeta.userId || tenantId,
-      actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
       action: 'DELETE',
       entityType: 'patient_file',
       entityId: delRes.id,
@@ -1495,7 +1504,7 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
 
   // Expenses & Inventory CRUD
   if (pathname === '/expense/add' && method === 'POST') {
-    if (!canAccessFinanceReports(actor)) {
+    if (!canManageExpenses(actor)) {
       return finish(sendJson({ ok: false, error: 'Unauthorized to record clinic expenses.' }, 403));
     }
     const body = await parseBody(request);
@@ -1518,7 +1527,7 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildExpensesTableHtml(true)));
   }
   if (pathname === '/expense/update' && method === 'POST') {
-    if (!canAccessFinanceReports(actor)) {
+    if (!canManageExpenses(actor)) {
       return finish(sendJson({ ok: false, error: 'Unauthorized to modify clinic expenses.' }, 403));
     }
     const body = await parseBody(request);
@@ -1549,7 +1558,7 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildExpensesTableHtml(true)));
   }
   if (pathname === '/expense/delete' && method === 'POST') {
-    if (!canAccessFinanceReports(actor)) {
+    if (!canManageExpenses(actor)) {
       return finish(sendJson({ ok: false, error: 'Unauthorized to delete clinic expenses.' }, 403));
     }
     const body = await parseBody(request);
@@ -1569,8 +1578,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildExpensesTableHtml(true)));
   }
   if (pathname === '/inventory/add' && method === 'POST') {
-    if (!canModifyCatalogOrLogo(actor)) {
-      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may add inventory items.' }, 403));
+    if (!canManageInventory(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to add inventory items.' }, 403));
     }
     const body = await parseBody(request);
     const itemName = sec.clampString(body.name || '', 120);
@@ -1620,8 +1629,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildInventoryTableHtml()));
   }
   if (pathname === '/inventory/update' && method === 'POST') {
-    if (!canModifyCatalogOrLogo(actor)) {
-      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may update inventory items.' }, 403));
+    if (!canManageInventory(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to update inventory items.' }, 403));
     }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
@@ -1666,8 +1675,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendPartialHtml(createViews(state, TOKENS_CSS, env).buildInventoryTableHtml()));
   }
   if (pathname === '/inventory/delete' && method === 'POST') {
-    if (!canModifyCatalogOrLogo(actor)) {
-      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may delete inventory items.' }, 403));
+    if (!canManageInventory(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete inventory items.' }, 403));
     }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
@@ -1699,6 +1708,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     }));
   }
   if (pathname === '/compliance/sterilization/save' && method === 'POST') {
+    if (!canManageInventory(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to modify sterilization logs.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80) || db.newId();
     const logDate = store.normalizeDateDDMMYYYY(body.logDate || body.log_date || body.date || store.getClinicTodayDDMMYYYY(env), env);
@@ -1733,8 +1745,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendJson({ ok: true, log: db.rowToSterilizationLog(row) }));
   }
   if (pathname === '/compliance/sterilization/delete' && method === 'POST') {
-    if (!canModifyCatalogOrLogo(actor)) {
-      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may delete sterilization logs.' }, 403));
+    if (!canManageInventory(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete sterilization logs.' }, 403));
     }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);
@@ -1752,6 +1764,9 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendJson({ ok: true, deletedId: id }));
   }
   if (pathname === '/compliance/waste/save' && method === 'POST') {
+    if (!canManageInventory(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to modify biomedical waste logs.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80) || db.newId();
     const logDate = store.normalizeDateDDMMYYYY(body.logDate || body.log_date || body.date || store.getClinicTodayDDMMYYYY(env), env);
@@ -1789,8 +1804,8 @@ async function handleOpsRoutes({ request, env, d1, tenantId, doctorAccount, doct
     return finish(sendJson({ ok: true, log: db.rowToBiomedicalWasteLog(row) }));
   }
   if (pathname === '/compliance/waste/delete' && method === 'POST') {
-    if (!canModifyCatalogOrLogo(actor)) {
-      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may delete biomedical waste logs.' }, 403));
+    if (!canManageInventory(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete biomedical waste logs.' }, 403));
     }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || '', 80);

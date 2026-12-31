@@ -592,7 +592,7 @@ async function runVerification() {
         const hasWorker = fs.existsSync(path.join(process.cwd(), 'src', 'worker.js'));
         const hasDb = fs.existsSync(path.join(process.cwd(), 'src', 'db.js'));
         const hasAuth = fs.existsSync(path.join(process.cwd(), 'src', 'auth.js'));
-        const hasMigrations = fs.existsSync(path.join(process.cwd(), 'migrations', '0001_initial.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0002_seed.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0015_indian_dental_clinic_upgrades.sql'));
+        const hasMigrations = fs.existsSync(path.join(process.cwd(), 'migrations', '0001_initial.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0002_seed.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0015_indian_dental_clinic_upgrades.sql')) && fs.existsSync(path.join(process.cwd(), 'migrations', '0016_staff_permissions.sql'));
         cfReady = wranglerRaw.includes('"d1_databases"') && wranglerRaw.includes('"assets"') && hasWorker && hasDb && hasAuth && hasMigrations;
       } catch (e) {
         cfErr = e.message;

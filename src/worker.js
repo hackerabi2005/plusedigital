@@ -142,11 +142,13 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     return finish(redirectResponse('/account/login', clearCookie));
   }
   if (activeStaff) {
+    session.staffPermissions = activeStaff.permissions || {};
     doctorAccount.staffId = activeStaff.id;
     doctorAccount.staffName = activeStaff.fullName;
     doctorAccount.staffRole = activeStaff.role;
     doctorAccount.staffEmail = activeStaff.email;
     doctorAccount.staffCommissionPct = activeStaff.commissionPct;
+    doctorAccount.staffPermissions = activeStaff.permissions || {};
     doctorAccount.role = activeStaff.role;
     doctorAccount.isStaff = true;
   }
@@ -157,6 +159,26 @@ async function routeRequest(request, env, ctx, parsedUrl) {
   const hasFileStorage = true;
   const fileStorageBackend = (env && env.CLINIC_FILES) ? 'r2' : 'd1';
   const actorMeta = auth.getActorMeta(doctorAccount, session);
+  const sigDoctorKey = actorMeta.isStaff && actorMeta.staffId ? actorMeta.staffId : 'default';
+  let hasClinicSignature = false;
+  let clinicSignatureEtag = '';
+  try {
+    const sigRow = await d1.prepare(
+      `SELECT etag FROM clinic_signatures WHERE tenant_id = ? AND doctor_key = ? LIMIT 1`
+    ).bind(tenantId, sigDoctorKey).first();
+    if (sigRow && sigRow.etag) {
+      hasClinicSignature = true;
+      clinicSignatureEtag = String(sigRow.etag).trim();
+    } else if (sigDoctorKey !== 'default') {
+      const defSig = await d1.prepare(
+        `SELECT etag FROM clinic_signatures WHERE tenant_id = ? AND doctor_key = 'default' LIMIT 1`
+      ).bind(tenantId).first();
+      if (defSig && defSig.etag) {
+        hasClinicSignature = true;
+        clinicSignatureEtag = String(defSig.etag).trim();
+      }
+    }
+  } catch {}
   const doctorMeta = {
     ...db.accountToDoctorMeta(doctorAccount),
     actorId: actorMeta.id,
@@ -164,6 +186,12 @@ async function routeRequest(request, env, ctx, parsedUrl) {
     actorRole: actorMeta.role,
     isStaff: actorMeta.isStaff,
     staffId: actorMeta.staffId || '',
+    staffPermissions: actorMeta.staffPermissions || {},
+    hasClinicSignature,
+    clinicSignatureEtag,
+    clinicSignatureUrl: hasClinicSignature
+      ? `/api/clinic-signature?doctorKey=${encodeURIComponent(sigDoctorKey === 'default' || !actorMeta.isStaff ? 'default' : sigDoctorKey)}&v=${encodeURIComponent(clinicSignatureEtag)}`
+      : '',
     r2Enabled: hasFileStorage,
     hasFileStorage,
     fileStorageBackend

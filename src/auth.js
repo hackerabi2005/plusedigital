@@ -145,6 +145,25 @@ async function verifySignedPayload(token, secret, domain) {
 const OWNER_ROLES = new Set(['owner', 'admin', 'clinic_admin', 'doctor / clinic admin']);
 const DOCTOR_ROLES = new Set(['doctor', 'owner', 'admin', 'clinic_admin', 'doctor / clinic admin', 'associate', 'specialist']);
 
+function parseStaffPermissions(raw) {
+  if (!raw) return {};
+  let obj = raw;
+  if (typeof obj === 'string') {
+    const s = obj.trim();
+    if (!s) return {};
+    try { obj = JSON.parse(s); } catch { return {}; }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (!k || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (typeof v === 'boolean') out[k] = v;
+    else if (v === 1 || v === '1' || v === 'true') out[k] = true;
+    else if (v === 0 || v === '0' || v === 'false') out[k] = false;
+  }
+  return out;
+}
+
 function getActorMeta(doctorAccount, session = null) {
   const acc = doctorAccount || {};
   const isStaff = Boolean((session && session.staffId) || acc.staffId || acc.isStaff);
@@ -160,7 +179,14 @@ function getActorMeta(doctorAccount, session = null) {
   const name = isStaff
     ? String((session && (session.staffName || session.name)) || acc.staffName || acc.name || 'Staff')
     : String(acc.doctorName || acc.doctor_name || acc.name || acc.loginId || acc.login_id || 'Doctor');
-  return { id, name, role: rawRole, isOwner, isDoctor, isReceptionist, staffId, isStaff };
+  const staffPermissions = isStaff
+    ? parseStaffPermissions(
+        acc.staffPermissions !== undefined
+          ? acc.staffPermissions
+          : (session && session.staffPermissions !== undefined ? session.staffPermissions : acc.permissionsJson)
+      )
+    : {};
+  return { id, name, role: rawRole, isOwner, isDoctor, isReceptionist, staffId, isStaff, staffPermissions };
 }
 
 async function createSessionToken(account, secret, extra = null) {
@@ -369,17 +395,26 @@ async function verifyStaffCredentials(d1, loginInput, password, env, clinicLogin
       role: String(row.role || 'receptionist'),
       commissionPct: Number(row.commission_pct || 0),
       isActive: true,
-      tokenVersion: Number(row.token_version || 1)
+      tokenVersion: Number(row.token_version || 1),
+      permissions: parseStaffPermissions(row.permissions_json)
     }
   };
 }
 
 async function verifyActiveStaffSession(d1, session) {
   if (!d1 || !session || !session.tid || !session.staffId) return null;
-  const row = await d1.prepare(
-    `SELECT id, email, full_name, role, commission_pct, is_active, token_version
-     FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`
-  ).bind(String(session.tid), String(session.staffId)).first();
+  let row = null;
+  try {
+    row = await d1.prepare(
+      `SELECT id, email, full_name, role, commission_pct, is_active, token_version, permissions_json
+       FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`
+    ).bind(String(session.tid), String(session.staffId)).first();
+  } catch {
+    row = await d1.prepare(
+      `SELECT id, email, full_name, role, commission_pct, is_active, token_version
+       FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`
+    ).bind(String(session.tid), String(session.staffId)).first();
+  }
   if (!row || Number(row.is_active) === 0) return null;
   if (Number(row.token_version || 1) !== Number(session.tv || 0)) return null;
   return {
@@ -388,7 +423,8 @@ async function verifyActiveStaffSession(d1, session) {
     fullName: String(row.full_name || ''),
     role: String(row.role || 'receptionist'),
     commissionPct: Number(row.commission_pct || 0),
-    tokenVersion: Number(row.token_version || 1)
+    tokenVersion: Number(row.token_version || 1),
+    permissions: parseStaffPermissions(row.permissions_json)
   };
 }
 

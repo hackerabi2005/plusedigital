@@ -523,9 +523,6 @@
   #dcPeakEndBar,
   #dcStickySummaryBar,
   #dcPeekSheet,
-  #dcRailToggleBtn,
-  #dcVisitRail,
-  #dcVisitRailBackdrop,
   .ui-mobile-bottom-nav,
   #toastContainer,
   .ui-modal-backdrop,
@@ -762,8 +759,6 @@
 /* v45: Reduced motion & reduced transparency fallbacks */
 @media (prefers-reduced-motion: reduce) {
   .ui-dc-header-card,
-  .ui-rail-backdrop,
-  #dcVisitRail.ui-dc-split-rail,
   .ui-settings-cat,
   .ui-drawer,
   .ui-drawer-backdrop {
@@ -772,10 +767,7 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   .ui-dc-header-card,
-  .ui-dc-workspace-card,
-  #dcVisitRail.ui-dc-split-rail,
-  .ui-rail-card,
-  .ui-rail-footer {
+  .ui-dc-workspace-card {
     background: var(--ui-surface) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;

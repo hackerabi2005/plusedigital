@@ -29,7 +29,9 @@ const {
   normalizeGenderCode,
   defaultTitleForGender,
   getActorMeta,
-  canBulkExport
+  hasPermission,
+  canDeletePatients,
+  canDeleteFiles
 } = require('./shared');
 const { handleMultipartPatientFileUpload } = require('./ops');
 
@@ -631,8 +633,8 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson(true));
   }
   if (pathname === '/patient/delete' && method === 'POST') {
-    if (!canBulkExport(actor)) {
-      return finish(sendJson({ ok: false, error: 'Only the clinic owner or admin may permanently delete patient records.' }, 403));
+    if (!canDeletePatients(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to permanently delete patient records.' }, 403));
     }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
@@ -840,6 +842,9 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorAccount, 
   if (pathname === '/patient/addpatientfile' || pathname === '/patient/addpatientreport') {
     const kind = pathname.includes('report') ? 'report' : 'file';
     if (method === 'POST') {
+      if (!hasPermission(actor, 'files_upload')) {
+        return finish(sendJson({ ok: false, error: 'You do not have permission to upload patient files.' }, 403));
+      }
       const ct = String(request.headers.get('content-type') || '').toLowerCase();
       if (ct.includes('multipart/form-data')) {
         const cl = parseInt(request.headers.get('content-length') || '0', 10);
@@ -930,6 +935,9 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorAccount, 
   }
   if (pathname === '/patient/saveannotations') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    if (!hasPermission(actor, 'files_upload')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to annotate patient files.' }, 403));
+    }
     const body = await parseBody(request);
     const fileId = sec.clampString(body.fileId || body.id || '', 100);
     if (!fileId) return finish(sendJson({ ok: false, error: 'File ID is required.' }, 400));
@@ -952,10 +960,22 @@ async function handlePatientRoutes({ request, env, d1, tenantId, doctorAccount, 
     }));
   }
   if (pathname === '/patient/deletepatientfile' && method === 'POST') {
+    if (!canDeleteFiles(actor)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete patient files.' }, 403));
+    }
     const body = await parseBody(request);
     const fileId = sec.clampString(body.fileId || body.id || '', 100);
     const delRes = await mut.deletePatientFile(d1, tenantId, fileId, env && env.CLINIC_FILES);
     if (!delRes.ok) return finish(sendJson({ ok: false, error: delRes.error }, delRes.status || 404));
+    await logAuditEvent(d1, tenantId, {
+      actorId: actor.id || tenantId,
+      actorName: actor.name || 'Doctor',
+      action: 'DELETE',
+      entityType: 'patient_file',
+      entityId: delRes.id,
+      entityLabel: `Patient #${delRes.patientId || ''}`,
+      diff: { patientId: delRes.patientId || '' }
+    });
     const usedBytes = await db.getTenantFileUsageBytes(d1, tenantId);
     return finish(sendJson({ ok: true, deletedId: delRes.id, patientId: delRes.patientId, usedBytes, quotaBytes: TENANT_FILE_QUOTA_BYTES }));
   }

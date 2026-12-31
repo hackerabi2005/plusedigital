@@ -575,23 +575,28 @@ export function openInlineRefundForm(btn, opts) {
 
 function hydrateBillingEnhancements(rootEl) {
   var scope = rootEl || document;
-  if (typeof window.uiRenderQrSvg === 'function' && typeof window.uiBuildUpiUrl === 'function') {
-    scope.querySelectorAll('.js-bill-upi-qr').forEach(function (box) {
-      if (box.getAttribute('data-qr-rendered') === '1') return;
-      var pa = box.getAttribute('data-upi-pa') || '';
-      var pn = box.getAttribute('data-upi-pn') || 'Clinic';
-      var am = box.getAttribute('data-upi-am') || '';
-      var tn = box.getAttribute('data-upi-tn') || '';
-      if (!pa || !(Number(am) > 0)) return;
-      try {
-        var url = window.uiBuildUpiUrl({ pa: pa, pn: pn, am: am, tn: tn });
-        var svg = window.uiRenderQrSvg(url, 96);
-        if (svg) {
-          box.insertBefore(svg, box.firstChild);
-          box.setAttribute('data-qr-rendered', '1');
-        }
-      } catch (_e) { recordUiWarning('billing.qr', _e); }
-    });
+  var qrNodes = scope.querySelectorAll('.js-bill-upi-qr');
+  if (qrNodes.length) {
+    if (typeof window.uiRenderQrSvg === 'function' && typeof window.uiBuildUpiUrl === 'function') {
+      qrNodes.forEach(function (box) {
+        if (box.getAttribute('data-qr-rendered') === '1') return;
+        var pa = box.getAttribute('data-upi-pa') || '';
+        var pn = box.getAttribute('data-upi-pn') || 'Clinic';
+        var am = box.getAttribute('data-upi-am') || '';
+        var tn = box.getAttribute('data-upi-tn') || '';
+        if (!pa || !(Number(am) > 0)) return;
+        try {
+          var url = window.uiBuildUpiUrl({ pa: pa, pn: pn, am: am, tn: tn });
+          var svg = window.uiRenderQrSvg(url, 96);
+          if (svg) {
+            box.insertBefore(svg, box.firstChild);
+            box.setAttribute('data-qr-rendered', '1');
+          }
+        } catch (_e) { recordUiWarning('billing.qr', _e); }
+      });
+    } else if (typeof window.uiEnsureQrPdf === 'function') {
+      window.uiEnsureQrPdf().then(function () { hydrateBillingEnhancements(scope); }).catch(function (err) { recordUiWarning('billing.qrLazy', err); });
+    }
   }
   scope.querySelectorAll('.js-patient-wallet-card[data-patient-id]').forEach(function (card) {
     if (card.getAttribute('data-wallet-loaded') === '1') return;
@@ -749,40 +754,44 @@ document.addEventListener('click', function (e) {
 
   var shareBtn = t.closest('.js-bill-share-pdf');
   if (shareBtn) {
-    if (typeof window.uiShareInvoicePdf === 'function') {
-      window.uiShareInvoicePdf({
-        billNo: shareBtn.getAttribute('data-bill-no') || '',
-        title: shareBtn.getAttribute('data-bill-title') || 'Invoice',
-        date: shareBtn.getAttribute('data-bill-date') || '',
-        amount: Number(shareBtn.getAttribute('data-bill-amount') || 0),
-        paid: Number(shareBtn.getAttribute('data-bill-paid') || 0),
-        balance: Number(shareBtn.getAttribute('data-bill-balance') || 0),
-        patientName: shareBtn.getAttribute('data-patient-name') || '',
-        patientMobile: shareBtn.getAttribute('data-patient-mobile') || '',
-        upiId: shareBtn.getAttribute('data-clinic-upi') || ''
-      });
-    } else if (typeof window.uiBuildDocumentPdfBlob === 'function' && typeof window.uiShareOrDownloadPdf === 'function') {
-      var bn = shareBtn.getAttribute('data-bill-no') || 'Invoice';
-      window.uiBuildDocumentPdfBlob({
-        title: 'Invoice #' + bn,
-        subtitle: shareBtn.getAttribute('data-patient-name') || '',
-        clinic: (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'Dentagram Clinic',
-        lines: [
-          'Date: ' + (shareBtn.getAttribute('data-bill-date') || ''),
-          'Treatment: ' + (shareBtn.getAttribute('data-bill-title') || ''),
-          'Total: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-amount') || 0)),
-          'Paid: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-paid') || 0)),
-          'Balance Due: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-balance') || 0))
-        ],
-        qrText: (shareBtn.getAttribute('data-clinic-upi') && typeof window.uiBuildUpiUrl === 'function' && Number(shareBtn.getAttribute('data-bill-balance') || 0) > 0)
-          ? window.uiBuildUpiUrl({ pa: shareBtn.getAttribute('data-clinic-upi'), pn: (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'Clinic', am: shareBtn.getAttribute('data-bill-balance'), tn: bn })
-          : ''
-      }).then(function (blob) {
-        return window.uiShareOrDownloadPdf(blob, 'invoice-' + bn.replace(/[^A-Za-z0-9_-]/g, '_') + '.pdf', 'Invoice #' + bn);
-      }).catch(function (err) { showToast(formatFriendlyError(err, 'Could not generate invoice PDF.'), 'error'); });
-    } else {
+    var ensurePdf = typeof window.uiEnsureQrPdf === 'function' ? window.uiEnsureQrPdf() : Promise.resolve(true);
+    ensurePdf.then(function () {
+      if (typeof window.uiShareInvoicePdf === 'function') {
+        return window.uiShareInvoicePdf({
+          billNo: shareBtn.getAttribute('data-bill-no') || '',
+          title: shareBtn.getAttribute('data-bill-title') || 'Invoice',
+          date: shareBtn.getAttribute('data-bill-date') || '',
+          amount: Number(shareBtn.getAttribute('data-bill-amount') || 0),
+          paid: Number(shareBtn.getAttribute('data-bill-paid') || 0),
+          balance: Number(shareBtn.getAttribute('data-bill-balance') || 0),
+          patientName: shareBtn.getAttribute('data-patient-name') || '',
+          patientMobile: shareBtn.getAttribute('data-patient-mobile') || '',
+          upiId: shareBtn.getAttribute('data-clinic-upi') || ''
+        });
+      }
+      if (typeof window.uiBuildDocumentPdfBlob === 'function' && typeof window.uiShareOrDownloadPdf === 'function') {
+        var bn = shareBtn.getAttribute('data-bill-no') || 'Invoice';
+        return window.uiBuildDocumentPdfBlob({
+          title: 'Invoice #' + bn,
+          subtitle: shareBtn.getAttribute('data-patient-name') || '',
+          clinic: (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'Dentagram Clinic',
+          lines: [
+            'Date: ' + (shareBtn.getAttribute('data-bill-date') || ''),
+            'Treatment: ' + (shareBtn.getAttribute('data-bill-title') || ''),
+            'Total: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-amount') || 0)),
+            'Paid: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-paid') || 0)),
+            'Balance Due: ' + formatMoney(Number(shareBtn.getAttribute('data-bill-balance') || 0))
+          ],
+          qrText: (shareBtn.getAttribute('data-clinic-upi') && typeof window.uiBuildUpiUrl === 'function' && Number(shareBtn.getAttribute('data-bill-balance') || 0) > 0)
+            ? window.uiBuildUpiUrl({ pa: shareBtn.getAttribute('data-clinic-upi'), pn: (window.__DENTAGRAM_DOCTOR__ && window.__DENTAGRAM_DOCTOR__.clinicName) || 'Clinic', am: shareBtn.getAttribute('data-bill-balance'), tn: bn })
+            : ''
+        }).then(function (blob) {
+          return window.uiShareOrDownloadPdf(blob, 'invoice-' + bn.replace(/[^A-Za-z0-9_-]/g, '_') + '.pdf', 'Invoice #' + bn);
+        });
+      }
       showToast('PDF sharing is still loading. Try again in a moment.', 'warning');
-    }
+      return false;
+    }).catch(function (err) { showToast(formatFriendlyError(err, 'Could not generate invoice PDF.'), 'error'); });
     return;
   }
 

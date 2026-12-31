@@ -1,7 +1,5 @@
 /* ui/flows/index.js — Single bundle entry point for Dentagram clinical UX flows (bundled via esbuild --bundle --format=iife into public/ui/ui-flows.js) */
 
-import './qr-pdf-lite.js';
-import './rx-india-data.js';
 import { clearAllPatientData, clearErrorBanner, clearFieldError, clearStaleTenantSnapshots, exportLocalBackup, flushPendingCommits, formatDisplayDateShort, formatFriendlyError, getClinicDialCode, getLocalStoreSnapshot, importLocalBackup, isSingleKeyShortcutsEnabled, parseFlexibleDate, recordUiWarning, setFieldError, showErrorBanner, showToast, syncLocalStoreSnapshot, triggerActiveUndo, uiBuildWaUrl, uiFetch, uiSwapHtml, uiTrack } from './00-core.js';
 import { SUPPORTED_CURRENCIES, applyClinicCurrency, applyKpisFromResponse, convertMoney, emitRefreshEvent, formatINR, formatMoney, getActiveCurrencyCode, getCurrencyMeta, notifyDataChanged, refreshDashboardKpis, setActiveCurrencyCode, wireCurrencyPopover } from './10-sync.js';
 import { wireGlobalSearchDropdown, wireScrollMotion, wireSearchPage, wireShortcutsAndSync } from './20-cmd-palette.js';
@@ -11,6 +9,49 @@ import { openQuickCollectModal } from './50-billing.js';
 import { hydrateDoctorContext, wireClinicalFormValidations, wireRxAllergyCheck, wireUnifiedClinicalWorkspaces } from './60-clinical.js';
 import { closeXrayViewer, formatFileSize, generateImageThumbnail, initAllUploaders, initUploaderContainer, openXrayViewer, validateUploadFile, viewerResetTransforms, viewerStep, wireXrayAndFileDelegation, xrayLightboxEl } from './70-darkroom.js';
 import { closeAccountMenu, closeDrawer, openConfirmModal, openDrawer, toggleAccountMenu, toggleDrawer, wireAccountDropdown, wireAlertsDropdown, wireDatePickers, wireDelegatedActions, wireDestructiveConfirmations, wireGlobalQuickTriggers, wireMobileDrawer, wireMobileSearch, wireOfflineAndPwa, wireSelectCarets, wireSidebarExpandToggle } from './80-shell.js';
+
+var _lazyChunkPromises = Object.create(null);
+function getUiAssetVersionQuery() {
+  try {
+    var scripts = document.querySelectorAll('script[src*="/ui/ui-flows.js"]');
+    for (var i = 0; i < scripts.length; i += 1) {
+      var src = String(scripts[i].getAttribute('src') || '');
+      var m = src.match(/\?v=([A-Za-z0-9._-]+)/);
+      if (m) return '?v=' + encodeURIComponent(m[1]);
+    }
+    var meta = document.querySelector('meta[name="ui-asset-hash"]');
+    if (meta && meta.content) return '?v=' + encodeURIComponent(meta.content);
+  } catch (e) { recordUiWarning('lazy.ver', e); }
+  return '';
+}
+function loadLazyUiChunk(filename, globalCheck) {
+  try {
+    if (typeof globalCheck === 'function' && globalCheck()) return Promise.resolve(true);
+  } catch (_e) { /* fall through */ }
+  if (_lazyChunkPromises[filename]) return _lazyChunkPromises[filename];
+  _lazyChunkPromises[filename] = new Promise(function (resolve, reject) {
+    var script = document.createElement('script');
+    script.src = '/ui/' + filename + getUiAssetVersionQuery();
+    script.async = true;
+    script.addEventListener('load', function () { resolve(true); });
+    script.addEventListener('error', function () {
+      delete _lazyChunkPromises[filename];
+      reject(new Error('Could not load ' + filename));
+    });
+    (document.head || document.documentElement).appendChild(script);
+  });
+  return _lazyChunkPromises[filename];
+}
+window.uiEnsureQrPdf = function () {
+  return loadLazyUiChunk('qr-pdf-lite.js', function () {
+    return typeof window.uiRenderQrSvg === 'function' && typeof window.uiBuildDocumentPdfBlob === 'function';
+  });
+};
+window.uiEnsureRxData = function () {
+  return loadLazyUiChunk('rx-india-data.js', function () {
+    return Boolean(window.DentagramIndiaData);
+  });
+};
 
 window.showToast = showToast;
 window.uiNotify = showToast;

@@ -551,6 +551,78 @@
     });
   }
 
+  var staffCatalogCache = [];
+  var staffRoleDefaultsCache = {};
+  var staffListCache = [];
+
+  function getStaffRoleDefaults(role) {
+    var key = String(role || 'receptionist').toLowerCase();
+    return (staffRoleDefaultsCache && staffRoleDefaultsCache[key]) || {};
+  }
+
+  function renderPermCheckboxesHtml(selectedMap, idPrefix) {
+    if (!staffCatalogCache.length) return '<div class="small text-muted">Permission catalog unavailable.</div>';
+    var groups = {};
+    var order = [];
+    staffCatalogCache.forEach(function (item) {
+      var g = item.group || 'General';
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(item);
+    });
+    return '<div class="row">' + order.map(function (g) {
+      var items = groups[g].map(function (it) {
+        var cid = idPrefix + '_' + it.key;
+        var chk = selectedMap && selectedMap[it.key] ? ' checked' : '';
+        return '<div class="col-12 col-sm-6 col-md-4 mb-1">' +
+          '<label for="' + escStaff(cid) + '" class="d-flex align-items-start ui-gap-1-5 mb-0 ui-cursor-pointer" title="' + escStaff(it.description || '') + '">' +
+            '<input id="' + escStaff(cid) + '" type="checkbox" class="js-staff-perm-cb mt-1" data-perm-key="' + escStaff(it.key) + '"' + chk + '>' +
+            '<span><strong class="d-block ui-fs-12">' + escStaff(it.label || it.key) + '</strong></span>' +
+          '</label>' +
+        '</div>';
+      }).join('');
+      return '<div class="col-12 mb-2"><div class="text-muted ui-fs-12 font-weight-bold text-uppercase mb-1">' + escStaff(g) + '</div><div class="row">' + items + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function readPermCheckboxes(container, role) {
+    var defs = getStaffRoleDefaults(role);
+    var out = {};
+    if (!container) return out;
+    container.querySelectorAll('.js-staff-perm-cb[data-perm-key]').forEach(function (cb) {
+      var k = cb.getAttribute('data-perm-key');
+      if (k) out[k] = Boolean(cb.checked);
+    });
+    var overrideCount = 0;
+    Object.keys(out).forEach(function (k) {
+      if (Boolean(out[k]) !== Boolean(defs[k])) overrideCount += 1;
+    });
+    return { map: out, overrideCount: overrideCount };
+  }
+
+  function syncNewStaffPermsForm() {
+    var grid = document.getElementById('staffPermsGrid');
+    var roleEl = document.getElementById('staffRole');
+    var sumEl = document.getElementById('staffPermsSummary');
+    if (!grid) return;
+    var role = roleEl ? roleEl.value : 'receptionist';
+    grid.innerHTML = renderPermCheckboxesHtml(getStaffRoleDefaults(role), 'stNewPerm');
+    if (sumEl) sumEl.textContent = '(' + role + ' defaults)';
+  }
+
+  function countStaffOverrides(st) {
+    var role = String(st.role || 'receptionist').toLowerCase();
+    var defs = getStaffRoleDefaults(role);
+    var eff = st.effectivePermissions || st.permissions || {};
+    var cnt = 0;
+    staffCatalogCache.forEach(function (it) {
+      var k = it.key;
+      var defVal = Boolean(defs[k]);
+      var curVal = eff[k] !== undefined ? Boolean(eff[k]) : defVal;
+      if (curVal !== defVal) cnt += 1;
+    });
+    return cnt;
+  }
+
   function loadStaffLogins() {
     var wrap = document.getElementById('staffAccountsTableWrap');
     if (!wrap) return;
@@ -562,7 +634,12 @@
         });
       })
       .then(function (d) {
+        if (Array.isArray(d.permissionCatalog)) staffCatalogCache = d.permissionCatalog;
+        if (d.roleDefaults && typeof d.roleDefaults === 'object') staffRoleDefaultsCache = d.roleDefaults;
+        var grid = document.getElementById('staffPermsGrid');
+        if (grid && !grid.querySelector('.js-staff-perm-cb')) syncNewStaffPermsForm();
         var list = Array.isArray(d.staff) ? d.staff : (Array.isArray(d.items) ? d.items : []);
+        staffListCache = list;
         if (!list.length) {
           wrap.innerHTML = '<div class="small text-muted py-2">No separate staff logins configured yet.</div>';
           return;
@@ -570,13 +647,18 @@
         var rows = list.map(function (st) {
           var active = st.isActive !== false && st.is_active !== 0;
           var pct = Number(st.commissionPct !== undefined ? st.commissionPct : (st.commission_pct || 0));
-          return '<tr>' +
+          var ovCnt = countStaffOverrides(st);
+          var ovBadge = ovCnt > 0
+            ? ' <span class="badge badge-light border ml-1 tabular-nums">' + ovCnt + ' custom override' + (ovCnt === 1 ? '' : 's') + '</span>'
+            : '';
+          return '<tr data-staff-row-id="' + escStaff(st.id) + '">' +
             '<td data-label="Name"><strong>' + escStaff(st.fullName || st.full_name || st.name) + '</strong></td>' +
             '<td data-label="Email">' + escStaff(st.email) + '</td>' +
-            '<td data-label="Role"><span class="badge ui-badge ui-badge-teal">' + escStaff(st.role) + '</span></td>' +
+            '<td data-label="Role"><span class="badge ui-badge ui-badge-teal">' + escStaff(st.role) + '</span>' + ovBadge + '</td>' +
             '<td data-label="Commission" class="tabular-nums">' + escStaff(pct) + '%</td>' +
             '<td data-label="Status"><span class="ui-status ' + (active ? 'ui-status-confirmed' : 'ui-status-cancelled') + '">' + (active ? 'Active' : 'Disabled') + '</span></td>' +
             '<td data-label="Action" class="ui-nowrap"><div class="d-inline-flex ui-gap-1">' +
+              '<button type="button" class="btn btn-xs btn-outline-primary js-staff-edit-perms" data-staff-id="' + escStaff(st.id) + '">Permissions</button>' +
               '<button type="button" class="btn btn-xs btn-outline-secondary js-staff-toggle" data-staff-id="' + escStaff(st.id) + '" data-next-active="' + (active ? '0' : '1') + '">' + (active ? 'Disable' : 'Enable') + '</button>' +
               '<button type="button" class="btn btn-xs btn-outline-danger js-staff-delete" data-staff-id="' + escStaff(st.id) + '">Delete</button>' +
             '</div></td></tr>';
@@ -601,18 +683,33 @@
     panel.addEventListener('htmx:afterSwap', function () {
       if (document.getElementById('staffAccountsTableWrap')) loadStaffLogins();
     });
+    panel.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'staffRole') {
+        syncNewStaffPermsForm();
+        return;
+      }
+      if (e.target && e.target.classList && e.target.classList.contains('js-staff-perm-cb') && e.target.closest('#staffPermsGrid')) {
+        var roleEl = document.getElementById('staffRole');
+        var sumEl = document.getElementById('staffPermsSummary');
+        var res = readPermCheckboxes(document.getElementById('staffPermsGrid'), roleEl ? roleEl.value : 'receptionist');
+        if (sumEl) sumEl.textContent = res.overrideCount > 0 ? ('(' + res.overrideCount + ' custom override' + (res.overrideCount === 1 ? '' : 's') + ')') : ('(' + (roleEl ? roleEl.value : 'role') + ' defaults)');
+      }
+    });
     panel.addEventListener('submit', function (e) {
       var sf = e.target && e.target.closest ? e.target.closest('#staffAccountForm') : null;
       if (!sf) return;
       e.preventDefault();
       var btn = document.getElementById('staffSaveBtn');
       if (btn) btn.disabled = true;
+      var roleVal = (document.getElementById('staffRole') || {}).value || 'receptionist';
+      var permRead = readPermCheckboxes(document.getElementById('staffPermsGrid'), roleVal);
       var payload = {
         fullName: (document.getElementById('staffFullName') || {}).value || '',
         email: (document.getElementById('staffEmail') || {}).value || '',
-        role: (document.getElementById('staffRole') || {}).value || 'receptionist',
+        role: roleVal,
         commissionPct: Number((document.getElementById('staffCommPct') || {}).value || 0),
-        password: (document.getElementById('staffPassword') || {}).value || ''
+        password: (document.getElementById('staffPassword') || {}).value || '',
+        permissions: permRead.map
       };
       fetch('/api/staff/save', {
         method: 'POST',
@@ -626,6 +723,7 @@
         });
       }).then(function () {
         sf.reset();
+        syncNewStaffPermsForm();
         showStaffFeedback('Staff login created.', false);
         loadStaffLogins();
       }).catch(function (err) {
@@ -635,6 +733,85 @@
     panel.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('#staffRefreshBtn')) {
         loadStaffLogins();
+        return;
+      }
+      var editPermsBtn = e.target && e.target.closest ? e.target.closest('.js-staff-edit-perms') : null;
+      if (editPermsBtn) {
+        var sId = editPermsBtn.getAttribute('data-staff-id');
+        var st = staffListCache.find(function (x) { return String(x.id) === String(sId); });
+        var tr = editPermsBtn.closest('tr');
+        if (!st || !tr) return;
+        var existingRow = document.getElementById('staffPermEditRow_' + sId);
+        if (existingRow) { existingRow.remove(); return; }
+        panel.querySelectorAll('.js-staff-perm-edit-row').forEach(function (r) { r.remove(); });
+        var effMap = Object.assign({}, getStaffRoleDefaults(st.role), st.effectivePermissions || st.permissions || {});
+        var edTr = document.createElement('tr');
+        edTr.id = 'staffPermEditRow_' + sId;
+        edTr.className = 'js-staff-perm-edit-row ui-bg-subtle';
+        edTr.innerHTML = '<td colspan="6" class="p-3">' +
+          '<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 ui-gap-2">' +
+            '<strong class="small">Permissions for ' + escStaff(st.fullName || st.email) + ' (' + escStaff(st.role) + ')</strong>' +
+            '<div class="d-inline-flex ui-gap-1">' +
+              '<button type="button" class="btn btn-xs btn-outline-secondary js-staff-perm-reset" data-role="' + escStaff(st.role) + '">Reset to Role Defaults</button>' +
+              '<button type="button" class="btn btn-xs btn-outline-secondary js-staff-perm-cancel">Cancel</button>' +
+              '<button type="button" class="btn btn-xs btn-primary js-staff-perm-save" data-staff-id="' + escStaff(st.id) + '">Save Permissions</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="js-staff-perm-edit-grid">' + renderPermCheckboxesHtml(effMap, 'stEd_' + String(sId).replace(/[^a-zA-Z0-9_-]/g, '')) + '</div>' +
+        '</td>';
+        tr.parentNode.insertBefore(edTr, tr.nextSibling);
+        return;
+      }
+      var permCancel = e.target && e.target.closest ? e.target.closest('.js-staff-perm-cancel') : null;
+      if (permCancel) {
+        var rC = permCancel.closest('.js-staff-perm-edit-row');
+        if (rC) rC.remove();
+        return;
+      }
+      var permReset = e.target && e.target.closest ? e.target.closest('.js-staff-perm-reset') : null;
+      if (permReset) {
+        var rR = permReset.closest('.js-staff-perm-edit-row');
+        var rRole = permReset.getAttribute('data-role') || 'receptionist';
+        var rDefs = getStaffRoleDefaults(rRole);
+        if (rR) {
+          rR.querySelectorAll('.js-staff-perm-cb[data-perm-key]').forEach(function (cb) {
+            cb.checked = Boolean(rDefs[cb.getAttribute('data-perm-key')]);
+          });
+        }
+        return;
+      }
+      var permSave = e.target && e.target.closest ? e.target.closest('.js-staff-perm-save') : null;
+      if (permSave) {
+        var spId = permSave.getAttribute('data-staff-id');
+        var stObj = staffListCache.find(function (x) { return String(x.id) === String(spId); });
+        var edRow = permSave.closest('.js-staff-perm-edit-row');
+        if (!stObj || !edRow) return;
+        var nextPerms = readPermCheckboxes(edRow, stObj.role).map;
+        permSave.disabled = true;
+        fetch('/api/staff/save', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            id: stObj.id,
+            fullName: stObj.fullName || stObj.full_name || '',
+            email: stObj.email,
+            role: stObj.role,
+            commissionPct: Number(stObj.commissionPct !== undefined ? stObj.commissionPct : (stObj.commission_pct || 0)),
+            permissions: nextPerms
+          })
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok || d.ok === false) throw new Error((d && d.error) || 'Could not update permissions.');
+            return d;
+          });
+        }).then(function () {
+          showStaffFeedback('Permissions updated for ' + (stObj.fullName || stObj.email) + '.', false);
+          loadStaffLogins();
+        }).catch(function (err) {
+          showStaffFeedback((err && err.message) || 'Could not update permissions.', true);
+          permSave.disabled = false;
+        });
         return;
       }
       var tog = e.target && e.target.closest ? e.target.closest('.js-staff-toggle') : null;

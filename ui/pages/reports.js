@@ -1021,6 +1021,9 @@
             return;
           }
         }
+        if (mod === 'billing') {
+          if (typeof window.uiEnsureQrPdf === 'function') window.uiEnsureQrPdf();
+        }
         if (mod === 'audit') {
           auditState.offset = 0;
           loadAuditLogs();
@@ -1070,6 +1073,7 @@
           .then(function (html) {
             swapHtml(otherSection, html);
             if (mod === 'billing') {
+              if (typeof window.uiEnsureQrPdf === 'function') window.uiEnsureQrPdf();
               initBillingLedgerUi();
               return;
             }
@@ -1801,6 +1805,7 @@
         if (window._pendingBillingFilterFromUrl && ssrBillingCard.getAttribute('data-pending-only') === '1') {
           window._pendingBillingFilterFromUrl = false;
         }
+        if (typeof window.uiEnsureQrPdf === 'function') window.uiEnsureQrPdf();
         initBillingLedgerUi();
       } else {
         switchModule(activeModule);

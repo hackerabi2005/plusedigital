@@ -13,14 +13,19 @@ const {
   sendJson,
   parseBody,
   methodNotAllowed,
+  PERMISSION_CATALOG,
+  ROLE_DEFAULT_PERMISSIONS,
+  sanitizePermissionsJson,
+  resolveStaffPermissions,
+  hasPermission,
   getActorMeta,
   canModifyCatalogOrLogo,
-  canBulkExport
+  canManageClinicLogo,
+  canManageStaff
 } = require('./shared');
 const auth = require('../auth');
 const mut = require('../mutations');
 const { logAuditEvent } = require('../data/audit');
-const { isPriceOverrideAuthorized } = require('./dental');
 
 const MAX_CLINIC_LOGO_BYTES = 250 * 1024;
 const MAX_CLINIC_LOGO_REQ_BYTES = 450 * 1024;
@@ -28,15 +33,6 @@ const MAX_CLINIC_LOGO_DIM = 2048;
 const MAX_CLINIC_LOGO_PIXELS = MAX_CLINIC_LOGO_DIM * MAX_CLINIC_LOGO_DIM;
 const ALLOWED_STAFF_ROLES = new Set(['doctor', 'associate', 'receptionist', 'admin']);
 const ALLOWED_BILLING_UNITS = new Set(['tooth', 'quadrant', 'arch', 'visit', 'package']);
-
-function bytesToBase64(bytes) {
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-}
 
 function storedLogoToBytes(raw) {
   if (!raw) return new Uint8Array(0);
@@ -241,13 +237,14 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       (pathname === '/api/clinic-logo' && method === 'DELETE') ||
       (pathname === '/api/clinic-logo/delete' && method === 'POST')
     ) {
-      if (!isPriceOverrideAuthorized(doctorAccount && doctorAccount.role)) {
-        return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may modify the clinic logo.' }, 403));
+      const actor = getActorMeta(doctorAccount);
+      if (!canManageClinicLogo(actor)) {
+        return finish(sendJson({ ok: false, error: 'Only an authorized owner or staff member with clinic logo permission may modify the clinic logo.' }, 403));
       }
       await d1.prepare(`DELETE FROM clinic_logos WHERE tenant_id = ?`).bind(tenantId).run();
       await logAuditEvent(d1, tenantId, {
-        actorId: doctorMeta.userId || tenantId,
-        actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
         action: 'CLINIC_LOGO_DELETE',
         entityType: 'clinic_logo',
         entityId: tenantId,
@@ -258,8 +255,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
     }
 
     if (pathname === '/api/clinic-logo' && method === 'POST') {
-      if (!isPriceOverrideAuthorized(doctorAccount && doctorAccount.role)) {
-        return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may modify the clinic logo.' }, 403));
+      const actor = getActorMeta(doctorAccount);
+      if (!canManageClinicLogo(actor)) {
+        return finish(sendJson({ ok: false, error: 'Only an authorized owner or staff member with clinic logo permission may modify the clinic logo.' }, 403));
       }
       const cl = parseInt(request.headers.get('content-length') || '0', 10);
       if (Number.isFinite(cl) && cl > MAX_CLINIC_LOGO_REQ_BYTES) {
@@ -314,7 +312,6 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       }
       const etag = await computeLogoEtag(bytes);
       const now = new Date().toISOString();
-      const encoded = bytesToBase64(bytes);
       await d1.prepare(
         `INSERT INTO clinic_logos (tenant_id, mime_type, data, etag, updated_at)
          VALUES (?, ?, ?, ?, ?)
@@ -323,10 +320,10 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
            data = excluded.data,
            etag = excluded.etag,
            updated_at = excluded.updated_at`
-      ).bind(tenantId, check.mime, encoded, etag, now).run();
+      ).bind(tenantId, check.mime, bytes, etag, now).run();
       await logAuditEvent(d1, tenantId, {
-        actorId: doctorMeta.userId || tenantId,
-        actorName: doctorMeta.name || doctorMeta.loginId || 'Doctor',
+        actorId: actor.id || tenantId,
+        actorName: actor.name || 'Doctor',
         action: 'CLINIC_LOGO_UPDATE',
         entityType: 'clinic_logo',
         entityId: tenantId,
@@ -390,9 +387,13 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
     }
 
     const actor = getActorMeta(doctorAccount);
-    if (!canModifyCatalogOrLogo(actor)) {
-      return finish(sendJson({ ok: false, error: 'Only a clinic owner, doctor, or admin may modify the clinic signature.' }, 403));
-    }
+    const canManageAnySignature = canManageClinicLogo(actor);
+    const canManageOwnSignature = hasPermission(actor, 'own_signature') && Boolean(actor.isStaff && actor.staffId);
+    const checkSignatureAccess = (targetKey) => {
+      if (canManageAnySignature) return true;
+      if (canManageOwnSignature && targetKey === actor.staffId) return true;
+      return false;
+    };
 
     if (
       (pathname === '/api/clinic-signature' && method === 'DELETE') ||
@@ -404,6 +405,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         if (b && (b.doctorKey || b.doctor_key)) {
           delKey = sec.clampString(b.doctorKey || b.doctor_key, 80).replace(/[^a-zA-Z0-9._-]/g, '') || 'default';
         }
+      }
+      if (!checkSignatureAccess(delKey)) {
+        return finish(sendJson({ ok: false, error: 'You are not authorized to modify this signature.' }, 403));
       }
       await d1.prepare(`DELETE FROM clinic_signatures WHERE tenant_id = ? AND doctor_key = ?`).bind(tenantId, delKey).run();
       await logAuditEvent(d1, tenantId, {
@@ -433,6 +437,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         try { fd = await request.formData(); } catch { return finish(sendJson({ ok: false, error: 'Invalid multipart upload.' }, 400)); }
         const fk = fd.get('doctorKey') || fd.get('doctor_key');
         if (fk) doctorKey = sec.clampString(fk, 80).replace(/[^a-zA-Z0-9._-]/g, '') || 'default';
+        if (!checkSignatureAccess(doctorKey)) {
+          return finish(sendJson({ ok: false, error: 'You are not authorized to modify this signature.' }, 403));
+        }
         const entry = fd.get('signature') || fd.get('logo') || fd.get('file');
         if (!entry || typeof entry === 'string' || typeof entry.arrayBuffer !== 'function') {
           return finish(sendJson({ ok: false, error: 'Please select a PNG or JPG signature image.' }, 400));
@@ -448,6 +455,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         if (body.doctorKey || body.doctor_key) {
           doctorKey = sec.clampString(body.doctorKey || body.doctor_key, 80).replace(/[^a-zA-Z0-9._-]/g, '') || 'default';
         }
+        if (!checkSignatureAccess(doctorKey)) {
+          return finish(sendJson({ ok: false, error: 'You are not authorized to modify this signature.' }, 403));
+        }
         const rawB64 = String(body.dataBase64 || body.data || '').trim();
         if (!rawB64) return finish(sendJson({ ok: false, error: 'Missing signature image data.' }, 400));
         const stripped = rawB64.replace(/^data:[^;]+;base64,/i, '');
@@ -455,6 +465,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         declaredMime = String(body.mimeType || body.contentType || '');
         fileName = String(body.fileName || '');
       } else {
+        if (!checkSignatureAccess(doctorKey)) {
+          return finish(sendJson({ ok: false, error: 'You are not authorized to modify this signature.' }, 403));
+        }
         bytes = new Uint8Array(await request.arrayBuffer());
         declaredMime = ct.split(';')[0].trim();
         fileName = String(request.headers.get('x-file-name') || '');
@@ -471,7 +484,7 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
            data = excluded.data,
            etag = excluded.etag,
            updated_at = excluded.updated_at`
-      ).bind(tenantId, doctorKey, check.mime, bytesToBase64(bytes), etag, now).run();
+      ).bind(tenantId, doctorKey, check.mime, bytes, etag, now).run();
       await logAuditEvent(d1, tenantId, {
         actorId: actor.id || tenantId,
         actorName: actor.name || 'Doctor',
@@ -495,19 +508,33 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
     return finish(methodNotAllowed('GET, HEAD, POST, DELETE'));
   }
 
-  // Tenant staff login accounts CRUD (Owner / Admin only; never exposes password hashes/salts)
+  // Tenant staff login accounts CRUD (gated by staff_manage; never exposes password hashes/salts)
   if (pathname === '/api/staff' || pathname === '/api/staff/save' || pathname === '/api/staff/toggle' || pathname === '/api/staff/delete') {
     const actor = getActorMeta(doctorAccount);
-    if (!canBulkExport(actor)) {
+    if (!canManageStaff(actor)) {
       return finish(sendJson({ ok: false, error: 'Only the clinic owner or admin may manage staff login accounts.' }, 403));
     }
+    const formatStaffOut = (row) => {
+      const s = db.rowToStaffAccount(row);
+      if (!s) return null;
+      const effectivePermissions = resolveStaffPermissions({ isStaff: true, role: s.role, staffPermissions: s.permissions });
+      const defaults = ROLE_DEFAULT_PERMISSIONS[String(s.role || 'receptionist').toLowerCase()] || ROLE_DEFAULT_PERMISSIONS.receptionist;
+      const customOverrideCount = Object.keys(s.permissions || {}).filter((k) => defaults[k] !== s.permissions[k]).length;
+      return { ...s, effectivePermissions, customOverrideCount };
+    };
     if (pathname === '/api/staff' && method === 'GET') {
       const res = await d1.prepare(
-        `SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at
+        `SELECT id, email, full_name, role, commission_pct, is_active, token_version, permissions_json, created_at
          FROM staff_accounts WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC`
       ).bind(tenantId).all();
-      const staff = (res.results || []).map(db.rowToStaffAccount);
-      return finish(sendJson({ ok: true, count: staff.length, staff }));
+      const staff = (res.results || []).map(formatStaffOut);
+      return finish(sendJson({
+        ok: true,
+        count: staff.length,
+        staff,
+        permissionCatalog: PERMISSION_CATALOG,
+        roleDefaults: ROLE_DEFAULT_PERMISSIONS
+      }));
     }
     if (pathname === '/api/staff/save' && method === 'POST') {
       const body = await parseBody(request);
@@ -519,30 +546,44 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       const pctNum = Number(body.commissionPct ?? body.commission_pct ?? 0);
       const commissionPct = Number.isFinite(pctNum) ? Math.min(100, Math.max(0, Math.round(pctNum * 100) / 100)) : 0;
       const password = String(body.password || '');
+      const hasPermsInput = body.permissions !== undefined || body.permissionsJson !== undefined;
+      const cleanPerms = hasPermsInput
+        ? sanitizePermissionsJson(body.permissions !== undefined ? body.permissions : body.permissionsJson)
+        : null;
+      // Prevent non-owner privilege escalation: only owner can grant permissions they don't hold or set admin role
+      if (cleanPerms && actor.isStaff) {
+        const actorEffective = resolveStaffPermissions(actor);
+        for (const [k, v] of Object.entries(cleanPerms)) {
+          if (v === true && !actorEffective[k]) {
+            return finish(sendJson({ ok: false, error: `You cannot grant permission "${k}" that you do not hold.` }, 403));
+          }
+        }
+      }
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return finish(sendJson({ ok: false, error: 'Valid staff email address is required.' }, 400));
       }
       if (!fullName) return finish(sendJson({ ok: false, error: 'Staff full name is required.' }, 400));
       if (!role) return finish(sendJson({ ok: false, error: 'Role must be doctor, associate, receptionist, or admin.' }, 400));
       if (id) {
-        const existing = await d1.prepare(`SELECT id, email, token_version FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+        const existing = await d1.prepare(`SELECT id, email, token_version, permissions_json FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
         if (!existing) return finish(sendJson({ ok: false, error: 'Staff account not found.' }, 404));
         const dup = await d1.prepare(`SELECT id FROM staff_accounts WHERE tenant_id = ? AND lower(email) = lower(?) AND id != ? LIMIT 1`).bind(tenantId, email, id).first();
         if (dup) return finish(sendJson({ ok: false, error: 'Another staff account already uses that email.' }, 409));
+        const nextPermsJson = cleanPerms !== null ? JSON.stringify(cleanPerms) : String(existing.permissions_json || '{}');
         if (password) {
           if (password.length < 8 || password.length > 128) {
             return finish(sendJson({ ok: false, error: 'Password must be between 8 and 128 characters.' }, 400));
           }
           const hash = await auth.hashPassword(password);
           await d1.prepare(
-            `UPDATE staff_accounts SET email = ?, full_name = ?, role = ?, commission_pct = ?, password_hash = ?, password_salt = '', token_version = token_version + 1 WHERE tenant_id = ? AND id = ?`
-          ).bind(email, fullName, role, commissionPct, hash, tenantId, id).run();
+            `UPDATE staff_accounts SET email = ?, full_name = ?, role = ?, commission_pct = ?, permissions_json = ?, password_hash = ?, password_salt = '', token_version = token_version + 1 WHERE tenant_id = ? AND id = ?`
+          ).bind(email, fullName, role, commissionPct, nextPermsJson, hash, tenantId, id).run();
         } else {
           await d1.prepare(
-            `UPDATE staff_accounts SET email = ?, full_name = ?, role = ?, commission_pct = ? WHERE tenant_id = ? AND id = ?`
-          ).bind(email, fullName, role, commissionPct, tenantId, id).run();
+            `UPDATE staff_accounts SET email = ?, full_name = ?, role = ?, commission_pct = ?, permissions_json = ? WHERE tenant_id = ? AND id = ?`
+          ).bind(email, fullName, role, commissionPct, nextPermsJson, tenantId, id).run();
         }
-        const saved = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+        const saved = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, permissions_json, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
         await logAuditEvent(d1, tenantId, {
           actorId: actor.id || tenantId,
           actorName: actor.name || 'Doctor',
@@ -550,9 +591,9 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
           entityType: 'staff_account',
           entityId: id,
           entityLabel: `${fullName} (${role})`,
-          diff: { email, role, commissionPct, passwordReset: Boolean(password) }
+          diff: { email, role, commissionPct, passwordReset: Boolean(password), permissionsUpdated: cleanPerms !== null }
         });
-        return finish(sendJson({ ok: true, staff: db.rowToStaffAccount(saved) }));
+        return finish(sendJson({ ok: true, staff: formatStaffOut(saved) }));
       }
       if (password.length < 8 || password.length > 128) {
         return finish(sendJson({ ok: false, error: 'Password must be between 8 and 128 characters for a new staff login.' }, 400));
@@ -562,11 +603,12 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       const staffId = `stf_${db.newId()}`;
       const hash = await auth.hashPassword(password);
       const now = new Date().toISOString();
+      const permsJson = JSON.stringify(cleanPerms || {});
       await d1.prepare(
-        `INSERT INTO staff_accounts (tenant_id, id, email, full_name, role, password_hash, password_salt, commission_pct, is_active, token_version, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, '', ?, 1, 1, ?)`
-      ).bind(tenantId, staffId, email, fullName, role, hash, commissionPct, now).run();
-      const created = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, staffId).first();
+        `INSERT INTO staff_accounts (tenant_id, id, email, full_name, role, password_hash, password_salt, commission_pct, permissions_json, is_active, token_version, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, 1, 1, ?)`
+      ).bind(tenantId, staffId, email, fullName, role, hash, commissionPct, permsJson, now).run();
+      const created = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, permissions_json, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, staffId).first();
       await logAuditEvent(d1, tenantId, {
         actorId: actor.id || tenantId,
         actorName: actor.name || 'Doctor',
@@ -576,7 +618,7 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         entityLabel: `${fullName} (${role})`,
         diff: { email, role, commissionPct }
       });
-      return finish(sendJson({ ok: true, staff: db.rowToStaffAccount(created) }, 201));
+      return finish(sendJson({ ok: true, staff: formatStaffOut(created) }, 201));
     }
     if (pathname === '/api/staff/toggle' && method === 'POST') {
       const body = await parseBody(request);
@@ -590,7 +632,7 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
       await d1.prepare(
         `UPDATE staff_accounts SET is_active = ?, token_version = token_version + ? WHERE tenant_id = ? AND id = ?`
       ).bind(nextActive, nextActive === 0 ? 1 : 0, tenantId, id).run();
-      const updated = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
+      const updated = await d1.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, permissions_json, created_at FROM staff_accounts WHERE tenant_id = ? AND id = ? LIMIT 1`).bind(tenantId, id).first();
       await logAuditEvent(d1, tenantId, {
         actorId: actor.id || tenantId,
         actorName: actor.name || 'Doctor',
@@ -600,7 +642,7 @@ async function handleSettingsRoutes({ request, env, d1, tenantId, doctorAccount,
         entityLabel: `${existing.full_name} (${existing.role})`,
         diff: { isActive: Boolean(nextActive) }
       });
-      return finish(sendJson({ ok: true, staff: db.rowToStaffAccount(updated) }));
+      return finish(sendJson({ ok: true, staff: formatStaffOut(updated) }));
     }
     if (pathname === '/api/staff/delete' && method === 'POST') {
       const body = await parseBody(request);

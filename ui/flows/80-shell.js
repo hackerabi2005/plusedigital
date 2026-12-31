@@ -50,14 +50,22 @@ function getSidebarDrawer() {
 export function syncDrawerInert() {
   var drawer = getSidebarDrawer();
   if (!drawer) return;
-  if (window.innerWidth <= 991) {
+  var isMobile = (window.matchMedia && window.matchMedia('(max-width: 991px)').matches) || window.innerWidth <= 991;
+  if (isMobile) {
     var open = document.body.classList.contains('sidebar-open') ||
       document.body.classList.contains('ui-drawer-open') ||
       drawer.classList.contains('is-open');
     drawer.inert = !open;
-    drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+    if (open) {
+      drawer.removeAttribute('inert');
+      drawer.setAttribute('aria-hidden', 'false');
+    } else {
+      drawer.setAttribute('inert', '');
+      drawer.setAttribute('aria-hidden', 'true');
+    }
   } else {
     drawer.inert = false;
+    drawer.removeAttribute('inert');
     drawer.removeAttribute('aria-hidden');
   }
 }
@@ -152,12 +160,18 @@ export function wireMobileDrawer() {
     }
   });
 
-  window.addEventListener('resize', function () {
+  var mq = window.matchMedia ? window.matchMedia('(max-width: 991px)') : null;
+  var onMqOrResize = function () {
     if (window.innerWidth > 991 && (document.body.classList.contains('sidebar-open') || document.body.classList.contains('ui-drawer-open'))) {
       closeDrawer(false);
     }
     syncDrawerInert();
-  });
+  };
+  if (mq) {
+    if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMqOrResize);
+    else if (typeof mq.addListener === 'function') mq.addListener(onMqOrResize);
+  }
+  window.addEventListener('resize', onMqOrResize);
 }
 
 /* 1b. Canonical Account Dropdown (#UserdropdownMenuButton & Mobile variant) */
@@ -986,53 +1000,19 @@ export function wireDatePickers() {
 }
 
 
-function parseUxFlagValue(raw) {
-  if (raw === null || raw === undefined || raw === '') return null;
-  var s = String(raw).trim().toLowerCase();
-  if (s === '0' || s === 'false' || s === 'off' || s === 'no') return false;
-  if (s === '1' || s === 'true' || s === 'on' || s === 'yes') return true;
-  return null;
-}
-
-export function isUxV2Enabled(flagName) {
-  try {
-    var sp = new URLSearchParams(window.location.search || '');
-    var qVal = parseUxFlagValue(sp.get('uxv2'));
-    if (qVal !== null) return qVal;
-    if (flagName) {
-      var qSpecific = parseUxFlagValue(sp.get(flagName));
-      if (qSpecific !== null) return qSpecific;
-    }
-  } catch (_e) { /* noop */ }
-  try {
-    if (window.localStorage) {
-      if (flagName) {
-        var lsSpecific = parseUxFlagValue(window.localStorage.getItem('dentagram_ux_v2_' + flagName));
-        if (lsSpecific !== null) return lsSpecific;
-      }
-      var lsVal = parseUxFlagValue(window.localStorage.getItem('dentagram_ux_v2'));
-      if (lsVal !== null) return lsVal;
-    }
-  } catch (_e) { /* noop */ }
-  if (document.body) {
-    var bodyVal = parseUxFlagValue(document.body.getAttribute('data-ux-v2'));
-    if (bodyVal !== null) return bodyVal;
-  }
+export function isUxV2Enabled() {
   return true;
 }
 
 export function applyUxV2BodyClass() {
-  var consultOn = isUxV2Enabled('consultationUxV2');
-  var patientsOn = isUxV2Enabled('patientsUxV2');
-  var enabled = consultOn || patientsOn;
   if (document.documentElement) {
-    document.documentElement.classList.toggle('ui-ux-v2', enabled);
+    document.documentElement.classList.add('ui-ux-v2');
   }
   if (document.body) {
-    document.body.classList.toggle('ui-ux-v2', enabled);
-    document.body.setAttribute('data-ux-v2', enabled ? '1' : '0');
+    document.body.classList.add('ui-ux-v2');
+    document.body.setAttribute('data-ux-v2', '1');
   }
-  return enabled;
+  return true;
 }
 
 export function wireDelegatedActions() {
@@ -1040,8 +1020,8 @@ export function wireDelegatedActions() {
   window.dentagramUxV2 = {
     isEnabled: isUxV2Enabled,
     apply: applyUxV2BodyClass,
-    consultationUxV2: function () { return isUxV2Enabled('consultationUxV2'); },
-    patientsUxV2: function () { return isUxV2Enabled('patientsUxV2'); }
+    consultationUxV2: function () { return true; },
+    patientsUxV2: function () { return true; }
   };
   applyUxV2BodyClass();
   if (document.documentElement.dataset.uiDelegatedBound) return;

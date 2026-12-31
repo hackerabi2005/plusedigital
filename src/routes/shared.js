@@ -448,7 +448,7 @@ function buildDashboardKpiStripHtml(kpis, doctorMeta) {
   const locAttr = esc(k.locationId || 'all');
   const hasDue = pendingVal > 0;
   return `<section class="ui-kpi-strip" id="dentagramDashboardKpis" data-location-id="${locAttr}" data-currency="${esc(curCode)}" aria-label="Clinic summary metrics">
-    <a class="ui-kpi-cell" href="/home/search" aria-label="Open patient directory">
+    <a class="ui-kpi-cell" href="/home/search">
       <div class="ui-kpi-head">
         <span class="ui-kpi-label">Active patients</span>
         <span class="ui-kpi-ico" aria-hidden="true"><i class="fas fa-users"></i></span>
@@ -456,7 +456,7 @@ function buildDashboardKpiStripHtml(kpis, doctorMeta) {
       <span class="ui-kpi-value" data-kpi="activePatients">${esc(k.activePatients || 0)}</span>
       <span class="ui-kpi-sub"><span>Patient directory</span><span class="ui-kpi-arrow" aria-hidden="true">&rarr;</span></span>
     </a>
-    <a class="ui-kpi-cell" href="/calendar/index" aria-label="Open clinic calendar">
+    <a class="ui-kpi-cell" href="/calendar/index">
       <div class="ui-kpi-head">
         <span class="ui-kpi-label">Today&rsquo;s appointments</span>
         <span class="ui-kpi-ico" aria-hidden="true"><i class="fas fa-calendar-check"></i></span>
@@ -464,7 +464,7 @@ function buildDashboardKpiStripHtml(kpis, doctorMeta) {
       <span class="ui-kpi-value" data-kpi="todayAppointments">${esc(k.todayAppointments || 0)}</span>
       <span class="ui-kpi-sub"><span>Open calendar</span><span class="ui-kpi-arrow" aria-hidden="true">&rarr;</span></span>
     </a>
-    <a class="ui-kpi-cell" href="/report/reports?module=billing" aria-label="Open billing and cashbook">
+    <a class="ui-kpi-cell" href="/report/reports?module=billing">
       <div class="ui-kpi-head">
         <span class="ui-kpi-label">Total collected</span>
         <span class="ui-kpi-ico ui-kpi-ico-ok" aria-hidden="true"><i class="fas fa-money-bill-alt"></i></span>
@@ -472,7 +472,7 @@ function buildDashboardKpiStripHtml(kpis, doctorMeta) {
       <span class="ui-kpi-value ui-kpi-value-ok" data-kpi="totalCollected">${esc(store.formatMoney(collectedVal, curCode))}</span>
       <span class="ui-kpi-sub"><span data-kpi="todayCollected">Today: ${esc(store.formatMoney(todayCollectedVal, curCode))}</span><span class="ui-kpi-arrow" aria-hidden="true">&rarr;</span></span>
     </a>
-    <a class="ui-kpi-cell${hasDue ? ' ui-kpi-cell-action' : ''}" href="/report/reports?module=billing&amp;pendingOnly=1" aria-label="${hasDue ? 'Collect overdue patient balances' : 'Open billing reports'}">
+    <a class="ui-kpi-cell${hasDue ? ' ui-kpi-cell-action' : ''}" href="/report/reports?module=billing&amp;pendingOnly=1">
       <div class="ui-kpi-head">
         <span class="ui-kpi-label">Pending balance</span>
         <span class="ui-kpi-ico${hasDue ? ' ui-kpi-ico-warn' : ''}" aria-hidden="true"><i class="fas fa-${hasDue ? 'exclamation-circle' : 'check-circle'}"></i></span>
@@ -673,64 +673,214 @@ const CITIES_JSON = JSON.stringify([{ CityID: 1, CityName: 'Chennai' }, { CityID
 const INSTAFEES_JSON = JSON.stringify('0-0');
 const ENABLE_PAYMENT_JSON = JSON.stringify('false');
 
-const OWNER_ROLES = new Set(['owner', 'admin', 'clinic_admin', 'doctor / clinic admin']);
-const DOCTOR_ROLES = new Set(['doctor', 'owner', 'admin', 'clinic_admin', 'associate', 'specialist', 'doctor / clinic admin']);
-const RECEPTIONIST_ROLES = new Set(['receptionist', 'front_desk', 'frontdesk', 'staff', 'assistant']);
+const PERMISSION_CATALOG = [
+  { key: 'clinical_edit', group: 'Clinical', label: 'Edit Clinical Records', description: 'Chart conditions, procedures, perio charts, exams, notes, and lock/addendum.' },
+  { key: 'clinical_delete', group: 'Clinical', label: 'Delete Clinical Records', description: 'Delete charted conditions, procedures, prescriptions, arch notes, and estimates.' },
+  { key: 'rx_manage', group: 'Clinical', label: 'Manage Prescriptions', description: 'Add, edit, apply kits, and save personal Quick Apply Kits.' },
+  { key: 'files_upload', group: 'Files & Media', label: 'Upload Patient Files', description: 'Upload X-rays, clinical photos, reports, and PDFs.' },
+  { key: 'files_delete', group: 'Files & Media', label: 'Delete Patient Files', description: 'Delete patient radiographs, images, and uploaded records.' },
+  { key: 'own_signature', group: 'Identity', label: 'Manage Own Signature', description: 'Upload or remove own doctor signature / seal only.' },
+  { key: 'price_override', group: 'Billing', label: 'Override Procedure Prices', description: 'Charge a custom fee differing from the clinic procedure catalog.' },
+  { key: 'billing_collect', group: 'Billing', label: 'Create Bills & Collect Payments', description: 'Generate invoices, record payments, wallet credits, and EMI schedules.' },
+  { key: 'billing_void_delete', group: 'Billing', label: 'Void / Refund / Delete Bills', description: 'Edit/void/delete invoices, refund/edit/delete payments, credit notes, close EOD.' },
+  { key: 'billing_settings', group: 'Billing', label: 'Invoice & Tax Settings', description: 'Modify GST, HSN/SAC, UPI ID, invoice prefix, and payment terms.' },
+  { key: 'finance_reports', group: 'Finance & Admin', label: 'Finance & Audit Reports', description: 'View revenue, EOD drawer, payouts, owner insights, and audit logs.' },
+  { key: 'catalog_edit', group: 'Finance & Admin', label: 'Edit Clinic Catalogs', description: 'Add, edit, or delete procedures, fees, timings, consents, and templates.' },
+  { key: 'clinic_logo', group: 'Finance & Admin', label: 'Manage Clinic Logo', description: 'Upload or remove the clinic letterhead logo.' },
+  { key: 'inventory_manage', group: 'Operations', label: 'Manage Inventory', description: 'Add, update, delete, link, and deduct clinic stock items.' },
+  { key: 'expenses_manage', group: 'Operations', label: 'Manage Expenses', description: 'Log, edit, and delete clinic expense entries.' },
+  { key: 'patients_delete', group: 'Patients & Data', label: 'Delete Patients', description: 'Permanently delete patient records from the clinic database.' },
+  { key: 'bulk_export', group: 'Patients & Data', label: 'Bulk Export & Backup', description: 'Download full clinic backups, bulk CSV exports, and run reset/import.' },
+  { key: 'staff_manage', group: 'Finance & Admin', label: 'Manage Staff Logins', description: 'Create, toggle, delete staff accounts and configure permissions.' }
+];
+
+const PERMISSION_KEYS = new Set(PERMISSION_CATALOG.map((p) => p.key));
+
+const BASE_ALL_TRUE = PERMISSION_CATALOG.reduce((acc, p) => { acc[p.key] = true; return acc; }, {});
+const BASE_ALL_FALSE = PERMISSION_CATALOG.reduce((acc, p) => { acc[p.key] = false; return acc; }, {});
+
+const ASSOCIATE_DEFAULTS = {
+  ...BASE_ALL_FALSE,
+  clinical_edit: true,
+  clinical_delete: true,
+  rx_manage: true,
+  files_upload: true,
+  own_signature: true,
+  price_override: true,
+  billing_collect: true,
+  finance_reports: true,
+  inventory_manage: true
+};
+
+const RECEPTIONIST_DEFAULTS = {
+  ...BASE_ALL_FALSE,
+  files_upload: true,
+  billing_collect: true
+};
+
+const ADMIN_DEFAULTS = {
+  ...BASE_ALL_TRUE
+};
+
+const ROLE_DEFAULT_PERMISSIONS = {
+  owner: { ...BASE_ALL_TRUE },
+  admin: { ...ADMIN_DEFAULTS },
+  clinic_admin: { ...ADMIN_DEFAULTS },
+  doctor: { ...ASSOCIATE_DEFAULTS },
+  associate: { ...ASSOCIATE_DEFAULTS },
+  specialist: { ...ASSOCIATE_DEFAULTS },
+  receptionist: { ...RECEPTIONIST_DEFAULTS }
+};
 
 function normalizeRoleKey(role) {
   return String(role || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+function canonicalPermissionRole(roleKey) {
+  if (roleKey === 'owner' || roleKey === 'doctor / clinic admin') return 'owner';
+  if (roleKey === 'admin' || roleKey === 'clinic_admin') return 'admin';
+  if (roleKey === 'associate') return 'associate';
+  if (roleKey === 'specialist') return 'specialist';
+  if (roleKey === 'doctor') return 'doctor';
+  if (roleKey === 'receptionist' || roleKey === 'front_desk' || roleKey === 'frontdesk' || roleKey === 'staff' || roleKey === 'assistant') return 'receptionist';
+  return 'receptionist';
+}
+
+function sanitizePermissionsJson(input) {
+  let obj = input;
+  if (typeof obj === 'string') {
+    const raw = obj.trim();
+    if (!raw) return {};
+    try { obj = JSON.parse(raw); } catch { return {}; }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (!PERMISSION_KEYS.has(k)) continue;
+    if (typeof v === 'boolean') out[k] = v;
+    else if (v === 1 || v === '1' || v === 'true') out[k] = true;
+    else if (v === 0 || v === '0' || v === 'false') out[k] = false;
+  }
+  return out;
+}
+
+const OWNER_ROLES = new Set(['owner', 'admin', 'clinic_admin', 'doctor / clinic admin']);
+const DOCTOR_ROLES = new Set(['doctor', 'owner', 'admin', 'clinic_admin', 'associate', 'specialist', 'doctor / clinic admin']);
+const RECEPTIONIST_ROLES = new Set(['receptionist', 'front_desk', 'frontdesk', 'staff', 'assistant']);
+
 function getActorMeta(doctorAccount, doctorMeta = null) {
   const acct = doctorAccount && typeof doctorAccount === 'object' ? doctorAccount : {};
   const meta = doctorMeta && typeof doctorMeta === 'object' ? doctorMeta : {};
   const staffId = String(acct.staffId || meta.staffId || '').trim();
-  const rawRole = String(acct.role || meta.role || (staffId ? 'receptionist' : 'owner')).trim();
+  const isStaff = Boolean(staffId || acct.isStaff || meta.isStaff);
+  const rawRole = String(acct.staffRole || acct.role || meta.staffRole || meta.role || (isStaff ? 'receptionist' : 'owner')).trim();
   const roleKey = normalizeRoleKey(rawRole);
-  const isStaff = Boolean(staffId);
+  const canonRole = canonicalPermissionRole(roleKey);
   const isReceptionist = RECEPTIONIST_ROLES.has(roleKey);
   const isOwner = !isStaff && (!roleKey || OWNER_ROLES.has(roleKey) || roleKey === 'doctor');
-  const isAdmin = OWNER_ROLES.has(roleKey) || isOwner;
-  const isDoctor = !isReceptionist && (DOCTOR_ROLES.has(roleKey) || isOwner);
+  const isAdmin = isOwner || roleKey === 'admin' || roleKey === 'clinic_admin';
+  const isDoctor = isOwner || (!isReceptionist && DOCTOR_ROLES.has(roleKey));
+  const staffPermissions = sanitizePermissionsJson(
+    acct.staffPermissions !== undefined ? acct.staffPermissions : (acct.permissions !== undefined ? acct.permissions : (meta.staffPermissions || meta.permissionsJson || {}))
+  );
   const name = String(acct.staffName || meta.staffName || meta.name || acct.doctorName || acct.loginId || 'Doctor').trim();
   const id = staffId || String(meta.userId || acct.id || '').trim();
-  return {
+  const actor = {
     id,
     name,
     role: rawRole || (isOwner ? 'owner' : 'receptionist'),
     roleKey,
+    canonRole,
     staffId,
     isStaff,
     isOwner,
     isAdmin,
     isDoctor,
-    isReceptionist
+    isReceptionist,
+    staffPermissions
   };
+  actor.permissions = resolveStaffPermissions(actor);
+  return actor;
+}
+
+function resolveStaffPermissions(actor) {
+  const a = actor && typeof actor === 'object' ? actor : {};
+  if (!a.isStaff && a.isOwner) return { ...BASE_ALL_TRUE };
+  const roleKey = a.canonRole || canonicalPermissionRole(normalizeRoleKey(a.role || ''));
+  const base = { ...(ROLE_DEFAULT_PERMISSIONS[roleKey] || RECEPTIONIST_DEFAULTS) };
+  const overrides = sanitizePermissionsJson(a.staffPermissions !== undefined ? a.staffPermissions : (a.permissions || {}));
+  for (const [k, v] of Object.entries(overrides)) {
+    base[k] = v;
+  }
+  return base;
+}
+
+function hasPermission(actor, key) {
+  if (!PERMISSION_KEYS.has(key)) return false;
+  const a = actor && typeof actor === 'object' && 'isOwner' in actor && 'canonRole' in actor ? actor : getActorMeta(actor);
+  if (!a.isStaff && a.isOwner) return true;
+  const perms = resolveStaffPermissions(a);
+  return perms[key] === true;
 }
 
 function canAccessFinanceReports(actor) {
-  const a = actor && typeof actor === 'object' && 'isReceptionist' in actor ? actor : getActorMeta(actor);
-  return !a.isReceptionist;
+  return hasPermission(actor, 'finance_reports');
 }
 
 function canModifyCatalogOrLogo(actor) {
-  const a = actor && typeof actor === 'object' && 'isAdmin' in actor ? actor : getActorMeta(actor);
-  return Boolean(a.isOwner || a.isAdmin || a.isDoctor);
+  return hasPermission(actor, 'catalog_edit');
+}
+
+function canManageClinicLogo(actor) {
+  return hasPermission(actor, 'clinic_logo');
+}
+
+function canDeleteFiles(actor) {
+  return hasPermission(actor, 'files_delete');
+}
+
+function canDeleteClinical(actor) {
+  return hasPermission(actor, 'clinical_delete');
+}
+
+function canManageRx(actor) {
+  return hasPermission(actor, 'rx_manage');
+}
+
+function canOverridePrice(actor) {
+  return hasPermission(actor, 'price_override');
+}
+
+function canDeletePatients(actor) {
+  return hasPermission(actor, 'patients_delete');
+}
+
+function canManageStaff(actor) {
+  return hasPermission(actor, 'staff_manage');
+}
+
+function canManageBillingSettings(actor) {
+  return hasPermission(actor, 'billing_settings');
+}
+
+function canManageInventory(actor) {
+  return hasPermission(actor, 'inventory_manage');
+}
+
+function canManageExpenses(actor) {
+  return hasPermission(actor, 'expenses_manage');
 }
 
 function canVoidOrDeleteBill(actor) {
-  const a = actor && typeof actor === 'object' && 'isAdmin' in actor ? actor : getActorMeta(actor);
-  return Boolean(a.isOwner || a.isAdmin || a.isDoctor);
+  return hasPermission(actor, 'billing_void_delete');
 }
 
 function canBulkExport(actor) {
-  const a = actor && typeof actor === 'object' && 'isAdmin' in actor ? actor : getActorMeta(actor);
-  return Boolean(a.isOwner || a.isAdmin);
+  return hasPermission(actor, 'bulk_export');
 }
 
 function canEditClinicalNotes(actor) {
-  const a = actor && typeof actor === 'object' && 'isDoctor' in actor ? actor : getActorMeta(actor);
-  return Boolean(a.isDoctor);
+  return hasPermission(actor, 'clinical_edit');
 }
 
 async function getOwnerAlertCount(d1, tenantId, days = 7) {
@@ -817,9 +967,24 @@ module.exports = {
   buildDashboardKpiStripHtml,
   isKnownProtectedRoute,
   handleStaticAssets,
+  PERMISSION_CATALOG,
+  ROLE_DEFAULT_PERMISSIONS,
+  sanitizePermissionsJson,
+  resolveStaffPermissions,
+  hasPermission,
   getActorMeta,
   canAccessFinanceReports,
   canModifyCatalogOrLogo,
+  canManageClinicLogo,
+  canDeleteFiles,
+  canDeleteClinical,
+  canManageRx,
+  canOverridePrice,
+  canDeletePatients,
+  canManageStaff,
+  canManageBillingSettings,
+  canManageInventory,
+  canManageExpenses,
   canVoidOrDeleteBill,
   canBulkExport,
   canEditClinicalNotes,

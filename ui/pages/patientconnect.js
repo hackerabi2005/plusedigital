@@ -281,14 +281,21 @@
 
       langSelect.addEventListener('change', function () {
         var lang = String(langSelect.value || 'en').toLowerCase();
-        applyLanguageStyling(lang);
-        renderPresetChips(lang);
-        if (isKnownPresetText(msgInput.value) || lang !== 'en') {
-          var langList = lang === 'en' ? activePresets.filter(function (pr) { return !pr.lang || pr.lang === 'en'; }) : getIndiaLangTemplates(lang);
-          var first = (langList && langList[0]) || BUILTIN_PRESETS[0];
-          if (first) msgInput.value = first.text;
+        var applyLangChange = function () {
+          applyLanguageStyling(lang);
+          renderPresetChips(lang);
+          if (isKnownPresetText(msgInput.value) || lang !== 'en') {
+            var langList = lang === 'en' ? activePresets.filter(function (pr) { return !pr.lang || pr.lang === 'en'; }) : getIndiaLangTemplates(lang);
+            var first = (langList && langList[0]) || BUILTIN_PRESETS[0];
+            if (first) msgInput.value = first.text;
+          }
+          updatePreview();
+        };
+        if (lang !== 'en' && !window.DentagramIndiaData && typeof window.uiEnsureRxData === 'function') {
+          window.uiEnsureRxData().then(applyLangChange).catch(applyLangChange);
+        } else {
+          applyLangChange();
         }
-        updatePreview();
       });
 
       function parseDateMs(str) {
@@ -700,6 +707,12 @@
 
       applyLanguageStyling('en');
       renderPresetChips('en');
+      if (typeof window.uiEnsureRxData === 'function') {
+        window.uiEnsureRxData().then(function () {
+          var curLang = String((langSelect && langSelect.value) || 'en').toLowerCase();
+          if (curLang !== 'en') renderPresetChips(curLang);
+        }).catch(function () {});
+      }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hydrateInitialData);
       else hydrateInitialData();
       loadSmsHistory();

@@ -82,9 +82,9 @@
         <div class="card ui-dc-workspace-card">
           <nav class="ui-dc-tabs nav" id="tabs1" role="tablist" aria-label="Dental Consultation Sections">
             <a class="nav-link tsTabs active" role="tab" aria-selected="true" aria-controls="section1" id="tab1" href="#section1" title="Alt+1">Odontogram</a>
-            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section2" id="tab2" href="#section2" data-dc-url="/dental/procedures" title="Alt+2">Procedures <span id="dcTabProcCount" class="badge badge-light border ml-1 tabular-nums d-none">0</span></a>
-            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section3" id="tab3" href="#section3" data-dc-url="/dental/prescriptionremedies" title="Alt+3">Prescriptions <span id="dcTabRxCount" class="badge badge-light border ml-1 tabular-nums d-none">0</span></a>
-            <a class="nav-link tsTabs dc-tab-rail-dup" role="tab" aria-selected="false" aria-controls="section4" id="tab4" href="#section4" data-dc-url="/dental/billing" title="Alt+4">Billing <span id="dcTabBillBadge" class="badge badge-light border ml-1 tabular-nums d-none"></span></a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section2" id="tab2" href="#section2" data-dc-url="/dental/procedures" title="Alt+2">Procedures <span id="dcTabProcCount" class="badge badge-light border ml-1 tabular-nums d-none">0</span></a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section3" id="tab3" href="#section3" data-dc-url="/dental/prescriptionremedies" title="Alt+3">Prescriptions <span id="dcTabRxCount" class="badge badge-light border ml-1 tabular-nums d-none">0</span></a>
+            <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section4" id="tab4" href="#section4" data-dc-url="/dental/billing" title="Alt+4">Billing <span id="dcTabBillBadge" class="badge badge-light border ml-1 tabular-nums d-none"></span></a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section5" id="tab5" href="#section5" data-dc-url="/dental/previewandprint" title="Alt+5">Preview</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section6" id="tab6" href="#section6" data-dc-url="/dental/consultationhistory" title="Alt+6">History</a>
             <a class="nav-link tsTabs" role="tab" aria-selected="false" aria-controls="section7" id="tab7" href="#section7" data-dc-url="/patient/addpatientfile" title="Alt+7">X-Rays &amp; Files</a>
@@ -120,58 +120,6 @@
 
           <div class="tab-content ui-dc-split is-full-mode" id="dcSplitLayout">
             <div id="section1" role="tabpanel" aria-labelledby="tab1" class="tab-pane active p-3 ui-dc-split-chart"></div>
-            <aside id="dcVisitRail" class="ui-dc-split-rail d-none" aria-label="Live Visit Cart" aria-hidden="true" inert>
-              <div class="ui-rail-head">
-                <span class="ui-rail-title"><i class="fas fa-clipboard-list mr-1" aria-hidden="true"></i>Visit Cart</span>
-                <button type="button" id="dcRailCloseBtn" class="ui-modal-close" aria-label="Close Visit Cart">&times;</button>
-              </div>
-              <div class="ui-rail-body">
-                <details id="dcRailCard2" class="ui-rail-card" open>
-                  <summary class="ui-rail-card-summary">
-                    <span><i class="fas fa-notes-medical mr-1" aria-hidden="true"></i>Procedures</span>
-                    <span id="dcRailProcCount" class="badge badge-light border tabular-nums">0</span>
-                  </summary>
-                  <div id="dcRailSlot2"></div>
-                </details>
-                <details id="dcRailCard3" class="ui-rail-card">
-                  <summary class="ui-rail-card-summary">
-                    <span><i class="fas fa-prescription-bottle-alt mr-1" aria-hidden="true"></i>Prescriptions</span>
-                    <span id="dcRailRxCount" class="badge badge-light border tabular-nums">0</span>
-                  </summary>
-                  <div id="dcRailSlot3"></div>
-                </details>
-                <details id="dcRailCard4" class="ui-rail-card">
-                  <summary class="ui-rail-card-summary">
-                    <span><i class="fas fa-money-bill-alt mr-1" aria-hidden="true"></i>Billing</span>
-                    <span id="dcRailBillSummary" class="badge badge-light border tabular-nums">Pending</span>
-                  </summary>
-                  <div id="dcRailSlot4"></div>
-                </details>
-              </div>
-              <div id="dcRailFooter" class="ui-rail-footer">
-                <div id="dcRailSummaryText" class="ui-rail-summary tabular-nums">Ready to bill</div>
-                <div class="ui-rail-pay-row d-flex flex-wrap align-items-center mb-2">
-                  <label for="dcRailPayAmount" class="sr-only">Optional payment amount</label>
-                  <input type="number" id="dcRailPayAmount" name="paymentAmount" min="0" step="0.01" class="form-control form-control-sm tabular-nums" placeholder="Collect amount (optional)" aria-label="Optional payment amount">
-                  <label for="dcRailPayMode" class="sr-only">Payment method</label>
-                  <select id="dcRailPayMode" name="paymentMode" class="form-control form-control-sm" aria-label="Payment method">
-                    <option value="UPI / GPay">UPI / GPay</option>
-                    <option value="Cash">Cash</option>
-                    <option value="Card">Card</option>
-                    <option value="Bank Transfer">Bank Transfer</option>
-                  </select>
-                </div>
-                <div class="ui-rail-footer-actions">
-                  <button type="button" id="dcRailJumpBillingBtn" class="btn btn-xs btn-outline-secondary">Billing</button>
-                  <button type="button" id="completeConsultation" class="btn btn-sm btn-primary" data-ui-event="complete_consultation"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Collect &amp; Complete</button>
-                </div>
-                <div id="dcRailPostActions" class="d-none flex-wrap align-items-center mt-2">
-                  <a id="dcRailWhatsAppReceipt" href="#" aria-disabled="true" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-success d-none" data-ui-event="wa_receipt"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>WA Receipt</a>
-                  <button type="button" id="dcRailBookRecallBtn" class="btn btn-xs btn-outline-secondary" data-ui-event="book_recall"><i class="far fa-calendar-plus mr-1" aria-hidden="true"></i>Book 1w Recall</button>
-                  <a id="dcRailNextPatientLink" href="/dental/consultation" class="btn btn-xs btn-outline-primary d-none" data-ui-event="next_patient"><i class="fas fa-arrow-right mr-1" aria-hidden="true"></i>Next Patient</a>
-                </div>
-              </div>
-            </aside>
             <div id="section2" role="tabpanel" aria-labelledby="tab2" class="tab-pane d-none p-3 ui-dc-split-full"></div>
             <div id="section3" role="tabpanel" aria-labelledby="tab3" class="tab-pane d-none p-3 ui-dc-split-full"></div>
             <div id="section4" role="tabpanel" aria-labelledby="tab4" class="tab-pane d-none p-3 ui-dc-split-full"></div>
@@ -200,12 +148,6 @@
           <button type="button" id="dcStickyCompleteBtn" class="btn btn-sm btn-primary d-none" data-ui-event="complete_consultation"><i class="fas fa-check-circle mr-1" aria-hidden="true"></i>Collect &amp; Complete</button>
         </div>
       </div>
-
-      <div id="dcVisitRailBackdrop" class="ui-rail-backdrop" aria-hidden="true"></div>
-      <button type="button" id="dcRailToggleBtn" class="ui-rail-toggle-btn" aria-expanded="false" aria-controls="dcVisitRail">
-        <i class="fas fa-clipboard-list mr-1" aria-hidden="true"></i>Visit Cart
-        <span id="dcRailToggleBadge" class="badge badge-light ml-1 tabular-nums d-none">0</span>
-      </button>
     </div>
   </main>
 

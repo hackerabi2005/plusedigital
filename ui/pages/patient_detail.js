@@ -2059,6 +2059,7 @@
       }
 
       if (tabName === 'billing') {
+        if (typeof window.uiEnsureQrPdf === 'function') window.uiEnsureQrPdf();
         pdInlineReload = function (msg, hl) { return loadInlineTabPanel('billing', msg, hl); };
         pane.innerHTML = '<div id="pdInlineBillWrap"><div class="card p-3 text-muted small">Loading billing ledger...</div></div><div id="pdInlineEstimateWrap"></div>';
         return fetch('/patient/getaddbill?patientID=' + encodeURIComponent(pid) + '&_ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })

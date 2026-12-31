@@ -17,6 +17,7 @@ const {
   parseStrictMoney,
   attachKpiHeader,
   getActorMeta,
+  hasPermission,
   canVoidOrDeleteBill,
   canAccessFinanceReports
 } = require('./shared');
@@ -117,8 +118,8 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
       return finish(sendJson({ ok: true, settings }));
     }
     if (method !== 'POST') return finish(methodNotAllowed(pathname === '/api/billing/settings' ? 'GET, POST' : 'POST'));
-    if (!canVoidOrDeleteBill(actor)) {
-      return finish(sendJson({ ok: false, error: 'Only an owner, doctor, or clinic admin may change billing settings.' }, 403));
+    if (!hasPermission(actor, 'billing_settings')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to change billing settings.' }, 403));
     }
     const body = await parseBody(request);
     const parsed = parseBillingSettingsBody(body);
@@ -157,6 +158,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
 
   if (pathname === '/patient/savebill') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to create invoices or collect payments.' }, 403));
+    }
     const body = await parseBody(request);
     const sendSaveBillErr = (errMsg, status = 400, extra = null) => {
       if (request.headers.get('hx-request') === 'true' && !isJsonRequest(request, query)) {
@@ -300,6 +304,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson(store.roundCurrency(row ? row.pending : 0)));
   }
   if (pathname === '/patient/payment') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to collect payments.' }, 403));
+    }
     const body = await parseBody(request);
     const amt = store.roundCurrency(sec.safeNumber(body.amount, { min: 0, max: 100000000, fallback: 0 }));
     const mode = sec.clampString(body.mode || 'UPI / GPay', 60);
@@ -307,6 +314,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson(true));
   }
   if (pathname === '/patient/addpayment' && method === 'POST') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to record payments.' }, 403));
+    }
     const body = await parseBody(request);
     const billId = sec.clampString(body.billId || body.billID || body.id || '', 80);
     if (Array.isArray(body.legs) && body.legs.length >= 2) {
@@ -586,6 +596,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     )));
   }
   if (pathname === '/patient/saveestimate') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to save treatment plans or estimates.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
@@ -613,6 +626,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, message: 'Treatment plan saved.', estimate: est, items }));
   }
   if (pathname === '/patient/updateestimate' && method === 'POST') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to update treatment plans or estimates.' }, 403));
+    }
     const body = await parseBody(request);
     const eid = sec.clampString(body.estimateId || body.estimateID || body.id || '', 80);
     if (!eid) return finish(sendJson({ ok: false, error: 'Estimate ID is required.' }, 400));
@@ -633,6 +649,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, message: 'Treatment plan updated.', ...res }));
   }
   if (pathname === '/patient/estimate/approve-to-procedures' && method === 'POST') {
+    if (!hasPermission(actor, 'billing_collect') || !hasPermission(actor, 'clinical_edit')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to approve treatment plans into active procedures.' }, 403));
+    }
     const body = await parseBody(request);
     const eid = sec.clampString(body.estimateId || body.estimateID || body.id || '', 80);
     if (!eid) return finish(sendJson({ ok: false, error: 'Estimate ID is required.' }, 400));
@@ -643,6 +662,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, message: 'Plan approved and added to active procedures.', ...res }));
   }
   if (pathname === '/patient/activateestimate') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to update treatment plans or estimates.' }, 403));
+    }
     const body = await parseBody(request);
     const eid = sec.clampString(body.estimateID || body.estimateId || body.id || '', 80);
     const active = store.parseBool(body.active, true);
@@ -651,6 +673,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, estimateId: eid, active, estimate: found }));
   }
   if (pathname === '/patient/estimate/convert' && method === 'POST') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to convert estimates to invoices.' }, 403));
+    }
     const body = await parseBody(request);
     const eid = sec.clampString(body.estimateId || body.estimateID || body.id || '', 80);
     if (!eid) return finish(sendJson({ ok: false, error: 'Estimate ID is required.' }, 400));
@@ -661,6 +686,10 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(attachKpiHeader(sendJson({ ok: true, message: 'Estimate converted to invoice.', ...res, kpis }), kpis));
   }
   if (pathname === '/dental/deleteestimate') {
+    if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    if (!hasPermission(actor, 'clinical_delete')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete treatment plans or estimates.' }, 403));
+    }
     const body = await parseBody(request);
     const eid = sec.clampString(body.estimateID || body.estimateId || body.id || '', 80);
     await mut.deleteEstimate(d1, tenantId, eid);
@@ -670,6 +699,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
   if (pathname === '/patient/getaddbill' || pathname === '/patient/getaddindoorbill' || pathname === '/dermatology/getaddbill') {
     const invType = pathname.includes('indoor') ? 'indoor' : 'op';
     if (method === 'POST') {
+      if (!hasPermission(actor, 'billing_collect')) {
+        return finish(sendJson({ ok: false, error: 'You do not have permission to create invoices or collect payments.' }, 403));
+      }
       const body = await parseBody(request);
       const params = body;
       const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
@@ -795,6 +827,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
   }
 
   if (pathname === '/home/updatebill') {
+    if (!hasPermission(actor, 'billing_void_delete')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to modify existing invoices.' }, 403));
+    }
     const body = await parseBody(request);
     const billId = sec.clampString(body.billID || body.billId || body.id || '', 80);
     const res = await mut.updateBillRecord(d1, tenantId, billId, getRawPatientId({}, body), body, env);
@@ -838,6 +873,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, ...wallet }));
   }
   if (pathname === '/patient/wallet/add' && method === 'POST') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to collect advance wallet deposits.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
@@ -855,6 +893,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, message: 'Advance added to patient wallet.', ...res }));
   }
   if (pathname === '/patient/wallet/apply' && method === 'POST') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to apply advance wallet credit.' }, 403));
+    }
     const body = await parseBody(request);
     const billId = sec.clampString(body.billId || body.billID || '', 80);
     if (!billId) return finish(sendJson({ ok: false, error: 'Invoice ID is required.' }, 400));
@@ -893,6 +934,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, patientId: patient.id, schedules }));
   }
   if (pathname === '/patient/schedule/save' && method === 'POST') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to create installment schedules.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 404));
@@ -912,6 +956,9 @@ async function handleBillingRoutes({ request, env, d1, tenantId, doctorAccount, 
     return finish(sendJson({ ok: true, message: 'Installment schedule saved.', ...res }));
   }
   if (pathname === '/patient/schedule/pay' && method === 'POST') {
+    if (!hasPermission(actor, 'billing_collect')) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to collect installment payments.' }, 403));
+    }
     const body = await parseBody(request);
     const scheduleId = sec.clampString(body.scheduleId || body.id || '', 80);
     if (!scheduleId) return finish(sendJson({ ok: false, error: 'Schedule ID is required.' }, 400));

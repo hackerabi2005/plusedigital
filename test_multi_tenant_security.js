@@ -922,7 +922,7 @@ async function runTests() {
       assert(await page.isVisible('#tab2'), 'UX V2 must expose full-width Procedures tab #tab2');
       assert(await page.isVisible('#tab3'), 'UX V2 must expose full-width Rx tab #tab3');
       assert(await page.isVisible('#tab4'), 'UX V2 must expose full-width Billing tab #tab4');
-      assert(!(await page.isVisible('#dcVisitRail')), 'UX V2 must retire the narrow Visit Cart rail');
+      assert.strictEqual(await page.locator('#dcVisitRail').count(), 0, 'F11: Legacy #dcVisitRail must be retired from DOM');
 
       await page.click('#tab2');
       await page.waitForSelector('#procName', { state: 'visible' });
@@ -962,11 +962,12 @@ async function runTests() {
           (peak && !peak.classList.contains('d-none'));
       }, { timeout: 4000 });
 
-      // Verify ?uxv2=0 cleanly disables body.ui-ux-v2 fallback
+      // F11: Legacy ?uxv2=0 fallback retired — consultation stays full-width UX V2 without #dcVisitRail
       const consultUrl = page.url();
       const uxOffUrl = consultUrl + (consultUrl.includes('?') ? '&uxv2=0' : '?uxv2=0');
       await page.goto(uxOffUrl, { waitUntil: 'networkidle' });
-      assert(await page.evaluate(() => !document.body.classList.contains('ui-ux-v2')), '?uxv2=0 must remove body.ui-ux-v2');
+      assert.strictEqual(await page.locator('#dcVisitRail').count(), 0, 'F11: ?uxv2=0 must not revive retired #dcVisitRail');
+      assert(await page.evaluate(() => document.body.classList.contains('ui-ux-v2')), 'F11: ?uxv2=0 fallback retired; body.ui-ux-v2 remains active');
 
       // Navigate to Dashboard and verify live KPIs reflect ₹500.50 collected & ₹2,000 pending + Branch Switcher (BUG-016)
       await page.goto(`${BASE_URL}/home/index`, { waitUntil: 'networkidle' });
@@ -1691,24 +1692,162 @@ async function runTests() {
     assert(staffSaveJson.ok && staffSaveJson.staff && staffSaveJson.staff.id, 'Expected saved staff account');
     assert(!staffSaveJson.staff.password_hash && !staffSaveJson.staff.passwordHash, 'Staff response must never expose password hash');
 
+    // Verify /api/staff returns 18-key permissionCatalog & roleDefaults
+    const staffListJson = await (await docA.req('/api/staff')).json();
+    assert(staffListJson.ok && Array.isArray(staffListJson.permissionCatalog) && staffListJson.permissionCatalog.length === 18, `Expected 18-key permissionCatalog, got ${staffListJson.permissionCatalog && staffListJson.permissionCatalog.length}`);
+    assert(staffListJson.roleDefaults && staffListJson.roleDefaults.associate && staffListJson.roleDefaults.receptionist, 'Expected roleDefaults for associate & receptionist');
+
+    // Seed clinical items (condition, procedure, rx, estimate, patient file) to verify receptionist 403 preserves records!
+    const f3CondRes = await docA.postJson('/dental/patientdentaldetailconditions', { patientID: pidA, dentalConditionID: '1', teethNumbers: '14', CreateDateTime: todayIst });
+    const f3CondId = String(((await f3CondRes.json().catch(() => ({}))).ids || [])[0] || '');
+    const f3ProcRes = await docA.postJson('/dental/addprocedure', { patientId: pidA, name: pricedCat.name, teeth: '14', cost: unitFee });
+    assert.strictEqual(f3ProcRes.status, 200);
+    const f3Store = await (await docA.req('/api/local-store')).json();
+    const f3ProcId = (Array.isArray(f3Store.state.dentalProcedures) ? f3Store.state.dentalProcedures : []).find((p) => String(p.patientId) === String(pidA) && String(p.teeth || '').includes('14'))?.id || '';
+    await docA.postJson('/dental/addprescription', { patientId: pidA, medicine: 'F3 Keep Rx', dosage: '1-0-1', duration: '3 Days' });
+    const f3RxStore = await (await docA.req('/api/local-store')).json();
+    const f3RxId = (Array.isArray(f3RxStore.state.prescriptions) ? f3RxStore.state.prescriptions : []).find((x) => String(x.medicine || '').includes('F3 Keep Rx'))?.id || '';
+    const f3EstRes = await docA.postJson('/patient/saveestimate', { patientId: pidA, name: 'F3 Keep Estimate', total: 2500 });
+    const f3EstId = ((await f3EstRes.json()).items || []).find((it) => String(it.name || '').includes('F3 Keep Estimate'))?.id || '';
+    const f3FileRes = await docA.postJson('/patient/addpatientfile', { patientId: pidA, title: 'F2 Keep File', fileName: 'f2-keep.png' });
+    const f3FileStore = await (await docA.req('/api/local-store')).json();
+    const f3FileMap = f3FileStore.state.patientFiles && f3FileStore.state.patientFiles[pidA];
+    const f3FileList = Array.isArray(f3FileMap) ? f3FileMap : (Array.isArray(f3FileStore.state.patientFiles) ? f3FileStore.state.patientFiles.filter((f) => String(f.patientId) === String(pidA)) : []);
+    const f3FileId = (f3FileList.find((f) => String(f.title || '').includes('F2 Keep File')) || {}).id || '';
+    assert(f3CondId && f3ProcId && f3RxId && f3EstId && f3FileId, `Expected seeded F2/F3 records (cond=${f3CondId} proc=${f3ProcId} rx=${f3RxId} est=${f3EstId} file=${f3FileId})`);
+
     const staffClient = new CookieClient(BASE_URL);
     const staffLoginRes = await staffClient.postForm('/account/login', { UserName: 'desk@pearlsmile.in', Password: 'StaffPassword#2026!' });
     assert.strictEqual(staffLoginRes.status, 302, 'Staff receptionist login must redirect 302');
+    assert.strictEqual((await staffClient.req('/dental/deleteestimate?estimateID=' + encodeURIComponent(f3EstId), { method: 'GET' })).status, 405, 'GET /dental/deleteestimate must return 405');
     for (const [label, fn] of [
       ['GET /api/owner-insights', () => staffClient.req('/api/owner-insights')],
       ['GET /api/local-store', () => staffClient.req('/api/local-store')],
+      ['GET /api/staff', () => staffClient.req('/api/staff')],
       ['GET /report/export.csv?type=ca', () => staffClient.req('/report/export.csv?type=ca')],
+      ['POST /api/clinic-logo', () => { const fd = new FormData(); fd.append('logo', new Blob([tinyPngBytes], { type: 'image/png' }), 'logo.png'); return staffClient.req('/api/clinic-logo', { method: 'POST', body: fd }); }],
       ['POST /api/clinic-signature', () => { const fd = new FormData(); fd.append('signature', new Blob([tinyPngBytes], { type: 'image/png' }), 'sig.png'); return staffClient.req('/api/clinic-signature', { method: 'POST', body: fd }); }],
       ['DELETE /api/clinic-signature', () => staffClient.req('/api/clinic-signature', { method: 'DELETE' })],
+      ['POST /api/billing/settings', () => staffClient.postJson('/api/billing/settings', { upiId: 'evil@upi' })],
       ['POST /patient/voidbill', () => staffClient.postJson('/patient/voidbill', { billId: billIdA, reason: 'nope' })],
       ['POST /patient/delete', () => staffClient.postJson('/patient/delete', { patientId: pidA })],
       ['POST /settings/procedures/update', () => staffClient.postJson('/settings/procedures/update', { id: pricedCat.id || '1', name: pricedCat.name, cost: '100' })],
-      ['POST /dental/clinicalexam', () => staffClient.postJson('/dental/clinicalexam', { patientId: pidA, chiefComplaint: 'Denied' })]
+      ['POST /dental/clinicalexam', () => staffClient.postJson('/dental/clinicalexam', { patientId: pidA, chiefComplaint: 'Denied' })],
+      ['POST /dental/deleteestimate', () => staffClient.postJson('/dental/deleteestimate', { estimateID: f3EstId, patientId: pidA })],
+      ['POST /dental/deletecondition', () => staffClient.postJson('/dental/deletecondition', { id: f3CondId, patientID: pidA })],
+      ['POST /dental/deleteprocedure', () => staffClient.postJson('/dental/deleteprocedure', { id: f3ProcId, patientId: pidA })],
+      ['POST /patient/deleteprocedure', () => staffClient.postJson('/patient/deleteprocedure', { id: f3ProcId, patientId: pidA })],
+      ['POST /dental/deleteprescription', () => staffClient.postJson('/dental/deleteprescription', { id: f3RxId, patientId: pidA })],
+      ['POST /patient/deleteprescription', () => staffClient.postJson('/patient/deleteprescription', { id: f3RxId, patientId: pidA })],
+      ['POST /patient/deletepatientfile', () => staffClient.postJson('/patient/deletepatientfile', { id: f3FileId, fileId: f3FileId, patientId: pidA })]
     ]) {
       const r = await fn();
       assert.strictEqual(r.status, 403, `Receptionist ${label} must return 403 (got ${r.status})`);
     }
-    ok('v61 staff_accounts receptionist login & 9 RBAC 403 gates verified');
+    // Verify F2/F3 records were all preserved after 403 denials
+    const postDenyStore = await (await docA.req('/api/local-store')).json();
+    assert((postDenyStore.state.dentalConditions || []).some((c) => String(c.id) === f3CondId), 'Condition must survive receptionist 403');
+    assert((postDenyStore.state.dentalProcedures || []).some((p) => String(p.id) === f3ProcId), 'Procedure must survive receptionist 403');
+    assert((postDenyStore.state.prescriptions || []).some((x) => String(x.id) === f3RxId), 'Prescription must survive receptionist 403');
+    const postDenyEsts = (postDenyStore.state.patientEstimates && postDenyStore.state.patientEstimates[pidA]) || [];
+    assert(postDenyEsts.some((e) => String(e.id) === f3EstId), 'Estimate must survive receptionist 403');
+    const postDenyFilesMap = postDenyStore.state.patientFiles && postDenyStore.state.patientFiles[pidA];
+    const postDenyFiles = Array.isArray(postDenyFilesMap) ? postDenyFilesMap : [];
+    assert(postDenyFiles.some((f) => String(f.id) === f3FileId), 'Patient file must survive receptionist 403');
+
+    // D1 Associate default permissions + owner override toggle
+    const assocSaveRes = await docA.postJson('/api/staff/save', {
+      email: 'assoc@pearlsmile.in',
+      fullName: 'Dr. Assoc Vikram',
+      role: 'associate',
+      password: 'AssocPassword#2026!',
+      commissionPct: 30
+    });
+    assert(assocSaveRes.status === 200 || assocSaveRes.status === 201, `POST /api/staff/save associate failed: ${assocSaveRes.status}`);
+    const assocJson = await assocSaveRes.json();
+    const assocId = assocJson.staff && assocJson.staff.id;
+    assert(assocId, 'Expected associate staff id');
+
+    const assocClient = new CookieClient(BASE_URL);
+    const assocLoginRes = await assocClient.postForm('/account/login', { UserName: 'assoc@pearlsmile.in', Password: 'AssocPassword#2026!' });
+    assert.strictEqual(assocLoginRes.status, 302, 'Associate login must redirect 302');
+
+    // Associate defaults ALLOWED: own signature, clinical exam, Rx, price override
+    const assocOwnSigFd = new FormData();
+    assocOwnSigFd.append('signature', new Blob([tinyPngBytes], { type: 'image/png' }), 'assoc-sig.png');
+    assocOwnSigFd.append('doctorKey', assocId);
+    assert.strictEqual((await assocClient.req('/api/clinic-signature', { method: 'POST', body: assocOwnSigFd })).status, 200, 'Associate must upload OWN signature (doctorKey=staffId)');
+    assert.strictEqual((await assocClient.postJson('/dental/clinicalexam', { patientId: pidA, chiefComplaint: 'Assoc note' })).status, 200, 'Associate default clinical_edit must succeed');
+    assert.strictEqual((await assocClient.postJson('/dental/addprescription', { patientId: pidA, medicine: 'Assoc Rx', dosage: '1-0-1', duration: '3 Days' })).status, 200, 'Associate default rx_manage must succeed');
+    assert.strictEqual((await assocClient.postJson('/dental/addprocedure', { patientId: pidA, name: pricedCat.name, teeth: '24', cost: unitFee + 50 })).status, 200, 'Associate default price_override must succeed');
+
+    // Associate defaults DENIED (403): other doctor sig, 'default' sig, logo, catalog, billing settings, void bill, files delete, bulk export, staff manage
+    const assocOtherSigFd = new FormData();
+    assocOtherSigFd.append('signature', new Blob([tinyPngBytes], { type: 'image/png' }), 'other-sig.png');
+    assocOtherSigFd.append('doctorKey', 'other-doctor-key');
+    const assocDefSigFd = new FormData();
+    assocDefSigFd.append('signature', new Blob([tinyPngBytes], { type: 'image/png' }), 'def-sig.png');
+    assocDefSigFd.append('doctorKey', 'default');
+    const assocLogoFd = new FormData();
+    assocLogoFd.append('logo', new Blob([tinyPngBytes], { type: 'image/png' }), 'assoc-logo.png');
+    for (const [label, fn] of [
+      ['POST /api/clinic-signature (other doctor)', () => assocClient.req('/api/clinic-signature', { method: 'POST', body: assocOtherSigFd })],
+      ['POST /api/clinic-signature (default)', () => assocClient.req('/api/clinic-signature', { method: 'POST', body: assocDefSigFd })],
+      ['POST /api/clinic-logo', () => assocClient.req('/api/clinic-logo', { method: 'POST', body: assocLogoFd })],
+      ['POST /settings/procedures/update', () => assocClient.postJson('/settings/procedures/update', { id: pricedCat.id || '1', name: pricedCat.name, cost: '200' })],
+      ['POST /api/billing/settings', () => assocClient.postJson('/api/billing/settings', { upiId: 'assoc@upi' })],
+      ['POST /patient/voidbill', () => assocClient.postJson('/patient/voidbill', { billId: billIdA, reason: 'assoc-nope' })],
+      ['POST /patient/deletepatientfile', () => assocClient.postJson('/patient/deletepatientfile', { id: f3FileId, fileId: f3FileId, patientId: pidA })],
+      ['GET /api/local-store', () => assocClient.req('/api/local-store')],
+      ['GET /api/staff', () => assocClient.req('/api/staff')]
+    ]) {
+      const r = await fn();
+      assert.strictEqual(r.status, 403, `Associate default ${label} must return 403 (got ${r.status})`);
+    }
+
+    // Owner toggles files_delete: true & clinic_logo: true for Associate -> Associate gets 200 on both!
+    const toggleRes = await docA.postJson('/api/staff/save', {
+      id: assocId,
+      email: 'assoc@pearlsmile.in',
+      fullName: 'Dr. Assoc Vikram',
+      role: 'associate',
+      commissionPct: 30,
+      permissions: { files_delete: true, clinic_logo: true }
+    });
+    assert.strictEqual(toggleRes.status, 200, `Owner permission toggle failed: ${toggleRes.status}`);
+    const toggleJson = await toggleRes.json();
+    assert.strictEqual(toggleJson.staff.effectivePermissions.files_delete, true, 'Expected effectivePermissions.files_delete === true after owner toggle');
+    assert.strictEqual(toggleJson.staff.effectivePermissions.clinic_logo, true, 'Expected effectivePermissions.clinic_logo === true after owner toggle');
+    assert(Number(toggleJson.staff.customOverrideCount || 0) >= 2, `Expected customOverrideCount >= 2 (got ${toggleJson.staff.customOverrideCount})`);
+    assert.strictEqual((await assocClient.postJson('/patient/deletepatientfile', { id: f3FileId, fileId: f3FileId, patientId: pidA })).status, 200, 'Associate must succeed on deletepatientfile after owner enables files_delete');
+    const assocLogoUpOk = new FormData();
+    assocLogoUpOk.append('logo', new Blob([tinyPngBytes], { type: 'image/png' }), 'assoc-ok.png');
+    assert.strictEqual((await assocClient.req('/api/clinic-logo', { method: 'POST', body: assocLogoUpOk })).status, 200, 'Associate must succeed on /api/clinic-logo after owner enables clinic_logo');
+    await assocClient.req('/api/clinic-logo', { method: 'DELETE' });
+    // Non-owner cannot self-escalate via /api/staff/save
+    assert.strictEqual((await assocClient.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'admin', permissions: { staff_manage: true } })).status, 403, 'Non-owner associate must get 403 trying to self-escalate via /api/staff/save');
+    // Revoke back so defaults stay clean
+    await docA.postJson('/api/staff/save', { id: assocId, email: 'assoc@pearlsmile.in', fullName: 'Dr. Assoc Vikram', role: 'associate', commissionPct: 30, permissions: { files_delete: false, clinic_logo: false } });
+    ok('v61 D1 Permission Catalog: receptionist 403s + preserved records, associate defaults (own sig OK / 9 gates 403), owner toggle ON->200 & anti-escalation verified');
+
+    // Closed-day ForceDoubleBook decoupling regression check
+    const sunDt = store.parseDDMMYYYY(todayIst);
+    sunDt.setDate(sunDt.getDate() + 1);
+    while (sunDt.getDay() !== 0) sunDt.setDate(sunDt.getDate() + 1);
+    const nextSunStr = store.formatDDMMYYYY(sunDt);
+    const stTimings = await (await docA.req('/api/local-store')).json();
+    const sunTim = ((stTimings.state && stTimings.state.appointmentTimingsList) || []).find((t) => /sun/i.test(String(t.day || '')));
+    if (sunTim && sunTim.id) {
+      await docA.postJson('/settings/timings/update', { id: sunTim.id, day: sunTim.day, slot1: sunTim.slot1 || 'Closed', slot2: '', status: 'Closed' });
+      const fdbClosedRes = await docA.postJson('/calendar/saveevent', { PatientID: pidA, Location: 'loc-1', NewEventDate: nextSunStr, NewEventTime: '11:00 AM', Treatment: 'Checkup', ForceDoubleBook: true });
+      const fdbClosedBody = await fdbClosedRes.text();
+      assert.strictEqual(fdbClosedRes.status, 409, `ForceDoubleBook alone on closed Sunday must return 409 (got ${fdbClosedRes.status})`);
+      assert(/"closed"\s*:\s*true/i.test(fdbClosedBody), `Closed Sunday 409 must include closed:true (got ${fdbClosedBody})`);
+      const aahClosedRes = await docA.postJson('/calendar/saveevent', { PatientID: pidA, Location: 'loc-1', NewEventDate: nextSunStr, NewEventTime: '11:00 AM', Treatment: 'Emergency', AllowAfterHours: true });
+      assert.strictEqual(aahClosedRes.status, 200, `AllowAfterHours:true on closed Sunday must return 200 (got ${aahClosedRes.status})`);
+      assert.strictEqual(aahClosedRes.headers.get('x-dentagram-after-hours'), '1', 'AllowAfterHours:true must set X-Dentagram-After-Hours: 1');
+      ok('Closed-day ForceDoubleBook decoupling verified (409 closed:true vs AllowAfterHours:true -> 200 + header)');
+    }
 
     // 2. Flexible fee units (arch/visit = 1x fee, no false override) + /dental/updateprocedure multi-tooth fix
     const archProcRes = await docA.postJson('/dental/addprocedure', {

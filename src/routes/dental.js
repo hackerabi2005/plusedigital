@@ -21,7 +21,11 @@ const {
   validateVitalsInput,
   attachKpiHeader,
   getActorMeta,
-  canEditClinicalNotes
+  hasPermission,
+  canEditClinicalNotes,
+  canDeleteClinical,
+  canManageRx,
+  canOverridePrice
 } = require('./shared');
 
 const {
@@ -41,25 +45,29 @@ function isPriceOverrideAuthorized(role) {
 }
 
 function getActor(doctorAccount, fallbackId, fallbackName) {
-  if (typeof getActorMeta === 'function') {
-    const a = getActorMeta(doctorAccount);
-    if (a && a.id) return a;
-  }
-  const role = String((doctorAccount && (doctorAccount.staffRole || doctorAccount.role)) || 'doctor');
+  const a = getActorMeta(doctorAccount);
+  if (a && a.id) return a;
   return {
+    ...a,
     id: String((doctorAccount && (doctorAccount.staffId || doctorAccount.id)) || fallbackId || ''),
-    name: String((doctorAccount && (doctorAccount.staffName || doctorAccount.doctorName || doctorAccount.loginId)) || fallbackName || 'Doctor'),
-    role,
-    isOwner: !doctorAccount || !doctorAccount.isStaff,
-    isReceptionist: role.trim().toLowerCase() === 'receptionist'
+    name: String((doctorAccount && (doctorAccount.staffName || doctorAccount.doctorName || doctorAccount.loginId)) || fallbackName || 'Doctor')
   };
 }
 
 function checkCanEditClinical(doctorAccount) {
-  if (typeof canEditClinicalNotes === 'function') {
-    return canEditClinicalNotes(getActor(doctorAccount));
-  }
-  return getActor(doctorAccount).role.trim().toLowerCase() !== 'receptionist';
+  return hasPermission(getActor(doctorAccount), 'clinical_edit');
+}
+
+function checkCanDeleteClinical(doctorAccount) {
+  return hasPermission(getActor(doctorAccount), 'clinical_delete');
+}
+
+function checkCanManageRx(doctorAccount) {
+  return hasPermission(getActor(doctorAccount), 'rx_manage');
+}
+
+function checkCanOverridePrice(doctorAccount) {
+  return hasPermission(getActor(doctorAccount), 'price_override');
 }
 
 function computeExpectedCatalogCost(match, teethStr, bodyToothCount, bodyBillingUnit) {
@@ -136,7 +144,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     ];
     let html = readPage('dental_consultation.html');
     const actor = getActor(doctorAccount, activeDoctorId, activeDoctorName);
-    const canEditPrice = isPriceOverrideAuthorized(actor.role);
+    const canEditPrice = checkCanOverridePrice(doctorAccount);
     html = html.replace('id="dcWorkspace"', `id="dcWorkspace" data-can-edit-price="${canEditPrice ? '1' : '0'}"`);
     tabs.forEach((content, i) => {
       html = html.replace(
@@ -165,6 +173,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
 
   if (pathname === '/patient/getaddprocedure') {
     if (method === 'POST') {
+      if (!checkCanEditClinical(doctorAccount)) {
+        return finish(sendJson({ ok: false, error: 'You do not have permission to edit clinical procedures.' }, 403));
+      }
       const body = await parseBody(request);
       const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
@@ -180,7 +191,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
         const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
         if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
         const matchesCatalog = pricing.expectedCatalogTotal !== null && costCheck.value === pricing.expectedCatalogTotal;
-        if (!matchesCatalog && !isPriceOverrideAuthorized(actor.role)) {
+        if (!matchesCatalog && !checkCanOverridePrice(doctorAccount)) {
           return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
         }
         cost = costCheck.value;
@@ -231,6 +242,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
 
   if (pathname === '/patient/getaddprescription') {
     if (method === 'POST') {
+      if (!checkCanManageRx(doctorAccount)) {
+        return finish(sendJson({ ok: false, error: 'You do not have permission to manage prescriptions.' }, 403));
+      }
       const body = await parseBody(request);
       const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
       if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
@@ -272,6 +286,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
 
   if (pathname === '/patient/deleteprescription' || pathname === '/dental/deleteprescription') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    if (!checkCanDeleteClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete prescriptions.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || body.prescriptionId || body.rxId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Prescription ID is required.' }, 400));
@@ -296,6 +313,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/patient/editprescription' || pathname === '/dental/editprescription') {
+    if (!checkCanManageRx(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to manage prescriptions.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || body.prescriptionId || body.rxId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Prescription ID is required.' }, 400));
@@ -336,6 +356,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/dental/rxkits/save' && method === 'POST') {
+    if (!checkCanManageRx(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to manage Quick Apply Kits.' }, 403));
+    }
     const body = await parseBody(request);
     const kitId = sec.clampString(body.id || body.kitId || '', 80);
     const name = sec.clampString(body.name || '', 120);
@@ -357,6 +380,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/dental/rxkits/delete' && method === 'POST') {
+    if (!checkCanManageRx(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to manage Quick Apply Kits.' }, 403));
+    }
     const body = await parseBody(request);
     const kitId = sec.clampString(body.id || body.kitId || '', 80);
     if (!kitId) return finish(sendJson({ ok: false, error: 'Kit ID is required.' }, 400));
@@ -367,6 +393,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if ((pathname === '/patient/applypackage' || pathname === '/dental/applypackage') && method === 'POST') {
+    if (!checkCanManageRx(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to apply Quick Apply Kits.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found.' }, 400));
@@ -406,6 +435,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/dental/completeconsultation') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to complete consultations.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     const consultationId = sec.clampString(body.consultationID || body.consultationId || db.newId(), 80);
@@ -465,6 +497,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/dental/reopenconsultation') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to reopen consultations.' }, 403));
+    }
     const body = await parseBody(request);
     const consultationId = sec.clampString(body.consultationID || body.consultationId || '', 80);
     const appointmentId = sec.clampString(body.appointmentID || body.appointmentId || '', 80);
@@ -486,6 +521,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   if (pathname === '/dental/patientdentalnotesupper' || pathname === '/dental/patientdentalnoteslower') {
     const arch = pathname.endsWith('upper') ? 'Upper' : 'Lower';
     if (method === 'POST') {
+      if (!checkCanEditClinical(doctorAccount)) {
+        return finish(sendJson({ ok: false, error: 'You do not have permission to edit clinical notes.' }, 403));
+      }
       const body = await parseBody(request);
       const consultationId = sec.clampString(body.consultationID || body.consultationId || '', 80);
       const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
@@ -525,6 +563,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/dental/deletearchnote') {
+    if (!checkCanDeleteClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete clinical notes.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || body.noteId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Arch note ID is required.' }, 400));
@@ -707,6 +748,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/dental/patientdentaldetailconditions') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to edit dental conditions.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, body.patientID || body.patientId || body.patientid);
     if (!patient) return finish(sendJson(false, 404));
@@ -739,6 +783,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/dental/updatecondition' && method === 'POST') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to update dental conditions.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || body.conditionRecordId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Condition ID is required.' }, 400));
@@ -765,6 +812,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if (pathname === '/dental/deletecondition' && method === 'POST') {
+    if (!checkCanDeleteClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete dental conditions.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || body.conditionId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Condition ID is required.' }, 400));
@@ -809,6 +859,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
 
   if (pathname === '/dental/addprocedure') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to add dental procedures.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId({}, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));
@@ -827,7 +880,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
       const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
       const matchesCatalog = pricing.expectedCatalogTotal !== null && costCheck.value === pricing.expectedCatalogTotal;
-      if (!matchesCatalog && !isPriceOverrideAuthorized(actor.role)) {
+      if (!matchesCatalog && !checkCanOverridePrice(doctorAccount)) {
         return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
       }
       cost = costCheck.value;
@@ -873,6 +926,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if ((pathname === '/dental/updateprocedure' || pathname === '/patient/updateprocedure') && method === 'POST') {
+    if (!checkCanEditClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to update dental procedures.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || body.procedureId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Procedure ID is required.' }, 400));
@@ -889,7 +945,7 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
     if (body.cost !== undefined && String(body.cost).trim() !== '') {
       const costCheck = parseStrictMoney(body.cost, 'Procedure cost', { allowZero: true });
       if (!costCheck.ok) return finish(sendJson({ ok: false, error: costCheck.error }, 400));
-      if (pricing.expectedCatalogTotal !== null && costCheck.value !== pricing.expectedCatalogTotal && !isPriceOverrideAuthorized(actor.role)) {
+      if (pricing.expectedCatalogTotal !== null && costCheck.value !== pricing.expectedCatalogTotal && !checkCanOverridePrice(doctorAccount)) {
         return finish(sendJson({ ok: false, error: 'Only an authorized doctor or clinic admin may override catalog procedure pricing.' }, 403));
       }
       cost = costCheck.value;
@@ -936,6 +992,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
   }
 
   if ((pathname === '/dental/deleteprocedure' || pathname === '/patient/deleteprocedure') && method === 'POST') {
+    if (!checkCanDeleteClinical(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to delete dental procedures.' }, 403));
+    }
     const body = await parseBody(request);
     const id = sec.clampString(body.id || body.procedureId || '', 80);
     if (!id) return finish(sendJson({ ok: false, error: 'Procedure ID is required.' }, 400));
@@ -957,6 +1016,9 @@ async function handleDentalRoutes({ request, env, d1, tenantId, doctorAccount, d
 
   if (pathname === '/dental/addprescription') {
     if (method !== 'POST') return finish(methodNotAllowed('POST'));
+    if (!checkCanManageRx(doctorAccount)) {
+      return finish(sendJson({ ok: false, error: 'You do not have permission to add prescriptions.' }, 403));
+    }
     const body = await parseBody(request);
     const patient = await db.getPatientRowByRawId(d1, tenantId, getRawPatientId(query, body));
     if (!patient) return finish(sendJson({ ok: false, error: 'Patient not found' }, 400));

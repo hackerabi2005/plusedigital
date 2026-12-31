@@ -691,6 +691,8 @@ function rowToCashDrawerClosing(r) {
 
 function rowToStaffAccount(r) {
   if (!r) return null;
+  const parsedPerms = safeJsonParse(r.permissions_json, {});
+  const permissions = (parsedPerms && typeof parsedPerms === 'object' && !Array.isArray(parsedPerms)) ? parsedPerms : {};
   return {
     id: String(r.id),
     email: String(r.email || ''),
@@ -699,6 +701,8 @@ function rowToStaffAccount(r) {
     commissionPct: Number(r.commission_pct || 0),
     isActive: r.is_active !== 0 && r.is_active !== false,
     tokenVersion: Number(r.token_version || 1),
+    permissions,
+    permissionsJson: JSON.stringify(permissions),
     createdAt: String(r.created_at || '')
   };
 }

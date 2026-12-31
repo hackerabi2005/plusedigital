@@ -1047,6 +1047,26 @@ async function replaceFullState(db, tenantId, incoming, doctorMeta = null, r2Buc
       stmts.push(db.prepare(`INSERT INTO cash_drawer_closings (tenant_id, id, closing_date, opening_cash, cash_in, upi_in, card_in, bank_in, cash_expenses, expected_cash, counted_cash, variance, denominations_json, notes, closed_by, closed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tid, String(cd.id), String(cd.closingDate || cd.closing_date || ''), Number(cd.openingCash ?? cd.opening_cash ?? 0), Number(cd.cashIn ?? cd.cash_in ?? 0), Number(cd.upiIn ?? cd.upi_in ?? 0), Number(cd.cardIn ?? cd.card_in ?? 0), Number(cd.bankIn ?? cd.bank_in ?? 0), Number(cd.cashExpenses ?? cd.cash_expenses ?? 0), Number(cd.expectedCash ?? cd.expected_cash ?? 0), Number(cd.countedCash ?? cd.counted_cash ?? 0), Number(cd.variance || 0), denJson, String(cd.notes || ''), String(cd.closedBy || cd.closed_by || ''), String(cd.closedAt || cd.closed_at || '')));
     }
   }
+  // Preserve existing staff accounts' permissions metadata on backup restore (never touch password hashes/salts)
+  if (Array.isArray(incoming.staffAccounts)) {
+    for (const sa of incoming.staffAccounts) {
+      const sid = String(sa.id || '').trim();
+      if (!sid) continue;
+      const pRaw = sa.permissions !== undefined ? sa.permissions : sa.permissionsJson;
+      let pJson = '{}';
+      if (typeof pRaw === 'string') {
+        try {
+          const parsed = JSON.parse(pRaw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) pJson = JSON.stringify(parsed);
+        } catch {}
+      } else if (pRaw && typeof pRaw === 'object' && !Array.isArray(pRaw)) {
+        pJson = JSON.stringify(pRaw);
+      }
+      stmts.push(
+        db.prepare(`UPDATE staff_accounts SET permissions_json = ? WHERE tenant_id = ? AND id = ?`).bind(pJson, tid, sid)
+      );
+    }
+  }
   if (Array.isArray(incoming.clinicLogos) && incoming.clinicLogos.length) {
     const logo = incoming.clinicLogos[0];
     let decLogo = null;

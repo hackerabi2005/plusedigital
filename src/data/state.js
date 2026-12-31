@@ -117,7 +117,7 @@ async function loadFullState(db, tenantId, doctorMeta = null, opts = {}) {
       db.prepare(`SELECT * FROM patient_wallet_tx WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
       db.prepare(`SELECT * FROM payment_schedules WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
       db.prepare(`SELECT * FROM cash_drawer_closings WHERE tenant_id = ? ORDER BY rowid DESC`).bind(tid),
-      db.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, created_at FROM staff_accounts WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tid)
+      db.prepare(`SELECT id, email, full_name, role, commission_pct, is_active, token_version, permissions_json, created_at FROM staff_accounts WHERE tenant_id = ? ORDER BY rowid ASC`).bind(tid)
     );
   }
   const res = await db.batch(stmts);

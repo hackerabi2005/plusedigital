@@ -48,64 +48,16 @@
       return '';
     }
 
-    function isUxV2() {
-      if (document.body && document.body.classList.contains('ui-ux-v2')) return true;
-      var params = new URLSearchParams(window.location.search);
-      var q = params.get('uxv2');
-      if (q === '0' || q === 'false') return false;
-      if (q === '1' || q === 'true') return true;
-      try {
-        var ls = window.localStorage && window.localStorage.getItem('dentagram_ux_v2');
-        if (ls === '0' || ls === 'false') return false;
-      } catch (_e) {}
-      if (document.body && document.body.getAttribute('data-ux-v2') === '0') return false;
-      return true;
-    }
-
-    function promoteFullWidthTabsForUxV2() {
-      if (!isUxV2()) return;
-      if (document.body) document.body.classList.add('ui-ux-v2');
+    function ensureFullWidthTabs() {
       var splitEl = document.getElementById('dcSplitLayout');
-      var railEl = document.getElementById('dcVisitRail');
-      var sec5 = document.getElementById('section5');
       if (splitEl) {
         ['section2', 'section3', 'section4'].forEach(function (sid) {
           var pane = document.getElementById(sid);
           if (!pane) return;
-          if (pane.parentElement !== splitEl) {
-            pane.classList.remove('active', 'show');
-            pane.classList.add('d-none', 'ui-dc-split-full');
-            if (sec5 && sec5.parentElement === splitEl) splitEl.insertBefore(pane, sec5);
-            else splitEl.appendChild(pane);
-          }
+          pane.classList.add('ui-dc-split-full');
         });
         splitEl.classList.add('is-full-mode');
       }
-      if (railEl) {
-        railEl.classList.add('d-none');
-        railEl.inert = true;
-        railEl.setAttribute('aria-hidden', 'true');
-      }
-    }
-
-    function demoteTabsToRailForLegacy() {
-      if (isUxV2()) return;
-      if (document.body) document.body.classList.remove('ui-ux-v2');
-      ['2', '3', '4'].forEach(function (n) {
-        var pane = document.getElementById('section' + n);
-        var slot = document.getElementById('dcRailSlot' + n);
-        var card = document.getElementById('dcRailCard' + n);
-        if (!pane || (!slot && !card)) return;
-        if (slot && pane.parentElement !== slot) {
-          pane.classList.remove('d-none', 'ui-dc-split-full');
-          pane.classList.add('active', 'show');
-          slot.appendChild(pane);
-        } else if (!slot && card && pane.parentElement !== card) {
-          pane.classList.remove('d-none', 'ui-dc-split-full');
-          pane.classList.add('active', 'show');
-          card.appendChild(pane);
-        }
-      });
     }
 
     function syncStickyNavForTab(targetSel) {
@@ -234,37 +186,9 @@
     }
     window.dcFlushPendingPrescriptionIfDirty = dcFlushPendingPrescriptionIfDirty;
 
-    function getLayoutMode() {
-      if (window.innerWidth >= 1200) return 'desktop';
-      if (window.innerWidth >= 768) return 'tablet';
-      return 'mobile';
-    }
-
     function isEditableFocusedIn(el) {
       var ae = document.activeElement;
       return Boolean(el && ae && el.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
-    }
-
-    function setRailDrawerOpen(open) {
-      var railEl = document.getElementById('dcVisitRail');
-      var backdrop = document.getElementById('dcVisitRailBackdrop');
-      var toggleBtn = document.getElementById('dcRailToggleBtn');
-      var isOpen = Boolean(open) && getLayoutMode() !== 'desktop';
-      if (railEl) {
-        if (isOpen) {
-          railEl.classList.remove('d-none');
-          showAllRailCards();
-        }
-        railEl.classList.toggle('is-open', isOpen);
-        var hideRail = isOpen ? false : (railEl.classList.contains('d-none') || getLayoutMode() !== 'desktop');
-        railEl.inert = hideRail;
-        railEl.setAttribute('aria-hidden', hideRail ? 'true' : 'false');
-      }
-      if (backdrop) {
-        backdrop.classList.toggle('is-open', isOpen);
-        backdrop.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-      }
-      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     }
 
     function updateVisitRailSummary() {
@@ -275,37 +199,12 @@
       var rxCount = sec3 ? sec3.querySelectorAll('.js-rx-delete').length : 0;
       var unbilledCount = sec4 ? sec4.querySelectorAll('.js-unbilled-proc-cb:not(:disabled)').length : 0;
 
-      var procBadge = document.getElementById('dcRailProcCount');
-      if (procBadge) procBadge.textContent = String(procCount);
-      var rxBadge = document.getElementById('dcRailRxCount');
-      if (rxBadge) rxBadge.textContent = String(rxCount);
-
-      var toggleBadge = document.getElementById('dcRailToggleBadge');
-      if (toggleBadge) {
-        var totalItems = procCount + rxCount;
-        toggleBadge.textContent = String(totalItems);
-        toggleBadge.classList.toggle('d-none', totalItems === 0);
-      }
-
       var dueText = '';
       if (sec4) {
         var dueBadge = sec4.querySelector('[data-billing-badges] .badge-warning, [data-billing-badges] .badge-secondary');
         if (dueBadge) {
           dueText = String(dueBadge.textContent || '').replace(/^Balance Due:\s*/i, 'Due ').trim();
         }
-      }
-      var billBadge = document.getElementById('dcRailBillSummary');
-      if (billBadge) {
-        billBadge.textContent = dueText || (unbilledCount > 0 ? (unbilledCount + ' unbilled') : 'Pending');
-      }
-      var sumEl = document.getElementById('dcRailSummaryText');
-      if (sumEl) {
-        var parts = [];
-        if (procCount > 0) parts.push(procCount + (procCount === 1 ? ' proc' : ' procs'));
-        if (unbilledCount > 0) parts.push(unbilledCount + ' unbilled');
-        if (rxCount > 0) parts.push(rxCount + (rxCount === 1 ? ' prescription' : ' prescriptions'));
-        if (dueText) parts.push(dueText);
-        sumEl.textContent = parts.length ? parts.join(' \u00B7 ') : 'Ready to bill';
       }
 
       var tabProcBadge = document.getElementById('dcTabProcCount');
@@ -833,36 +732,11 @@
       });
     }
 
-    function showAllRailCards() {
-      ['2', '3', '4'].forEach(function (n) {
-        var card = document.getElementById('dcRailCard' + n);
-        if (card) card.classList.remove('d-none');
-        var pane = document.getElementById('section' + n);
-        if (pane) {
-          pane.classList.remove('d-none');
-          pane.classList.add('active', 'show');
-        }
-      });
-    }
-
-    function focusRailCard(targetSel) {
-      var num = targetSel.replace('#section', '');
-      var card = document.getElementById('dcRailCard' + num);
-      if (card) {
-        card.open = true;
-        if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    }
-
     function activateTab(tabEl) {
       if (!tabEl) return;
       var targetSel = tabEl.getAttribute('href');
       var url = tabEl.getAttribute('data-dc-url');
       var pid = resolvePatientId();
-      var mode = getLayoutMode();
-      var isRailTab = targetSel === '#section2' || targetSel === '#section3' || targetSel === '#section4';
-      var isChartTab = targetSel === '#section1';
-      var isFullTab = targetSel === '#section5' || targetSel === '#section6' || targetSel === '#section7';
 
       qsa('.tsTabs', document.getElementById('tabs1')).forEach(function (t) {
         var on = t === tabEl;
@@ -872,85 +746,18 @@
 
       var splitEl = document.getElementById('dcSplitLayout');
       var wsCard = document.querySelector('.ui-dc-workspace-card');
-      var railEl = document.getElementById('dcVisitRail');
-      var chartPane = document.getElementById('section1');
-
-      if (isUxV2()) {
-        promoteFullWidthTabsForUxV2();
-        if (splitEl) splitEl.classList.add('is-full-mode');
-        if (wsCard) wsCard.classList.add('is-full-mode');
-        if (railEl) {
-        railEl.classList.add('d-none');
-        railEl.inert = true;
-        railEl.setAttribute('aria-hidden', 'true');
-      }
-        ['#section1', '#section2', '#section3', '#section4', '#section5', '#section6', '#section7'].forEach(function (sel) {
-          var pane = document.querySelector(sel);
-          if (!pane) return;
-          var show = sel === targetSel;
-          pane.classList.toggle('active', show);
-          pane.classList.toggle('show', show);
-          pane.classList.toggle('d-none', !show);
-        });
-        syncStickyNavForTab(targetSel);
-      } else if (mode === 'desktop' && splitEl && railEl) {
-        demoteTabsToRailForLegacy();
-        setRailDrawerOpen(false);
-        splitEl.classList.toggle('is-full-mode', isFullTab);
-        if (wsCard) wsCard.classList.toggle('is-full-mode', isFullTab);
-        if (chartPane) {
-          var showChart = isChartTab || isRailTab;
-          chartPane.classList.toggle('active', showChart);
-          chartPane.classList.toggle('show', showChart);
-          chartPane.classList.toggle('d-none', !showChart);
-        }
-        railEl.classList.toggle('d-none', isFullTab);
-        if (!isFullTab) {
-          showAllRailCards();
-          if (isRailTab) {
-            railEl.dataset.activePane = targetSel;
-            focusRailCard(targetSel);
-          }
-        }
-        ['#section5', '#section6', '#section7'].forEach(function (sel) {
-          var pane = document.querySelector(sel);
-          if (!pane) return;
-          var show = sel === targetSel;
-          pane.classList.toggle('active', show);
-          pane.classList.toggle('show', show);
-          pane.classList.toggle('d-none', !show);
-        });
-      } else if (splitEl && railEl) {
-        splitEl.classList.remove('is-full-mode');
-        if (wsCard) wsCard.classList.remove('is-full-mode');
-        if (chartPane) {
-          var showChartTab = isChartTab || isRailTab;
-          chartPane.classList.toggle('active', showChartTab);
-          chartPane.classList.toggle('show', showChartTab);
-          chartPane.classList.toggle('d-none', !showChartTab);
-        }
-        railEl.classList.toggle('d-none', isFullTab);
-        if (!isFullTab) {
-          showAllRailCards();
-          if (isRailTab) {
-            railEl.dataset.activePane = targetSel;
-            setRailDrawerOpen(true);
-            focusRailCard(targetSel);
-          } else {
-            setRailDrawerOpen(false);
-          }
-        } else {
-          setRailDrawerOpen(false);
-        }
-        ['#section5', '#section6', '#section7'].forEach(function (sel) {
-          var pane = document.querySelector(sel);
-          if (!pane) return;
-          var show = sel === targetSel;
-          pane.classList.toggle('active', show);
-          pane.classList.toggle('show', show);
-          pane.classList.toggle('d-none', !show);
-        });
-      }
+      ensureFullWidthTabs();
+      if (splitEl) splitEl.classList.add('is-full-mode');
+      if (wsCard) wsCard.classList.add('is-full-mode');
+      ['#section1', '#section2', '#section3', '#section4', '#section5', '#section6', '#section7'].forEach(function (sel) {
+        var pane = document.querySelector(sel);
+        if (!pane) return;
+        var show = sel === targetSel;
+        pane.classList.toggle('active', show);
+        pane.classList.toggle('show', show);
+        pane.classList.toggle('d-none', !show);
+      });
+      syncStickyNavForTab(targetSel);
 
       if (url && targetSel && pid) {
         var existingTarget = document.querySelector(targetSel);
@@ -994,46 +801,9 @@
     function syncRailResponsiveLayout() {
       var activeTab = document.querySelector('#tabs1 .tsTabs.active') || document.getElementById('tab1');
       if (!activeTab) return;
-      if (isUxV2()) {
-        promoteFullWidthTabsForUxV2();
-        syncStickyNavForTab(activeTab.getAttribute('href') || '#section1');
-        preloadVisitRail();
-        return;
-      }
-      demoteTabsToRailForLegacy();
-      var targetSel = activeTab.getAttribute('href') || '#section1';
-      var isFullTab = targetSel === '#section5' || targetSel === '#section6' || targetSel === '#section7';
-      var mode = getLayoutMode();
-      var splitEl = document.getElementById('dcSplitLayout');
-      var wsCard = document.querySelector('.ui-dc-workspace-card');
-      var railEl = document.getElementById('dcVisitRail');
-      var chartPane = document.getElementById('section1');
-
-      if (mode === 'desktop') {
-        setRailDrawerOpen(false);
-        if (splitEl) splitEl.classList.toggle('is-full-mode', isFullTab);
-        if (wsCard) wsCard.classList.toggle('is-full-mode', isFullTab);
-        if (chartPane) chartPane.classList.toggle('d-none', isFullTab);
-        if (railEl) {
-          railEl.classList.toggle('d-none', isFullTab);
-          railEl.inert = isFullTab;
-          railEl.setAttribute('aria-hidden', isFullTab ? 'true' : 'false');
-        }
-        if (!isFullTab) showAllRailCards();
-        preloadVisitRail();
-      } else {
-        if (splitEl) splitEl.classList.remove('is-full-mode');
-        if (wsCard) wsCard.classList.remove('is-full-mode');
-        if (chartPane) chartPane.classList.toggle('d-none', isFullTab);
-        if (railEl) {
-          railEl.classList.toggle('d-none', isFullTab);
-          var railClosed = isFullTab || !railEl.classList.contains('is-open');
-          railEl.inert = railClosed;
-          railEl.setAttribute('aria-hidden', railClosed ? 'true' : 'false');
-        }
-        if (!isFullTab) showAllRailCards();
-        preloadVisitRail();
-      }
+      ensureFullWidthTabs();
+      syncStickyNavForTab(activeTab.getAttribute('href') || '#section1');
+      preloadVisitRail();
     }
 
     document.addEventListener('click', function (ev) {
@@ -1331,17 +1101,9 @@
         }
       });
 
-      // Single-open accordion inside Visit Cart rail
-      var railCards = document.querySelectorAll('#dcVisitRail details.ui-rail-card');
-      railCards.forEach(function (card) {
-        card.addEventListener('toggle', function () {
-          if (!card.open) return;
-          railCards.forEach(function (other) {
-            if (other !== card && other.open) other.open = false;
-          });
-        });
-      });
-
+      if (typeof window.uiEnsureRxData === 'function') {
+        window.uiEnsureRxData().then(function () { hydrateIndianDrugDatalist(); }).catch(function () {});
+      }
       // Mobile sticky compact patient header toggle
       var mobHdrToggle = document.getElementById('dcMobileHeaderToggle');
       var dcHdrCard = document.getElementById('dcHeaderCard');
@@ -1388,39 +1150,6 @@
         window.addEventListener('scroll', syncHeaderScroll, { passive: true });
       }
 
-      var railToggleBtn = document.getElementById('dcRailToggleBtn');
-      var railCloseBtn = document.getElementById('dcRailCloseBtn');
-      var railBackdrop = document.getElementById('dcVisitRailBackdrop');
-      if (railToggleBtn) {
-        railToggleBtn.addEventListener('click', function () {
-          var railEl = document.getElementById('dcVisitRail');
-          var nextOpen = !(railEl && railEl.classList.contains('is-open'));
-          setRailDrawerOpen(nextOpen);
-          if (nextOpen) {
-            preloadVisitRail();
-            if (railCloseBtn) {
-              setTimeout(function () { if (typeof railCloseBtn.focus === 'function') railCloseBtn.focus(); }, 60);
-            }
-          }
-        });
-      }
-      if (railCloseBtn) {
-        railCloseBtn.addEventListener('click', function () {
-          setRailDrawerOpen(false);
-          if (railToggleBtn && typeof railToggleBtn.focus === 'function') railToggleBtn.focus();
-        });
-      }
-      if (railBackdrop) {
-        railBackdrop.addEventListener('click', function () { setRailDrawerOpen(false); });
-      }
-
-      var railJumpBtn = document.getElementById('dcRailJumpBillingBtn');
-      if (railJumpBtn) {
-        railJumpBtn.addEventListener('click', function () {
-          var t4 = document.getElementById('tab4');
-          if (t4) activateTab(t4);
-        });
-      }
       var stickyNextBtn = document.getElementById('dcStickyNextBtn');
       if (stickyNextBtn) {
         stickyNextBtn.addEventListener('click', function () {
@@ -1446,13 +1175,6 @@
           });
         });
       }
-      var stickyCompleteBtn = document.getElementById('dcStickyCompleteBtn');
-      if (stickyCompleteBtn) {
-        stickyCompleteBtn.addEventListener('click', function () {
-          var mainBtn = document.getElementById('completeConsultation');
-          if (mainBtn && !mainBtn.disabled) mainBtn.click();
-        });
-      }
       var stickyPeekBtn = document.getElementById('dcStickyPeekBtn');
       var peekSheet = document.getElementById('dcPeekSheet');
       var peekCloseBtn = document.getElementById('dcPeekCloseBtn');
@@ -1471,13 +1193,6 @@
       }
       if (peekCloseBtn) {
         peekCloseBtn.addEventListener('click', function () { setPeekOpen(false); });
-      }
-      var railCompleteBtn = document.getElementById('dcRailCompleteBtn');
-      if (railCompleteBtn) {
-        railCompleteBtn.addEventListener('click', function () {
-          var mainBtn = document.getElementById('completeConsultation');
-          if (mainBtn && !mainBtn.disabled) mainBtn.click();
-        });
       }
 
       document.addEventListener('ui:clinical-saved', function (ev) {
@@ -1774,8 +1489,8 @@
             var dur = tds[2] ? tds[2].textContent.trim() : '';
             var inst = tds[3] ? tds[3].textContent.trim() : '';
             var line = (i + 1) + '. ' + med + ' — ' + [dose, dur, inst].filter(Boolean).join(', ');
-            if (lang !== 'en' && window.DentagramIndiaData && typeof window.DentagramIndiaData.translateDosage === 'function') {
-              var trTxt = window.DentagramIndiaData.translateDosage(dose, inst, dur, lang);
+            if (lang !== 'en' && window.DentagramIndiaData && typeof window.DentagramIndiaData.formatDosageTranslation === 'function') {
+              var trTxt = window.DentagramIndiaData.formatDosageTranslation({ lang: lang, dosage: dose, food: inst, duration: dur });
               if (trTxt) line += ' (' + trTxt + ')';
             }
             lines.push(line);
@@ -1827,15 +1542,6 @@
         });
       }
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          var railEl = document.getElementById('dcVisitRail');
-          if (railEl && railEl.classList.contains('is-open')) {
-            e.preventDefault();
-            setRailDrawerOpen(false);
-            if (railToggleBtn && typeof railToggleBtn.focus === 'function') railToggleBtn.focus();
-            return;
-          }
-        }
         if (!e.altKey || e.ctrlKey || e.metaKey) return;
         var tgt = e.target;
         if (tgt && /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName)) return;
@@ -1997,9 +1703,7 @@
       document.addEventListener('dentagram:teeth-selected', function (ev) {
         var teeth = (ev && ev.detail && Array.isArray(ev.detail.teeth)) ? ev.detail.teeth : [];
         lastSelectedTeeth = teeth;
-        var card2 = document.getElementById('dcRailCard2');
         var sec2 = document.getElementById('section2');
-        if (!isUxV2() && teeth.length && card2 && getLayoutMode() !== 'mobile') card2.open = true;
         var toothInp = document.getElementById('procTooth') || (sec2 && sec2.querySelector('input[name="teeth"]'));
         if (toothInp) toothInp.value = teeth.join(',');
         renderSuggestedProcChips(teeth);
@@ -2040,8 +1744,6 @@
               swapHtml(sec2, html);
               hydrateRailPane(sec2);
             }
-            var card2 = document.getElementById('dcRailCard2');
-            if (card2) card2.open = true;
             refreshConsultBillingPane();
             updateVisitRailSummary();
             if (window.dentagramSync) window.dentagramSync.notify('clinical');
@@ -2067,7 +1769,7 @@
         });
       }
 
-      var completeBtn = document.getElementById('completeConsultation');
+      var completeBtn = document.getElementById('dcStickyCompleteBtn') || document.getElementById('completeConsultation');
       if (completeBtn) {
         var origCompleteHtml = completeBtn.innerHTML;
         var peakBar = document.getElementById('dcPeakEndBar');
@@ -2222,12 +1924,12 @@
           }
         }
         var peakNextLink = document.getElementById('dcPeakNextPatient');
-        var railPostActions = document.getElementById('dcRailPostActions');
-        var railWaReceipt = document.getElementById('dcRailWhatsAppReceipt');
-        var railBookRecallBtn = document.getElementById('dcRailBookRecallBtn');
-        var railNextLink = document.getElementById('dcRailNextPatientLink');
-        var railPayAmtInp = document.getElementById('dcRailPayAmount');
-        var railPayModeSel = document.getElementById('dcRailPayMode');
+        var railPostActions = null;
+        var railWaReceipt = null;
+        var railBookRecallBtn = null;
+        var railNextLink = null;
+        var railPayAmtInp = null;
+        var railPayModeSel = null;
         if (peakPrintBtn) {
           peakPrintBtn.addEventListener('click', function () {
             var triggerRxPrint = function () {
@@ -2349,8 +2051,6 @@
                 return Number.isFinite(bal) && bal > 0;
               });
               if (!unpaid.length) {
-                var card4 = document.getElementById('dcRailCard4');
-                if (card4) card4.open = true;
                 throw new Error('No pending invoice found. Create an invoice in Billing first.');
               }
               var targetBill = unpaid.find(function (b) {
